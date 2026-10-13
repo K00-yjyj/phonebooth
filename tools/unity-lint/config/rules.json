@@ -1,0 +1,5 @@
+{
+  "excludedPaths": [],
+  "disabledRules": [],
+  "preprocessorSymbolSets": [[], ["UNITY_EDITOR"]]
+}
