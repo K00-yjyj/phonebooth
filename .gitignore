@@ -813,3 +813,6 @@ FodyWeavers.xsd
 # Additional files built by Visual Studio
 
 # End of https://www.toptal.com/developers/gitignore/api/unity,windows,visualstudio,python,linux,macos,rider,visualstudiocode,dotenv,jupyternotebooks,blender
+
+# Team-owned tooling projects are not Unity-generated project files.
+!tools/unity-lint/UnityLint.csproj
