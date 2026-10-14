@@ -9,6 +9,7 @@ Windows PC를 우선 지원하며, 팀 Unity 버전은 `6000.3.26f1`이다. 기�
 - [게임 기획 기준과 미정 항목](docs/design/game-design.md)
 - [폴더 구조와 파일 배치 규칙](docs/development/project-structure.md)
 - [Unity C# 코드 품질과 검사 명령](docs/development/code-quality.md)
+- [develop → master 배포 MR과 Squash 설정 복원](docs/development/release-workflow.md)
 - [프로젝트 작업 규칙](AGENTS.md)
 
 게임 에셋은 `Assets/_Project/`, 외부 에셋은 `Assets/ThirdParty/`에서 관리한다.
