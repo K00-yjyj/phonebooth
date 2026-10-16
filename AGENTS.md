@@ -67,4 +67,5 @@
 ## 코딩 지침
 - 작업 시작 시 `docs/ai/karpathy-guidelines.md`를 읽고 코딩 지침을 따른다.
 - Unity C# 작성·수정 및 커밋·푸시 준비 시 `.agents/skills/unity-code-quality/SKILL.md`를 읽고 해당 스킬을 따른다.
+- 작업 시작 시 `docs/development/team-agreements.md`를 읽고, 기능 간 약속이나 임시 파일을 추가·변경·삭제하면 같은 MR에서 갱신한다.
 - 완료·수정 완료·검증 통과를 보고하거나 커밋·MR을 준비하기 전에 `.agents/skills/verification-before-completion/SKILL.md`를 읽고 실제 검증 결과를 확인한다.

@@ -102,7 +102,7 @@ Assets/
 
 - `Scenes/Frontend`: 메인 메뉴·방 생성/접속·계약/Ready 화면의 씬.
 - `Scenes/Gameplay`: 실제 한 판 플레이 씬. 생성 맵의 Room은 씬 대신 `Prefabs/Rooms`에 둔다.
-- `Scenes/Sandbox`: 기능 단독 검증·임시 실험 씬. 출시용 씬에서 실험 에셋을 참조하지 않는다.
+- `Scenes/Sandbox`: 기능 단독 검증·임시 실험 씬. 출시용 씬에서 실험 에셋을 참조하지 않는다. 임시로 두는 파일은 [팀 합의 기록](team-agreements.md#임시-파일)에 삭제 조건과 함께 적는다.
 - `Prefabs`: 기능별 재사용 오브젝트. 예: `Rooms/Warehouse_A.prefab`, `Telephone/TelephoneBooth.prefab`.
 - `Data`: ScriptableObject 등 기획 데이터 **인스턴스**. 데이터 타입을 정의하는 C#은 해당 `Scripts` 기능 폴더에 둔다.
 - `Data/Contracts`: 미션 후보/계약 구성, `Data/Missions`: 미션 정의, `Data/Rooms`: Room 선택/배치 데이터.
