@@ -14,16 +14,14 @@
 
 | 약속 | 제공 → 사용 | 내용 | 티켓 |
 | --- | --- | --- | --- |
-| `NetworkSession.StartHost()` | 네트워크 → 메인 메뉴 | 릴레이 방을 만들고 `Lobby` 씬으로 이동한다. `Task`를 반환하며 실패 시 예외를 던진다. | S15P31E107-105 |
-| `NetworkSession.JoinGame(string joinCode)` | 네트워크 → 메인 메뉴 | 참가 코드로 방에 들어간다. `Task`를 반환하며 실패 시 예외를 던진다. | S15P31E107-105 |
+| `NetworkSession.StartHost()` | 네트워크 → `MainMenuController`(opening) | 릴레이 방을 만들고 `Lobby` 씬으로 이동한다. `Task`를 반환하며 실패 시 예외를 던진다. | S15P31E107-105 |
+| `NetworkSession.JoinGame(string joinCode)` | 네트워크 → `MainMenuController`(opening) | 참가 코드로 방에 들어간다. `Task`를 반환하며 실패 시 예외를 던진다. | S15P31E107-105 |
 | `NetworkSession.JoinCode` | 네트워크 → UI | 현재 방의 참가 코드. 방에 들어가기 전에는 `null`이다. | S15P31E107-105 |
-| 씬 이름 `MainMenu`, `Lobby` | 메인 메뉴·네트워크 | Bootstrap과 `NetworkSession`이 이 이름으로 씬을 연다. 바꾸면 빌드 목록과 코드도 함께 바꾼다. | S15P31E107-105 |
+| 씬 이름 `opening`, `Lobby` | 메인 메뉴·네트워크 | Bootstrap의 `First Scene Name`이 `opening`을, `NetworkSession`이 `Lobby`를 연다. 바꾸면 빌드 목록과 이 설정·코드도 함께 바꾼다. | S15P31E107-198 |
 | `Bootstrap` 씬에서 Play 시작 | 네트워크 → 전원 | NetworkManager가 Bootstrap에만 있어서 다른 씬에서 바로 Play하면 네트워크가 동작하지 않는다. | S15P31E107-105 |
 
 ## 임시 파일
 
 | 경로·설정 | 이유 | 삭제 조건 | 티켓 |
 | --- | --- | --- | --- |
-| `Assets/_Project/Scenes/Sandbox/NetworkConnectTest.unity`, `Scripts/Networking/NetworkConnectTestPanel.cs` | 메인 메뉴 없이 방 만들기·참가 시험 | `MainMenu` 씬이 `StartHost`·`JoinGame`에 연결되면 삭제하고 빌드 목록에서도 뺀다. | S15P31E107-105 |
-| `Bootstrap` 씬의 Bootstrap `First Scene Name` = `NetworkConnectTest` | 메인 메뉴가 아직 없음 | `MainMenu` 연결 시 `MainMenu`로 바꾼다. | S15P31E107-105 |
 | `Assets/_Project/Scripts/UI/LobbyRosterView.cs` | 참가자 목록·참가 코드를 IMGUI로 임시 표시 | 계약서 UI(S15P31E107-108)가 목록과 참가 코드를 표시하면 삭제한다. | S15P31E107-105 |

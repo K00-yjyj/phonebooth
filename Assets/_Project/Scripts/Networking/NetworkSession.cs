@@ -31,9 +31,10 @@ namespace FactoryEscape.Networking
         public static async Task JoinGame(string joinCode)
         {
             await SignInAsync();
-            NetworkManager.Singleton.OnClientDisconnectCallback += LogDisconnect;
             var session = await MultiplayerService.Instance.JoinSessionByCodeAsync(joinCode);
             JoinCode = session.Code;
+            // 잘못된 코드로 실패한 시도마다 구독이 쌓이지 않도록 참가 성공 후에 구독한다.
+            NetworkManager.Singleton.OnClientDisconnectCallback += LogDisconnect;
         }
 
         private static async Task SignInAsync()
