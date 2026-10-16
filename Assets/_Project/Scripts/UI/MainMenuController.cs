@@ -1,17 +1,49 @@
+using System;
+using System.Threading.Tasks;
+using FactoryEscape.Networking;
+using TMPro;
 using UnityEngine;
 
 namespace FactoryEscape.UI
 {
     public sealed class MainMenuController : MonoBehaviour
     {
+        [SerializeField]
+        private GameObject _joinCodePanel;
+
+        [SerializeField]
+        private TMP_InputField _joinCodeInput;
+
+        // 접속하는 동안 메뉴의 모든 버튼과 입력칸을 비활성화한다.
+        [SerializeField]
+        private CanvasGroup _menuGroup;
+
         public void OnCreateRoomClicked()
         {
-            Debug.Log("CREATE ROOM clicked", this);
+            Connect(NetworkSession.StartHost);
         }
 
         public void OnJoinRoomClicked()
         {
-            Debug.Log("JOIN ROOM clicked", this);
+            _joinCodePanel.SetActive(true);
+            _joinCodeInput.text = "";
+            _joinCodeInput.ActivateInputField();
+        }
+
+        public void OnJoinConfirmClicked()
+        {
+            var joinCode = _joinCodeInput.text.Trim();
+            if (joinCode.Length == 0)
+            {
+                return;
+            }
+
+            Connect(() => NetworkSession.JoinGame(joinCode));
+        }
+
+        public void OnJoinCancelClicked()
+        {
+            _joinCodePanel.SetActive(false);
         }
 
         public void OnSettingsClicked()
@@ -26,6 +58,27 @@ namespace FactoryEscape.UI
 #else
             Application.Quit();
 #endif
+        }
+
+        // 접속 중에 버튼을 다시 눌러 세션이 중복 생성되지 않게 막는다.
+        private async void Connect(Func<Task> connect)
+        {
+            if (!_menuGroup.interactable)
+            {
+                return;
+            }
+
+            _menuGroup.interactable = false;
+            try
+            {
+                await connect();
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception, this);
+                // 성공하면 Lobby로 넘어갈 때까지 비활성 상태를 유지해야 중복 생성이 없어서 실패 시에만 되돌린다.
+                _menuGroup.interactable = true;
+            }
         }
     }
 }

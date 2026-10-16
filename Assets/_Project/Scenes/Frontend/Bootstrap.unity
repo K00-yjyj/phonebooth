@@ -148,7 +148,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 932e361bd82eeb44bbb013294fdc9242, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Networking.Bootstrap
-  _firstSceneName: NetworkConnectTest
+  _firstSceneName: opening
 --- !u!4 &727336570
 Transform:
   m_ObjectHideFlags: 0
