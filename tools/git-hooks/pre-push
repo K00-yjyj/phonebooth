@@ -1,2 +1,16 @@
 #!/bin/sh
-exec "$(dirname "$0")/run-lint" push "$1"
+set -eu
+# lint와 Git LFS가 모두 stdin의 푸시 ref 목록을 읽으므로 한 번 저장해 나눠 준다.
+refs=$(mktemp)
+trap 'rm -f "$refs"' EXIT
+cat >"$refs"
+
+"$(dirname "$0")/run-lint" push "$1" <"$refs"
+
+# core.hooksPath를 쓰므로 git lfs install이 이 훅을 대신 설치하지 않는다.
+# 여기서 호출하지 않으면 LFS 파일 본문이 서버에 올라가지 않는다.
+if ! command -v git-lfs >/dev/null 2>&1; then
+    echo 'Git LFS가 필요합니다. docs/development/git-lfs.md를 확인하세요.' >&2
+    exit 2
+fi
+git lfs pre-push "$@" <"$refs"
