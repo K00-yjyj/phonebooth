@@ -23,6 +23,13 @@ namespace FactoryEscape.Monster
         [SerializeField]
         private float _patrolPause = 2f;
 
+        [Header("초반 조우: 등장 후 이 시간 동안 플레이어가 있는 방을 이 확률로 고른다")]
+        [SerializeField]
+        private float _earlyEncounterDuration = 180f;
+
+        [SerializeField, Range(0f, 1f)]
+        private float _earlyEncounterChance = 0.7f;
+
         [Header("조사: 들은 소리 주변")]
         [SerializeField]
         private float _investigateRadius = 6f;
@@ -63,6 +70,8 @@ namespace FactoryEscape.Monster
         public float ChaseSpeed => _chaseSpeed;
         public float SearchSpeed => _searchSpeed;
         public float PatrolPause => _patrolPause;
+        public float EarlyEncounterDuration => _earlyEncounterDuration;
+        public float EarlyEncounterChance => _earlyEncounterChance;
         public float InvestigateRadius => _investigateRadius;
         public float InvestigateDuration => _investigateDuration;
         public float ChaseMemory => _chaseMemory;

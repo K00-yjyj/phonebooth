@@ -35,6 +35,7 @@ namespace FactoryEscape.Monster
 
         private MonsterTarget _chased;
         private float _lastSeenTime;
+        private float _appearedTime;
 
         public MonsterState State { get; private set; }
         public MonsterTarget Chased => _chased;
@@ -55,6 +56,7 @@ namespace FactoryEscape.Monster
                 return;
             }
 
+            _appearedTime = Time.time;
             EnterPatrol();
         }
 
@@ -147,6 +149,20 @@ namespace FactoryEscape.Monster
         private MonsterWaypoint PickPatrolWaypoint()
         {
             int floor = Floor;
+
+            // 등장 초반에는 플레이어가 있는 방을 자주 골라 첫 조우를 만든다. 누구에게 갈지는 고정하지 않는다.
+            if (
+                Time.time - _appearedTime < _settings.EarlyEncounterDuration
+                && Random.value < _settings.EarlyEncounterChance
+            )
+            {
+                MonsterWaypoint playerRoom = WaypointNearRandomTarget();
+                if (playerRoom != null && _settings.FloorOf(playerRoom.Position) == floor)
+                {
+                    return playerRoom;
+                }
+            }
+
             _candidates.Clear();
             foreach (MonsterWaypoint waypoint in MonsterWaypoint.Active)
             {
@@ -162,6 +178,51 @@ namespace FactoryEscape.Monster
             }
 
             return _candidates[Random.Range(0, _candidates.Count)];
+        }
+
+        private MonsterWaypoint WaypointNearRandomTarget()
+        {
+            int aliveCount = 0;
+            foreach (MonsterTarget target in MonsterTarget.Active)
+            {
+                if (target.IsAlive)
+                {
+                    aliveCount++;
+                }
+            }
+
+            if (aliveCount == 0)
+            {
+                return null;
+            }
+
+            int pick = Random.Range(0, aliveCount);
+            foreach (MonsterTarget target in MonsterTarget.Active)
+            {
+                if (target.IsAlive && pick-- == 0)
+                {
+                    return NearestWaypoint(target.Position);
+                }
+            }
+
+            return null;
+        }
+
+        private static MonsterWaypoint NearestWaypoint(Vector3 position)
+        {
+            MonsterWaypoint nearest = null;
+            float nearestSqr = float.MaxValue;
+            foreach (MonsterWaypoint waypoint in MonsterWaypoint.Active)
+            {
+                float sqr = (waypoint.Position - position).sqrMagnitude;
+                if (sqr < nearestSqr)
+                {
+                    nearest = waypoint;
+                    nearestSqr = sqr;
+                }
+            }
+
+            return nearest;
         }
 
         private void UpdateChase()
