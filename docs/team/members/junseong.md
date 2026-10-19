@@ -1,0 +1,14 @@
+# Junseong
+
+- 팀: Map
+- Git 작성자: `박준성`
+
+## 맡은 영역
+
+- 맵 생성: `Assets/_Project/Scripts/MapGeneration/`, `ProcGenTest` 씬
+- Git LFS 설정: `.gitattributes`, `docs/development/git-lfs.md`
+
+## 한 일
+
+- 임시 절차적 맵 생성기와 테스트 씬 추가 (티켓 없음)
+- Git LFS 설정과 사용 문서 추가 (티켓 없음)

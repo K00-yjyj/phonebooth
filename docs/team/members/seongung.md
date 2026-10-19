@@ -1,0 +1,19 @@
+# Seongung
+
+- 팀: UI
+- Git 작성자: `문성웅`, `seongung33`
+
+## 맡은 영역
+
+- 네트워크 세션: `Assets/_Project/Scripts/Networking/`
+- `Bootstrap`, `Lobby` 씬
+- 로비 참가자 목록 임시 화면: `Assets/_Project/Scripts/UI/LobbyRosterView.cs`
+- 협업 규칙 문서: `AGENTS.md`, `docs/development/team-agreements.md`, `.agents/skills/`
+
+## 한 일
+
+- S15P31E107-105 릴레이 기반 방 생성·참가 로비 구현
+- S15P31E107-198 시작화면 방 만들기·참가를 네트워크 세션에 연결
+- S15P31E107-197 기능 간 약속·임시 파일 관리 문서 추가
+- S15P31E107-190, S15P31E107-192 Jira 연동·MR 규칙 정리
+- 폴더 구조 설계, Git 규칙, Claude·Codex 공용 스킬과 MCP 설정
