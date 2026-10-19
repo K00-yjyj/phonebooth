@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using FactoryEscape.Networking;
 using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace FactoryEscape.UI
 {
@@ -17,6 +18,36 @@ namespace FactoryEscape.UI
         // 접속하는 동안 메뉴의 모든 버튼과 입력칸을 비활성화한다.
         [SerializeField]
         private CanvasGroup _menuGroup;
+
+        [SerializeField]
+        private UnityEngine.UI.Button _languageButton;
+
+        private void OnEnable()
+        {
+            GameSettings.Changed += RefreshLanguageButton;
+            RefreshLanguageButton();
+        }
+
+        private void OnDisable()
+        {
+            GameSettings.Changed -= RefreshLanguageButton;
+        }
+
+        public void OnLanguageClicked()
+        {
+            GameSettings.SaveLanguage(GameSettings.Current.Language == "ko" ? "en" : "ko");
+        }
+
+        private void RefreshLanguageButton()
+        {
+            if (_languageButton == null)
+            {
+                return;
+            }
+
+            _languageButton.GetComponentInChildren<TMP_Text>().text =
+                GameSettings.Current.Language == "ko" ? "한국어" : "English";
+        }
 
         public void OnCreateRoomClicked()
         {
@@ -48,7 +79,7 @@ namespace FactoryEscape.UI
 
         public void OnSettingsClicked()
         {
-            Debug.Log("SETTINGS clicked", this);
+            SceneManager.LoadScene("Settings");
         }
 
         public void OnExitClicked()

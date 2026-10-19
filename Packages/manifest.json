@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "com.unity.localization": "1.5.13",
     "com.unity.multiplayer.center": "1.0.1",
     "com.unity.multiplayer.playmode": "2.0.2",
     "com.unity.netcode.gameobjects": "2.13.3",
