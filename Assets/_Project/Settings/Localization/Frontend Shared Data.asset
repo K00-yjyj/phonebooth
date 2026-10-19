@@ -255,6 +255,42 @@ MonoBehaviour:
     m_Key: joinCancel
     m_Metadata:
       m_Items: []
+  - m_Id: 1008142593122304
+    m_Key: contractTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1008142677008386
+    m_Key: contractJoinCode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1008142677008387
+    m_Key: contractPlayers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1008142677008388
+    m_Key: contractPlayer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1008142677008395
+    m_Key: contractStart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1008142677008396
+    m_Key: contractCopy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1038391116652544
+    m_Key: contractBody
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1051491723206656
+    m_Key: lobbyLeave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1064885847154688
+    m_Key: contractStampMark
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

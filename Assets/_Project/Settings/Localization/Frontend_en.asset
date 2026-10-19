@@ -258,6 +258,98 @@ MonoBehaviour:
     m_Localized: CANCEL
     m_Metadata:
       m_Items: []
+  - m_Id: 1008142593122304
+    m_Localized: CONTRACT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1008142677008384
+    m_Localized: 'Site: Closed factory'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1008142677008385
+    m_Localized: 'Repair goal: {0} zones'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1008142677008386
+    m_Localized: 'Join code: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1008142677008387
+    m_Localized: Players {0}/{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1008142677008388
+    m_Localized: Player {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1008142677008389
+    m_Localized: FOREMAN
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1008142677008390
+    m_Localized: You
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1008142677008391
+    m_Localized: Signed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1008142677008392
+    m_Localized: Not signed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1008142677008393
+    m_Localized: STAMP
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1008142677008394
+    m_Localized: REMOVE STAMP
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1008142677008395
+    m_Localized: START WORK
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1008142677008396
+    m_Localized: COPY
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1038391116652544
+    m_Localized: 'Article 1 (Site) The worker shall work in the closed factory.
+
+
+      Article
+      2 (Repairs) The worker shall repair {0} zones.
+
+
+      Article 3 (Leaving)
+      After the repairs, the worker leaves by the rooftop elevator.
+
+
+      Article
+      4 (Liability) The company is not liable for anything that happens during work.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1038391179567104
+    m_Localized: Empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1038391179567105
+    m_Localized: Voice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1051491723206656
+    m_Localized: LEAVE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1063142706995200
+    m_Localized: IN CHARGE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1064885847154688
+    m_Localized: WORKER {0:00}
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
