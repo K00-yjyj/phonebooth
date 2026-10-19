@@ -89,7 +89,21 @@ namespace FactoryEscape.Monster
                 return;
             }
 
-            _focus = position;
+            // 벽 쪽 전화부스처럼 걸을 수 없는 위치의 소리는 가장 가까운 걸을 수 있는 지점을 조사한다.
+            // 근처에도 없으면 갈 수 없는 소리로 보고 무시한다.
+            if (
+                !NavMesh.SamplePosition(
+                    position,
+                    out NavMeshHit reachable,
+                    _settings.NoiseReachDistance,
+                    NavMesh.AllAreas
+                )
+            )
+            {
+                return;
+            }
+
+            _focus = reachable.position;
             EnterSweep(MonsterState.Investigate, _settings.InvestigateSpeed);
         }
 

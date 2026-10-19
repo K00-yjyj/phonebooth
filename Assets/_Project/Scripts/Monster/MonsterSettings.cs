@@ -37,6 +37,10 @@ namespace FactoryEscape.Monster
         [SerializeField]
         private float _investigateDuration = 6f;
 
+        // 소리 위치에서 이 거리 안에 걸을 수 있는 곳이 있어야 조사하러 간다.
+        [SerializeField]
+        private float _noiseReachDistance = 3f;
+
         [Header("추격·수색: 마지막 목격 위치 주변")]
         [SerializeField]
         private float _chaseMemory = 2f;
@@ -85,6 +89,7 @@ namespace FactoryEscape.Monster
         public float EarlyEncounterChance => _earlyEncounterChance;
         public float InvestigateRadius => _investigateRadius;
         public float InvestigateDuration => _investigateDuration;
+        public float NoiseReachDistance => _noiseReachDistance;
         public float ChaseMemory => _chaseMemory;
         public float SearchRadius => _searchRadius;
         public float SearchDuration => _searchDuration;
