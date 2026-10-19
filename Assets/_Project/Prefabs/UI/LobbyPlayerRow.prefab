@@ -233,8 +233,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Player 1
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: ad2b37767e216b048b345a0e028901be, type: 2}
-  m_sharedMaterial: {fileID: 4835477458247824626, guid: ad2b37767e216b048b345a0e028901be, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 67a11337f3efbcf4289c79688893177e, type: 2}
+  m_sharedMaterial: {fileID: -3080306938995357039, guid: 67a11337f3efbcf4289c79688893177e, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []

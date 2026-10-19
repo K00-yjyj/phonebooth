@@ -36,6 +36,7 @@
 | `MonsterVent` | 괴물 AI → 맵 생성 | 환풍구마다 앞쪽 걸을 수 있는 바닥 위치에 놓는다(기획서 Vent Spawn Point). 층마다 1개 이상 있어야 괴물이 순찰·조사 중 다른 층으로 간다. 환풍구 프리팹이 생기면 `Scrape Sound`(AudioSource, `AudioVolumeBinding` Effects)와 `Cover`(덮개 Transform)를 연결한다. | S15P31E107-155, S15P31E107-156 |
 | `PlayerHealth` | 괴물 AI → 플레이어·HUD | 플레이어 프리팹에 `MonsterTarget`과 함께 붙인다. 괴물 공격(`MonsterTarget.Attacked`)을 받아 2번 맞으면 `IsDead`가 되고 `MonsterTarget.IsAlive`를 끈다. 1번 맞은 상태(`IsWounded`)는 30초 뒤 풀린다. `Changed` 이벤트로 HUD·사망 처리를 연결한다. | S15P31E107-157 |
 | 괴물의 층 계산 | 괴물 AI → 맵 생성 | 1층 바닥 y = 0, 층 높이 9 m(`MonsterSettings`, 맵 생성기 `TempMapGenerator`와 같음)로 층을 나눈다. 맵 층 높이가 바뀌면 이 값도 함께 바꾸고, 맵 생성이 층 번호를 제공하면 그 값으로 바꾼다. | S15P31E107-151, S15P31E107-215 |
+| UI 폰트는 고정 아틀라스 | UI → 전원 | `Frontend-SpecialElite`(영어)와 `Frontend-Korean-Static`(한글 KS X 1001 2,350자 + 영어·자모·기호)은 미리 그린 고정 폰트라 에디터에서 바뀌지 않는다. TMP 글자의 폰트는 이 둘 중 하나로 지정하고 동적 `Frontend-Korean`을 직접 지정하지 않는다(대체용으로만 쓴다). 2,350자 밖 글자는 대체 폰트가 그리며, 자주 쓰게 되면 고정 폰트에 추가한다. | S15P31E107-216 |
 | `Frontend`, `FrontendFonts` Localization 테이블 | 설정 UI → UI | 번역과 언어별 TMP 폰트를 관리한다. 새 텍스트는 LocalizeStringEvent와 LocalizedFontBinding을 연결하고 테이블 변경 후 Addressables 콘텐츠를 다시 빌드한다. | S15P31E107-202 |
 | `PlayerStart` 오브젝트 | 맵 생성 → 플레이어 | 생성된 맵의 시작 엘리베이터에 위치·방향만 남긴다. 4인 자리는 자식 `Spot_1`~`Spot_4`(문 쪽을 봄)이고, 플레이어는 만들지 않으므로 스폰하는 쪽에서 이 위치를 쓴다. | S15P31E107-201 |
 | 생성된 맵의 NavMesh | 맵 생성 → 괴물 AI | 맵 생성 직후 생성된 맵의 충돌체로 NavMesh를 굽는다(엔진 기본 API, Humanoid 설정). 아직 네트워크 연결 전이라 서버 전용 처리는 하지 않았다. | |

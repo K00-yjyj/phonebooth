@@ -384,6 +384,14 @@ sysinfo.txt
 
 # Packed Addressables
 /[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/*/*.bin*
+# Addressables 빌드가 만드는 플랫폼 폴더(.bin만 들어 있어 위 규칙으로 무시됨)의 meta
+/[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/Windows.meta
+/[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/OSX.meta
+/[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/Linux.meta
+
+# Unity가 비정상 종료 뒤 남기는 씬 백업
+/[Aa]ssets/_Recovery/
+/[Aa]ssets/_Recovery.meta
 
 # Temporary auto-generated Android Assets
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
