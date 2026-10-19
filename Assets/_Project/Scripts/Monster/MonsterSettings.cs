@@ -47,6 +47,13 @@ namespace FactoryEscape.Monster
         [SerializeField]
         private float _searchDuration = 15f;
 
+        [Header("공격: 추격 대상이 이 거리 안이면 한 대 치고 잠깐 멈춘다")]
+        [SerializeField]
+        private float _attackRange = 1.3f;
+
+        [SerializeField]
+        private float _attackRecovery = 1f;
+
         [Header("시야")]
         [SerializeField]
         private float _viewAngle = 110f;
@@ -81,6 +88,8 @@ namespace FactoryEscape.Monster
         public float ChaseMemory => _chaseMemory;
         public float SearchRadius => _searchRadius;
         public float SearchDuration => _searchDuration;
+        public float AttackRange => _attackRange;
+        public float AttackRecovery => _attackRecovery;
         public float ViewAngle => _viewAngle;
         public float ViewDistance => _viewDistance;
         public float EyeHeight => _eyeHeight;

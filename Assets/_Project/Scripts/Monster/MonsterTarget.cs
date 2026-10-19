@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -10,10 +11,18 @@ namespace FactoryEscape.Monster
 
         public static IReadOnlyList<MonsterTarget> Active => _active;
 
+        // 괴물에게 한 대 맞을 때마다 알린다. 맞은 횟수와 사망은 PlayerHealth가 처리한다.
+        public event Action Attacked;
+
         public Vector3 Position => transform.position;
 
         // 사망 처리 쪽이 false로 바꾼다. 죽은 플레이어는 보지도 쫓지도 않는다.
         public bool IsAlive { get; set; } = true;
+
+        public void ReceiveAttack()
+        {
+            Attacked?.Invoke();
+        }
 
         private void OnEnable()
         {
