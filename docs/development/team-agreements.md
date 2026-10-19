@@ -28,7 +28,7 @@
 | `MonsterTarget` | 괴물 AI → 플레이어 | 플레이어 프리팹 루트(발밑 기준)에 붙인다. 사망 처리 쪽이 `IsAlive = false`로 바꾸면 괴물이 무시한다. | S15P31E107-151 |
 | `Prefabs/Monsters/Monster.prefab` | 괴물 AI → 게임 흐름·맵 생성 | 괴물을 스폰할 때 이 프리팹을 쓴다. 원본 캐릭터 프리팹 `Apocalyptic character`는 플레이어와 함께 쓰므로 괴물용 설정을 넣지 않는다. | S15P31E107-165 |
 | `MonsterWaypoint` | 괴물 AI → 맵 생성 | 괴물이 순찰할 방마다 바닥 위치에 하나씩 놓는다. 기획서의 Monster Spawn Point 자리다. | S15P31E107-151 |
-| `VoiceNoiseEmitter.IsSpeaking` | 괴물 AI → 음성 | 플레이어 프리팹에 붙인다. 음성 기능이 서버 쪽 플레이어 오브젝트에서 말하는 동안 `true`로 두면 0.5초마다 음성 소음을 낸다. | S15P31E107-153 |
+| `VoiceNoiseEmitter.IsSpeaking` | 괴물 AI → 음성 | 플레이어 프리팹에 붙인다. 음성 기능이 서버 쪽 플레이어 오브젝트에서 말하는 동안 `true`로 두면 0.5초마다 음성 소음을 낸다. 사망자(`MonsterTarget.IsAlive = false`)는 켜 두어도 소음을 내지 않는다. | S15P31E107-153, S15P31E107-208 |
 | `MonsterVent` | 괴물 AI → 맵 생성 | 환풍구마다 앞쪽 걸을 수 있는 바닥 위치에 놓는다(기획서 Vent Spawn Point). 층마다 1개 이상 있어야 괴물이 순찰·조사 중 다른 층으로 간다. 환풍구 프리팹이 생기면 `Scrape Sound`(AudioSource, `AudioVolumeBinding` Effects)와 `Cover`(덮개 Transform)를 연결한다. | S15P31E107-155, S15P31E107-156 |
 | `PlayerHealth` | 괴물 AI → 플레이어·HUD | 플레이어 프리팹에 `MonsterTarget`과 함께 붙인다. 괴물 공격(`MonsterTarget.Attacked`)을 받아 2번 맞으면 `IsDead`가 되고 `MonsterTarget.IsAlive`를 끈다. 1번 맞은 상태(`IsWounded`)는 30초 뒤 풀린다. `Changed` 이벤트로 HUD·사망 처리를 연결한다. | S15P31E107-157 |
 | 괴물의 층 계산 | 괴물 AI → 맵 생성 | 1층 바닥 y = 0, 층 높이 5 m(`MonsterSettings`)로 층을 나눈다. 맵 생성이 층 번호를 제공하면 그 값으로 바꾼다. | S15P31E107-151 |
