@@ -46,6 +46,7 @@ namespace FactoryEscape.Monster
 
         // 순찰·조사 중 다른 층으로 갈 때만 환풍구를 쓴다. 추격·수색은 계단(NavMesh)으로 간다.
         private VentTravel _ventTravel;
+        private MonsterVent _entryVent;
         private MonsterVent _exitVent;
         private Vector3 _afterVent;
         private float _ventTimeLeft;
@@ -341,6 +342,7 @@ namespace FactoryEscape.Monster
                 if (entry != null && exit != null)
                 {
                     _ventTravel = VentTravel.WalkingToVent;
+                    _entryVent = entry;
                     _exitVent = exit;
                     _afterVent = destination;
                     _agent.SetDestination(entry.Position);
@@ -361,6 +363,7 @@ namespace FactoryEscape.Monster
                     _ventTimeLeft = _settings.VentTravelTime;
                     _agent.enabled = false;
                     SetVisible(false);
+                    _entryVent.PlayMonsterPassing();
                 }
 
                 return;
@@ -377,6 +380,7 @@ namespace FactoryEscape.Monster
             _agent.enabled = true;
             _agent.Warp(_exitVent.Position);
             SetVisible(true);
+            _exitVent.PlayMonsterPassing();
             _agent.SetDestination(_afterVent);
         }
 
