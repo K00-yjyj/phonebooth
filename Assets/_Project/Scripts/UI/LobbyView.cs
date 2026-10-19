@@ -144,9 +144,7 @@ namespace FactoryEscape.UI
 
                 var name = DescribePlayer(member);
                 var isLocal = member.ClientId == localClientId;
-                var stampText = string.Format(Translate("contractStampMark"), member.Seat + 1);
-                _stampSlots[seat]
-                    .Show(name, stampText, member.Signed, _roster.IsSpawned && isLocal);
+                _stampSlots[seat].Show(name, member.Signed, _roster.IsSpawned && isLocal);
                 ShowPlayerRow(rowCount++, member, name, isLocal);
             }
 

@@ -287,10 +287,6 @@ MonoBehaviour:
     m_Key: lobbyLeave
     m_Metadata:
       m_Items: []
-  - m_Id: 1064885847154688
-    m_Key: contractStampMark
-    m_Metadata:
-      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

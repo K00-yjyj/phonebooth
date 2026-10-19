@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 0d06c899b35fef7469652cdd34be8cee
+guid: efe46861e1a7faa438777351437195e5
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 9000494502015978014
-    second: WorkerStamp_0
+      213: -5220711388896008451
+    second: Stamp_Ready_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -72,10 +72,10 @@ TextureImporter:
   platformSettings:
   - serializedVersion: 4
     buildTarget: DefaultTexturePlatform
-    maxTextureSize: 2048
+    maxTextureSize: 4096
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 1
+    textureCompression: 2
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -113,13 +113,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: WorkerStamp_0
+      name: Stamp_Ready_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 312
-        height: 232
+        width: 150
+        height: 70
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -128,8 +128,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: e1ac48b101e28ec70800000000000000
-      internalID: 9000494502015978014
+      spriteID: df6640ef6ae4c87b0800000000000000
+      internalID: -5220711388896008451
       vertices: []
       indices: 
       edges: []
@@ -147,8 +147,7 @@ TextureImporter:
     secondaryTextures: []
     spriteCustomMetadata:
       entries: []
-    nameFileIdTable:
-      WorkerStamp_0: 9000494502015978014
+    nameFileIdTable: {}
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

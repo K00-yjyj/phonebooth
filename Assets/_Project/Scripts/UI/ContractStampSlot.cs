@@ -16,12 +16,9 @@ namespace FactoryEscape.UI
         [SerializeField]
         private Image _stamp;
 
-        // 도장 그림과 안쪽 글씨를 함께 나타나게 한다.
+        // 도장이 찍히는 동안 투명도를 함께 바꾼다.
         [SerializeField]
         private CanvasGroup _stampGroup;
-
-        [SerializeField]
-        private TMP_Text _stampText;
 
         [SerializeField]
         private TMP_Text _label;
@@ -64,11 +61,10 @@ namespace FactoryEscape.UI
         }
 
         // 내 칸만 누를 수 있다. 남의 칸은 눌러도 반응하지 않는다.
-        public void Show(string label, string stampText, bool stamped, bool isLocal)
+        public void Show(string label, bool stamped, bool isLocal)
         {
             _content.SetActive(true);
             _label.text = label;
-            _stampText.text = stampText;
             _label.fontStyle = isLocal ? FontStyles.Bold : FontStyles.Normal;
             _button.interactable = isLocal;
             _highlight.gameObject.SetActive(isLocal && !stamped);
