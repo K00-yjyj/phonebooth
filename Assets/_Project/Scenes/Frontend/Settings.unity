@@ -368,6 +368,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &7007083
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -642,6 +644,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &58660500
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -891,6 +895,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &151132926
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1090,6 +1096,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &154332328
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1248,6 +1256,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &165436025
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1447,6 +1457,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &188148471
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1646,6 +1658,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &230780009
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1951,6 +1965,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &314170911
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2288,6 +2304,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &330201057
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2487,6 +2505,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &337455810
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2686,6 +2706,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &337964908
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2921,6 +2943,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &347712077
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3231,6 +3255,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &376378970
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3430,6 +3456,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &383707920
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3796,6 +3824,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &411500303
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3995,6 +4025,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &416747470
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4194,6 +4226,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &418053825
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4352,6 +4386,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &427817480
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4551,6 +4587,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &465695181
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4887,6 +4925,7 @@ GameObject:
   - component: {fileID: 493709636}
   - component: {fileID: 493709635}
   - component: {fileID: 493709634}
+  - component: {fileID: 493709637}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -5013,6 +5052,28 @@ RectTransform:
   m_AnchoredPosition: {x: -7.5, y: -0.5}
   m_SizeDelta: {x: -35, y: -13}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &493709637
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 493709633}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 792a9075ad30e6c4ca01ffe98978dc24, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.UI.LocalizedFontBinding
+  _font:
+    m_TableReference:
+      m_TableCollectionName: FrontendFonts
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key: UI
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!1 &538785334
 GameObject:
   m_ObjectHideFlags: 0
@@ -5107,6 +5168,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &541230450
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5488,6 +5551,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &553982023
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5599,6 +5664,7 @@ GameObject:
   - component: {fileID: 570309019}
   - component: {fileID: 570309021}
   - component: {fileID: 570309020}
+  - component: {fileID: 570309022}
   m_Layer: 0
   m_Name: Item Label
   m_TagString: Untagged
@@ -5725,6 +5791,28 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 570309018}
   m_CullTransparentMesh: 1
+--- !u!114 &570309022
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 570309018}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 792a9075ad30e6c4ca01ffe98978dc24, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.UI.LocalizedFontBinding
+  _font:
+    m_TableReference:
+      m_TableCollectionName: FrontendFonts
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key: UI
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!1 &592872102
 GameObject:
   m_ObjectHideFlags: 0
@@ -5856,6 +5944,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!222 &592872106
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -6243,6 +6333,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &634817443
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6553,6 +6645,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &671196134
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6747,6 +6841,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!222 &701027489
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -6946,6 +7042,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &713205394
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7278,6 +7376,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &739307306
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7642,6 +7742,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &764132794
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7791,6 +7893,7 @@ GameObject:
   - component: {fileID: 796239142}
   - component: {fileID: 796239141}
   - component: {fileID: 796239140}
+  - component: {fileID: 796239143}
   m_Layer: 0
   m_Name: Item Label
   m_TagString: Untagged
@@ -7917,6 +8020,28 @@ RectTransform:
   m_AnchoredPosition: {x: 5, y: -0.5}
   m_SizeDelta: {x: -30, y: -3}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &796239143
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 796239139}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 792a9075ad30e6c4ca01ffe98978dc24, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.UI.LocalizedFontBinding
+  _font:
+    m_TableReference:
+      m_TableCollectionName: FrontendFonts
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key: UI
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!1 &835519157
 GameObject:
   m_ObjectHideFlags: 0
@@ -8241,6 +8366,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &856351597
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8440,6 +8567,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &891192677
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8714,6 +8843,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &911675206
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9149,6 +9280,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &935388406
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9348,6 +9481,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &944125260
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10358,6 +10493,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &1031712835
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10557,6 +10694,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &1041945099
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10715,6 +10854,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!222 &1087888913
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -11042,6 +11183,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!222 &1145270199
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -11316,6 +11459,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &1176111754
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11590,6 +11735,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &1183064319
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11748,6 +11895,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!222 &1194974343
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -12375,6 +12524,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &1257598925
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12574,6 +12725,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &1295565301
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12768,6 +12921,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!222 &1308187969
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -12967,6 +13122,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &1325440193
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -13607,6 +13764,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &1398972958
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -13806,6 +13965,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &1414233961
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -13964,6 +14125,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &1425204817
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -14163,6 +14326,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &1439583440
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -14627,6 +14792,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &1484875213
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -14785,6 +14952,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!222 &1495664399
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -14984,6 +15153,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &1495809778
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15316,6 +15487,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &1500476332
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16305,6 +16478,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &1579392334
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16463,6 +16638,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!222 &1590354587
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -17181,6 +17358,7 @@ GameObject:
   - component: {fileID: 1728581252}
   - component: {fileID: 1728581251}
   - component: {fileID: 1728581250}
+  - component: {fileID: 1728581253}
   m_Layer: 0
   m_Name: Item Label
   m_TagString: Untagged
@@ -17307,6 +17485,28 @@ RectTransform:
   m_AnchoredPosition: {x: 5, y: -0.5}
   m_SizeDelta: {x: -30, y: -3}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1728581253
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1728581249}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 792a9075ad30e6c4ca01ffe98978dc24, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.UI.LocalizedFontBinding
+  _font:
+    m_TableReference:
+      m_TableCollectionName: FrontendFonts
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key: UI
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!1 &1748433822
 GameObject:
   m_ObjectHideFlags: 0
@@ -17406,6 +17606,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &1748433826
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -17639,6 +17841,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &1757509486
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -18010,6 +18214,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &1769074871
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -18329,6 +18535,7 @@ GameObject:
   - component: {fileID: 1785128058}
   - component: {fileID: 1785128057}
   - component: {fileID: 1785128056}
+  - component: {fileID: 1785128059}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -18455,6 +18662,28 @@ RectTransform:
   m_AnchoredPosition: {x: -7.5, y: -0.5}
   m_SizeDelta: {x: -35, y: -13}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1785128059
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1785128055}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 792a9075ad30e6c4ca01ffe98978dc24, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.UI.LocalizedFontBinding
+  _font:
+    m_TableReference:
+      m_TableCollectionName: FrontendFonts
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key: UI
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!1 &1785843056
 GameObject:
   m_ObjectHideFlags: 0
@@ -18590,6 +18819,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &1800255251
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -19304,6 +19535,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &1840374434
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -19698,6 +19931,7 @@ GameObject:
   - component: {fileID: 1879446175}
   - component: {fileID: 1879446177}
   - component: {fileID: 1879446176}
+  - component: {fileID: 1879446178}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -19824,6 +20058,28 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1879446174}
   m_CullTransparentMesh: 1
+--- !u!114 &1879446178
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1879446174}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 792a9075ad30e6c4ca01ffe98978dc24, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.UI.LocalizedFontBinding
+  _font:
+    m_TableReference:
+      m_TableCollectionName: FrontendFonts
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key: UI
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!1 &1882091017
 GameObject:
   m_ObjectHideFlags: 0
@@ -20394,6 +20650,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!222 &1897759951
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -20631,6 +20889,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &1916907073
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -21413,6 +21673,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &2045934222
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -21978,6 +22240,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &2100497004
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -22342,6 +22606,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &2117133851
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -22536,6 +22802,8 @@ MonoBehaviour:
       m_Key: UI
     m_FallbackState: 0
     m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!114 &2137129612
 MonoBehaviour:
   m_ObjectHideFlags: 0

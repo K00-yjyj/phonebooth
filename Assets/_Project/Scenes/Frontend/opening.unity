@@ -937,6 +937,7 @@ GameObject:
   - component: {fileID: 437235953}
   - component: {fileID: 437235955}
   - component: {fileID: 437235954}
+  - component: {fileID: 437235956}
   m_Layer: 0
   m_Name: TitleText
   m_TagString: Untagged
@@ -1063,6 +1064,28 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 437235952}
   m_CullTransparentMesh: 1
+--- !u!114 &437235956
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 437235952}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 792a9075ad30e6c4ca01ffe98978dc24, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.UI.LocalizedFontBinding
+  _font:
+    m_TableReference:
+      m_TableCollectionName: FrontendFonts
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key: UI
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!1 &641479422
 GameObject:
   m_ObjectHideFlags: 0
@@ -1074,6 +1097,7 @@ GameObject:
   - component: {fileID: 641479423}
   - component: {fileID: 641479425}
   - component: {fileID: 641479424}
+  - component: {fileID: 641479426}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -1200,6 +1224,28 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 641479422}
   m_CullTransparentMesh: 1
+--- !u!114 &641479426
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 641479422}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 792a9075ad30e6c4ca01ffe98978dc24, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.UI.LocalizedFontBinding
+  _font:
+    m_TableReference:
+      m_TableCollectionName: FrontendFonts
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key: UI
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!1 &659756391
 GameObject:
   m_ObjectHideFlags: 0
