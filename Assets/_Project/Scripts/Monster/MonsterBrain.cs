@@ -50,6 +50,7 @@ namespace FactoryEscape.Monster
         private MonsterVent _exitVent;
         private Vector3 _afterVent;
         private float _ventTimeLeft;
+        private float _attackPauseLeft;
         private Renderer[] _renderers;
 
         public MonsterState State { get; private set; }
@@ -260,6 +261,18 @@ namespace FactoryEscape.Monster
 
         private void UpdateChase()
         {
+            // 한 대 친 뒤 잠깐 멈춰 플레이어가 도망칠 틈을 준다. 없으면 붙은 채로 바로 두 번째 타격이 들어간다.
+            if (_attackPauseLeft > 0f)
+            {
+                _attackPauseLeft -= Time.deltaTime;
+                if (_attackPauseLeft > 0f)
+                {
+                    return;
+                }
+
+                _agent.isStopped = false;
+            }
+
             if (
                 _chased == null
                 || !_chased.IsAlive
@@ -270,8 +283,24 @@ namespace FactoryEscape.Monster
                 return;
             }
 
+            if (IsInAttackRange(_chased))
+            {
+                _chased.ReceiveAttack();
+                _attackPauseLeft = _settings.AttackRecovery;
+                _agent.isStopped = true;
+                return;
+            }
+
             // 시야에서 사라진 뒤 잠깐은 실제 위치를 계속 따라간다.
             _agent.SetDestination(_chased.Position);
+        }
+
+        private bool IsInAttackRange(MonsterTarget target)
+        {
+            Vector3 offset = target.Position - transform.position;
+            offset.y = 0f;
+            return _settings.FloorOf(target.Position) == Floor
+                && offset.sqrMagnitude <= _settings.AttackRange * _settings.AttackRange;
         }
 
         private void EnterSweep(MonsterState state, float speed)
