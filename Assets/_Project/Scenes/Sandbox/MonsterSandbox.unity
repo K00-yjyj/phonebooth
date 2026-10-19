@@ -502,6 +502,7 @@ GameObject:
   m_Component:
   - component: {fileID: 829699802}
   - component: {fileID: 829699803}
+  - component: {fileID: 829699804}
   m_Layer: 0
   m_Name: TestPlayer
   m_TagString: Untagged
@@ -537,6 +538,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e291f40bd2bc27f42b21bf65b9da5351, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.MonsterTarget
+--- !u!114 &829699804
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 829699801}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1bccbfdedbdc29e4383499548166f341, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.VoiceNoiseEmitter
+  _monsterSettings: {fileID: 11400000, guid: be475c2ae917fa24c8259fd2468acea7, type: 2}
+  _interval: 0.5
 --- !u!1 &831013141
 GameObject:
   m_ObjectHideFlags: 0
@@ -1213,6 +1228,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 2624566909678251312, guid: e95a0ab6562aed64d9211311aca95614, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1885164872}
+    - targetCorrespondingSourceObject: {fileID: 2624566909678251312, guid: e95a0ab6562aed64d9211311aca95614, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1885164873}
   m_SourcePrefab: {fileID: 100100000, guid: e95a0ab6562aed64d9211311aca95614, type: 3}
 --- !u!1 &1885164867 stripped
 GameObject:
@@ -1272,6 +1290,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.MonsterVision
   _settings: {fileID: 11400000, guid: be475c2ae917fa24c8259fd2468acea7, type: 2}
+--- !u!114 &1885164873
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1885164867}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5ed00bac261d4d4385a914e5e6944c5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.MonsterHearing
+  _noiseSettings: {fileID: 11400000, guid: c8497fecf223bc749a60e6c9c96b5eda, type: 2}
 --- !u!1 &1980800160
 GameObject:
   m_ObjectHideFlags: 0

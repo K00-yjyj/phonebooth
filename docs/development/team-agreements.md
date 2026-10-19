@@ -27,6 +27,7 @@
 | `NoiseEvents.Emitted`, `NoiseSettings.CanHear(NoiseEvent, Vector3, int)` | 소음 이벤트 → 괴물 AI | 듣는 쪽이 `Data/Monster/NoiseSettings` 에셋으로 판정한다. 반경 기본값은 기획서 소음 표, 다른 층은 `반경 × 0.35^층차`, 거리는 높이를 뺀 수평 거리다. | S15P31E107-150 |
 | `MonsterTarget` | 괴물 AI → 플레이어 | 플레이어 프리팹 루트(발밑 기준)에 붙인다. 사망 처리 쪽이 `IsAlive = false`로 바꾸면 괴물이 무시한다. | S15P31E107-151 |
 | `MonsterWaypoint` | 괴물 AI → 맵 생성 | 괴물이 순찰할 방마다 바닥 위치에 하나씩 놓는다. 기획서의 Monster Spawn Point 자리다. | S15P31E107-151 |
+| `VoiceNoiseEmitter.IsSpeaking` | 괴물 AI → 음성 | 플레이어 프리팹에 붙인다. 음성 기능이 서버 쪽 플레이어 오브젝트에서 말하는 동안 `true`로 두면 0.5초마다 음성 소음을 낸다. | S15P31E107-153 |
 | 괴물의 층 계산 | 괴물 AI → 맵 생성 | 1층 바닥 y = 0, 층 높이 5 m(`MonsterSettings`)로 층을 나눈다. 맵 생성이 층 번호를 제공하면 그 값으로 바꾼다. | S15P31E107-151 |
 | `Frontend`, `FrontendFonts` Localization 테이블 | 설정 UI → UI | 번역과 언어별 TMP 폰트를 관리한다. 새 텍스트는 LocalizeStringEvent와 LocalizedFontBinding을 연결하고 테이블 변경 후 Addressables 콘텐츠를 다시 빌드한다. | S15P31E107-202 |
 | `PlayerStart` 오브젝트 | 맵 생성 → 플레이어 | 생성된 맵의 시작 방에 위치·방향만 남긴다. 플레이어는 만들지 않으므로 스폰하는 쪽에서 이 위치를 쓴다. | S15P31E107-201 |
