@@ -5,9 +5,11 @@
 
 ## 맡은 영역
 
-- 네트워크 세션: `Assets/_Project/Scripts/Networking/`
-- `Bootstrap`, `Lobby` 씬
+- 네트워크 전반(세션·동기화): `Assets/_Project/Scripts/Networking/`
+- 멀티 방 상세 구현: `Bootstrap`, `Lobby` 씬
 - 로비 참가자 목록 임시 화면: `Assets/_Project/Scripts/UI/LobbyRosterView.cs`
+- 기믹 구현
+- 사운드·음성: `Assets/_Project/Audio/`, `Assets/_Project/Scripts/Audio/`, `Assets/_Project/Scripts/Voice/`
 - 협업 규칙 문서: `AGENTS.md`, `docs/development/team-agreements.md`, `.agents/skills/`
 
 ## 한 일
