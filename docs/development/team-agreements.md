@@ -22,6 +22,8 @@
 | 씬 이름 `Settings` | 설정 UI → 메인 메뉴 | `MainMenuController`가 Settings를 열고 뒤로 가기는 opening을 연다. 두 씬을 빌드 목록에 유지한다. | S15P31E107-202 |
 | `GameSettings.Current`, `GetKey(GameControlAction)` | 설정 UI → 플레이어·카메라·음성 | 감도·변경 키·마이크 장치를 읽는다. `Changed` 이벤트로 미리보기와 적용을 받으며, 실제 소비 기능에서 연결한다. | S15P31E107-202 |
 | `AudioVolumeBinding` | 설정 UI → 오디오 | AudioSource에 붙여 Music/Effects/Voice를 지정한다. 원래 소스 음량에 해당 채널 설정을 곱하며, 전체 음량은 AudioListener에 적용한다. | S15P31E107-202 |
+| `NoiseEvents.Emit(NoiseType, Vector3, int floor)` | 소음 이벤트 → 플레이어·전화·엘리베이터·미션·음성 | 괴물을 부르는 소리는 모두 이것으로 낸다. 서버에서만 호출한다. 소리를 내는 쪽은 반경을 넘기지 않는다. 층 번호 기준은 맵 생성 쪽이 정하면 따른다. | S15P31E107-150 |
+| `NoiseEvents.Emitted`, `NoiseSettings.CanHear(NoiseEvent, Vector3, int)` | 소음 이벤트 → 괴물 AI | 듣는 쪽이 `Data/Monster/NoiseSettings` 에셋으로 판정한다. 반경 기본값은 기획서 소음 표, 다른 층은 `반경 × 0.35^층차`, 거리는 높이를 뺀 수평 거리다. | S15P31E107-150 |
 | `Frontend`, `FrontendFonts` Localization 테이블 | 설정 UI → UI | 번역과 언어별 TMP 폰트를 관리한다. 새 텍스트는 LocalizeStringEvent와 LocalizedFontBinding을 연결하고 테이블 변경 후 Addressables 콘텐츠를 다시 빌드한다. | S15P31E107-202 |
 | `PlayerStart` 오브젝트 | 맵 생성 → 플레이어 | 생성된 맵의 시작 방에 위치·방향만 남긴다. 플레이어는 만들지 않으므로 스폰하는 쪽에서 이 위치를 쓴다. | S15P31E107-201 |
 | SciFi Warehouse Kit 경로 `Assets/ThirdParty/SciFiWarehouseKit` | 맵 팀 내부 | Git에 올리지 않고 각자 Asset Store에서 임포트해 이 경로로 옮기고 URP 머티리얼로 변환한다. 임시 방 프리팹과 생성기의 닫힌 문 벽이 이 경로를 참조한다. | S15P31E107-201 |

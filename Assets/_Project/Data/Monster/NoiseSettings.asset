@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4084aaea9936de4a8fff034bb502108, type: 3}
+  m_Name: NoiseSettings
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Audio.NoiseSettings
+  _walkRadius: 4
+  _runRadius: 12
+  _phoneRingRadius: 35
+  _phoneCallRadius: 10
+  _elevatorRadius: 40
+  _machineRadius: 15
+  _voiceRadius: 15
+  _alarmRadius: 30
+  _floorAttenuation: 0.35
