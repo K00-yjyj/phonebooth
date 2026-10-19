@@ -19,6 +19,13 @@ namespace FactoryEscape.Monster
     {
         private const float ArrivalTolerance = 0.2f;
 
+        private enum VentTravel
+        {
+            None,
+            WalkingToVent,
+            Inside,
+        }
+
         [SerializeField]
         private MonsterSettings _settings;
 
@@ -37,13 +44,22 @@ namespace FactoryEscape.Monster
         private float _lastSeenTime;
         private float _appearedTime;
 
+        // 순찰·조사 중 다른 층으로 갈 때만 환풍구를 쓴다. 추격·수색은 계단(NavMesh)으로 간다.
+        private VentTravel _ventTravel;
+        private MonsterVent _exitVent;
+        private Vector3 _afterVent;
+        private float _ventTimeLeft;
+        private Renderer[] _renderers;
+
         public MonsterState State { get; private set; }
         public MonsterTarget Chased => _chased;
         public int Floor => _settings.FloorOf(transform.position);
+        public bool IsInVent => _ventTravel == VentTravel.Inside;
 
         private void Awake()
         {
             _agent = GetComponent<NavMeshAgent>();
+            _renderers = GetComponentsInChildren<Renderer>();
         }
 
         private void Start()
@@ -60,10 +76,10 @@ namespace FactoryEscape.Monster
             EnterPatrol();
         }
 
-        // 추격 중에는 소리보다 눈에 보이는 플레이어를 우선한다.
+        // 추격 중에는 소리보다 눈에 보이는 플레이어를 우선한다. 환풍구 안에서는 나올 때까지 계획을 바꾸지 않는다.
         public void HearNoise(Vector3 position)
         {
-            if (State == MonsterState.Chase)
+            if (State == MonsterState.Chase || IsInVent)
             {
                 return;
             }
@@ -75,11 +91,12 @@ namespace FactoryEscape.Monster
         // 시각 감지가 플레이어를 보고 있는 동안 매 프레임 호출한다.
         public void ReportTargetVisible(MonsterTarget target)
         {
-            if (!target.IsAlive)
+            if (!target.IsAlive || IsInVent)
             {
                 return;
             }
 
+            _ventTravel = VentTravel.None;
             _chased = target;
             _lastSeenTime = Time.time;
             _focus = target.Position;
@@ -92,6 +109,12 @@ namespace FactoryEscape.Monster
 
         private void Update()
         {
+            if (_ventTravel != VentTravel.None)
+            {
+                UpdateVentTravel();
+                return;
+            }
+
             switch (State)
             {
                 case MonsterState.Patrol:
@@ -142,14 +165,12 @@ namespace FactoryEscape.Monster
             _patrolWaypoint = PickPatrolWaypoint();
             if (_patrolWaypoint != null)
             {
-                _agent.SetDestination(_patrolWaypoint.Position);
+                MoveTo(_patrolWaypoint.Position);
             }
         }
 
         private MonsterWaypoint PickPatrolWaypoint()
         {
-            int floor = Floor;
-
             // 등장 초반에는 플레이어가 있는 방을 자주 골라 첫 조우를 만든다. 누구에게 갈지는 고정하지 않는다.
             if (
                 Time.time - _appearedTime < _settings.EarlyEncounterDuration
@@ -157,7 +178,7 @@ namespace FactoryEscape.Monster
             )
             {
                 MonsterWaypoint playerRoom = WaypointNearRandomTarget();
-                if (playerRoom != null && _settings.FloorOf(playerRoom.Position) == floor)
+                if (playerRoom != null && CanPatrolTo(playerRoom))
                 {
                     return playerRoom;
                 }
@@ -166,7 +187,7 @@ namespace FactoryEscape.Monster
             _candidates.Clear();
             foreach (MonsterWaypoint waypoint in MonsterWaypoint.Active)
             {
-                if (waypoint != _patrolWaypoint && _settings.FloorOf(waypoint.Position) == floor)
+                if (waypoint != _patrolWaypoint && CanPatrolTo(waypoint))
                 {
                     _candidates.Add(waypoint);
                 }
@@ -178,6 +199,17 @@ namespace FactoryEscape.Monster
             }
 
             return _candidates[Random.Range(0, _candidates.Count)];
+        }
+
+        // 순찰은 계단을 쓰지 않으므로 다른 층 방은 양쪽 층에 환풍구가 있을 때만 고른다.
+        private bool CanPatrolTo(MonsterWaypoint waypoint)
+        {
+            int floor = _settings.FloorOf(waypoint.Position);
+            return floor == Floor
+                || (
+                    NearestVent(transform.position, Floor) != null
+                    && NearestVent(waypoint.Position, floor) != null
+                );
         }
 
         private MonsterWaypoint WaypointNearRandomTarget()
@@ -247,11 +279,17 @@ namespace FactoryEscape.Monster
             _agent.speed = speed;
             _chased = null;
             _reachedFocus = false;
-            _sweepTimeLeft =
-                state == MonsterState.Investigate
-                    ? _settings.InvestigateDuration
-                    : _settings.SearchDuration;
-            _agent.SetDestination(_focus);
+            if (state == MonsterState.Investigate)
+            {
+                _sweepTimeLeft = _settings.InvestigateDuration;
+                MoveTo(_focus);
+            }
+            else
+            {
+                _sweepTimeLeft = _settings.SearchDuration;
+                _ventTravel = VentTravel.None;
+                _agent.SetDestination(_focus);
+            }
         }
 
         // 목표 위치에 도착한 뒤부터 정해진 시간 동안 주변을 돌아다닌다.
@@ -288,6 +326,82 @@ namespace FactoryEscape.Monster
             if (NavMesh.SamplePosition(point, out NavMeshHit hit, radius, NavMesh.AllAreas))
             {
                 _agent.SetDestination(hit.position);
+            }
+        }
+
+        // 목적지가 다른 층이면 가까운 환풍구로 들어가 목적지와 가까운 환풍구로 나온 뒤 이어서 간다.
+        private void MoveTo(Vector3 destination)
+        {
+            _ventTravel = VentTravel.None;
+            int targetFloor = _settings.FloorOf(destination);
+            if (targetFloor != Floor)
+            {
+                MonsterVent entry = NearestVent(transform.position, Floor);
+                MonsterVent exit = NearestVent(destination, targetFloor);
+                if (entry != null && exit != null)
+                {
+                    _ventTravel = VentTravel.WalkingToVent;
+                    _exitVent = exit;
+                    _afterVent = destination;
+                    _agent.SetDestination(entry.Position);
+                    return;
+                }
+            }
+
+            _agent.SetDestination(destination);
+        }
+
+        private void UpdateVentTravel()
+        {
+            if (_ventTravel == VentTravel.WalkingToVent)
+            {
+                if (HasArrived())
+                {
+                    _ventTravel = VentTravel.Inside;
+                    _ventTimeLeft = _settings.VentTravelTime;
+                    _agent.enabled = false;
+                    SetVisible(false);
+                }
+
+                return;
+            }
+
+            _ventTimeLeft -= Time.deltaTime;
+            if (_ventTimeLeft > 0f)
+            {
+                return;
+            }
+
+            _ventTravel = VentTravel.None;
+            transform.position = _exitVent.Position;
+            _agent.enabled = true;
+            _agent.Warp(_exitVent.Position);
+            SetVisible(true);
+            _agent.SetDestination(_afterVent);
+        }
+
+        private MonsterVent NearestVent(Vector3 position, int floor)
+        {
+            MonsterVent nearest = null;
+            float nearestSqr = float.MaxValue;
+            foreach (MonsterVent vent in MonsterVent.Active)
+            {
+                float sqr = (vent.Position - position).sqrMagnitude;
+                if (_settings.FloorOf(vent.Position) == floor && sqr < nearestSqr)
+                {
+                    nearest = vent;
+                    nearestSqr = sqr;
+                }
+            }
+
+            return nearest;
+        }
+
+        private void SetVisible(bool visible)
+        {
+            foreach (Renderer part in _renderers)
+            {
+                part.enabled = visible;
             }
         }
 

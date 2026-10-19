@@ -19,7 +19,7 @@ namespace FactoryEscape.Monster
         private void Update()
         {
             // 클라이언트에서는 MonsterBrain이 꺼지므로 시야 판정도 서버에서만 한다.
-            if (!_brain.enabled)
+            if (!_brain.enabled || _brain.IsInVent)
             {
                 return;
             }
