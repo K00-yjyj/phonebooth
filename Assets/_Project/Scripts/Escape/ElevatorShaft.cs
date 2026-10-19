@@ -1,0 +1,140 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using FactoryEscape.Audio;
+using UnityEngine;
+
+namespace FactoryEscape.Escape
+{
+    // 층 이동용 엘리베이터. 칸을 실제로 움직이지 않고, 층마다 놓인 칸 사이에서 탄 사람을 순간 이동한다.
+    // 멀티에서 움직이는 바닥 위 플레이어를 맞추는 문제를 피하려는 방식이다.
+    public sealed class ElevatorShaft : MonoBehaviour
+    {
+        [Serializable]
+        private sealed class Stop
+        {
+            public ElevatorDoor Door;
+            public BoxCollider BoardingArea; // 이 범위 안의 CharacterController를 함께 옮긴다
+            public Transform Interior; // 이동 중 흔들릴 소품
+            public Light[] Lights; // 이동 중 깜빡일 조명
+        }
+
+        [SerializeField]
+        private Stop[] _stops; // 0 = 1층
+
+        [SerializeField]
+        private int _startFloor;
+
+        [SerializeField]
+        private float _secondsPerFloor = 2f;
+
+        [SerializeField]
+        private float _shakeAmount = 0.03f;
+
+        private int _currentFloor;
+
+        public int CurrentFloor => _currentFloor;
+        public bool IsMoving { get; private set; }
+
+        private void Start()
+        {
+            _currentFloor = _startFloor;
+            for (int floor = 0; floor < _stops.Length; floor++)
+            {
+                if (floor != _currentFloor)
+                {
+                    _stops[floor].Door.CloseImmediately();
+                }
+            }
+        }
+
+        // 칸 안의 층 버튼과 칸 밖의 호출 버튼이 모두 이걸 부른다.
+        public void RequestFloor(int floor)
+        {
+            if (IsMoving || floor < 0 || floor >= _stops.Length)
+            {
+                return;
+            }
+
+            if (floor == _currentFloor)
+            {
+                _stops[floor].Door.Open();
+                return;
+            }
+
+            StartCoroutine(Travel(floor));
+        }
+
+        private IEnumerator Travel(int targetFloor)
+        {
+            IsMoving = true;
+            var from = _stops[_currentFloor];
+            var to = _stops[targetFloor];
+
+            from.Door.Close();
+            yield return new WaitUntil(() => from.Door.IsClosed);
+
+            // 기획: 엘리베이터는 빠르지만 큰 소음으로 괴물을 부른다.
+            NoiseEvents.Emit(NoiseType.Elevator, from.Door.transform.position, _currentFloor);
+
+            float duration = Mathf.Abs(targetFloor - _currentFloor) * _secondsPerFloor;
+            yield return Shake(from, duration);
+
+            var offset = to.BoardingArea.transform.position - from.BoardingArea.transform.position;
+            foreach (var rider in FindRiders(from.BoardingArea))
+            {
+                // CharacterController는 켜진 채로 위치를 바꾸면 무시되므로 잠깐 끈다.
+                rider.enabled = false;
+                rider.transform.position += offset;
+                rider.enabled = true;
+            }
+
+            _currentFloor = targetFloor;
+            to.Door.Open();
+            IsMoving = false;
+        }
+
+        private IEnumerator Shake(Stop stop, float duration)
+        {
+            var origin = stop.Interior.localPosition;
+            var intensities = Array.ConvertAll(stop.Lights, light => light.intensity);
+            for (float elapsed = 0f; elapsed < duration; elapsed += Time.deltaTime)
+            {
+                stop.Interior.localPosition =
+                    origin + UnityEngine.Random.insideUnitSphere * _shakeAmount;
+                for (int i = 0; i < stop.Lights.Length; i++)
+                {
+                    stop.Lights[i].intensity =
+                        intensities[i] * (UnityEngine.Random.value < 0.15f ? 0.2f : 1f);
+                }
+
+                yield return null;
+            }
+
+            stop.Interior.localPosition = origin;
+            for (int i = 0; i < stop.Lights.Length; i++)
+            {
+                stop.Lights[i].intensity = intensities[i];
+            }
+        }
+
+        private static List<CharacterController> FindRiders(BoxCollider area)
+        {
+            var riders = new List<CharacterController>();
+            var hits = Physics.OverlapBox(
+                area.transform.TransformPoint(area.center),
+                Vector3.Scale(area.size, area.transform.lossyScale) * 0.5f,
+                area.transform.rotation
+            );
+            foreach (var hit in hits)
+            {
+                if (hit is CharacterController rider && !riders.Contains(rider))
+                {
+                    riders.Add(rider);
+                }
+            }
+
+            return riders;
+        }
+    }
+}

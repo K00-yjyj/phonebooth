@@ -13,6 +13,8 @@ using UnityEngine.SceneManagement;
 //   1. LoadTemplates: Rooms 폴더의 방 프리팹을 읽어 크기·문·스폰 지점을 정리한다.
 //   2. TryLayout: 실제 오브젝트 없이 "어디에 어떤 방을 놓을지"만 계산한다.
 //      시작 방 → 열린 문에 맞는 방을 회전해 붙이기 → 겹치면 다른 방·회전 시도 → 층마다 반복.
+//      층마다 떨어진 구역을 통로 조각(Passage_A)으로 잇고, 가능하면 순환 고리를 1~2개 만든다.
+//      통로는 한 번에 최대 3칸까지만 깔고, 고리를 못 만든 층은 가지형으로 둔다.
 //   3. Build: 계산 결과대로 방을 생성하고, 남은 문은 닫힌 문 벽으로 막고, 스폰 지점을 고른다.
 //      시작 방에는 "PlayerStart" 오브젝트를 남긴다. 플레이어 생성은 하지 않는다.
 //
@@ -30,8 +32,13 @@ internal static class TempMapGenerator
     private const string RoomFolder = "Assets/_Project/Prefabs/Rooms";
     private const string ClosedDoorPath =
         "Assets/ThirdParty/SciFiWarehouseKit/Prefabs/Structures/Walls/Wall DoorClosed.prefab";
-    private const string StartRoomName = "Corridor_A";
+    private const string StartRoomName = "ElevatorEntry_A"; // 출입·탈출 엘리베이터. 맵에 1개만 놓는다.
+    private const string ConnectorRoomName = "Corridor_A"; // 문이 많은 연결용 방
+    private const string ShaftRoomName = "ElevatorShaft_A"; // 층 이동용 엘리베이터. 프리팹이 있으면 맵마다 1개
     private const string StairRoomName = "Stairwell_A";
+    private const string PassageRoomName = "Passage_A"; // 사방에 문이 있는 1칸 통로. 구역 잇기·고리용
+    private const string PlainWallPath =
+        "Assets/ThirdParty/SciFiWarehouseKit/Prefabs/Structures/Walls/Wall Plain.prefab";
 
     private const int FixedSeed = 0; // 0이면 매번 랜덤
     private const float Tile = 6f;
@@ -40,6 +47,14 @@ internal static class TempMapGenerator
     private const int MinRooms = 6;
     private const int MaxRooms = 10;
     private const int Floors = 3;
+
+    // 층마다 순환 고리를 이만큼 만들어 보되, 못 만들면 가지형 층으로 둔다.
+    private const int MinLoops = 1;
+    private const int MaxLoops = 2;
+
+    // 통로 조각이 한 줄로 길게 이어지면 불쾌하므로, 한 번에 까는 통로는 이 칸 수까지만 허용한다.
+    private const int MaxPassageRun = 3;
+    private static readonly float[] _loopTimings = { 0.5f, 0.8f }; // 층이 이만큼 찼을 때 고리를 만든다
     private const int MaxAttempts = 50; // 방이 목표 개수만큼 안 붙으면 다음 시드로 다시 시도
 
     // 방 프리팹 안의 문 하나. 위치·방향은 방 기준(로컬) 좌표다.
@@ -86,6 +101,7 @@ internal static class TempMapGenerator
         public Vector3 Facing;
         public int Level;
         public bool Connected;
+        public OpenDoor Partner;
     }
 
     // 플레이 모드에 들어갈 때 Unity가 자동으로 호출한다. ProcGenTest 씬에서만 동작한다.
@@ -102,10 +118,12 @@ internal static class TempMapGenerator
         if (
             !templates.Any(t => t.Prefab.name == StartRoomName)
             || !templates.Any(t => t.Prefab.name == StairRoomName)
+            || !templates.Any(t => t.Prefab.name == ConnectorRoomName)
+            || !templates.Any(t => t.Prefab.name == PassageRoomName)
         )
         {
             Debug.LogWarning(
-                $"[TempMapGenerator] {RoomFolder}에 {StartRoomName}, {StairRoomName} 프리팹이 있어야 생성할 수 있습니다."
+                $"[TempMapGenerator] {RoomFolder}에 {StartRoomName}, {StairRoomName}, {ConnectorRoomName}, {PassageRoomName} 프리팹이 있어야 생성할 수 있습니다."
             );
             return;
         }
@@ -209,9 +227,20 @@ internal static class TempMapGenerator
         rooms = new List<Placement>();
         doors = new List<OpenDoor>();
         var occupied = new HashSet<(int, int, int)>(); // 이미 방이 차지한 (층, x칸, z칸)
+        // 위층 엘리베이터 문 앞 칸. 방은 못 놓고, 층을 다 키운 뒤 통로로 잇는 데만 쓴다.
+        var reserved = new HashSet<(int, int, int)>();
         var start = templates.First(t => t.Prefab.name == StartRoomName);
         var stair = templates.First(t => t.Prefab.name == StairRoomName);
-        var normal = templates.Where(t => t != stair).ToList();
+        var connector = templates.First(t => t.Prefab.name == ConnectorRoomName);
+        var shaft = templates.FirstOrDefault(t => t.Prefab.name == ShaftRoomName);
+        var passage = templates.First(t => t.Prefab.name == PassageRoomName);
+        // 시작 방·계단실·층 이동 엘리베이터·통로 조각은 정해진 때만 놓으므로 랜덤 후보에서 뺀다.
+        var normal = templates
+            .Where(t => t != stair && t != start && t != shaft && t != passage)
+            .ToList();
+        // 층 이동 엘리베이터는 모든 층을 관통하므로 1층에서만, 맵에 1개 놓는다.
+        bool needShaft = shaft != null;
+        Placement placedShaft = null;
         var counts = new int[Floors];
         var targets = new int[Floors];
         var log = new System.Text.StringBuilder();
@@ -226,10 +255,26 @@ internal static class TempMapGenerator
         {
             targets[level] = random.Next(MinRooms, MaxRooms + 1);
             bool needStair = level < Floors - 1; // 맨 위층이 아니면 계단실이 꼭 필요하다
+            int wantLoops = random.Next(MinLoops, MaxLoops + 1);
+            int loopTimingIndex = 0;
 
             for (int step = 0; step < 300 && counts[level] < targets[level]; step++)
             {
-                var open = doors.Where(d => !d.Connected && d.Level == level).ToList();
+                // 층이 다 차면 빈 칸을 향한 열린 문이 거의 안 남으므로, 중간중간 고리를 먼저 만든다.
+                if (
+                    loopTimingIndex < _loopTimings.Length
+                    && counts[level] >= targets[level] * _loopTimings[loopTimingIndex]
+                )
+                {
+                    loopTimingIndex++;
+                    CarveLoops(level, wantLoops, passage, rooms, doors, occupied, random);
+                }
+
+                var open = doors
+                    .Where(d =>
+                        !d.Connected && d.Level == level && !(d.Owner == placedShaft && d.Level > 0)
+                    )
+                    .ToList();
                 if (open.Count == 0)
                 {
                     break;
@@ -238,14 +283,29 @@ internal static class TempMapGenerator
                 var target = open[random.Next(open.Count)];
                 // 계단실은 층의 방이 절반쯤 찼을 때 붙인다. 시작 방 바로 옆에 계단이 생기는 걸 줄인다.
                 bool placeStair = needStair && counts[level] >= targets[level] / 2;
-                var pool = placeStair ? new List<Template> { stair } : Shuffle(normal, random);
-                // 문이 1개뿐인 방만 붙으면 금방 막다른 길이 되므로, 열린 문이 적을 땐 복도를 먼저 시도한다.
-                if (!placeStair && open.Count <= 2)
+                // 엘리베이터는 1층이 거의 찼을 때 붙여 계단실과 떨어진 곳에 생기게 한다.
+                bool placeShaft =
+                    !placeStair && needShaft && level == 0 && counts[level] >= targets[level] - 2;
+                List<Template> pool;
+                if (placeStair)
                 {
-                    pool = pool.OrderByDescending(t => t == start).ToList();
+                    pool = new List<Template> { stair };
+                }
+                else if (placeShaft)
+                {
+                    pool = new List<Template> { shaft };
+                }
+                else
+                {
+                    pool = Shuffle(normal, random);
+                    // 문이 1개뿐인 방만 붙으면 금방 막다른 길이 되므로, 열린 문이 적을 땐 복도를 먼저 시도한다.
+                    if (open.Count <= 3)
+                    {
+                        pool = pool.OrderByDescending(t => t == connector).ToList();
+                    }
                 }
 
-                if (TryAttach(pool, target, occupied, random, out var placed))
+                if (TryAttach(pool, target, occupied, reserved, random, out var placed))
                 {
                     Commit(placed, rooms, doors, occupied);
                     counts[level]++;
@@ -253,14 +313,58 @@ internal static class TempMapGenerator
                     {
                         needStair = false;
                     }
+
+                    if (placed.Room == shaft)
+                    {
+                        needShaft = false;
+                        placedShaft = placed;
+                        foreach (var d in doors.Where(d => d.Owner == placed && d.Level > 0))
+                        {
+                            reserved.Add(OutsideCell(d));
+                        }
+                    }
                 }
             }
 
-            if (counts[level] < MinRooms || needStair)
+            if (counts[level] < MinRooms || needStair || (level == 0 && needShaft))
             {
                 report = null;
                 return false;
             }
+
+            // 한 층은 모두 이어져야 한다. 계단 쪽과 엘리베이터 쪽 구역이 따로 자라면 통로로 잇는다.
+            // (엘리베이터로만 갈 수 있는 구역은 고난이도 맵 아이디어로 남겨 둔다.)
+            for (int guard = 0; guard < 10 && CountComponents(level, rooms, doors) > 1; guard++)
+            {
+                var groups = FloorComponents(level, rooms, doors);
+                if (
+                    !TryCarveBest(
+                        level,
+                        (a, b) => groups[a.Owner] != groups[b.Owner] ? 0 : -1,
+                        MaxPassageRun,
+                        passage,
+                        rooms,
+                        doors,
+                        occupied,
+                        random
+                    )
+                )
+                {
+                    break;
+                }
+            }
+
+            if (CountComponents(level, rooms, doors) > 1)
+            {
+                report = null;
+                return false;
+            }
+
+            // 중간에 못 채운 고리는 층이 다 찬 뒤 한 번 더 시도한다.
+            CarveLoops(level, wantLoops, passage, rooms, doors, occupied, random);
+
+            // 고리를 못 만들었어도 가지형 층으로 그대로 쓴다.
+            int loops = CountLoops(level, rooms, doors);
 
             // 기획 규칙: 층마다 전화부스 1개 이상
             bool hasTelephone = rooms.Any(r =>
@@ -274,9 +378,20 @@ internal static class TempMapGenerator
                 return false;
             }
 
-            log.AppendLine($"{level + 1}층: 방 {counts[level]}개 (목표 {targets[level]})");
+            int passages = rooms.Count(r => r.Room == passage && r.BaseLevel == level);
+            log.AppendLine(
+                $"{level + 1}층: 방 {counts[level]}개 (목표 {targets[level]}), 통로 조각 {passages}개, 순환 고리 {loops}개"
+            );
         }
 
+        // 엘리베이터의 층 문이 하나라도 막히면 그 층에서 내릴 수 없으므로 다시 생성한다.
+        if (placedShaft != null && doors.Any(d => d.Owner == placedShaft && !d.Connected))
+        {
+            report = null;
+            return false;
+        }
+
+        log.AppendLine($"층 이동 엘리베이터: {(placedShaft != null ? "있음" : "없음")}");
         foreach (var room in rooms)
         {
             log.AppendLine(
@@ -296,6 +411,7 @@ internal static class TempMapGenerator
         List<Template> pool,
         OpenDoor target,
         HashSet<(int, int, int)> occupied,
+        HashSet<(int, int, int)> reserved,
         System.Random random,
         out Placement placed
     )
@@ -338,7 +454,10 @@ internal static class TempMapGenerator
                     };
 
                     // 차지할 칸이 전부 비어 있고 층 범위(60x60m) 안이어야 놓을 수 있다.
-                    if (Cells(candidate).All(c => !occupied.Contains(c) && InBounds(c)))
+                    if (
+                        Cells(candidate)
+                            .All(c => !occupied.Contains(c) && !reserved.Contains(c) && InBounds(c))
+                    )
                     {
                         placed = candidate;
                         return true;
@@ -357,7 +476,8 @@ internal static class TempMapGenerator
         Placement room,
         List<Placement> rooms,
         List<OpenDoor> doors,
-        HashSet<(int, int, int)> occupied
+        HashSet<(int, int, int)> occupied,
+        HashSet<string> openSides = null
     )
     {
         rooms.Add(room);
@@ -376,8 +496,11 @@ internal static class TempMapGenerator
                 Facing = room.Rotation * door.Facing,
                 Level = room.BaseLevel + door.Level,
             };
+            // 통로 조각은 지나가는 방향만 바로 잇는다. 나머지 쪽은 열린 문으로 남겨 나중에 방을 붙일 수 있게 한다.
+            bool connectNow = openSides == null || openSides.Contains(door.Name);
             var partner = doors.FirstOrDefault(d =>
-                !d.Connected
+                connectNow
+                && !d.Connected
                 && d.Level == added.Level
                 && (d.Position - added.Position).sqrMagnitude < 0.01f
                 && Vector3.Dot(d.Facing, added.Facing) < -0.99f
@@ -386,10 +509,281 @@ internal static class TempMapGenerator
             {
                 partner.Connected = true;
                 added.Connected = true;
+                partner.Partner = added;
+                added.Partner = partner;
             }
 
             doors.Add(added);
         }
+    }
+
+    // 한 층의 방을 "문으로 이어진 묶음(구역)"으로 나눈다. 여러 층짜리 방은 그 층의 문만 본다.
+    private static Dictionary<Placement, int> FloorComponents(
+        int level,
+        List<Placement> rooms,
+        List<OpenDoor> doors
+    )
+    {
+        var nodes = rooms.Where(r => Cells(r).Any(c => c.Item1 == level)).ToList();
+        var group = new Dictionary<Placement, int>();
+        int nextId = 0;
+        foreach (var start in nodes)
+        {
+            if (group.ContainsKey(start))
+            {
+                continue;
+            }
+
+            var queue = new Queue<Placement>();
+            queue.Enqueue(start);
+            group[start] = nextId;
+            while (queue.Count > 0)
+            {
+                foreach (var next in Neighbors(level, queue.Dequeue(), doors))
+                {
+                    if (!group.ContainsKey(next))
+                    {
+                        group[next] = nextId;
+                        queue.Enqueue(next);
+                    }
+                }
+            }
+
+            nextId++;
+        }
+
+        return group;
+    }
+
+    private static IEnumerable<Placement> Neighbors(
+        int level,
+        Placement room,
+        List<OpenDoor> doors
+    ) =>
+        doors
+            .Where(d => d.Owner == room && d.Level == level && d.Partner != null)
+            .Select(d => d.Partner.Owner);
+
+    private static int CountComponents(int level, List<Placement> rooms, List<OpenDoor> doors) =>
+        FloorComponents(level, rooms, doors).Values.Distinct().Count();
+
+    // 순환 고리 수 = 연결 수 - 방 수 + 구역 수 (고리가 없으면 0)
+    private static int CountLoops(int level, List<Placement> rooms, List<OpenDoor> doors)
+    {
+        var groups = FloorComponents(level, rooms, doors);
+        int links = doors.Count(d => d.Level == level && d.Partner != null) / 2;
+        return links - groups.Count + groups.Values.Distinct().Count();
+    }
+
+    // 두 방 사이를 문을 몇 번 지나야 가는지 (같은 층 안에서만)
+    private static int HopDistance(int level, Placement from, Placement to, List<OpenDoor> doors)
+    {
+        var distance = new Dictionary<Placement, int> { [from] = 0 };
+        var queue = new Queue<Placement>();
+        queue.Enqueue(from);
+        while (queue.Count > 0)
+        {
+            var current = queue.Dequeue();
+            if (current == to)
+            {
+                return distance[current];
+            }
+
+            foreach (var next in Neighbors(level, current, doors))
+            {
+                if (!distance.ContainsKey(next))
+                {
+                    distance[next] = distance[current] + 1;
+                    queue.Enqueue(next);
+                }
+            }
+        }
+
+        return int.MaxValue;
+    }
+
+    // 같은 구역 안의 두 문을 통로로 이어 층의 고리 수를 want까지 채운다.
+    // 멀리 돌아가야 닿는 쌍을 우선하고, 없으면 가까운 쌍(방 하나를 빙 도는 고리)이라도 잇는다.
+    private static void CarveLoops(
+        int level,
+        int want,
+        Template passage,
+        List<Placement> rooms,
+        List<OpenDoor> doors,
+        HashSet<(int, int, int)> occupied,
+        System.Random random
+    )
+    {
+        for (int guard = 0; guard < 10 && CountLoops(level, rooms, doors) < want; guard++)
+        {
+            bool carved = TryCarveBest(
+                level,
+                (a, b) => Mathf.Min(HopDistance(level, a.Owner, b.Owner, doors), 3),
+                MaxPassageRun,
+                passage,
+                rooms,
+                doors,
+                occupied,
+                random
+            );
+            if (!carved)
+            {
+                return;
+            }
+        }
+    }
+
+    // 두 열린 문을 빈 칸 통로로 이을 수 있는 쌍 중 점수가 가장 높은 쌍을 골라 통로 조각을 깐다.
+    // score가 음수면 제외하고, 점수가 같으면 더 짧은 통로를 고른다.
+    private static bool TryCarveBest(
+        int level,
+        System.Func<OpenDoor, OpenDoor, int> score,
+        int maxCells,
+        Template passage,
+        List<Placement> rooms,
+        List<OpenDoor> doors,
+        HashSet<(int, int, int)> occupied,
+        System.Random random
+    )
+    {
+        var open = Shuffle(
+            // 기존 통로 조각의 옆문에서 다시 통로를 시작하면 통로가 3칸 넘게 이어지므로 뺀다.
+            doors
+                .Where(d => d.Level == level && d.Partner == null && d.Owner.Room != passage)
+                .ToList(),
+            random
+        );
+        List<(int, int, int)> best = null;
+        OpenDoor bestFrom = null;
+        OpenDoor bestTo = null;
+        int bestScore = -1;
+        for (int i = 0; i < open.Count; i++)
+        {
+            for (int j = i + 1; j < open.Count; j++)
+            {
+                int value = score(open[i], open[j]);
+                if (value < 0 || value < bestScore)
+                {
+                    continue;
+                }
+
+                var path = FindPath(OutsideCell(open[i]), OutsideCell(open[j]), occupied, maxCells);
+                if (path != null && (value > bestScore || best == null || path.Count < best.Count))
+                {
+                    best = path;
+                    bestScore = value;
+                    bestFrom = open[i];
+                    bestTo = open[j];
+                }
+            }
+        }
+
+        if (best == null)
+        {
+            return false;
+        }
+
+        // FindPath는 도착 칸(bestTo 쪽)부터 출발 칸(bestFrom 쪽) 순서로 돌려준다.
+        for (int k = 0; k < best.Count; k++)
+        {
+            var sides = new HashSet<string>();
+            if (k == 0)
+            {
+                sides.Add(PassageSide(-bestTo.Facing));
+            }
+
+            if (k == best.Count - 1)
+            {
+                sides.Add(PassageSide(-bestFrom.Facing));
+            }
+
+            if (k > 0)
+            {
+                sides.Add(PassageSide(Step(best[k], best[k - 1])));
+            }
+
+            if (k < best.Count - 1)
+            {
+                sides.Add(PassageSide(Step(best[k], best[k + 1])));
+            }
+
+            var piece = new Placement
+            {
+                Room = passage,
+                Origin = new Vector3(best[k].Item2 * Tile, 0f, best[k].Item3 * Tile),
+                BaseLevel = level,
+            };
+            Commit(piece, rooms, doors, occupied, sides);
+        }
+
+        return true;
+    }
+
+    private static Vector3 Step((int, int, int) from, (int, int, int) to) =>
+        new Vector3(to.Item2 - from.Item2, 0f, to.Item3 - from.Item3);
+
+    // Passage_A의 DoorPoint 이름: 01 서, 02 동, 03 남, 04 북
+    private static string PassageSide(Vector3 direction)
+    {
+        if (Mathf.Abs(direction.x) > Mathf.Abs(direction.z))
+        {
+            return direction.x < 0f ? "DoorPoint_01" : "DoorPoint_02";
+        }
+
+        return direction.z < 0f ? "DoorPoint_03" : "DoorPoint_04";
+    }
+
+    // 문 바로 바깥 칸 (문에서 바깥쪽으로 반 칸 나간 곳)
+    private static (int, int, int) OutsideCell(OpenDoor door)
+    {
+        var p = door.Position + door.Facing * (Tile / 2f);
+        return (door.Level, Mathf.FloorToInt(p.x / Tile), Mathf.FloorToInt(p.z / Tile));
+    }
+
+    // 빈 칸만 지나는 최단 경로 (상하좌우). 길이가 maxCells를 넘으면 없는 것으로 본다.
+    private static List<(int, int, int)> FindPath(
+        (int, int, int) from,
+        (int, int, int) to,
+        HashSet<(int, int, int)> occupied,
+        int maxCells
+    )
+    {
+        bool Free((int, int, int) c) => InBounds(c) && !occupied.Contains(c);
+        if (!Free(from) || !Free(to))
+        {
+            return null;
+        }
+
+        var previous = new Dictionary<(int, int, int), (int, int, int)> { [from] = from };
+        var queue = new Queue<(int, int, int)>();
+        queue.Enqueue(from);
+        while (queue.Count > 0)
+        {
+            var current = queue.Dequeue();
+            if (current == to)
+            {
+                var path = new List<(int, int, int)> { current };
+                while (current != from)
+                {
+                    current = previous[current];
+                    path.Add(current);
+                }
+
+                return path.Count <= maxCells ? path : null;
+            }
+
+            foreach (var (dx, dz) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+            {
+                var next = (current.Item1, current.Item2 + dx, current.Item3 + dz);
+                if (Free(next) && !previous.ContainsKey(next))
+                {
+                    previous[next] = current;
+                    queue.Enqueue(next);
+                }
+            }
+        }
+
+        return null;
     }
 
     // 방이 차지하는 격자 칸 목록. 각 칸의 중심을 회전시켜 어느 월드 칸에 떨어지는지 본다.
@@ -434,6 +828,7 @@ internal static class TempMapGenerator
     {
         var root = new GameObject("GeneratedMap").transform;
         var closedDoor = AssetDatabase.LoadAssetAtPath<GameObject>(ClosedDoorPath);
+        var plainWall = AssetDatabase.LoadAssetAtPath<GameObject>(PlainWallPath);
         var instances = new Dictionary<Placement, GameObject>();
 
         foreach (var room in rooms)
@@ -469,7 +864,29 @@ internal static class TempMapGenerator
                 continue;
             }
 
-            Object.Instantiate(closedDoor, wall.position, wall.rotation, structure);
+            // 통로 조각은 사방에 문이 있어서, 안 쓰는 쪽을 닫힌 문이 아니라 벽으로 막는다.
+            bool isPassage = door.Owner.Room.Prefab.name == PassageRoomName;
+            // 같은 자리에 옆 방의 닫힌 문이 이미 있으면 통로 쪽은 구멍만 막고 벽을 겹쳐 놓지 않는다.
+            bool coveredByNeighbor =
+                isPassage
+                && doors.Any(other =>
+                    other != door
+                    && !other.Connected
+                    && other.Owner.Room.Prefab.name != PassageRoomName
+                    && (other.Position - door.Position).sqrMagnitude < 0.01f
+                );
+            if (coveredByNeighbor)
+            {
+                wall.gameObject.SetActive(false);
+                continue;
+            }
+
+            Object.Instantiate(
+                isPassage ? plainWall : closedDoor,
+                wall.position,
+                wall.rotation,
+                structure
+            );
             wall.gameObject.SetActive(false);
         }
 
@@ -529,6 +946,47 @@ internal static class TempMapGenerator
             startRoom.ToWorld(new Vector3(3f, 0.1f, 3f)),
             startRoom.Rotation
         );
+
+        // 4인 스폰 자리. 엘리베이터 안 2x2 배치이고 모두 문 쪽을 본다. 순서는 접속 순서에 쓴다.
+        int spot = 0;
+        foreach (var offset in new[] { (-1f, 1f), (1f, 1f), (-1f, -1f), (1f, -1f) })
+        {
+            var t = new GameObject($"Spot_{++spot}").transform;
+            t.SetParent(playerStart, false);
+            t.localPosition = new Vector3(offset.Item1, 0f, offset.Item2);
+        }
+
+        BakeNavMesh(root);
+    }
+
+    // 괴물이 걸어 다닐 NavMesh를 생성된 맵의 충돌체로 굽는다.
+    // 괴물 팀 테스트 씬(MonsterSandboxNavMesh)과 같은 방식이다. AI Navigation 패키지 없이 엔진 기본 API를 쓴다.
+    // 멀티에서는 괴물을 움직이는 서버에서만 구우면 된다(아직 네트워크 연결 전).
+    private static void BakeNavMesh(Transform root)
+    {
+        var sources = new List<UnityEngine.AI.NavMeshBuildSource>();
+        UnityEngine.AI.NavMeshBuilder.CollectSources(
+            root,
+            ~0,
+            UnityEngine.AI.NavMeshCollectGeometry.PhysicsColliders,
+            0,
+            new List<UnityEngine.AI.NavMeshBuildMarkup>(),
+            sources
+        );
+        var size = new Vector3(
+            GridSize * Tile + 4f,
+            Floors * FloorHeight + 2f,
+            GridSize * Tile + 4f
+        );
+        var data = UnityEngine.AI.NavMeshBuilder.BuildNavMeshData(
+            UnityEngine.AI.NavMesh.GetSettingsByID(0),
+            sources,
+            new Bounds(new Vector3(size.x / 2f - 2f, size.y / 2f - 1f, size.z / 2f - 2f), size),
+            Vector3.zero,
+            Quaternion.identity
+        );
+        var instance = UnityEngine.AI.NavMesh.AddNavMeshData(data);
+        root.gameObject.AddComponent<GeneratedNavMesh>().Instance = instance;
     }
 
     // 선택된 스폰 지점을 눈에 보이게 표시하는 임시 물체. 충돌체는 지워서 걸어 다닐 때 안 막히게 한다.
@@ -570,6 +1028,17 @@ internal static class TempMapGenerator
         material.EnableKeyword("_EMISSION");
         material.SetColor("_EmissionColor", style.color * 0.8f);
         go.GetComponent<Renderer>().material = material;
+    }
+}
+
+// 생성된 맵이 사라질 때 구운 NavMesh도 함께 지운다. 다시 생성하면 NavMesh가 겹쳐 쌓이는 것을 막는다.
+internal sealed class GeneratedNavMesh : MonoBehaviour
+{
+    public UnityEngine.AI.NavMeshDataInstance Instance { get; set; }
+
+    private void OnDestroy()
+    {
+        Instance.Remove();
     }
 }
 #endif
