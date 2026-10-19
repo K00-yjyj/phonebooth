@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5594331a5feb3ce48bc9146d812227e0, type: 3}
+  m_Name: ProceduralFactoryPrototypeSettings
+  m_EditorClassIdentifier: Assembly-CSharp::PhoneBooth.MapGeneration.MapGenerationSettings
+  _roomSize: 12
+  _corridorLength: 6
+  _maxGenerationAttempts: 8
+  _elevatorStartPrefab: {fileID: 3985387837902621678, guid: 01a396162764a054ea1847ab2d04e867, type: 3}
+  _roomPrefabs:
+  - {fileID: 1003192632395070623, guid: 28e9e9c373ed3554db6b0cf513379692, type: 3}
+  - {fileID: 7831296516890633344, guid: e81af9f57c8589240995d05b93866ed2, type: 3}
+  - {fileID: 7767386744302461913, guid: adce94ff8b5079b40afb16eee5ef77b6, type: 3}
+  - {fileID: 8867971783399596238, guid: 56cf93c368b70fe4d96e90f66985dd0a, type: 3}
+  - {fileID: 8765458402126210788, guid: cec3b5f0f22e9cf4e94104344e69f970, type: 3}
+  _corridorPrefab: {fileID: 9101034310021673021, guid: 664923e97f0ed254d9044ceecdefbd96, type: 3}
+  _telephonePrefab: {fileID: 3545514032205162489, guid: be64d317039b0cf45b891cfcc89e29f5, type: 3}
