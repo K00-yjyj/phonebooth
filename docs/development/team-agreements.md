@@ -17,6 +17,7 @@
 | `NetworkSession.StartHost()` | 네트워크 → `MainMenuController`(opening) | 릴레이 방을 만들고 `Lobby` 씬으로 이동한다. `Task`를 반환하며 실패 시 예외를 던진다. | S15P31E107-105 |
 | `NetworkSession.JoinGame(string joinCode)` | 네트워크 → `MainMenuController`(opening) | 참가 코드로 방에 들어간다. `Task`를 반환하며 실패 시 예외를 던진다. | S15P31E107-105 |
 | `NetworkSession.JoinCode` | 네트워크 → UI | 현재 방의 참가 코드. 방에 들어가기 전에는 `null`이다. | S15P31E107-105 |
+| `Art/Animations/Player/FlashlightHold.anim`, `FlashlightArm.mask` | 아트 → 플레이어 | 손전등을 든 왼팔 자세. 플레이어 Animator에 `FlashlightArm` 마스크 레이어를 따로 두고 이 클립을 넣으면 이동 동작 위에 왼팔만 덮어쓴다. | S15P31E107-205 |
 | 씬 이름 `opening`, `Lobby` | 메인 메뉴·네트워크 | Bootstrap의 `First Scene Name`이 `opening`을, `NetworkSession`이 `Lobby`를 연다. 바꾸면 빌드 목록과 이 설정·코드도 함께 바꾼다. | S15P31E107-198 |
 | `Bootstrap` 씬에서 Play 시작 | 네트워크 → 전원 | NetworkManager가 Bootstrap에만 있어서 다른 씬에서 바로 Play하면 네트워크가 동작하지 않는다. | S15P31E107-105 |
 | 씬 이름 `Settings` | 설정 UI → 메인 메뉴 | `MainMenuController`가 Settings를 열고 뒤로 가기는 opening을 연다. 두 씬을 빌드 목록에 유지한다. | S15P31E107-202 |
