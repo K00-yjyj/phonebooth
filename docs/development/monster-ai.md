@@ -13,6 +13,9 @@
 | `Scripts/Monster/MonsterVent.cs` | 층을 옮길 때 드나드는 환풍구 위치. 괴물이 드나들면 긁힘 소리를 내고 덮개를 1.5초 흔든다(최대 6°, 점점 약하게). |
 | `Scripts/Player/PlayerHealth.cs` | 맞은 횟수와 사망. 2번 맞으면 사망, 1번 맞은 상태는 30초 뒤 회복 (`Data/Player/PlayerHealthSettings`) |
 | `Scripts/UI/DamageVignette.cs` | 임시: 1번 맞은 동안 화면 가장자리를 붉게 표시 |
+| `Scripts/Monster/MonsterAnimator.cs` | 실제 이동 속도(위치 변화)를 Animator `Speed`로, 공격을 `Attack` 트리거로 넘긴다 |
+| `Prefabs/Monsters/Monster.prefab` | 괴물 프리팹. 캐릭터 프리팹의 배리언트에 AI 컴포넌트와 괴물 Animator를 붙였다 |
+| `Art/Animations/Monster/Monster.controller` | 서 있기·걷기·달리기를 `Speed`로 섞고 `Attack`으로 공격 동작 재생 |
 | `Scripts/Monster/MonsterTarget.cs` | 괴물이 노리는 플레이어 표시 |
 | `Scripts/Monster/MonsterWaypoint.cs` | 순찰할 방 위치 |
 | `Data/Monster/MonsterSettings.asset` | 속도·시간·반경 수치 |
@@ -28,8 +31,10 @@
 
 층 이동: 순찰·조사의 목적지가 다른 층이면 가장 가까운 환풍구로 들어가 6초 동안 사라진 뒤, 목적지와 가장 가까운 환풍구로 나와 이어서 간다. 안에 있는 동안은 보지도 듣지도 않는다. 추격·수색은 환풍구 없이 NavMesh(계단)로 간다. 어느 층에 환풍구가 없으면 순찰은 그 층을 고르지 않는다.
 
-괴물 프리팹에는 `NavMeshAgent`, `MonsterBrain`, `MonsterVision`, `MonsterHearing`이 필요하다. Animator의 Apply Root Motion은 꺼야 한다.
-켜 두면 애니메이션 이동이 에이전트 이동에 더해져 설정 속도보다 빨라진다.
+괴물은 `Prefabs/Monsters/Monster.prefab`을 쓴다. `NavMeshAgent`, `MonsterBrain`, `MonsterVision`, `MonsterHearing`, `MonsterAnimator`가 붙어 있고 Animator의 Apply Root Motion은 꺼져 있다.
+켜 두면 애니메이션 이동이 에이전트 이동에 더해져 설정 속도보다 빨라진다. 원본 캐릭터 프리팹(`Apocalyptic character`)은 플레이어와 함께 쓰므로 바꾸지 않았다.
+
+애니메이션: 순찰 2 m/s는 `Walking`(1.29배속), 조사·수색 3 m/s는 걷기·달리기 혼합, 추격 5 m/s는 `Running`(0.76배속)이다. 배속은 클립 고유 속도(걷기 1.55, 달리기 6.55 m/s)에 맞춰 발이 미끄러지지 않게 정했다. 공격은 `Zombie Attack`의 앞 1초만 재생하고 이동으로 돌아간다.
 
 ## 테스트 씬
 
@@ -56,5 +61,6 @@
 - 환풍구(-155): 1층에서 2층 소리를 조사하면 가까운 1층 환풍구로 가서 5.98초 숨은 뒤(렌더러·에이전트 꺼짐) 목적지에 가까운 2층 환풍구로 나와 NavMesh 위에서 조사 위치로 이동. 수색은 환풍구 없이 경사로 경로. 환풍구로 걷던 중 플레이어를 보면 추격으로 전환. 환풍구가 있을 때 순찰의 다른 층 선택률 0.521, 없을 때 0/1000.
 - 환풍구 연출(-156): 들어갈 때 입구 환풍구, 나올 때 출구 환풍구만 소리 재생·덮개 흔들림, 나머지 2개는 변화 없음. 1.5초 뒤 덮개가 원래 각도로 돌아옴. 실제 긁힘 소리·덮개 에셋은 없어 테스트용 생성 클립과 큐브로 확인했다.
 - 공격(-157): 1 m 앞 플레이어를 보고 추격 → 1회 타격(8.21초) → 1초 멈춤 → 2회 타격(9.22초)으로 사망, 사망 뒤 괴물은 대상을 무시하고 수색. 1회 타격 후 도망치면 화면 가장자리 붉은 테두리가 보이고 30.01초 뒤 회복되며 테두리가 사라짐.
+- 애니메이션(-165): 순찰 중 `Speed` 2.00·걷기 가중치 1.00, 추격 중 `Speed` 4.94·달리기 가중치 0.98, 타격 직후 `Attack` 상태 진입(normalizedTime 0.08) 후 걷기로 복귀. 테스트 씬 괴물을 `Monster.prefab`으로 교체했다.
 - 클라이언트에서 환풍구 안의 괴물을 숨기는 동기화와 환풍구 연출의 클라이언트 재생은 미구현이다. 지금은 서버(호스트) 화면에서만 숨는다.
 - 네트워크(호스트·클라이언트) 실행은 미검증이다. 실제 게임 씬과 플레이어가 생기면 확인한다.

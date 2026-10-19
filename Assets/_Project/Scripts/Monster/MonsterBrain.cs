@@ -53,6 +53,9 @@ namespace FactoryEscape.Monster
         private float _attackPauseLeft;
         private Renderer[] _renderers;
 
+        // 공격 연출(애니메이션·소리)을 붙이는 곳.
+        public event System.Action AttackStarted;
+
         public MonsterState State { get; private set; }
         public MonsterTarget Chased => _chased;
         public int Floor => _settings.FloorOf(transform.position);
@@ -286,6 +289,7 @@ namespace FactoryEscape.Monster
             if (IsInAttackRange(_chased))
             {
                 _chased.ReceiveAttack();
+                AttackStarted?.Invoke();
                 _attackPauseLeft = _settings.AttackRecovery;
                 _agent.isStopped = true;
                 return;
