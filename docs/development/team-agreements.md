@@ -23,9 +23,13 @@
 | `GameSettings.Current`, `GetKey(GameControlAction)` | 설정 UI → 플레이어·카메라·음성 | 감도·변경 키·마이크 장치를 읽는다. `Changed` 이벤트로 미리보기와 적용을 받으며, 실제 소비 기능에서 연결한다. | S15P31E107-202 |
 | `AudioVolumeBinding` | 설정 UI → 오디오 | AudioSource에 붙여 Music/Effects/Voice를 지정한다. 원래 소스 음량에 해당 채널 설정을 곱하며, 전체 음량은 AudioListener에 적용한다. | S15P31E107-202 |
 | `Frontend`, `FrontendFonts` Localization 테이블 | 설정 UI → UI | 번역과 언어별 TMP 폰트를 관리한다. 새 텍스트는 LocalizeStringEvent와 LocalizedFontBinding을 연결하고 테이블 변경 후 Addressables 콘텐츠를 다시 빌드한다. | S15P31E107-202 |
+| `PlayerStart` 오브젝트 | 맵 생성 → 플레이어 | 생성된 맵의 시작 방에 위치·방향만 남긴다. 플레이어는 만들지 않으므로 스폰하는 쪽에서 이 위치를 쓴다. | S15P31E107-201 |
+| SciFi Warehouse Kit 경로 `Assets/ThirdParty/SciFiWarehouseKit` | 맵 팀 내부 | Git에 올리지 않고 각자 Asset Store에서 임포트해 이 경로로 옮기고 URP 머티리얼로 변환한다. 임시 방 프리팹과 생성기의 닫힌 문 벽이 이 경로를 참조한다. | S15P31E107-201 |
 
 ## 임시 파일
 
 | 경로·설정 | 이유 | 삭제 조건 | 티켓 |
 | --- | --- | --- | --- |
 | `Assets/_Project/Scripts/UI/LobbyRosterView.cs` | 참가자 목록·참가 코드를 IMGUI로 임시 표시 | 계약서 UI(S15P31E107-108)가 목록과 참가 코드를 표시하면 삭제한다. | S15P31E107-105 |
+| `Assets/_Project/Scripts/MapGeneration/TempMapGenerator.cs`, `Assets/_Project/Scenes/Sandbox/ProcGenTest.unity` | 절차적 맵 생성 PoC. 스폰 위치는 색깔 도형으로만 표시한다. | 정식 맵 생성기가 `MapGeneration`에 들어오면 삭제한다. | S15P31E107-56 |
+| `Assets/_Project/Prefabs/Rooms/` 의 `Warehouse_A`, `MachineRoom_A`, `Corridor_A`, `ControlRoom_A`, `Stairwell_A` | 무료 에셋으로 만든 임시 방. 에셋이 없는 PC에서는 벽·바닥이 빠져 보인다. | 유료 에셋으로 만든 방 프리팹으로 교체되면 삭제한다. | S15P31E107-201 |

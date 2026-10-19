@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 // 절차적 맵 생성 PoC용 임시 코드. 정식 맵 생성기가 아니다.
-// ProcGenTest 씬을 재생하면 방 프리팹을 문끼리 이어 붙여 2층짜리 맵을 만든다.
+// ProcGenTest 씬을 재생하면 방 프리팹을 문끼리 이어 붙여 3층짜리 맵을 만든다.
 // 정지하면 생성물은 사라진다. 같은 맵을 다시 보려면 FixedSeed에 콘솔의 시드를 넣는다.
 //
 // 전체 흐름
@@ -30,8 +30,8 @@ internal static class TempMapGenerator
     private const string RoomFolder = "Assets/_Project/Prefabs/Rooms";
     private const string ClosedDoorPath =
         "Assets/ThirdParty/SciFiWarehouseKit/Prefabs/Structures/Walls/Wall DoorClosed.prefab";
-    private const string StartRoomName = "Room_Corridor";
-    private const string StairRoomName = "Room_Stairwell";
+    private const string StartRoomName = "Corridor_A";
+    private const string StairRoomName = "Stairwell_A";
 
     private const int FixedSeed = 0; // 0이면 매번 랜덤
     private const float Tile = 6f;
@@ -39,7 +39,7 @@ internal static class TempMapGenerator
     private const int GridSize = 10; // 층당 10x10칸 = 60x60m
     private const int MinRooms = 6;
     private const int MaxRooms = 10;
-    private const int Floors = 2;
+    private const int Floors = 3;
     private const int MaxAttempts = 50; // 방이 목표 개수만큼 안 붙으면 다음 시드로 다시 시도
 
     // 방 프리팹 안의 문 하나. 위치·방향은 방 기준(로컬) 좌표다.
@@ -143,15 +143,31 @@ internal static class TempMapGenerator
             var template = new Template { Prefab = prefab };
 
             // 1층 높이(y≈0)의 바닥 타일 중 가장 먼 것을 보고 방 크기를 정한다.
-            var floorTiles = prefab
-                .transform.Find("Structure")
-                .Cast<Transform>()
-                .Where(t => t.name.StartsWith("Floor Tile") && t.localPosition.y < 1f)
-                .ToList();
+            var structure = prefab.transform.Find("Structure");
+            var points = prefab.transform.Find("Points");
+            var floorTiles =
+                structure == null
+                    ? new List<Transform>()
+                    : structure
+                        .Cast<Transform>()
+                        .Where(t =>
+                            t.name.StartsWith("Floor Tile") && Mathf.Abs(t.localPosition.y) < 0.01f
+                        )
+                        .ToList();
+
+            // 방 안의 조각이 통째로 밀리면 바닥이 y=0에 없어진다. 생성을 멈추지 않고 그 방만 뺀다.
+            if (floorTiles.Count == 0 || points == null)
+            {
+                Debug.LogWarning(
+                    $"[TempMapGenerator] {prefab.name}: Structure 아래 y=0 바닥 타일이나 Points가 없어 제외합니다. 조각이 밀렸는지 확인하세요."
+                );
+                continue;
+            }
+
             template.Width = Mathf.RoundToInt(floorTiles.Max(t => t.localPosition.x) / Tile) + 1;
             template.Depth = Mathf.RoundToInt(floorTiles.Max(t => t.localPosition.z) / Tile) + 1;
 
-            foreach (Transform point in prefab.transform.Find("Points"))
+            foreach (Transform point in points)
             {
                 int level = Mathf.RoundToInt(point.localPosition.y / FloorHeight);
                 template.Levels = Mathf.Max(template.Levels, level + 1);
@@ -288,8 +304,14 @@ internal static class TempMapGenerator
         {
             foreach (var door in Shuffle(room.Doors, random))
             {
-                // 계단실의 2층 문으로 1층 문에 붙으면 방이 지하로 내려가므로 막는다.
+                // 계단실처럼 여러 층짜리 방은 맨 아래층 문으로만 붙여 위층으로 뻗게 한다.
+                // 위층 문으로 붙으면 이미 다 만든 아래층으로 내려가 다음 층이 시작되지 않는다.
                 int baseLevel = target.Level - door.Level;
+                if (room.Levels > 1 && door.Level != 0)
+                {
+                    continue;
+                }
+
                 if (baseLevel < 0 || baseLevel + room.Levels > Floors)
                 {
                     continue;
@@ -542,7 +564,9 @@ internal static class TempMapGenerator
             + Vector3.up * (style.size.y * (style.shape == PrimitiveType.Cube ? 0.5f : 1f));
         Object.Destroy(go.GetComponent<Collider>());
 
-        var material = new Material(Shader.Find("Standard")) { color = style.color };
+        // 프로젝트가 URP라 URP 셰이더를 먼저 쓴다. Standard는 URP에서 분홍색으로 나온다.
+        var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+        var material = new Material(shader) { color = style.color };
         material.EnableKeyword("_EMISSION");
         material.SetColor("_EmissionColor", style.color * 0.8f);
         go.GetComponent<Renderer>().material = material;
