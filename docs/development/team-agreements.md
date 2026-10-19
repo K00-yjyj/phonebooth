@@ -26,6 +26,7 @@
 | `NoiseEvents.Emit(NoiseType, Vector3, int floor)` | 소음 이벤트 → 플레이어·전화·엘리베이터·미션·음성 | 괴물을 부르는 소리는 모두 이것으로 낸다. 서버에서만 호출한다. 소리를 내는 쪽은 반경을 넘기지 않는다. 층 번호 기준은 맵 생성 쪽이 정하면 따른다. | S15P31E107-150 |
 | `NoiseEvents.Emitted`, `NoiseSettings.CanHear(NoiseEvent, Vector3, int)` | 소음 이벤트 → 괴물 AI | 듣는 쪽이 `Data/Monster/NoiseSettings` 에셋으로 판정한다. 반경 기본값은 기획서 소음 표, 다른 층은 `반경 × 0.35^층차`, 거리는 높이를 뺀 수평 거리다. | S15P31E107-150 |
 | `MonsterTarget` | 괴물 AI → 플레이어 | 플레이어 프리팹 루트(발밑 기준)에 붙인다. 사망 처리 쪽이 `IsAlive = false`로 바꾸면 괴물이 무시한다. | S15P31E107-151 |
+| `Prefabs/Monsters/Monster.prefab` | 괴물 AI → 게임 흐름·맵 생성 | 괴물을 스폰할 때 이 프리팹을 쓴다. 원본 캐릭터 프리팹 `Apocalyptic character`는 플레이어와 함께 쓰므로 괴물용 설정을 넣지 않는다. | S15P31E107-165 |
 | `MonsterWaypoint` | 괴물 AI → 맵 생성 | 괴물이 순찰할 방마다 바닥 위치에 하나씩 놓는다. 기획서의 Monster Spawn Point 자리다. | S15P31E107-151 |
 | `VoiceNoiseEmitter.IsSpeaking` | 괴물 AI → 음성 | 플레이어 프리팹에 붙인다. 음성 기능이 서버 쪽 플레이어 오브젝트에서 말하는 동안 `true`로 두면 0.5초마다 음성 소음을 낸다. | S15P31E107-153 |
 | `MonsterVent` | 괴물 AI → 맵 생성 | 환풍구마다 앞쪽 걸을 수 있는 바닥 위치에 놓는다(기획서 Vent Spawn Point). 층마다 1개 이상 있어야 괴물이 순찰·조사 중 다른 층으로 간다. 환풍구 프리팹이 생기면 `Scrape Sound`(AudioSource, `AudioVolumeBinding` Effects)와 `Cover`(덮개 Transform)를 연결한다. | S15P31E107-155, S15P31E107-156 |
