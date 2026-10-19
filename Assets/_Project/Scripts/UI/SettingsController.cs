@@ -1,0 +1,559 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
+using UnityEngine.SceneManagement;
+
+namespace FactoryEscape.UI
+{
+    public sealed class SettingsController : MonoBehaviour
+    {
+        [SerializeField]
+        private GameObject[] _pages;
+
+        [SerializeField]
+        private UnityEngine.UI.Button[] _tabs;
+
+        [SerializeField]
+        private UnityEngine.UI.Slider[] _sliders;
+
+        [SerializeField]
+        private TMP_Text[] _values;
+
+        [SerializeField]
+        private UnityEngine.UI.Button[] _keyButtons;
+
+        [SerializeField]
+        private TMP_Dropdown _language;
+
+        [SerializeField]
+        private TMP_Dropdown _microphone;
+
+        [SerializeField]
+        private TMP_Dropdown _frameRate;
+
+        [SerializeField]
+        private UnityEngine.UI.Button _apply;
+
+        [SerializeField]
+        private UnityEngine.UI.Button _microphoneTest;
+
+        [SerializeField]
+        private TMP_Text _status;
+
+        [SerializeField]
+        private TMP_Text _keyHint;
+
+        [SerializeField]
+        private TMP_Text _microphoneHint;
+
+        [SerializeField]
+        private UnityEngine.UI.Image _microphoneMeter;
+
+        [SerializeField]
+        private GameObject _unsavedDialog;
+
+        private static readonly int[] _frameRates = { 30, 60, 120, 144, -1 };
+        private static readonly KeyCode[] _availableKeys = (KeyCode[])
+            Enum.GetValues(typeof(KeyCode));
+        private readonly float[] _microphoneSamples = new float[128];
+        private GameSettingsData _draft;
+        private string[] _devices = Array.Empty<string>();
+        private string _recordingDevice;
+        private AudioClip _microphoneClip;
+        private int _page;
+        private int _waitingKey = -1;
+        private bool _ready;
+        private bool _requestingMicrophone;
+        private float _nextMicrophoneRefresh;
+        private float _microphoneStartedAt;
+        private string _microphoneMessage = "";
+        private string _keyMessage = "";
+
+        private IEnumerator Start()
+        {
+            yield return LocalizationSettings.InitializationOperation;
+            _draft = GameSettings.GetSaved();
+            _devices = Microphone.devices;
+            for (var i = 0; i < _sliders.Length; i++)
+            {
+                var index = i;
+                _sliders[i].onValueChanged.AddListener(value => ChangeSlider(index, value));
+            }
+
+            _language.onValueChanged.AddListener(ChangeLanguage);
+            _microphone.onValueChanged.AddListener(ChangeMicrophone);
+            _frameRate.onValueChanged.AddListener(ChangeFrameRate);
+            LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
+            _ready = true;
+            GameSettings.Preview(_draft);
+            ShowPage(0);
+            Refresh();
+        }
+
+        private void OnDestroy()
+        {
+            LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
+            StopMicrophone();
+        }
+
+        private void Update()
+        {
+            if (!_ready)
+            {
+                return;
+            }
+
+            if (_waitingKey >= 0 && Input.anyKeyDown)
+            {
+                CaptureKey();
+            }
+
+            if (_page == 1 && Time.unscaledTime >= _nextMicrophoneRefresh)
+            {
+                _nextMicrophoneRefresh = Time.unscaledTime + 1f;
+                RefreshMicrophones();
+            }
+
+            if (_microphoneClip != null)
+            {
+                if (
+                    Time.unscaledTime - _microphoneStartedAt > 1f
+                    && !Microphone.IsRecording(_recordingDevice)
+                )
+                {
+                    StopMicrophone();
+                    _microphoneMessage = "micUnavailable";
+                    Refresh();
+                    return;
+                }
+
+                var position = Microphone.GetPosition(_recordingDevice);
+                if (position >= _microphoneSamples.Length)
+                {
+                    _microphoneClip.GetData(
+                        _microphoneSamples,
+                        position - _microphoneSamples.Length
+                    );
+                    var sum = 0f;
+                    foreach (var sample in _microphoneSamples)
+                    {
+                        sum += sample * sample;
+                    }
+
+                    _microphoneMeter.fillAmount = Mathf.Clamp01(
+                        Mathf.Sqrt(sum / _microphoneSamples.Length) * 6f
+                    );
+                }
+            }
+        }
+
+        public void ShowPage(int page)
+        {
+            _page = page;
+            if (page != 1)
+            {
+                StopMicrophone();
+            }
+            _waitingKey = -1;
+            _keyMessage = "";
+            for (var i = 0; i < _pages.Length; i++)
+            {
+                _pages[i].SetActive(i == page);
+                var colors = _tabs[i].colors;
+                colors.normalColor = i == page ? new Color(0.9f, 0.86f, 0.74f) : Color.white;
+                _tabs[i].colors = colors;
+                _tabs[i].GetComponent<UnityEngine.UI.Image>().color =
+                    i == page ? new Color(0.9f, 0.86f, 0.74f) : new Color(0.13f, 0.15f, 0.15f);
+                _tabs[i].GetComponentInChildren<TMP_Text>().color =
+                    i == page ? new Color(0.07f, 0.08f, 0.08f) : new Color(0.94f, 0.9f, 0.78f);
+            }
+
+            if (_ready)
+            {
+                Refresh();
+            }
+        }
+
+        public void BeginRebind(int index)
+        {
+            if (!_ready)
+            {
+                return;
+            }
+
+            _waitingKey = index;
+            _keyMessage = "pressKeyHint";
+            Refresh();
+        }
+
+        public void Apply()
+        {
+            if (_ready)
+            {
+                GameSettings.Save(_draft);
+                Refresh();
+            }
+        }
+
+        public void Back()
+        {
+            if (!_ready)
+            {
+                return;
+            }
+
+            StopMicrophone();
+            _waitingKey = -1;
+            if (GameSettings.HasUnsavedChanges(_draft))
+            {
+                _unsavedDialog.SetActive(true);
+            }
+            else
+            {
+                SceneManager.LoadScene("opening");
+            }
+        }
+
+        public void SaveAndBack()
+        {
+            Apply();
+            SceneManager.LoadScene("opening");
+        }
+
+        public void DiscardAndBack()
+        {
+            GameSettings.Preview(GameSettings.GetSaved());
+            SceneManager.LoadScene("opening");
+        }
+
+        public void CancelBack()
+        {
+            _unsavedDialog.SetActive(false);
+        }
+
+        public void ResetTab()
+        {
+            if (!_ready)
+            {
+                return;
+            }
+
+            var defaults = new GameSettingsData();
+            if (_page == 0)
+            {
+                _draft.MouseSensitivity = defaults.MouseSensitivity;
+                _draft.Keys = defaults.Keys;
+            }
+            else if (_page == 1)
+            {
+                StopMicrophone();
+                _draft.MasterVolume = defaults.MasterVolume;
+                _draft.MusicVolume = defaults.MusicVolume;
+                _draft.EffectsVolume = defaults.EffectsVolume;
+                _draft.VoiceVolume = defaults.VoiceVolume;
+                _draft.MicrophoneDevice = defaults.MicrophoneDevice;
+            }
+            else
+            {
+                _draft.Brightness = defaults.Brightness;
+                _draft.FrameRate = defaults.FrameRate;
+            }
+
+            _waitingKey = -1;
+            _keyMessage = "";
+            GameSettings.Preview(_draft);
+            Refresh();
+        }
+
+        public void ToggleMicrophoneTest()
+        {
+            if (!_ready || _requestingMicrophone)
+            {
+                return;
+            }
+
+            if (_microphoneClip != null)
+            {
+                StopMicrophone();
+                Refresh();
+            }
+            else
+            {
+                StartCoroutine(StartMicrophone());
+            }
+        }
+
+        private IEnumerator StartMicrophone()
+        {
+            _requestingMicrophone = true;
+            if (!Application.HasUserAuthorization(UserAuthorization.Microphone))
+            {
+                yield return Application.RequestUserAuthorization(UserAuthorization.Microphone);
+            }
+
+            _requestingMicrophone = false;
+            if (_page != 1 || _unsavedDialog.activeSelf)
+            {
+                yield break;
+            }
+
+            if (!Application.HasUserAuthorization(UserAuthorization.Microphone))
+            {
+                _microphoneMessage = "micPermission";
+                Refresh();
+                yield break;
+            }
+
+            RefreshMicrophones();
+            if (_devices.Length == 0)
+            {
+                Refresh();
+                yield break;
+            }
+
+            _recordingDevice =
+                Array.IndexOf(_devices, _draft.MicrophoneDevice) >= 0
+                    ? _draft.MicrophoneDevice
+                    : null;
+            _microphoneClip = Microphone.Start(_recordingDevice, true, 1, 16000);
+            _microphoneStartedAt = Time.unscaledTime;
+            _microphoneMessage = _microphoneClip == null ? "micUnavailable" : "speakToTest";
+            Refresh();
+        }
+
+        private void RefreshMicrophones()
+        {
+            var devices = Microphone.devices;
+            var changed = devices.Length != _devices.Length;
+            if (!changed)
+            {
+                for (var i = 0; i < devices.Length; i++)
+                {
+                    if (devices[i] != _devices[i])
+                    {
+                        changed = true;
+                        break;
+                    }
+                }
+            }
+
+            if (!changed)
+            {
+                return;
+            }
+
+            StopMicrophone();
+            _devices = devices;
+            _microphone.Hide();
+            Refresh();
+        }
+
+        private void StopMicrophone()
+        {
+            if (_microphoneClip != null)
+            {
+                Microphone.End(_recordingDevice);
+                Destroy(_microphoneClip);
+                _microphoneClip = null;
+            }
+
+            _microphoneMessage = "";
+            if (_microphoneMeter != null)
+            {
+                _microphoneMeter.fillAmount = 0f;
+            }
+        }
+
+        private void ChangeSlider(int index, float value)
+        {
+            switch (index)
+            {
+                case 0:
+                    _draft.MouseSensitivity = value;
+                    break;
+                case 1:
+                    _draft.MasterVolume = value;
+                    break;
+                case 2:
+                    _draft.MusicVolume = value;
+                    break;
+                case 3:
+                    _draft.EffectsVolume = value;
+                    break;
+                case 4:
+                    _draft.VoiceVolume = value;
+                    break;
+                case 5:
+                    _draft.Brightness = value;
+                    break;
+            }
+
+            GameSettings.Preview(_draft);
+            Refresh();
+        }
+
+        private void ChangeLanguage(int index)
+        {
+            _draft.Language = index == 0 ? "ko" : "en";
+            GameSettings.Preview(_draft);
+            Refresh();
+        }
+
+        private void ChangeMicrophone(int index)
+        {
+            StopMicrophone();
+            _draft.MicrophoneDevice = index == 0 ? "" : _devices[index - 1];
+            GameSettings.Preview(_draft);
+            Refresh();
+        }
+
+        private void ChangeFrameRate(int index)
+        {
+            _draft.FrameRate = _frameRates[index];
+            GameSettings.Preview(_draft);
+            Refresh();
+        }
+
+        private void OnLocaleChanged(Locale locale)
+        {
+            if (_ready)
+            {
+                Refresh();
+            }
+        }
+
+        private void CaptureKey()
+        {
+            foreach (var key in _availableKeys)
+            {
+                if (
+                    key >= KeyCode.JoystickButton0
+                    || (key >= KeyCode.Mouse0 && key <= KeyCode.Mouse6)
+                    || !Input.GetKeyDown(key)
+                )
+                {
+                    continue;
+                }
+
+                TryAssignKey(key);
+                return;
+            }
+        }
+
+        public bool TryAssignKey(KeyCode key)
+        {
+            if (!_ready || _waitingKey < 0 || key == KeyCode.None)
+            {
+                return false;
+            }
+
+            if (key == KeyCode.Escape)
+            {
+                _waitingKey = -1;
+                _keyMessage = "";
+                Refresh();
+                return false;
+            }
+
+            for (var i = 0; i < _draft.Keys.Length; i++)
+            {
+                if (i != _waitingKey && _draft.Keys[i] == key)
+                {
+                    _keyMessage = "keyConflict";
+                    Refresh();
+                    return false;
+                }
+            }
+
+            _draft.Keys[_waitingKey] = key;
+            _waitingKey = -1;
+            _keyMessage = "";
+            GameSettings.Preview(_draft);
+            Refresh();
+            return true;
+        }
+
+        private void Refresh()
+        {
+            var values = new[]
+            {
+                _draft.MouseSensitivity,
+                _draft.MasterVolume,
+                _draft.MusicVolume,
+                _draft.EffectsVolume,
+                _draft.VoiceVolume,
+                _draft.Brightness,
+            };
+            for (var i = 0; i < values.Length; i++)
+            {
+                _sliders[i].SetValueWithoutNotify(values[i]);
+                _values[i].text =
+                    i == 0
+                        ? values[i].ToString("0.0") + "×"
+                        : Mathf.RoundToInt(values[i] * 100f) + "%";
+            }
+
+            for (var i = 0; i < _keyButtons.Length; i++)
+            {
+                _keyButtons[i].GetComponentInChildren<TMP_Text>().text =
+                    i == _waitingKey ? Translate("pressKey") : FormatKey(_draft.Keys[i]);
+            }
+
+            _language.SetValueWithoutNotify(_draft.Language == "ko" ? 0 : 1);
+            var options = new List<string> { Translate("systemDefault") };
+            options.AddRange(_devices);
+            _microphone.ClearOptions();
+            _microphone.AddOptions(options);
+            var microphoneIndex = Array.IndexOf(_devices, _draft.MicrophoneDevice);
+            _microphone.SetValueWithoutNotify(microphoneIndex + 1);
+            _microphoneTest.interactable = _devices.Length > 0;
+            _microphoneTest.GetComponentInChildren<TMP_Text>().text = Translate(
+                _microphoneClip != null ? "stopTest" : "testMic"
+            );
+            var microphoneMessage = string.IsNullOrEmpty(_microphoneMessage)
+                ? "micLocalTest"
+                : _microphoneMessage;
+            if (_devices.Length == 0)
+            {
+                microphoneMessage = "noMicrophone";
+            }
+
+            _microphoneHint.text = Translate(microphoneMessage);
+
+            var frames = new List<string>();
+            foreach (var rate in _frameRates)
+            {
+                frames.Add(rate == -1 ? Translate("unlimited") : rate + " FPS");
+            }
+
+            _frameRate.ClearOptions();
+            _frameRate.AddOptions(frames);
+            _frameRate.SetValueWithoutNotify(Array.IndexOf(_frameRates, _draft.FrameRate));
+            var dirty = GameSettings.HasUnsavedChanges(_draft);
+            _apply.interactable = dirty;
+            _status.text = Translate(dirty ? "unsaved" : "saved");
+            _keyHint.text = string.IsNullOrEmpty(_keyMessage)
+                ? Translate("bindingHint")
+                : Translate(_keyMessage);
+        }
+
+        private static string Translate(string key)
+        {
+            return LocalizationSettings.StringDatabase.GetLocalizedString("Frontend", key);
+        }
+
+        private static string FormatKey(KeyCode key)
+        {
+            if (key >= KeyCode.Alpha0 && key <= KeyCode.Alpha9)
+            {
+                return ((int)key - (int)KeyCode.Alpha0).ToString();
+            }
+
+            return key == KeyCode.LeftShift ? "L SHIFT" : key.ToString().ToUpperInvariant();
+        }
+    }
+}
