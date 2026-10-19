@@ -40,6 +40,20 @@ namespace FactoryEscape.Monster
         [SerializeField]
         private float _searchDuration = 15f;
 
+        [Header("시야")]
+        [SerializeField]
+        private float _viewAngle = 110f;
+
+        [SerializeField]
+        private float _viewDistance = 18f;
+
+        [SerializeField]
+        private float _eyeHeight = 2.1f;
+
+        // 플레이어 발밑에서 이 높이 지점이 보이면 본 것으로 친다.
+        [SerializeField]
+        private float _targetHeight = 1.5f;
+
         [Header("층")]
         [SerializeField]
         private float _floorHeight = 5f;
@@ -54,6 +68,10 @@ namespace FactoryEscape.Monster
         public float ChaseMemory => _chaseMemory;
         public float SearchRadius => _searchRadius;
         public float SearchDuration => _searchDuration;
+        public float ViewAngle => _viewAngle;
+        public float ViewDistance => _viewDistance;
+        public float EyeHeight => _eyeHeight;
+        public float TargetHeight => _targetHeight;
 
         // 맵 생성이 층 번호를 제공하기 전까지 1층 바닥 y = 0 기준 높이로 층을 나눈다.
         public int FloorOf(Vector3 position)
