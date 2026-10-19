@@ -78,4 +78,6 @@ Windows 실행 파일 빌드는 미검증이다. 플레이어·카메라·실제
 
 S15P31E107-202 MR 준비 시 최신 develop(e0357a1)을 기준으로 다시 통합했다. Bootstrap → opening → Settings → opening 이동 중 NetworkManager 유지, 참가 코드 창 열기·닫기와 한국어 문구, 단일 언어 버튼 전환, 음량·밝기·120 FPS 적용, 미저장 변경 확인과 사용자 저장값 복원을 확인했다. 번역은 60개 키 × 2개 언어이며 Addressables 콘텐츠 빌드는 성공(6.36초)했다. 최종 Play Console 경고·오류 0개와 변경 C# 7개 lint 오류 0개를 확인했다.
 
+MR 생성 직전 추가된 develop(7971aa8)의 URP 17.3.0·캐릭터 변경도 반영했다. Package Manager로 Localization 1.5.13과 URP 의존성을 함께 해석했다. URP_PC에서 시작화면·설정 표시, 참가 창, 화면 왕복과 저장값 복원을 다시 확인했고 Play 경고·오류는 0개였다. URP 반영 후 Addressables 콘텐츠 빌드도 성공(9.45초)했다.
+
 검증 화면 캡처: `outputs/review/frontend-settings/`.
