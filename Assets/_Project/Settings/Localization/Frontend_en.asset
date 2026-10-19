@@ -16,7 +16,8 @@ MonoBehaviour:
     m_Code: en
   m_SharedData: {fileID: 11400000, guid: 2eae6abdaa9667347bcadfba0b5a015a, type: 2}
   m_Metadata:
-    m_Items: []
+    m_Items:
+    - rid: 313224911569813585
   m_TableData:
   - m_Id: 758845440
     m_Localized: CREATE ROOM
@@ -350,6 +351,29 @@ MonoBehaviour:
     m_Localized: WORKER {0:00}
     m_Metadata:
       m_Items: []
+  - m_Id: 1078094387154944
+    m_Localized: FLASHLIGHT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1078094441680896
+    m_Localized: STAMINA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1078094441680897
+    m_Localized: '[{key}] INTERACT'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 1078094450069504
+    m_Localized: BATTERY LOW
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
-    RefIds: []
+    RefIds:
+    - rid: 313224911569813585
+      type: {class: SmartFormatTag, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_Entries: 
+        m_SharedEntries:
+        - id: 1078094441680897
