@@ -38,5 +38,6 @@ MonoBehaviour:
         - m_KeyId: 448466944
           m_TableCodes:
           - en
+          - ko
         m_TypeString: TMPro.TMP_FontAsset, Unity.TextMeshPro, Version=0.0.0.0, Culture=neutral,
           PublicKeyToken=null
