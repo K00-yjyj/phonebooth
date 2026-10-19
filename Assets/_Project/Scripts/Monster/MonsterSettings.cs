@@ -1,0 +1,64 @@
+using UnityEngine;
+
+namespace FactoryEscape.Monster
+{
+    // 기본값은 docs/design/game-design.md의 괴물 섹션이다. 조정은 에셋에서 한다.
+    [CreateAssetMenu(menuName = "FactoryEscape/Monster Settings", fileName = "MonsterSettings")]
+    public sealed class MonsterSettings : ScriptableObject
+    {
+        [Header("속도 (m/s)")]
+        [SerializeField]
+        private float _patrolSpeed = 2f;
+
+        [SerializeField]
+        private float _investigateSpeed = 3f;
+
+        [SerializeField]
+        private float _chaseSpeed = 5f;
+
+        [SerializeField]
+        private float _searchSpeed = 3f;
+
+        [Header("순찰")]
+        [SerializeField]
+        private float _patrolPause = 2f;
+
+        [Header("조사: 들은 소리 주변")]
+        [SerializeField]
+        private float _investigateRadius = 6f;
+
+        [SerializeField]
+        private float _investigateDuration = 6f;
+
+        [Header("추격·수색: 마지막 목격 위치 주변")]
+        [SerializeField]
+        private float _chaseMemory = 2f;
+
+        [SerializeField]
+        private float _searchRadius = 6f;
+
+        [SerializeField]
+        private float _searchDuration = 15f;
+
+        [Header("층")]
+        [SerializeField]
+        private float _floorHeight = 5f;
+
+        public float PatrolSpeed => _patrolSpeed;
+        public float InvestigateSpeed => _investigateSpeed;
+        public float ChaseSpeed => _chaseSpeed;
+        public float SearchSpeed => _searchSpeed;
+        public float PatrolPause => _patrolPause;
+        public float InvestigateRadius => _investigateRadius;
+        public float InvestigateDuration => _investigateDuration;
+        public float ChaseMemory => _chaseMemory;
+        public float SearchRadius => _searchRadius;
+        public float SearchDuration => _searchDuration;
+
+        // 맵 생성이 층 번호를 제공하기 전까지 1층 바닥 y = 0 기준 높이로 층을 나눈다.
+        public int FloorOf(Vector3 position)
+        {
+            return Mathf.FloorToInt((position.y + 0.5f) / _floorHeight);
+        }
+    }
+}
