@@ -946,6 +946,47 @@ internal static class TempMapGenerator
             startRoom.ToWorld(new Vector3(3f, 0.1f, 3f)),
             startRoom.Rotation
         );
+
+        // 4인 스폰 자리. 엘리베이터 안 2x2 배치이고 모두 문 쪽을 본다. 순서는 접속 순서에 쓴다.
+        int spot = 0;
+        foreach (var offset in new[] { (-1f, 1f), (1f, 1f), (-1f, -1f), (1f, -1f) })
+        {
+            var t = new GameObject($"Spot_{++spot}").transform;
+            t.SetParent(playerStart, false);
+            t.localPosition = new Vector3(offset.Item1, 0f, offset.Item2);
+        }
+
+        BakeNavMesh(root);
+    }
+
+    // 괴물이 걸어 다닐 NavMesh를 생성된 맵의 충돌체로 굽는다.
+    // 괴물 팀 테스트 씬(MonsterSandboxNavMesh)과 같은 방식이다. AI Navigation 패키지 없이 엔진 기본 API를 쓴다.
+    // 멀티에서는 괴물을 움직이는 서버에서만 구우면 된다(아직 네트워크 연결 전).
+    private static void BakeNavMesh(Transform root)
+    {
+        var sources = new List<UnityEngine.AI.NavMeshBuildSource>();
+        UnityEngine.AI.NavMeshBuilder.CollectSources(
+            root,
+            ~0,
+            UnityEngine.AI.NavMeshCollectGeometry.PhysicsColliders,
+            0,
+            new List<UnityEngine.AI.NavMeshBuildMarkup>(),
+            sources
+        );
+        var size = new Vector3(
+            GridSize * Tile + 4f,
+            Floors * FloorHeight + 2f,
+            GridSize * Tile + 4f
+        );
+        var data = UnityEngine.AI.NavMeshBuilder.BuildNavMeshData(
+            UnityEngine.AI.NavMesh.GetSettingsByID(0),
+            sources,
+            new Bounds(new Vector3(size.x / 2f - 2f, size.y / 2f - 1f, size.z / 2f - 2f), size),
+            Vector3.zero,
+            Quaternion.identity
+        );
+        var instance = UnityEngine.AI.NavMesh.AddNavMeshData(data);
+        root.gameObject.AddComponent<GeneratedNavMesh>().Instance = instance;
     }
 
     // 선택된 스폰 지점을 눈에 보이게 표시하는 임시 물체. 충돌체는 지워서 걸어 다닐 때 안 막히게 한다.
@@ -987,6 +1028,17 @@ internal static class TempMapGenerator
         material.EnableKeyword("_EMISSION");
         material.SetColor("_EmissionColor", style.color * 0.8f);
         go.GetComponent<Renderer>().material = material;
+    }
+}
+
+// 생성된 맵이 사라질 때 구운 NavMesh도 함께 지운다. 다시 생성하면 NavMesh가 겹쳐 쌓이는 것을 막는다.
+internal sealed class GeneratedNavMesh : MonoBehaviour
+{
+    public UnityEngine.AI.NavMeshDataInstance Instance { get; set; }
+
+    private void OnDestroy()
+    {
+        Instance.Remove();
     }
 }
 #endif
