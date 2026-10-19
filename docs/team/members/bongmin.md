@@ -29,6 +29,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-208 사망자 음성 소음과 도달 불가 소리 조사 위치 수정
 - S15P31E107-165 괴물 모델·애니메이션 적용
 - S15P31E107-215 괴물 층 계산 기준을 맵 층 높이 9 m로 수정
+- S15P31E107-218 괴물 작업 관련 문서 최신화
 
 ## 작업 메모
 
@@ -43,6 +44,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - 검증: lint(`dotnet run --project tools/unity-lint/UnityLint.csproj -- check`), Unity 컴파일·Play. 못 한 검증은 MR에 미검증으로 쓴다. 단독 테스트는 `Scenes/Sandbox`에 두고 임시 파일로 등록한다.
 - develop을 받은 뒤 컴파일 오류가 나면 먼저 Package Manager에서 패키지를 다시 받는다(Localization 사례).
 - 브랜치를 바꾸거나 합치기 전에 그 브랜치가 바꾸는 씬(`MonsterSandbox` 등)을 Unity에서 닫는다. 열어 두면 외부 변경 안내창이 떠서 에디터가 멈춘다.
+- 맵 테스트(`ProcGenTest`)에는 무료 에셋 SciFi Warehouse Kit가 필요하다. Package Manager의 My Assets에서 받아 `Assets/ThirdParty/SciFiWarehouseKit`로 옮기고 머티리얼을 URP로 바꾼다. 공용 `.gitignore`에 없으므로 이 PC는 `.git/info/exclude`로 제외해 두었다. 커밋하지 않는다.
 - 커밋·MR·코드에 AI 작성 표시를 남기지 않는다.
 
 ## 남은 일·주의
@@ -51,7 +53,8 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 
 - 괴물 네트워크 동기화: 괴물 판정은 서버에서만 돈다. 환풍구에서 사라지기와 긁힘 소리·덮개 흔들림은 아직 호스트 화면에만 보인다. 괴물 프리팹을 네트워크 오브젝트로 만들 때 클라이언트에 전달한다.
 - 괴물 애니메이션은 서버에서만 정해진다. 클라이언트에 보이게 하려면 괴물을 네트워크 오브젝트로 만들 때 NetworkAnimator를 붙인다.
-- 층 번호 기준: 괴물은 맵 생성기와 같은 층 높이 9 m로 층을 나눈다(S15P31E107-215). 기획서에는 아직 층 높이 5 m로 적혀 있어 문서 담당과 맞춰야 한다. 맵 층 높이가 바뀌면 `MonsterSettings`와 `team-agreements.md`를 함께 고친다.
+- 층 번호 기준: 괴물은 맵 생성기와 같은 층 높이 9 m로 층을 나눈다(S15P31E107-215, 기획서도 9 m로 맞춤). 맵 층 높이가 바뀌면 `MonsterSettings`, `team-agreements.md`, 기획서를 함께 고친다.
+- 맵 연결: 생성기가 방마다 `MonsterWaypoint`, 환풍구 지점에 `MonsterVent`를 붙이고 NavMesh를 구워야 실제 맵에서 괴물이 돈다. 지금 생성기에는 환풍구 지점이 없다. 맵 팀(준성·수원)과 맞춘다. 자세한 내용은 `docs/development/monster-ai.md`의 "맵 연결에 필요한 것".
 - 연결 대기: 실제 소리(발소리·전화·엘리베이터·미션)는 각 기능에서 `NoiseEvents.Emit`을, 음성 기능은 `VoiceNoiseEmitter.IsSpeaking`을 연결해야 한다. 괴물 시작 위치·등장 시점(문 열림 10초 뒤)도 아직 없다. 사망 뒤 조작 막기·배터리 떨어뜨리기·관전 전환은 `PlayerHealth.Changed`/`IsDead`에 연결한다.
 - 플레이어 Animator 컨트롤러가 없다. S15P31E107-205의 동작들과 손전등 왼팔 레이어를 연결할 담당을 윤지 님과 정한다.
 - 괴물 테스트는 `Scenes/Sandbox/MonsterSandbox`, 확인 결과는 `docs/development/monster-ai.md`에 있다.
