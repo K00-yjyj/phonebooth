@@ -324,7 +324,7 @@ Transform:
   m_GameObject: {fileID: 149003934}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 40, y: 5, z: -10}
+  m_LocalPosition: {x: 50, y: 9, z: -10}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -459,9 +459,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 400861683}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0.22979495, w: 0.97323906}
-  m_LocalPosition: {x: 25, y: 2.4, z: 0}
-  m_LocalScale: {x: 11.4, y: 0.2, z: 4}
+  m_LocalRotation: {x: 0, y: 0, z: 0.2098553, w: 0.9777325}
+  m_LocalPosition: {x: 30, y: 4.4, z: 0}
+  m_LocalScale: {x: 22.331713, y: 0.2, z: 4}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1980800161}
@@ -614,7 +614,7 @@ Transform:
   m_GameObject: {fileID: 466845549}
   serializedVersion: 2
   m_LocalRotation: {x: 0.46174863, y: -0, z: -0, w: 0.8870109}
-  m_LocalPosition: {x: 25, y: 45, z: -35}
+  m_LocalPosition: {x: 30, y: 55, z: -45}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -699,7 +699,7 @@ Transform:
   m_GameObject: {fileID: 690495298}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 68, y: 5, z: -12}
+  m_LocalPosition: {x: 78, y: 9, z: -12}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1327,7 +1327,7 @@ Transform:
   m_GameObject: {fileID: 831013141}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 50, y: 4.9, z: 0}
+  m_LocalPosition: {x: 60, y: 8.9, z: 0}
   m_LocalScale: {x: 40, y: 0.2, z: 30}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2319,7 +2319,7 @@ Transform:
   m_GameObject: {fileID: 1935474656}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 35, y: 5, z: 13}
+  m_LocalPosition: {x: 45, y: 9, z: 13}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -2513,7 +2513,7 @@ Transform:
   m_GameObject: {fileID: 2136478011}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 60, y: 5, z: 10}
+  m_LocalPosition: {x: 70, y: 9, z: 10}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2560,7 +2560,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b7b976fb94e766a408553658ed1bd160, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.MonsterSandboxNavMesh
-  _buildSize: {x: 200, y: 20, z: 80}
+  _buildSize: {x: 220, y: 40, z: 80}
   _activateAfterBuild:
   - {fileID: 716786299}
 --- !u!4 &2137645678
@@ -2612,7 +2612,7 @@ Transform:
   m_GameObject: {fileID: 2138059183}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 60, y: 5, z: -10}
+  m_LocalPosition: {x: 70, y: 9, z: -10}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

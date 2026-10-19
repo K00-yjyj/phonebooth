@@ -74,7 +74,7 @@ namespace FactoryEscape.Monster
 
         [Header("층")]
         [SerializeField]
-        private float _floorHeight = 5f;
+        private float _floorHeight = 9f;
 
         // 환풍구에 들어가서 다른 층 환풍구로 나올 때까지 걸리는 시간.
         [SerializeField]
@@ -102,6 +102,7 @@ namespace FactoryEscape.Monster
         public float VentTravelTime => _ventTravelTime;
 
         // 맵 생성이 층 번호를 제공하기 전까지 1층 바닥 y = 0 기준 높이로 층을 나눈다.
+        // 층 높이는 맵 생성기(TempMapGenerator)와 같은 9 m다. 기획서의 5 m가 아니다.
         public int FloorOf(Vector3 position)
         {
             return Mathf.FloorToInt((position.y + 0.5f) / _floorHeight);

@@ -35,7 +35,7 @@
 | `VoiceNoiseEmitter.IsSpeaking` | 괴물 AI → 음성 | 플레이어 프리팹에 붙인다. 음성 기능이 서버 쪽 플레이어 오브젝트에서 말하는 동안 `true`로 두면 0.5초마다 음성 소음을 낸다. 사망자(`MonsterTarget.IsAlive = false`)는 켜 두어도 소음을 내지 않는다. | S15P31E107-153, S15P31E107-208 |
 | `MonsterVent` | 괴물 AI → 맵 생성 | 환풍구마다 앞쪽 걸을 수 있는 바닥 위치에 놓는다(기획서 Vent Spawn Point). 층마다 1개 이상 있어야 괴물이 순찰·조사 중 다른 층으로 간다. 환풍구 프리팹이 생기면 `Scrape Sound`(AudioSource, `AudioVolumeBinding` Effects)와 `Cover`(덮개 Transform)를 연결한다. | S15P31E107-155, S15P31E107-156 |
 | `PlayerHealth` | 괴물 AI → 플레이어·HUD | 플레이어 프리팹에 `MonsterTarget`과 함께 붙인다. 괴물 공격(`MonsterTarget.Attacked`)을 받아 2번 맞으면 `IsDead`가 되고 `MonsterTarget.IsAlive`를 끈다. 1번 맞은 상태(`IsWounded`)는 30초 뒤 풀린다. `Changed` 이벤트로 HUD·사망 처리를 연결한다. | S15P31E107-157 |
-| 괴물의 층 계산 | 괴물 AI → 맵 생성 | 1층 바닥 y = 0, 층 높이 5 m(`MonsterSettings`)로 층을 나눈다. 맵 생성이 층 번호를 제공하면 그 값으로 바꾼다. | S15P31E107-151 |
+| 괴물의 층 계산 | 괴물 AI → 맵 생성 | 1층 바닥 y = 0, 층 높이 9 m(`MonsterSettings`, 맵 생성기 `TempMapGenerator`와 같음)로 층을 나눈다. 맵 층 높이가 바뀌면 이 값도 함께 바꾸고, 맵 생성이 층 번호를 제공하면 그 값으로 바꾼다. | S15P31E107-151, S15P31E107-215 |
 | `Frontend`, `FrontendFonts` Localization 테이블 | 설정 UI → UI | 번역과 언어별 TMP 폰트를 관리한다. 새 텍스트는 LocalizeStringEvent와 LocalizedFontBinding을 연결하고 테이블 변경 후 Addressables 콘텐츠를 다시 빌드한다. | S15P31E107-202 |
 | `PlayerStart` 오브젝트 | 맵 생성 → 플레이어 | 생성된 맵의 시작 방에 위치·방향만 남긴다. 플레이어는 만들지 않으므로 스폰하는 쪽에서 이 위치를 쓴다. | S15P31E107-201 |
 | SciFi Warehouse Kit 경로 `Assets/ThirdParty/SciFiWarehouseKit` | 맵 팀 내부 | Git에 올리지 않고 각자 Asset Store에서 임포트해 이 경로로 옮기고 URP 머티리얼로 변환한다. 임시 방 프리팹과 생성기의 닫힌 문 벽이 이 경로를 참조한다. | S15P31E107-201 |
