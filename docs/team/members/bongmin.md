@@ -5,14 +5,13 @@
 
 ## 맡은 영역
 
-- 괴물 AI: `Assets/_Project/Scripts/Monster/`
+- 괴물 AI: `Assets/_Project/Scripts/Monster/`, `Data/Monster/`, `Scenes/Sandbox/MonsterSandbox`
 - 소음 이벤트: `Assets/_Project/Scripts/Audio/`의 `NoiseEvents`·`NoiseEvent`·`NoiseType`·`NoiseSettings`
 
 ## 할 일
 
 Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친다.
 
-- S15P31E107-151 괴물 행동 상태머신 구현
 - S15P31E107-152 괴물 시각 감지 구현
 - S15P31E107-153 괴물 청각 감지 및 플레이어 음성 연동
 - S15P31E107-154 초반 조우 가중치 적용
@@ -22,6 +21,8 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 ## 한 일
 
 - S15P31E107-150 소리 이벤트 시스템 구현
+- S15P31E107-205 플레이어 동작 에셋 추가 및 손전등 자세 구성
+- S15P31E107-151 괴물 행동 상태머신 구현 (`docs/development/monster-ai.md`)
 
 ## 작업 메모
 
