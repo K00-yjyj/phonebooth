@@ -17,9 +17,19 @@ MonoBehaviour:
   _chaseSpeed: 5
   _searchSpeed: 3
   _patrolPause: 2
+  _earlyEncounterDuration: 180
+  _earlyEncounterChance: 0.7
   _investigateRadius: 6
   _investigateDuration: 6
+  _noiseReachDistance: 3
   _chaseMemory: 2
   _searchRadius: 6
   _searchDuration: 15
-  _floorHeight: 5
+  _attackRange: 1.3
+  _attackRecovery: 1
+  _viewAngle: 110
+  _viewDistance: 18
+  _eyeHeight: 2.1
+  _targetHeight: 1.5
+  _floorHeight: 9
+  _ventTravelTime: 6
