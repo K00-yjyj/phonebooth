@@ -287,6 +287,22 @@ MonoBehaviour:
     m_Key: lobbyLeave
     m_Metadata:
       m_Items: []
+  - m_Id: 1078094387154944
+    m_Key: hudFlashlight
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1078094441680896
+    m_Key: hudStamina
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1078094441680897
+    m_Key: hudInteract
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1078094450069504
+    m_Key: hudBatteryLow
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

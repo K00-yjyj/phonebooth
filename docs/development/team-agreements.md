@@ -38,6 +38,7 @@
 | 괴물의 층 계산 | 괴물 AI → 맵 생성 | 1층 바닥 y = 0, 층 높이 9 m(`MonsterSettings`, 맵 생성기 `TempMapGenerator`와 같음)로 층을 나눈다. 맵 층 높이가 바뀌면 이 값도 함께 바꾸고, 맵 생성이 층 번호를 제공하면 그 값으로 바꾼다. | S15P31E107-151, S15P31E107-215 |
 | UI 폰트는 고정 아틀라스 | UI → 전원 | `Frontend-SpecialElite`(영어)와 `Frontend-Korean-Static`(한글 KS X 1001 2,350자 + 영어·자모·기호)은 미리 그린 고정 폰트라 에디터에서 바뀌지 않는다. TMP 글자의 폰트는 이 둘 중 하나로 지정하고 동적 `Frontend-Korean`을 직접 지정하지 않는다(대체용으로만 쓴다). 2,350자 밖 글자는 대체 폰트가 그리며, 자주 쓰게 되면 고정 폰트에 추가한다. | S15P31E107-216 |
 | `Frontend`, `FrontendFonts` Localization 테이블 | 설정 UI → UI | 번역과 언어별 TMP 폰트를 관리한다. 새 텍스트는 LocalizeStringEvent와 LocalizedFontBinding을 연결하고 테이블 변경 후 Addressables 콘텐츠를 다시 빌드한다. | S15P31E107-202 |
+| `Prefabs/UI/HUDCanvas.prefab` | UI → 플레이어팀 | 손전등·스태미너·배터리 1칸·상호작용 안내·알림 표시용이다. 실제 데이터 제공 코드는 아직 없으며 플레이어팀이 제공하고 서유정이 연결한다. 현재 Inspector 테스트 값은 데이터 규격이 아니다. 상세 상태와 확인 방법은 `docs/development/hud-preview.md`를 따른다. | S15P31E107-167, S15P31E107-209 |
 | `PlayerStart` 오브젝트 | 맵 생성 → 플레이어 | 생성된 맵의 시작 엘리베이터에 위치·방향만 남긴다. 4인 자리는 자식 `Spot_1`~`Spot_4`(문 쪽을 봄)이고, 플레이어는 만들지 않으므로 스폰하는 쪽에서 이 위치를 쓴다. | S15P31E107-201 |
 | 생성된 맵의 NavMesh | 맵 생성 → 괴물 AI | 맵 생성 직후 생성된 맵의 충돌체로 NavMesh를 굽는다(엔진 기본 API, Humanoid 설정). 아직 네트워크 연결 전이라 서버 전용 처리는 하지 않았다. | |
 | SciFi Warehouse Kit 경로 `Assets/ThirdParty/SciFiWarehouseKit` | 맵 팀 내부 | Git에 올리지 않고 각자 Asset Store에서 임포트해 이 경로로 옮기고 URP 머티리얼로 변환한다. 임시 방 프리팹과 생성기의 닫힌 문 벽이 이 경로를 참조한다. | S15P31E107-201 |
@@ -48,6 +49,7 @@
 | --- | --- | --- | --- |
 | `Assets/_Project/Scripts/Monster/MonsterSandboxNavMesh.cs`, `Scenes/Sandbox/MonsterSandbox.unity` | 맵·플레이어 없이 괴물 AI를 검증하는 2층 테스트 씬과 NavMesh 생성 | 맵 생성이 서버에서 NavMesh를 굽고 실제 게임 씬에서 괴물을 검증할 수 있으면 삭제한다. | S15P31E107-151 |
 | `Assets/_Project/Scripts/UI/DamageVignette.cs` | 1번 맞은 동안 화면 가장자리를 붉게 칠하는 임시 표시. 테스트 씬 HUD에만 연결돼 있다. | 최소 HUD(S15P31E107-167)가 피격 표시를 구현하면 삭제한다. | S15P31E107-157 |
+| `Scenes/Sandbox/HUDPreview.unity`, `HudController`의 Test Values·`ApplyTestValues`·`Start` 테스트 적용 | 플레이어 데이터 없이 HUD 상태와 한영 표시를 확인 | 실제 데이터 연결과 게임 씬 통합 검증이 끝나면 테스트 필드·메서드·초기 적용을 제거하고 Sandbox 씬의 유지 여부를 정한다. HUD 프리팹과 표시 기능은 유지한다. | S15P31E107-167 |
 | `Assets/_Project/Scripts/UI/LobbyRosterView.cs` | 참가자 목록·참가 코드를 IMGUI로 임시 표시 | 계약서 UI(S15P31E107-108)가 목록과 참가 코드를 표시하면 삭제한다. | S15P31E107-105 |
 | `Assets/_Project/Scripts/MapGeneration/TempMapGenerator.cs`, `Assets/_Project/Scenes/Sandbox/ProcGenTest.unity` | 절차적 맵 생성 PoC. 스폰 위치는 색깔 도형으로만 표시한다. | 정식 맵 생성기가 `MapGeneration`에 들어오면 삭제한다. | S15P31E107-56 |
 | `Assets/_Project/Prefabs/Rooms/` 의 `Warehouse_A`, `MachineRoom_A`, `Corridor_A`, `ControlRoom_A`, `Stairwell_A` | 무료 에셋으로 만든 임시 방. 에셋이 없는 PC에서는 벽·바닥이 빠져 보인다. | 유료 에셋으로 만든 방 프리팹으로 교체되면 삭제한다. | S15P31E107-201 |
