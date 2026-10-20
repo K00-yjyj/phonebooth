@@ -135,6 +135,7 @@ namespace FactoryEscape.Networking
         // 엘리베이터 대기·문 열림 흐름(S15P31E107-109)이 생기기 전까지는 바로 게임 씬으로 넘어간다.
         private void LoadGameScene()
         {
+            PlayerSpawner.RememberSeats(Members);
             NetworkManager.SceneManager.LoadScene(
                 NetworkSession.GameSceneName,
                 UnityEngine.SceneManagement.LoadSceneMode.Single

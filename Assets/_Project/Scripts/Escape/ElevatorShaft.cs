@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using FactoryEscape.Audio;
 using FactoryEscape.Networking;
 using Unity.Netcode;
+using Unity.Netcode.Components;
 using UnityEngine;
 
 namespace FactoryEscape.Escape
@@ -101,15 +102,42 @@ namespace FactoryEscape.Escape
             var offset = to.BoardingArea.transform.position - from.BoardingArea.transform.position;
             foreach (var rider in FindRiders(from.BoardingArea))
             {
-                // CharacterController는 켜진 채로 위치를 바꾸면 무시되므로 잠깐 끈다.
-                rider.enabled = false;
-                rider.transform.position += offset;
-                rider.enabled = true;
+                MoveRider(rider, offset);
             }
 
             _currentFloor = targetFloor;
             to.Door.Open();
             IsMoving = false;
+        }
+
+        // 플레이어 위치는 소유자가 정한다. 남의 캐릭터는 그 소유자 PC가 옮긴 결과를 받으므로 건드리지 않는다.
+        private static void MoveRider(CharacterController rider, Vector3 offset)
+        {
+            var networkObject = rider.GetComponent<NetworkObject>();
+            if (networkObject != null && networkObject.IsSpawned && !networkObject.IsOwner)
+            {
+                return;
+            }
+
+            // CharacterController는 켜진 채로 위치를 바꾸면 무시되므로 잠깐 끈다.
+            rider.enabled = false;
+            var target = rider.transform.position + offset;
+            var networkTransform = rider.GetComponent<NetworkTransform>();
+            if (networkTransform != null && networkTransform.IsSpawned)
+            {
+                // 다른 PC에서 층 사이를 미끄러지듯 보간하지 않고 한 번에 옮겨 보이게 한다.
+                networkTransform.Teleport(
+                    target,
+                    rider.transform.rotation,
+                    rider.transform.localScale
+                );
+            }
+            else
+            {
+                rider.transform.position = target;
+            }
+
+            rider.enabled = true;
         }
 
         private IEnumerator Shake(Stop stop, float duration)

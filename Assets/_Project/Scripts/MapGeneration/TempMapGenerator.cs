@@ -940,6 +940,20 @@ internal static class TempMapGenerator
             Marker(kind, position, markers);
         }
 
+        // 괴물 순찰 지점. 방마다 찍어 둔 MonsterSpawnPoint 자리를 모두 쓴다(기획서 Monster Spawn Point).
+        var waypoints = new GameObject("MonsterWaypoints").transform;
+        waypoints.SetParent(root);
+        foreach (var room in rooms)
+        {
+            foreach (var spawn in room.Room.Spawns.Where(s => s.Kind == "MonsterSpawnPoint"))
+            {
+                var waypoint = new GameObject("MonsterWaypoint").transform;
+                waypoint.SetParent(waypoints);
+                waypoint.position = room.ToWorld(spawn.Position);
+                waypoint.gameObject.AddComponent<FactoryEscape.Monster.MonsterWaypoint>();
+            }
+        }
+
         spawnReport = string.Join(
             "\n",
             chosen.GroupBy(c => c.Kind).Select(g => $"{g.Key}: {g.Count()}개")
