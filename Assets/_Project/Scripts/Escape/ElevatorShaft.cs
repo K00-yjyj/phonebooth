@@ -1,0 +1,186 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using FactoryEscape.Audio;
+using FactoryEscape.Networking;
+using Unity.Netcode;
+using Unity.Netcode.Components;
+using UnityEngine;
+
+namespace FactoryEscape.Escape
+{
+    // 층 이동용 엘리베이터. 칸을 실제로 움직이지 않고, 층마다 놓인 칸 사이에서 탄 사람을 순간 이동한다.
+    // 멀티에서 움직이는 바닥 위 플레이어를 맞추는 문제를 피하려는 방식이다.
+    public sealed class ElevatorShaft : MonoBehaviour
+    {
+        [Serializable]
+        private sealed class Stop
+        {
+            public ElevatorDoor Door;
+            public BoxCollider BoardingArea; // 이 범위 안의 CharacterController를 함께 옮긴다
+            public Transform Interior; // 이동 중 흔들릴 소품
+            public Light[] Lights; // 이동 중 깜빡일 조명
+        }
+
+        [SerializeField]
+        private Stop[] _stops; // 0 = 1층
+
+        [SerializeField]
+        private int _startFloor;
+
+        [SerializeField]
+        private float _secondsPerFloor = 2f;
+
+        [SerializeField]
+        private float _shakeAmount = 0.03f;
+
+        private int _currentFloor;
+
+        public int CurrentFloor => _currentFloor;
+        public bool IsMoving { get; private set; }
+
+        private void Start()
+        {
+            _currentFloor = _startFloor;
+            for (int floor = 0; floor < _stops.Length; floor++)
+            {
+                if (floor != _currentFloor)
+                {
+                    _stops[floor].Door.CloseImmediately();
+                }
+            }
+        }
+
+        // 칸 안의 층 버튼과 칸 밖의 호출 버튼이 모두 이걸 부른다.
+        // 멀티에서는 서버가 허락한 요청만 ElevatorSync가 모든 피어에서 Run으로 실행한다.
+        public void RequestFloor(int floor)
+        {
+            if (ElevatorSync.Instance != null)
+            {
+                ElevatorSync.Instance.Request(this, floor);
+                return;
+            }
+
+            Run(floor);
+        }
+
+        internal void Run(int floor)
+        {
+            if (IsMoving || floor < 0 || floor >= _stops.Length)
+            {
+                return;
+            }
+
+            if (floor == _currentFloor)
+            {
+                _stops[floor].Door.Open();
+                return;
+            }
+
+            StartCoroutine(Travel(floor));
+        }
+
+        private IEnumerator Travel(int targetFloor)
+        {
+            IsMoving = true;
+            var from = _stops[_currentFloor];
+            var to = _stops[targetFloor];
+
+            from.Door.Close();
+            yield return new WaitUntil(() => from.Door.IsClosed);
+
+            // 기획: 엘리베이터는 빠르지만 큰 소음으로 괴물을 부른다. 소음은 서버에서만 낸다.
+            var network = NetworkManager.Singleton;
+            if (network == null || !network.IsListening || network.IsServer)
+            {
+                NoiseEvents.Emit(NoiseType.Elevator, from.Door.transform.position, _currentFloor);
+            }
+
+            float duration = Mathf.Abs(targetFloor - _currentFloor) * _secondsPerFloor;
+            yield return Shake(from, duration);
+
+            var offset = to.BoardingArea.transform.position - from.BoardingArea.transform.position;
+            foreach (var rider in FindRiders(from.BoardingArea))
+            {
+                MoveRider(rider, offset);
+            }
+
+            _currentFloor = targetFloor;
+            to.Door.Open();
+            IsMoving = false;
+        }
+
+        // 플레이어 위치는 소유자가 정한다. 남의 캐릭터는 그 소유자 PC가 옮긴 결과를 받으므로 건드리지 않는다.
+        private static void MoveRider(CharacterController rider, Vector3 offset)
+        {
+            var networkObject = rider.GetComponent<NetworkObject>();
+            if (networkObject != null && networkObject.IsSpawned && !networkObject.IsOwner)
+            {
+                return;
+            }
+
+            // CharacterController는 켜진 채로 위치를 바꾸면 무시되므로 잠깐 끈다.
+            rider.enabled = false;
+            var target = rider.transform.position + offset;
+            var networkTransform = rider.GetComponent<NetworkTransform>();
+            if (networkTransform != null && networkTransform.IsSpawned)
+            {
+                // 다른 PC에서 층 사이를 미끄러지듯 보간하지 않고 한 번에 옮겨 보이게 한다.
+                networkTransform.Teleport(
+                    target,
+                    rider.transform.rotation,
+                    rider.transform.localScale
+                );
+            }
+            else
+            {
+                rider.transform.position = target;
+            }
+
+            rider.enabled = true;
+        }
+
+        private IEnumerator Shake(Stop stop, float duration)
+        {
+            var origin = stop.Interior.localPosition;
+            var intensities = Array.ConvertAll(stop.Lights, light => light.intensity);
+            for (float elapsed = 0f; elapsed < duration; elapsed += Time.deltaTime)
+            {
+                stop.Interior.localPosition =
+                    origin + UnityEngine.Random.insideUnitSphere * _shakeAmount;
+                for (int i = 0; i < stop.Lights.Length; i++)
+                {
+                    stop.Lights[i].intensity =
+                        intensities[i] * (UnityEngine.Random.value < 0.15f ? 0.2f : 1f);
+                }
+
+                yield return null;
+            }
+
+            stop.Interior.localPosition = origin;
+            for (int i = 0; i < stop.Lights.Length; i++)
+            {
+                stop.Lights[i].intensity = intensities[i];
+            }
+        }
+
+        private static List<CharacterController> FindRiders(BoxCollider area)
+        {
+            var riders = new List<CharacterController>();
+            var hits = Physics.OverlapBox(
+                area.transform.TransformPoint(area.center),
+                Vector3.Scale(area.size, area.transform.lossyScale) * 0.5f,
+                area.transform.rotation
+            );
+            foreach (var hit in hits)
+            {
+                if (hit is CharacterController rider && !riders.Contains(rider))
+                {
+                    riders.Add(rider);
+                }
+            }
+
+            return riders;
+        }
+    }
+}

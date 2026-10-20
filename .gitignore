@@ -384,6 +384,18 @@ sysinfo.txt
 
 # Packed Addressables
 /[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/*/*.bin*
+# Addressables 빌드가 만드는 플랫폼 폴더(.bin만 들어 있어 위 규칙으로 무시됨)의 meta
+/[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/Windows.meta
+/[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/OSX.meta
+/[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/Linux.meta
+
+# Unity가 비정상 종료 뒤 남기는 씬 백업
+/[Aa]ssets/_Recovery/
+/[Aa]ssets/_Recovery.meta
+
+# 유료 에셋은 저장소에 올리지 않고 각자 Asset Store에서 임포트한다(team-agreements.md)
+/[Aa]ssets/ThirdParty/SciFiWarehouseKit/
+/[Aa]ssets/ThirdParty/SciFiWarehouseKit.meta
 
 # Temporary auto-generated Android Assets
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
@@ -622,10 +634,6 @@ PublishScripts/
 *.nupkg
 # NuGet Symbol Packages
 *.snupkg
-# The packages folder can be ignored because of Package Restore
-**/[Pp]ackages/*
-# except build/, which is used as an MSBuild target.
-!**/[Pp]ackages/build/
 # Uncomment if necessary however generally it will be regenerated when needed
 #!**/[Pp]ackages/repositories.config
 # NuGet v3's project.json files produces more ignorable files

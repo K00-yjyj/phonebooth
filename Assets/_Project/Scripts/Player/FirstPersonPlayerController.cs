@@ -1,0 +1,569 @@
+using System.Collections;
+using FactoryEscape.Networking;
+using FactoryEscape.UI;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace FactoryEscape.Player
+{
+    [RequireComponent(typeof(CharacterController))]
+    public sealed class FirstPersonPlayerController : NetworkBehaviour
+    {
+        private const string PlayerStartName = "PlayerStart";
+        private const int PlayerStartWaitFrames = 120;
+        private const byte IdleAnimation = 0;
+        private const byte WalkAnimation = 1;
+        private const byte RunAnimation = 2;
+        private const byte CrouchIdleAnimation = 3;
+        private const byte CrouchWalkAnimation = 4;
+        private const byte NeutralDirection = 4;
+        private const int ObstructionBufferSize = 8;
+        private static readonly int _isMovingParameter = Animator.StringToHash("IsMoving");
+        private static readonly int _isSprintingParameter = Animator.StringToHash("IsSprinting");
+        private static readonly int _isCrouchingParameter = Animator.StringToHash("IsCrouching");
+        private static readonly int _moveXParameter = Animator.StringToHash("MoveX");
+        private static readonly int _moveYParameter = Animator.StringToHash("MoveY");
+
+        [Header("Movement")]
+        [SerializeField]
+        private float _walkSpeed = 3f;
+
+        [SerializeField]
+        private float _sprintSpeed = 5f;
+
+        [SerializeField]
+        private float _gravity = -20f;
+
+        [Header("Crouch")]
+        [SerializeField]
+        private KeyCode _crouchKey = KeyCode.LeftControl;
+
+        [SerializeField]
+        private float _crouchSpeed = 1.5f;
+
+        [SerializeField]
+        private float _standingHeight = 1.8f;
+
+        [SerializeField]
+        private float _crouchingHeight = 1.1f;
+
+        [SerializeField]
+        private float _standingCameraHeight = 1.6f;
+
+        [SerializeField]
+        private float _crouchingCameraHeight = 1f;
+
+        [SerializeField]
+        private float _crouchTransitionSpeed = 8f;
+
+        [SerializeField]
+        private LayerMask _standingObstructionMask = ~0;
+
+        [Header("View")]
+        [SerializeField]
+        private Transform _cameraPivot;
+
+        [SerializeField]
+        private Camera _playerCamera;
+
+        [SerializeField]
+        private float _minimumPitch = -85f;
+
+        [SerializeField]
+        private float _maximumPitch = 85f;
+
+        [Header("Character")]
+        [SerializeField]
+        private GameObject _characterModel;
+
+        [SerializeField]
+        private Animator _animator;
+
+        private CharacterController _characterController;
+        private readonly Collider[] _obstructionBuffer = new Collider[ObstructionBufferSize];
+        private readonly NetworkVariable<bool> _networkCrouching = new(
+            false,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Owner
+        );
+        private readonly NetworkVariable<byte> _networkAnimation = new(
+            IdleAnimation,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Owner
+        );
+        private readonly NetworkVariable<byte> _networkDirection = new(
+            NeutralDirection,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Owner
+        );
+        private Coroutine _moveToPlayerStartRoutine;
+        private Renderer[] _characterRenderers;
+        private Transform _leftFoot;
+        private Transform _rightFoot;
+        private float _verticalVelocity;
+        private float _pitch;
+        private bool _localCrouching;
+        private byte _localAnimation;
+        private byte _localDirection = NeutralDirection;
+
+        public bool IsMoving { get; private set; }
+
+        public bool IsSprinting { get; private set; }
+
+        public bool IsCrouching => IsSpawned ? _networkCrouching.Value : _localCrouching;
+
+        private bool HasInputAuthority => !IsSpawned || IsOwner;
+
+        private void Awake()
+        {
+            _characterController = GetComponent<CharacterController>();
+            if (_playerCamera == null)
+            {
+                _playerCamera = GetComponentInChildren<Camera>(true);
+            }
+
+            if (_cameraPivot == null && _playerCamera != null)
+            {
+                _cameraPivot = _playerCamera.transform;
+            }
+
+            if (_characterModel != null)
+            {
+                _characterRenderers = _characterModel.GetComponentsInChildren<Renderer>(true);
+                if (_animator == null)
+                {
+                    _animator = _characterModel.GetComponentInChildren<Animator>(true);
+                }
+            }
+
+            if (_animator != null)
+            {
+                _animator.applyRootMotion = false;
+                if (_animator.avatar != null && _animator.avatar.isHuman)
+                {
+                    _leftFoot = _animator.GetBoneTransform(HumanBodyBones.LeftFoot);
+                    _rightFoot = _animator.GetBoneTransform(HumanBodyBones.RightFoot);
+                }
+            }
+        }
+
+        private void Start()
+        {
+            if (!IsSpawned)
+            {
+                ConfigureLocalPlayer();
+                SetCharacterVisible(false);
+                RestartPlayerStartSearch();
+            }
+        }
+
+        public override void OnNetworkSpawn()
+        {
+            _networkCrouching.OnValueChanged += OnCrouchingChanged;
+            _networkAnimation.OnValueChanged += OnAnimationChanged;
+            _networkDirection.OnValueChanged += OnDirectionChanged;
+            SetLocalViewEnabled(IsOwner);
+            SetCharacterVisible(!IsOwner);
+            ApplyCrouchImmediately(_networkCrouching.Value);
+            ApplyAnimation(_networkAnimation.Value);
+            ApplyDirection(_networkDirection.Value);
+            if (!IsOwner)
+            {
+                return;
+            }
+
+            ConfigureLocalPlayer();
+            // 게임 씬에서는 서버(PlayerSpawner)가 정한 자리에 스폰되므로 스스로 시작 위치를 찾지 않는다.
+            if (PlayerSpawner.PlacesPlayers)
+            {
+                return;
+            }
+
+            SceneManager.activeSceneChanged += OnActiveSceneChanged;
+            RestartPlayerStartSearch();
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            _networkCrouching.OnValueChanged -= OnCrouchingChanged;
+            _networkAnimation.OnValueChanged -= OnAnimationChanged;
+            _networkDirection.OnValueChanged -= OnDirectionChanged;
+            if (IsOwner)
+            {
+                SceneManager.activeSceneChanged -= OnActiveSceneChanged;
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+            }
+        }
+
+        private void Update()
+        {
+            if (HasInputAuthority)
+            {
+                UpdateView();
+                UpdateCrouchInput();
+                UpdateMovement();
+                UpdateAnimationState();
+            }
+
+            UpdateCrouchShape(IsCrouching);
+        }
+
+        private void LateUpdate()
+        {
+            if (_characterModel == null || _leftFoot == null || _rightFoot == null)
+            {
+                return;
+            }
+
+            float lowestFoot = Mathf.Min(
+                transform.InverseTransformPoint(_leftFoot.position).y,
+                transform.InverseTransformPoint(_rightFoot.position).y
+            );
+            Vector3 modelPosition = _characterModel.transform.localPosition;
+            modelPosition.y -= lowestFoot + _characterController.skinWidth;
+            _characterModel.transform.localPosition = modelPosition;
+        }
+
+        private void OnActiveSceneChanged(Scene previousScene, Scene nextScene)
+        {
+            RestartPlayerStartSearch();
+        }
+
+        private void ConfigureLocalPlayer()
+        {
+            SetLocalViewEnabled(true);
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+
+        private void SetLocalViewEnabled(bool enabled)
+        {
+            if (_playerCamera == null)
+            {
+                return;
+            }
+
+            _playerCamera.enabled = enabled;
+            var listener = _playerCamera.GetComponent<AudioListener>();
+            if (listener != null)
+            {
+                listener.enabled = enabled;
+            }
+        }
+
+        private void SetCharacterVisible(bool visible)
+        {
+            if (_characterRenderers == null)
+            {
+                return;
+            }
+
+            foreach (Renderer characterRenderer in _characterRenderers)
+            {
+                characterRenderer.enabled = visible;
+            }
+        }
+
+        private void UpdateView()
+        {
+            if (_cameraPivot == null)
+            {
+                return;
+            }
+
+            float sensitivity = GameSettings.Current.MouseSensitivity;
+            float yawDelta = Input.GetAxisRaw("Mouse X") * sensitivity;
+            float pitchDelta = Input.GetAxisRaw("Mouse Y") * sensitivity;
+
+            transform.Rotate(Vector3.up, yawDelta, Space.Self);
+            _pitch = Mathf.Clamp(_pitch - pitchDelta, _minimumPitch, _maximumPitch);
+            _cameraPivot.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
+        }
+
+        private void UpdateMovement()
+        {
+            float horizontal = ReadAxis(GameControlAction.MoveLeft, GameControlAction.MoveRight);
+            float vertical = ReadAxis(
+                GameControlAction.MoveBackward,
+                GameControlAction.MoveForward
+            );
+            var input = Vector2.ClampMagnitude(new Vector2(horizontal, vertical), 1f);
+
+            byte direction = (byte)(
+                (Mathf.RoundToInt(input.y) + 1) * 3 + Mathf.RoundToInt(input.x) + 1
+            );
+            if (direction != _localDirection)
+            {
+                _localDirection = direction;
+                ApplyDirection(direction);
+                if (IsSpawned)
+                {
+                    _networkDirection.Value = direction;
+                }
+            }
+
+            IsMoving = input.sqrMagnitude > 0f;
+            IsSprinting =
+                !IsCrouching
+                && IsMoving
+                && Input.GetKey(GameSettings.GetKey(GameControlAction.Sprint));
+            float speed = _walkSpeed;
+            if (IsCrouching)
+            {
+                speed = _crouchSpeed;
+            }
+            else if (IsSprinting)
+            {
+                speed = _sprintSpeed;
+            }
+            Vector3 horizontalVelocity =
+                (transform.right * input.x + transform.forward * input.y) * speed;
+
+            if (_characterController.isGrounded && _verticalVelocity < 0f)
+            {
+                _verticalVelocity = -2f;
+            }
+
+            _verticalVelocity += _gravity * Time.deltaTime;
+            Vector3 velocity = horizontalVelocity + Vector3.up * _verticalVelocity;
+            _characterController.Move(velocity * Time.deltaTime);
+        }
+
+        private void UpdateCrouchInput()
+        {
+            bool wantsToCrouch = Input.GetKey(_crouchKey);
+            bool nextCrouching = wantsToCrouch || (IsCrouching && !CanStand());
+            if (nextCrouching == IsCrouching)
+            {
+                return;
+            }
+
+            _localCrouching = nextCrouching;
+            if (IsSpawned)
+            {
+                _networkCrouching.Value = nextCrouching;
+            }
+        }
+
+        private bool CanStand()
+        {
+            float radius = _characterController.radius * 0.95f;
+            Vector3 bottom = transform.position + Vector3.up * (_crouchingHeight - radius);
+            Vector3 top = transform.position + Vector3.up * (_standingHeight - radius);
+            int hitCount = Physics.OverlapCapsuleNonAlloc(
+                bottom,
+                top,
+                radius,
+                _obstructionBuffer,
+                _standingObstructionMask,
+                QueryTriggerInteraction.Ignore
+            );
+
+            if (hitCount == _obstructionBuffer.Length)
+            {
+                return false;
+            }
+
+            for (int index = 0; index < hitCount; index++)
+            {
+                Collider obstruction = _obstructionBuffer[index];
+                if (obstruction != null && obstruction.transform.root != transform)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private void UpdateCrouchShape(bool crouching)
+        {
+            float targetHeight = crouching ? _crouchingHeight : _standingHeight;
+            float targetCameraHeight = crouching ? _crouchingCameraHeight : _standingCameraHeight;
+            float transition = _crouchTransitionSpeed * Time.deltaTime;
+
+            _characterController.height = Mathf.MoveTowards(
+                _characterController.height,
+                targetHeight,
+                transition
+            );
+            _characterController.center = Vector3.up * (_characterController.height * 0.5f);
+
+            if (_cameraPivot != null)
+            {
+                Vector3 cameraPosition = _cameraPivot.localPosition;
+                cameraPosition.y = Mathf.MoveTowards(
+                    cameraPosition.y,
+                    targetCameraHeight,
+                    transition
+                );
+                _cameraPivot.localPosition = cameraPosition;
+            }
+        }
+
+        private void ApplyCrouchImmediately(bool crouching)
+        {
+            float height = crouching ? _crouchingHeight : _standingHeight;
+            _characterController.height = height;
+            _characterController.center = Vector3.up * (height * 0.5f);
+
+            if (_cameraPivot != null)
+            {
+                Vector3 cameraPosition = _cameraPivot.localPosition;
+                cameraPosition.y = crouching ? _crouchingCameraHeight : _standingCameraHeight;
+                _cameraPivot.localPosition = cameraPosition;
+            }
+        }
+
+        private void UpdateAnimationState()
+        {
+            byte nextAnimation = IdleAnimation;
+            if (IsCrouching)
+            {
+                nextAnimation = IsMoving ? CrouchWalkAnimation : CrouchIdleAnimation;
+            }
+            else if (IsSprinting)
+            {
+                nextAnimation = RunAnimation;
+            }
+            else if (IsMoving)
+            {
+                nextAnimation = WalkAnimation;
+            }
+            if (nextAnimation == _localAnimation)
+            {
+                return;
+            }
+
+            _localAnimation = nextAnimation;
+            ApplyAnimation(nextAnimation);
+            if (IsSpawned)
+            {
+                _networkAnimation.Value = nextAnimation;
+            }
+        }
+
+        private void OnCrouchingChanged(bool previousValue, bool currentValue)
+        {
+            _localCrouching = currentValue;
+            if (_animator != null)
+            {
+                _animator.SetBool(_isCrouchingParameter, currentValue);
+            }
+        }
+
+        private void OnAnimationChanged(byte previousValue, byte currentValue)
+        {
+            _localAnimation = currentValue;
+            ApplyAnimation(currentValue);
+        }
+
+        private void OnDirectionChanged(byte previousValue, byte currentValue)
+        {
+            _localDirection = currentValue;
+            ApplyDirection(currentValue);
+        }
+
+        private void ApplyDirection(byte direction)
+        {
+            if (_animator == null)
+            {
+                return;
+            }
+
+            _animator.SetFloat(_moveXParameter, direction % 3 - 1);
+            _animator.SetFloat(_moveYParameter, direction / 3 - 1);
+        }
+
+        private void ApplyAnimation(byte animation)
+        {
+            if (_animator == null)
+            {
+                return;
+            }
+
+            _animator.SetBool(
+                _isMovingParameter,
+                animation == WalkAnimation
+                    || animation == RunAnimation
+                    || animation == CrouchWalkAnimation
+            );
+            _animator.SetBool(_isSprintingParameter, animation == RunAnimation);
+            _animator.SetBool(
+                _isCrouchingParameter,
+                animation == CrouchIdleAnimation || animation == CrouchWalkAnimation
+            );
+        }
+
+        private static float ReadAxis(GameControlAction negative, GameControlAction positive)
+        {
+            float value = 0f;
+            if (Input.GetKey(GameSettings.GetKey(negative)))
+            {
+                value -= 1f;
+            }
+
+            if (Input.GetKey(GameSettings.GetKey(positive)))
+            {
+                value += 1f;
+            }
+
+            return value;
+        }
+
+        private void RestartPlayerStartSearch()
+        {
+            if (_moveToPlayerStartRoutine != null)
+            {
+                StopCoroutine(_moveToPlayerStartRoutine);
+            }
+
+            _moveToPlayerStartRoutine = StartCoroutine(MoveToPlayerStartWhenReady());
+        }
+
+        private IEnumerator MoveToPlayerStartWhenReady()
+        {
+            for (int frame = 0; frame < PlayerStartWaitFrames; frame++)
+            {
+                var playerStart = GameObject.Find(PlayerStartName);
+                if (playerStart != null)
+                {
+                    MoveToPlayerStart(playerStart.transform);
+                    _moveToPlayerStartRoutine = null;
+                    yield break;
+                }
+
+                yield return null;
+            }
+
+            _moveToPlayerStartRoutine = null;
+        }
+
+        private void MoveToPlayerStart(Transform playerStart)
+        {
+            _characterController.enabled = false;
+            transform.SetPositionAndRotation(
+                playerStart.position + GetSpawnOffset(playerStart),
+                playerStart.rotation
+            );
+            _characterController.enabled = true;
+            _verticalVelocity = 0f;
+        }
+
+        private Vector3 GetSpawnOffset(Transform playerStart)
+        {
+            if (!IsSpawned)
+            {
+                return Vector3.zero;
+            }
+
+            int index = (int)(OwnerClientId % NetworkSession.MaxPlayers);
+            int column = index % 2;
+            int row = index / 2;
+            var localOffset = new Vector3((column - 0.5f) * 1.2f, 0f, -row * 1.2f);
+            return playerStart.rotation * localOffset;
+        }
+    }
+}

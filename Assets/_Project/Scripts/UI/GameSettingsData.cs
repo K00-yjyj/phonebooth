@@ -1,0 +1,81 @@
+using System;
+using UnityEngine;
+
+namespace FactoryEscape.UI
+{
+    public enum GameControlAction
+    {
+        MoveForward,
+        MoveBackward,
+        MoveLeft,
+        MoveRight,
+        Sprint,
+        Interact,
+        Slot1,
+        Slot2,
+        Slot3,
+        Slot4,
+    }
+
+    [Serializable]
+    public sealed class GameSettingsData
+    {
+        public string Language = "en";
+        public float MouseSensitivity = 1f;
+        public float MasterVolume = 0.8f;
+        public float MusicVolume = 0.5f;
+        public float EffectsVolume = 0.8f;
+        public float VoiceVolume = 1f;
+        public float Brightness = 0.5f;
+        public int FrameRate = 60;
+        public string MicrophoneDevice = "";
+        public KeyCode[] Keys =
+        {
+            KeyCode.W,
+            KeyCode.S,
+            KeyCode.A,
+            KeyCode.D,
+            KeyCode.LeftShift,
+            KeyCode.E,
+            KeyCode.Alpha1,
+            KeyCode.Alpha2,
+            KeyCode.Alpha3,
+            KeyCode.Alpha4,
+        };
+
+        public GameSettingsData Copy()
+        {
+            var copy = (GameSettingsData)MemberwiseClone();
+            copy.Keys = (KeyCode[])Keys.Clone();
+            return copy;
+        }
+
+        public void Validate()
+        {
+            Language = Language == "ko" ? "ko" : "en";
+            MouseSensitivity = Mathf.Clamp(MouseSensitivity, 0.1f, 2f);
+            MasterVolume = Mathf.Clamp01(MasterVolume);
+            MusicVolume = Mathf.Clamp01(MusicVolume);
+            EffectsVolume = Mathf.Clamp01(EffectsVolume);
+            VoiceVolume = Mathf.Clamp01(VoiceVolume);
+            Brightness = Mathf.Clamp01(Brightness);
+            MicrophoneDevice ??= "";
+            if (
+                FrameRate != 30
+                && FrameRate != 60
+                && FrameRate != 120
+                && FrameRate != 144
+                && FrameRate != -1
+            )
+            {
+                FrameRate = 60;
+            }
+
+            var defaults = new GameSettingsData();
+            if (Keys == null || Keys.Length != defaults.Keys.Length)
+            {
+                Keys = defaults.Keys;
+            }
+        }
+    }
+}

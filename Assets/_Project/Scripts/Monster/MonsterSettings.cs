@@ -1,0 +1,111 @@
+using UnityEngine;
+
+namespace FactoryEscape.Monster
+{
+    // 기본값은 docs/design/game-design.md의 괴물 섹션이다. 조정은 에셋에서 한다.
+    [CreateAssetMenu(menuName = "FactoryEscape/Monster Settings", fileName = "MonsterSettings")]
+    public sealed class MonsterSettings : ScriptableObject
+    {
+        [Header("속도 (m/s)")]
+        [SerializeField]
+        private float _patrolSpeed = 2f;
+
+        [SerializeField]
+        private float _investigateSpeed = 3f;
+
+        [SerializeField]
+        private float _chaseSpeed = 5f;
+
+        [SerializeField]
+        private float _searchSpeed = 3f;
+
+        [Header("순찰")]
+        [SerializeField]
+        private float _patrolPause = 2f;
+
+        [Header("초반 조우: 등장 후 이 시간 동안 플레이어가 있는 방을 이 확률로 고른다")]
+        [SerializeField]
+        private float _earlyEncounterDuration = 180f;
+
+        [SerializeField, Range(0f, 1f)]
+        private float _earlyEncounterChance = 0.7f;
+
+        [Header("조사: 들은 소리 주변")]
+        [SerializeField]
+        private float _investigateRadius = 6f;
+
+        [SerializeField]
+        private float _investigateDuration = 6f;
+
+        // 소리 위치에서 이 거리 안에 걸을 수 있는 곳이 있어야 조사하러 간다.
+        [SerializeField]
+        private float _noiseReachDistance = 3f;
+
+        [Header("추격·수색: 마지막 목격 위치 주변")]
+        [SerializeField]
+        private float _chaseMemory = 2f;
+
+        [SerializeField]
+        private float _searchRadius = 6f;
+
+        [SerializeField]
+        private float _searchDuration = 15f;
+
+        [Header("공격: 추격 대상이 이 거리 안이면 한 대 치고 잠깐 멈춘다")]
+        [SerializeField]
+        private float _attackRange = 1.3f;
+
+        [SerializeField]
+        private float _attackRecovery = 1f;
+
+        [Header("시야")]
+        [SerializeField]
+        private float _viewAngle = 110f;
+
+        [SerializeField]
+        private float _viewDistance = 18f;
+
+        [SerializeField]
+        private float _eyeHeight = 2.1f;
+
+        // 플레이어 발밑에서 이 높이 지점이 보이면 본 것으로 친다.
+        [SerializeField]
+        private float _targetHeight = 1.5f;
+
+        [Header("층")]
+        [SerializeField]
+        private float _floorHeight = 9f;
+
+        // 환풍구에 들어가서 다른 층 환풍구로 나올 때까지 걸리는 시간.
+        [SerializeField]
+        private float _ventTravelTime = 6f;
+
+        public float PatrolSpeed => _patrolSpeed;
+        public float InvestigateSpeed => _investigateSpeed;
+        public float ChaseSpeed => _chaseSpeed;
+        public float SearchSpeed => _searchSpeed;
+        public float PatrolPause => _patrolPause;
+        public float EarlyEncounterDuration => _earlyEncounterDuration;
+        public float EarlyEncounterChance => _earlyEncounterChance;
+        public float InvestigateRadius => _investigateRadius;
+        public float InvestigateDuration => _investigateDuration;
+        public float NoiseReachDistance => _noiseReachDistance;
+        public float ChaseMemory => _chaseMemory;
+        public float SearchRadius => _searchRadius;
+        public float SearchDuration => _searchDuration;
+        public float AttackRange => _attackRange;
+        public float AttackRecovery => _attackRecovery;
+        public float ViewAngle => _viewAngle;
+        public float ViewDistance => _viewDistance;
+        public float EyeHeight => _eyeHeight;
+        public float TargetHeight => _targetHeight;
+        public float VentTravelTime => _ventTravelTime;
+
+        // 맵 생성이 층 번호를 제공하기 전까지 1층 바닥 y = 0 기준 높이로 층을 나눈다.
+        // 층 높이는 맵 생성기(TempMapGenerator)와 같은 9 m다. 기획서의 5 m가 아니다.
+        public int FloorOf(Vector3 position)
+        {
+            return Mathf.FloorToInt((position.y + 0.5f) / _floorHeight);
+        }
+    }
+}

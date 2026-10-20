@@ -1,0 +1,316 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b11a58205ec3474ca216360e9fa74a8, type: 3}
+  m_Name: Frontend Shared Data
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.SharedTableData
+  m_TableCollectionName: Frontend
+  m_TableCollectionNameGuidString: 2eae6abdaa9667347bcadfba0b5a015a
+  m_Entries:
+  - m_Id: 758845440
+    m_Key: createRoom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 796594176
+    m_Key: joinRoom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 796594177
+    m_Key: settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 796594178
+    m_Key: exit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982784
+    m_Key: controls
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982785
+    m_Key: audio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982786
+    m_Key: display
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982787
+    m_Key: language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982788
+    m_Key: controlsCaption
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982789
+    m_Key: audioCaption
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982790
+    m_Key: displayCaption
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982791
+    m_Key: sensitivity
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982792
+    m_Key: movement
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982793
+    m_Key: equipment
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982794
+    m_Key: forward
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982795
+    m_Key: backward
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982796
+    m_Key: left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982797
+    m_Key: right
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982798
+    m_Key: sprint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982799
+    m_Key: interact
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982800
+    m_Key: slot1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982801
+    m_Key: slot2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982802
+    m_Key: slot3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982803
+    m_Key: slot4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982804
+    m_Key: bindingHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982805
+    m_Key: pressKeyHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982806
+    m_Key: pressKey
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982807
+    m_Key: keyConflict
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982808
+    m_Key: master
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982809
+    m_Key: music
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982810
+    m_Key: effects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982811
+    m_Key: voice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982812
+    m_Key: microphone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982813
+    m_Key: systemDefault
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982814
+    m_Key: testMic
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982815
+    m_Key: stopTest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982816
+    m_Key: noMicrophone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982817
+    m_Key: micLocalTest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982818
+    m_Key: micPermission
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982819
+    m_Key: micUnavailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982820
+    m_Key: speakToTest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982821
+    m_Key: brightness
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982822
+    m_Key: brightnessHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982823
+    m_Key: frameRate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982824
+    m_Key: frameHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982825
+    m_Key: unlimited
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982826
+    m_Key: back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982827
+    m_Key: apply
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982828
+    m_Key: reset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982829
+    m_Key: saved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982830
+    m_Key: unsaved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982831
+    m_Key: unsavedTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982832
+    m_Key: unsavedBody
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982833
+    m_Key: saveBack
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982834
+    m_Key: discard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 804982835
+    m_Key: cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 975419146440704
+    m_Key: joinCodeTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 975419188383744
+    m_Key: joinCodePlaceholder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 975419188383745
+    m_Key: joinConfirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 975419188383746
+    m_Key: joinCancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1008142593122304
+    m_Key: contractTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1008142677008386
+    m_Key: contractJoinCode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1008142677008387
+    m_Key: contractPlayers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1008142677008388
+    m_Key: contractPlayer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1008142677008395
+    m_Key: contractStart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1008142677008396
+    m_Key: contractCopy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1038391116652544
+    m_Key: contractBody
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1051491723206656
+    m_Key: lobbyLeave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1078094387154944
+    m_Key: hudFlashlight
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1078094441680896
+    m_Key: hudStamina
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1078094441680897
+    m_Key: hudInteract
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1078094450069504
+    m_Key: hudBatteryLow
+    m_Metadata:
+      m_Items: []
+  m_Metadata:
+    m_Items: []
+  m_KeyGenerator:
+    rid: 313224840022327559
+  references:
+    version: 2
+    RefIds:
+    - rid: 313224840022327559
+      type: {class: DistributedUIDGenerator, ns: UnityEngine.Localization.Tables, asm: Unity.Localization}
+      data:
+        m_CustomEpoch: 1792140668632
