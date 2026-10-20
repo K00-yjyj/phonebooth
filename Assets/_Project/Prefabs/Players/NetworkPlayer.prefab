@@ -277,6 +277,7 @@ MonoBehaviour:
   _walkSpeed: 3
   _sprintSpeed: 5
   _gravity: -20
+  _monsterSettings: {fileID: 11400000, guid: be475c2ae917fa24c8259fd2468acea7, type: 2}
   _crouchKey: 306
   _crouchSpeed: 1.5
   _standingHeight: 1.8
