@@ -15,6 +15,7 @@ namespace FactoryEscape.Networking
         public const int MaxPlayers = 4;
         public const string LobbySceneName = "Lobby";
         public const string MenuSceneName = "opening";
+        public const string GameSceneName = "Gameplay";
 
         // 다른 플레이어에게 알려 줄 참가 코드. 방에 들어가기 전에는 null이다.
         public static string JoinCode { get; private set; }

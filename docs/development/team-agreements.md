@@ -27,7 +27,7 @@
 | 씬 이름 `Settings` | 설정 UI → 메인 메뉴 | `MainMenuController`가 Settings를 열고 뒤로 가기는 opening을 연다. 두 씬을 빌드 목록에 유지한다. | S15P31E107-202 |
 | `GameSettings.Current`, `GetKey(GameControlAction)` | 설정 UI → 플레이어·카메라·음성 | 감도·변경 키·마이크 장치를 읽는다. `Changed` 이벤트로 미리보기와 적용을 받으며, 실제 소비 기능에서 연결한다. | S15P31E107-202 |
 | `AudioVolumeBinding` | 설정 UI → 오디오 | AudioSource에 붙여 Music/Effects/Voice를 지정한다. 원래 소스 음량에 해당 채널 설정을 곱하며, 전체 음량은 AudioListener에 적용한다. | S15P31E107-202 |
-| `NoiseEvents.Emit(NoiseType, Vector3, int floor)` | 소음 이벤트 → 플레이어·전화·엘리베이터·미션·음성 | 괴물을 부르는 소리는 모두 이것으로 낸다. 서버에서만 호출한다. 소리를 내는 쪽은 반경을 넘기지 않는다. 층 번호 기준은 맵 생성 쪽이 정하면 따른다. | S15P31E107-150 |
+| `NoiseEvents.Emit(NoiseType, Vector3, int floor)` | 소음 이벤트 → 플레이어·전화·엘리베이터·미션·음성 | 괴물을 부르는 소리는 모두 이것으로 낸다. 서버에서만 호출한다. 소리를 내는 쪽은 반경을 넘기지 않는다. 층 번호는 1층 = 0이다(아래 괴물의 층 계산과 같다). | S15P31E107-150, S15P31E107-122 |
 | `NoiseEvents.Emitted`, `NoiseSettings.CanHear(NoiseEvent, Vector3, int)` | 소음 이벤트 → 괴물 AI | 듣는 쪽이 `Data/Monster/NoiseSettings` 에셋으로 판정한다. 반경 기본값은 기획서 소음 표, 다른 층은 `반경 × 0.35^층차`, 거리는 높이를 뺀 수평 거리다. | S15P31E107-150 |
 | `MonsterTarget` | 괴물 AI → 플레이어 | 플레이어 프리팹 루트(발밑 기준)에 붙인다. 사망 처리 쪽이 `IsAlive = false`로 바꾸면 괴물이 무시한다. | S15P31E107-151 |
 | `Prefabs/Monsters/Monster.prefab` | 괴물 AI → 게임 흐름·맵 생성 | 괴물을 스폰할 때 이 프리팹을 쓴다. 원본 캐릭터 프리팹 `Apocalyptic character`는 플레이어와 함께 쓰므로 괴물용 설정을 넣지 않는다. | S15P31E107-165 |
@@ -35,13 +35,17 @@
 | `VoiceNoiseEmitter.IsSpeaking` | 괴물 AI → 음성 | 플레이어 프리팹에 붙인다. 음성 기능이 서버 쪽 플레이어 오브젝트에서 말하는 동안 `true`로 두면 0.5초마다 음성 소음을 낸다. 사망자(`MonsterTarget.IsAlive = false`)는 켜 두어도 소음을 내지 않는다. | S15P31E107-153, S15P31E107-208 |
 | `MonsterVent` | 괴물 AI → 맵 생성 | 환풍구마다 앞쪽 걸을 수 있는 바닥 위치에 놓는다(기획서 Vent Spawn Point). 층마다 1개 이상 있어야 괴물이 순찰·조사 중 다른 층으로 간다. 환풍구 프리팹이 생기면 `Scrape Sound`(AudioSource, `AudioVolumeBinding` Effects)와 `Cover`(덮개 Transform)를 연결한다. | S15P31E107-155, S15P31E107-156 |
 | `PlayerHealth` | 괴물 AI → 플레이어·HUD | 플레이어 프리팹에 `MonsterTarget`과 함께 붙인다. 괴물 공격(`MonsterTarget.Attacked`)을 받아 2번 맞으면 `IsDead`가 되고 `MonsterTarget.IsAlive`를 끈다. 1번 맞은 상태(`IsWounded`)는 30초 뒤 풀린다. `Changed` 이벤트로 HUD·사망 처리를 연결한다. | S15P31E107-157 |
-| 괴물의 층 계산 | 괴물 AI → 맵 생성 | 1층 바닥 y = 0, 층 높이 9 m(`MonsterSettings`, 맵 생성기 `TempMapGenerator`와 같음)로 층을 나눈다. 맵 층 높이가 바뀌면 이 값도 함께 바꾸고, 맵 생성이 층 번호를 제공하면 그 값으로 바꾼다. | S15P31E107-151, S15P31E107-215 |
+| 괴물의 층 계산 | 괴물 AI → 맵 생성 | 1층 바닥 y = 0, 층 높이 9 m(`MonsterSettings`, 맵 생성기 `TempMapGenerator`와 같음)로 층을 나누고 1층 = 0으로 센다. 엘리베이터 `_stops`·`ElevatorButton._floor`도 같은 기준이다. 맵 층 높이가 바뀌면 이 값도 함께 바꾸고, 맵 생성이 층 번호를 제공하면 그 값으로 바꾼다. | S15P31E107-151, S15P31E107-215 |
 | UI 폰트는 고정 아틀라스 | UI → 전원 | `Frontend-SpecialElite`(영어)와 `Frontend-Korean-Static`(한글 KS X 1001 2,350자 + 영어·자모·기호)은 미리 그린 고정 폰트라 에디터에서 바뀌지 않는다. TMP 글자의 폰트는 이 둘 중 하나로 지정하고 동적 `Frontend-Korean`을 직접 지정하지 않는다(대체용으로만 쓴다). 2,350자 밖 글자는 대체 폰트가 그리며, 자주 쓰게 되면 고정 폰트에 추가한다. | S15P31E107-216 |
 | `Frontend`, `FrontendFonts` Localization 테이블 | 설정 UI → UI | 번역과 언어별 TMP 폰트를 관리한다. 새 텍스트는 LocalizeStringEvent와 LocalizedFontBinding을 연결하고 테이블 변경 후 Addressables 콘텐츠를 다시 빌드한다. | S15P31E107-202 |
 | `Prefabs/UI/HUDCanvas.prefab` | UI → 플레이어팀 | 손전등·스태미너·배터리 1칸·상호작용 안내·알림 표시용이다. 실제 데이터 제공 코드는 아직 없으며 플레이어팀이 제공하고 서유정이 연결한다. 현재 Inspector 테스트 값은 데이터 규격이 아니다. 상세 상태와 확인 방법은 `docs/development/hud-preview.md`를 따른다. | S15P31E107-167, S15P31E107-209 |
 | `PlayerStart` 오브젝트 | 맵 생성 → 플레이어 | 생성된 맵의 시작 엘리베이터에 위치·방향만 남긴다. 4인 자리는 자식 `Spot_1`~`Spot_4`(문 쪽을 봄)이고, 플레이어는 만들지 않으므로 스폰하는 쪽에서 이 위치를 쓴다. | S15P31E107-201 |
-| 생성된 맵의 NavMesh | 맵 생성 → 괴물 AI | 맵 생성 직후 생성된 맵의 충돌체로 NavMesh를 굽는다(엔진 기본 API, Humanoid 설정). 아직 네트워크 연결 전이라 서버 전용 처리는 하지 않았다. | |
-| SciFi Warehouse Kit 경로 `Assets/ThirdParty/SciFiWarehouseKit` | 맵 팀 내부 | Git에 올리지 않고 각자 Asset Store에서 임포트해 이 경로로 옮기고 URP 머티리얼로 변환한다. 임시 방 프리팹과 생성기의 닫힌 문 벽이 이 경로를 참조한다. | S15P31E107-201 |
+| 생성된 맵의 NavMesh | 맵 생성 → 괴물 AI | 맵 생성 직후 생성된 맵의 충돌체로 NavMesh를 굽는다(엔진 기본 API, Humanoid 설정). 멀티에서는 서버만 굽는다(`Generate(seed, bakeNavMesh)`). 괴물 AI도 서버에서만 돌린다. | S15P31E107-122 |
+| 맵 시드 동기화 `MapSeedSync` | 네트워크 → 맵 생성 | `Gameplay` 씬에서 서버가 시드를 정해 NetworkVariable로 보내고, 모든 피어가 `TempMapGenerator.Generate(seed)`로 벽·바닥을 각자 만든다. 생성 코드의 랜덤은 전달받은 `System.Random`만 쓰고 `UnityEngine.Random`은 쓰지 않는다. 모든 PC에 같은 방 에셋(SciFi Warehouse Kit 포함)이 있어야 같은 맵이 나온다. | S15P31E107-122 |
+| 상태가 바뀌는 오브젝트는 서버 스폰 | 네트워크 → 맵 생성·괴물·미션·아이템·엘리베이터 | 문·아이템·미션·괴물·엘리베이터처럼 상태가 바뀌거나 위치를 숨겨야 하는 것은 시드로 만들지 않고 서버가 NetworkObject로 스폰해 동기화한다. | S15P31E107-122 |
+| `ElevatorSync` | 네트워크 → 엘리베이터 | `Gameplay` 씬에 하나 둔다. `ElevatorShaft.RequestFloor`는 멀티에서 서버로 요청을 보내고, 서버가 허락한 요청만 모든 피어가 `Run`으로 실행한다. 엘리베이터 소음은 서버에서만 낸다. 버튼·상호작용 쪽은 계속 `RequestFloor`만 부른다. | S15P31E107-122 |
+| 씬 이름 `Gameplay` | 네트워크 → 게임 흐름 | 로비에서 `WorkStartRequested`가 오면 `LobbyRoster`가 서버에서 `NetworkSession.GameSceneName`(`Gameplay`)을 연다. 엘리베이터 대기 흐름(S15P31E107-109)이 생기면 그쪽으로 옮긴다. | S15P31E107-122 |
+| SciFi Warehouse Kit 경로 `Assets/ThirdParty/SciFiWarehouseKit` | 맵 팀 내부 | Git에 올리지 않고 각자 Asset Store에서 임포트해 이 경로로 옮기고 URP 머티리얼로 변환한다. `.gitignore`가 이 폴더를 제외한다. 임시 방 프리팹과 생성기의 닫힌 문 벽이 이 경로를 참조한다. | S15P31E107-201, S15P31E107-122 |
 
 ## 임시 파일
 

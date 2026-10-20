@@ -85,6 +85,7 @@ namespace FactoryEscape.Networking
 
             NetworkManager.OnClientConnectedCallback += AddClient;
             NetworkManager.OnClientDisconnectCallback += RemoveClient;
+            WorkStartRequested += LoadGameScene;
         }
 
         public override void OnNetworkDespawn()
@@ -97,6 +98,7 @@ namespace FactoryEscape.Networking
 
             NetworkManager.OnClientConnectedCallback -= AddClient;
             NetworkManager.OnClientDisconnectCallback -= RemoveClient;
+            WorkStartRequested -= LoadGameScene;
         }
 
         public bool IsSigned(ulong clientId)
@@ -128,6 +130,15 @@ namespace FactoryEscape.Networking
             }
 
             WorkStartRequested?.Invoke();
+        }
+
+        // 엘리베이터 대기·문 열림 흐름(S15P31E107-109)이 생기기 전까지는 바로 게임 씬으로 넘어간다.
+        private void LoadGameScene()
+        {
+            NetworkManager.SceneManager.LoadScene(
+                NetworkSession.GameSceneName,
+                UnityEngine.SceneManagement.LoadSceneMode.Single
+            );
         }
 
         private void OnMembersChanged(NetworkListEvent<LobbyMember> change)

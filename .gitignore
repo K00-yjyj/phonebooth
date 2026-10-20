@@ -393,6 +393,10 @@ sysinfo.txt
 /[Aa]ssets/_Recovery/
 /[Aa]ssets/_Recovery.meta
 
+# 유료 에셋은 저장소에 올리지 않고 각자 Asset Store에서 임포트한다(team-agreements.md)
+/[Aa]ssets/ThirdParty/SciFiWarehouseKit/
+/[Aa]ssets/ThirdParty/SciFiWarehouseKit.meta
+
 # Temporary auto-generated Android Assets
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
 /[Aa]ssets/[Ss]treamingAssets/aa/*

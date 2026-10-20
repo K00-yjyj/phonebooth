@@ -114,6 +114,14 @@ internal static class TempMapGenerator
             return;
         }
 
+        Generate(FixedSeed != 0 ? FixedSeed : System.Environment.TickCount & 0x7fffffff, true);
+    }
+
+    // 멀티에서는 서버가 정한 시드로 모든 피어가 이 함수를 불러 같은 맵을 만든다.
+    // 같은 맵이 나오려면 생성 중 랜덤은 전달받은 System.Random만 쓴다(UnityEngine.Random 금지).
+    // NavMesh는 괴물 AI가 도는 서버만 굽는다.
+    internal static void Generate(int seed, bool bakeNavMesh)
+    {
         var templates = LoadTemplates();
         if (
             !templates.Any(t => t.Prefab.name == StartRoomName)
@@ -128,15 +136,13 @@ internal static class TempMapGenerator
             return;
         }
 
-        int seed = FixedSeed != 0 ? FixedSeed : System.Environment.TickCount & 0x7fffffff;
-
         // 같은 시드면 같은 Random 순서가 나오므로 항상 같은 맵이 만들어진다.
         for (int attempt = 0; attempt < MaxAttempts; attempt++)
         {
             var random = new System.Random(seed + attempt);
             if (TryLayout(templates, random, out var rooms, out var doors, out var report))
             {
-                Build(rooms, doors, random, out var spawnReport);
+                Build(rooms, doors, random, bakeNavMesh, out var spawnReport);
                 Debug.Log(
                     $"[TempMapGenerator] seed={seed + attempt} (시도 {attempt + 1}회)\n{report}{spawnReport}"
                 );
@@ -823,6 +829,7 @@ internal static class TempMapGenerator
         List<Placement> rooms,
         List<OpenDoor> doors,
         System.Random random,
+        bool bakeNavMesh,
         out string spawnReport
     )
     {
@@ -956,12 +963,14 @@ internal static class TempMapGenerator
             t.localPosition = new Vector3(offset.Item1, 0f, offset.Item2);
         }
 
-        BakeNavMesh(root);
+        if (bakeNavMesh)
+        {
+            BakeNavMesh(root);
+        }
     }
 
     // 괴물이 걸어 다닐 NavMesh를 생성된 맵의 충돌체로 굽는다.
     // 괴물 팀 테스트 씬(MonsterSandboxNavMesh)과 같은 방식이다. AI Navigation 패키지 없이 엔진 기본 API를 쓴다.
-    // 멀티에서는 괴물을 움직이는 서버에서만 구우면 된다(아직 네트워크 연결 전).
     private static void BakeNavMesh(Transform root)
     {
         var sources = new List<UnityEngine.AI.NavMeshBuildSource>();

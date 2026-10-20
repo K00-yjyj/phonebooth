@@ -2,6 +2,8 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using FactoryEscape.Audio;
+using FactoryEscape.Networking;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace FactoryEscape.Escape
@@ -49,7 +51,19 @@ namespace FactoryEscape.Escape
         }
 
         // 칸 안의 층 버튼과 칸 밖의 호출 버튼이 모두 이걸 부른다.
+        // 멀티에서는 서버가 허락한 요청만 ElevatorSync가 모든 피어에서 Run으로 실행한다.
         public void RequestFloor(int floor)
+        {
+            if (ElevatorSync.Instance != null)
+            {
+                ElevatorSync.Instance.Request(this, floor);
+                return;
+            }
+
+            Run(floor);
+        }
+
+        internal void Run(int floor)
         {
             if (IsMoving || floor < 0 || floor >= _stops.Length)
             {
@@ -74,8 +88,12 @@ namespace FactoryEscape.Escape
             from.Door.Close();
             yield return new WaitUntil(() => from.Door.IsClosed);
 
-            // 기획: 엘리베이터는 빠르지만 큰 소음으로 괴물을 부른다.
-            NoiseEvents.Emit(NoiseType.Elevator, from.Door.transform.position, _currentFloor);
+            // 기획: 엘리베이터는 빠르지만 큰 소음으로 괴물을 부른다. 소음은 서버에서만 낸다.
+            var network = NetworkManager.Singleton;
+            if (network == null || !network.IsListening || network.IsServer)
+            {
+                NoiseEvents.Emit(NoiseType.Elevator, from.Door.transform.position, _currentFloor);
+            }
 
             float duration = Mathf.Abs(targetFloor - _currentFloor) * _secondsPerFloor;
             yield return Shake(from, duration);
