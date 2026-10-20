@@ -1,0 +1,348 @@
+using System.Collections.Generic;
+using FactoryEscape.Audio;
+using FactoryEscape.Monster;
+using FactoryEscape.Player;
+using FactoryEscape.Voice;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace FactoryEscape.Telephone
+{
+    public enum BoothState : byte
+    {
+        Idle, // 수화기가 걸려 있음
+        OffHook, // 누가 수화기를 들고 있음. 이때 PDA로 걸 수 있다
+        Dialing, // 건 쪽. 상대 부스 벨이 울리는 중
+        Ringing, // 받는 쪽. 벨이 울리는 중
+        InCall, // 통화 연결됨
+        Busy, // 상대가 통화 중이라 통화 중 신호만 들림
+    }
+
+    // 전화부스 하나. 상태는 서버가 정해 모두에게 동기화하고, 통화가 연결되면 VoiceChannelState로 두 사람 음성을 잇는다.
+    // E키(IInteractable)로 수화기를 들고 내려놓는다. 상대 고르기는 PDA가 RequestDial로 한다.
+    public class TelephoneBooth : NetworkBehaviour, IInteractable
+    {
+        public const ulong NoClient = ulong.MaxValue;
+
+        // 기획서 부스 사용 거리. 벗어나면 수화기가 자동으로 내려간다.
+        private const float UseDistance = 3.5f;
+        private const float UseHeight = 2f;
+        private const float RingSeconds = 30f;
+        private const float RingNoiseInterval = 2f;
+        private const float BusySeconds = 3f;
+        private const float MarkerSearchRadius = 2f;
+
+        private static readonly List<TelephoneBooth> _all = new List<TelephoneBooth>();
+        private static readonly Color _idleColor = new Color(0.25f, 0.25f, 0.25f);
+        private static readonly Color _ringColor = new Color(1f, 0.1f, 0.05f);
+        private static readonly Color _callColor = new Color(0.1f, 1f, 0.2f);
+
+        [SerializeField]
+        private MonsterSettings _monsterSettings;
+
+        [SerializeField]
+        private Renderer _lamp;
+
+        // 벨: 부스 위치에서 3D로 울린다.
+        [SerializeField]
+        private AudioSource _bell;
+
+        // 수화기 소리(연결음·통화 중 신호): 수화기를 든 사람에게만 2D로 들린다.
+        [SerializeField]
+        private AudioSource _earpiece;
+
+        private readonly NetworkVariable<BoothState> _state = new NetworkVariable<BoothState>();
+        private readonly NetworkVariable<ulong> _holder = new NetworkVariable<ulong>(NoClient);
+        private readonly NetworkVariable<NetworkObjectReference> _peer =
+            new NetworkVariable<NetworkObjectReference>();
+
+        private MaterialPropertyBlock _lampBlock;
+        private float _ringStartedAt;
+        private float _nextRingNoise;
+        private float _busyUntil;
+
+        public static IReadOnlyList<TelephoneBooth> All => _all;
+
+        public BoothState State => _state.Value;
+        public ulong Holder => _holder.Value;
+        public int Floor => _monsterSettings.FloorOf(transform.position);
+
+        public TelephoneBooth Peer =>
+            _peer.Value.TryGet(out var peer) ? peer.GetComponent<TelephoneBooth>() : null;
+
+        public override void OnNetworkSpawn()
+        {
+            _all.Add(this);
+            _lampBlock = new MaterialPropertyBlock();
+            HideSpawnMarker();
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            _all.Remove(this);
+        }
+
+        public bool CanInteract(FirstPersonPlayerController player)
+        {
+            return IsSpawned
+                && (_holder.Value == NoClient || _holder.Value == player.OwnerClientId);
+        }
+
+        public void Interact(FirstPersonPlayerController player)
+        {
+            ToggleReceiverRpc();
+        }
+
+        // PDA가 부른다. 이 부스 수화기를 든 사람만 걸 수 있고, 서버가 다시 확인한다.
+        public void RequestDial(TelephoneBooth target)
+        {
+            DialRpc(target.NetworkObject);
+        }
+
+        [Rpc(SendTo.Server)]
+        private void ToggleReceiverRpc(RpcParams rpcParams = default)
+        {
+            ulong sender = rpcParams.Receive.SenderClientId;
+            if (_holder.Value == sender)
+            {
+                HangUp();
+                return;
+            }
+
+            if (_holder.Value != NoClient || !CanUse(sender))
+            {
+                return;
+            }
+
+            _holder.Value = sender;
+            if (_state.Value == BoothState.Ringing)
+            {
+                Connect();
+            }
+            else
+            {
+                _state.Value = BoothState.OffHook;
+            }
+        }
+
+        [Rpc(SendTo.Server)]
+        private void DialRpc(NetworkObjectReference targetReference, RpcParams rpcParams = default)
+        {
+            if (
+                rpcParams.Receive.SenderClientId != _holder.Value
+                || _state.Value != BoothState.OffHook
+                || !targetReference.TryGet(out var targetObject)
+                || !targetObject.TryGetComponent(out TelephoneBooth target)
+                || target == this
+            )
+            {
+                return;
+            }
+
+            // 상대 부스를 누가 쓰고 있거나 벨이 울리는 중이면 연결하지 않고 통화 중 신호만 낸다.
+            if (target._state.Value != BoothState.Idle)
+            {
+                _state.Value = BoothState.Busy;
+                _busyUntil = Time.time + BusySeconds;
+                return;
+            }
+
+            _peer.Value = target.NetworkObject;
+            target._peer.Value = NetworkObject;
+            _state.Value = BoothState.Dialing;
+            target._state.Value = BoothState.Ringing;
+            target._ringStartedAt = Time.time;
+            target._nextRingNoise = Time.time;
+        }
+
+        private void Update()
+        {
+            if (IsServer)
+            {
+                UpdateServer();
+            }
+
+            UpdatePresentation();
+        }
+
+        private void UpdateServer()
+        {
+            if (_holder.Value != NoClient && !CanUse(_holder.Value))
+            {
+                HangUp();
+            }
+
+            if (_state.Value == BoothState.Busy && Time.time >= _busyUntil)
+            {
+                _state.Value = BoothState.OffHook;
+            }
+
+            if (_state.Value != BoothState.Ringing)
+            {
+                return;
+            }
+
+            if (Time.time - _ringStartedAt >= RingSeconds)
+            {
+                StopRinging();
+                return;
+            }
+
+            // 벨은 괴물을 부른다(기획서 전화벨 35 m).
+            if (Time.time >= _nextRingNoise)
+            {
+                _nextRingNoise = Time.time + RingNoiseInterval;
+                NoiseEvents.Emit(NoiseType.PhoneRing, transform.position, Floor);
+            }
+        }
+
+        private void Connect()
+        {
+            var caller = Peer;
+            if (caller == null)
+            {
+                _state.Value = BoothState.OffHook;
+                return;
+            }
+
+            _state.Value = BoothState.InCall;
+            caller._state.Value = BoothState.InCall;
+            VoiceChannelState.Instance?.StartCall(caller._holder.Value, _holder.Value);
+        }
+
+        // 어느 쪽이든 수화기를 내려놓거나 부스를 벗어나면 통화가 끝난다.
+        private void HangUp()
+        {
+            var peer = Peer;
+            if (_state.Value == BoothState.InCall)
+            {
+                VoiceChannelState.Instance?.EndCall(_holder.Value);
+            }
+
+            if (
+                peer != null
+                && (_state.Value == BoothState.InCall || _state.Value == BoothState.Dialing)
+            )
+            {
+                peer._peer.Value = default;
+                peer._state.Value =
+                    peer._holder.Value != NoClient ? BoothState.OffHook : BoothState.Idle;
+            }
+
+            _holder.Value = NoClient;
+            _peer.Value = default;
+            _state.Value = BoothState.Idle;
+        }
+
+        // 30초 동안 아무도 받지 않았다. 건 쪽은 다시 걸 수 있는 상태로 돌아간다.
+        private void StopRinging()
+        {
+            var caller = Peer;
+            if (caller != null)
+            {
+                caller._peer.Value = default;
+                caller._state.Value = BoothState.OffHook;
+            }
+
+            _peer.Value = default;
+            _state.Value = BoothState.Idle;
+        }
+
+        private bool CanUse(ulong clientId)
+        {
+            if (
+                !NetworkManager.ConnectedClients.TryGetValue(clientId, out var client)
+                || client.PlayerObject == null
+            )
+            {
+                return false;
+            }
+
+            var target = client.PlayerObject.GetComponent<MonsterTarget>();
+            if (target != null && !target.IsAlive)
+            {
+                return false;
+            }
+
+            Vector3 offset = client.PlayerObject.transform.position - transform.position;
+            return new Vector2(offset.x, offset.z).sqrMagnitude <= UseDistance * UseDistance
+                && Mathf.Abs(offset.y) <= UseHeight;
+        }
+
+        private void UpdatePresentation()
+        {
+            var state = _state.Value;
+            Color lamp = _idleColor;
+            if (state == BoothState.Ringing)
+            {
+                lamp = Mathf.Repeat(Time.time, 0.5f) < 0.25f ? _ringColor : _idleColor;
+            }
+            else if (state == BoothState.InCall)
+            {
+                lamp = _callColor;
+            }
+
+            _lamp.GetPropertyBlock(_lampBlock);
+            _lampBlock.SetColor("_BaseColor", lamp);
+            _lampBlock.SetColor("_EmissionColor", lamp);
+            _lamp.SetPropertyBlock(_lampBlock);
+
+            Play(_bell, state == BoothState.Ringing ? PhoneTones.Bell : null);
+            bool holdingHere = _holder.Value == NetworkManager.LocalClientId;
+            AudioClip earpiece = null;
+            if (holdingHere && state == BoothState.Dialing)
+            {
+                earpiece = PhoneTones.Ringback;
+            }
+            else if (holdingHere && state == BoothState.Busy)
+            {
+                earpiece = PhoneTones.BusySignal;
+            }
+
+            Play(_earpiece, earpiece);
+        }
+
+        private static void Play(AudioSource source, AudioClip clip)
+        {
+            if (clip == null)
+            {
+                if (source.isPlaying)
+                {
+                    source.Stop();
+                }
+
+                return;
+            }
+
+            if (source.clip != clip || !source.isPlaying)
+            {
+                source.clip = clip;
+                source.loop = true;
+                source.Play();
+            }
+        }
+
+        // 맵 생성기가 놓은 임시 표시(파란 상자)를 이 부스로 대신한다.
+        private void HideSpawnMarker()
+        {
+            var markers = GameObject.Find("SpawnMarkers");
+            if (markers == null)
+            {
+                return;
+            }
+
+            foreach (Transform marker in markers.transform)
+            {
+                Vector3 offset = marker.position - transform.position;
+                if (
+                    marker.name == "TelephoneSpawnPoint"
+                    && new Vector2(offset.x, offset.z).sqrMagnitude
+                        <= MarkerSearchRadius * MarkerSearchRadius
+                )
+                {
+                    marker.gameObject.SetActive(false);
+                }
+            }
+        }
+    }
+}
