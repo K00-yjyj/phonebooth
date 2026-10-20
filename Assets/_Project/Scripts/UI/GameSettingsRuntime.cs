@@ -66,7 +66,7 @@ namespace FactoryEscape.UI
             var offset = (settings.Brightness - 0.5f) * 2f;
             _brightnessOverlay.color =
                 offset < 0f
-                    ? new Color(0f, 0f, 0f, -offset * 0.22f)
+                    ? new Color(0f, 0f, 0f, -offset * 0.8f)
                     : new Color(1f, 1f, 1f, offset * 0.08f);
 
             if (LocalizationSettings.InitializationOperation.IsDone)
