@@ -18,6 +18,11 @@ namespace FactoryEscape.Networking
         [SerializeField]
         private NetworkObject _playerPrefab;
 
+        private static PlayerSpawner _current;
+
+        // 게임 씬에서도 모든 화면이 같은 자리 번호("플레이어 N")를 쓰도록 서버가 정한 자리를 나눠 준다.
+        private NetworkList<LobbyMember> _seats;
+
         // 서버가 플레이어를 직접 배치하는 씬인지. 플레이어 컨트롤러가 스스로 시작 위치를 찾지 않게 한다.
         public static bool PlacesPlayers { get; private set; }
 
@@ -30,8 +35,33 @@ namespace FactoryEscape.Networking
             }
         }
 
+        // 스폰된 플레이어의 자리 번호(0부터). ESC 메뉴처럼 게임 씬에서 이름을 보여 줄 때 쓴다.
+        public static bool TryGetSeat(ulong clientId, out int seat)
+        {
+            if (_current != null && _current.IsSpawned)
+            {
+                foreach (var member in _current._seats)
+                {
+                    if (member.ClientId == clientId)
+                    {
+                        seat = member.Seat;
+                        return true;
+                    }
+                }
+            }
+
+            seat = 0;
+            return false;
+        }
+
+        private void Awake()
+        {
+            _seats = new NetworkList<LobbyMember>();
+        }
+
         public override void OnNetworkSpawn()
         {
+            _current = this;
             PlacesPlayers = true;
             if (IsServer)
             {
@@ -41,6 +71,11 @@ namespace FactoryEscape.Networking
 
         public override void OnNetworkDespawn()
         {
+            if (_current == this)
+            {
+                _current = null;
+            }
+
             PlacesPlayers = false;
             if (IsServer)
             {
@@ -81,6 +116,7 @@ namespace FactoryEscape.Networking
                 var spot = playerStart.transform.Find($"Spot_{seat + 1}");
                 var player = Instantiate(_playerPrefab, spot.position, spot.rotation);
                 player.SpawnAsPlayerObject(clientId, destroyWithScene: true);
+                _seats.Add(new LobbyMember { ClientId = clientId, Seat = seat });
             }
         }
 
