@@ -17,7 +17,10 @@ namespace FactoryEscape.Escape
         private sealed class Stop
         {
             public ElevatorDoor Door;
-            public BoxCollider BoardingArea; // 이 범위 안의 CharacterController를 함께 옮긴다
+
+            // 이 범위 안의 CharacterController를 함께 옮긴다. 범위 값(center·size)만 쓰므로 충돌체는 꺼 둔다.
+            // 켜 두면 플레이어의 E키 레이캐스트(트리거 포함)가 이 상자에 먼저 맞아 칸 안 버튼이 안 눌린다.
+            public BoxCollider BoardingArea;
             public Transform Interior; // 이동 중 흔들릴 소품
             public Light[] Lights; // 이동 중 깜빡일 조명
         }
