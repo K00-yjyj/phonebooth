@@ -122,6 +122,15 @@ namespace FactoryEscape.UI
             }
         }
 
+        // 바라보는 대상이 있을 때만 "[E] 상호작용"을 띄운다. InteractionPrompt가 매 프레임 부른다.
+        public void SetInteractionVisible(bool visible)
+        {
+            if (_interactionPrompt != null && _interactionPrompt.gameObject.activeSelf != visible)
+            {
+                _interactionPrompt.gameObject.SetActive(visible);
+            }
+        }
+
         private void RefreshInteractionKey()
         {
             if (

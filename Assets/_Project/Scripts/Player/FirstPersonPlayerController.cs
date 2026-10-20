@@ -304,9 +304,22 @@ namespace FactoryEscape.Player
 
         public bool TryInteract()
         {
-            if (!HasInputAuthority || _playerCamera == null)
+            var interactable = FindInteractable();
+            if (interactable == null)
             {
                 return false;
+            }
+
+            interactable.Interact(this);
+            return true;
+        }
+
+        // 지금 바라보는 상호작용 대상. 없으면 null이다. 화면의 E 안내와 E키가 같은 판정을 쓴다.
+        public IInteractable FindInteractable()
+        {
+            if (!HasInputAuthority || _playerCamera == null)
+            {
+                return null;
             }
 
             Transform view = _playerCamera.transform;
@@ -321,17 +334,11 @@ namespace FactoryEscape.Player
                 )
             )
             {
-                return false;
+                return null;
             }
 
             var interactable = hit.collider.GetComponentInParent<IInteractable>();
-            if (interactable == null || !interactable.CanInteract(this))
-            {
-                return false;
-            }
-
-            interactable.Interact(this);
-            return true;
+            return interactable != null && interactable.CanInteract(this) ? interactable : null;
         }
 
         private void UpdateMovement()
