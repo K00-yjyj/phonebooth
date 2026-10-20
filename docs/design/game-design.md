@@ -36,7 +36,7 @@
 |---|---|
 | 네트워크 | Netcode for GameObjects 2.x, 서버(호스트) 권위 |
 | 세션·중계 | Unity Multiplayer Services (Relay 세션, 참가 코드, 익명 인증) |
-| 음성 | Dissonance Voice Chat 또는 UniVoice (결정 중, Vivox 제외) |
+| 음성 | UniVoice 4.12.0 (npmjs 레지스트리, NGO 지원 내장. Dissonance·Vivox 제외) |
 | 길찾기 | AI Navigation, NavMesh 런타임 굽기 |
 | 입력 | Input System |
 
