@@ -1,0 +1,279 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace FactoryEscape.MapGeneration.Vents
+{
+    // 절차적으로 생성된 맵에서 막힌 문을 찾아 환풍구 후보로 바꾸고 기존 배치 생성기에 넘긴다.
+    // TempMapGenerator는 외부에 아무것도 노출하지 않으므로, 접점은 "GeneratedMap" 하위 구조뿐이다.
+    // Room Prefab에 VentPoint를 추가하지 않고도 후보를 얻기 위한 방법이다.
+    public static class VentMapAdapter
+    {
+        // TempMapGenerator가 문 벽을 찾을 때 쓰는 값과 같다. 벽 기준점에서 Tile/2 지점이 벽 중앙이다.
+        private const float DoorWallOffset = 3f;
+        private const float DoorWallToleranceSqr = 0.04f;
+        private const string WallDoorPrefix = "Wall Door";
+        private const string DoorPointPrefix = "DoorPoint";
+
+        // DoorPoint는 벽 중심면에 있다. Wall DoorClosed 콜라이더는 두께 0.3 m라 그 자리에 놓으면
+        // 진입 공간 앞쪽 0.15 m가 벽 속에 박혀 LP_Door_Wall_snaps와 겹친다.
+        // 두께는 에셋마다 다를 수 있으므로 값을 박지 않고 레이캐스트로 실제 표면을 잰다.
+        private const float SurfaceProbeDistance = 1.2f;
+        private const float SurfaceProbeHeight = 1f;
+
+        // 표면에 딱 붙이면 OverlapBox가 접촉으로 잡을 수 있어 아주 조금 띄운다.
+        private const float SurfaceGap = 0.05f;
+
+        // 벽 법선이 방 안쪽을 향해야 한다. 비스듬히 맞으면 벽이 아니라 다른 물체다.
+        private const float FacingTolerance = 0.7f;
+
+        public static bool TryPlaceVents(
+            Transform mapRoot,
+            GameObject ventPrefab,
+            int seed,
+            int ventsPerFloor,
+            float floorHeight,
+            out string report
+        )
+        {
+            if (mapRoot == null || ventPrefab == null)
+            {
+                report = "맵 루트와 환풍구 Prefab이 모두 필요합니다.";
+                return false;
+            }
+
+            Transform candidateRoot = NewChild(mapRoot, "VentCandidates");
+            Transform generatedRoot = NewChild(mapRoot, "GeneratedVents");
+
+            Scan scan = CreateCandidates(mapRoot, candidateRoot, floorHeight);
+            Debug.Log(
+                $"[VentAdapter] 막힌 문 {scan.Created}개 {FloorBreakdown(candidateRoot)}, "
+                    + $"열린 통로 {scan.OpenDoors}개 제외"
+            );
+            if (scan.WallGaps.Count > 0)
+            {
+                Debug.Log(
+                    $"[VentAdapter] 벽 중심면 → 표면 보정 {scan.WallGaps.Min():0.00}~"
+                        + $"{scan.WallGaps.Max():0.00}m. 진입 지점은 표면에서 "
+                        + $"{scan.NavAccessDistance + SurfaceGap:0.00}m 앞, "
+                        + $"진입 공간은 표면에서 {SurfaceGap:0.00}m 앞부터 시작합니다."
+                );
+            }
+
+            if (scan.Notes.Count > 0)
+            {
+                Debug.LogWarning($"[VentAdapter] 건너뛴 문: {Join(scan.Notes)}");
+            }
+
+            if (scan.Created == 0)
+            {
+                report = "막힌 문을 하나도 찾지 못해 환풍구 후보가 없습니다.";
+                return false;
+            }
+
+            // 후보를 방금 만들었으므로 진입 공간 검사(OverlapBox) 전에 물리 상태를 맞춘다.
+            Physics.SyncTransforms();
+
+            var generatorObject = new GameObject("VentPlacementGenerator");
+            generatorObject.transform.SetParent(mapRoot, false);
+            VentPlacementGenerator generator =
+                generatorObject.AddComponent<VentPlacementGenerator>();
+
+            // generateOnStart를 끈다. 아래에서 직접 호출하므로 Start에서 또 생성하면 안 된다.
+            generator.Setup(ventPrefab, candidateRoot, generatedRoot, ventsPerFloor, seed, false);
+            return generator.TryGenerate(seed, out report);
+        }
+
+        private static Scan CreateCandidates(
+            Transform mapRoot,
+            Transform candidateRoot,
+            float floorHeight
+        )
+        {
+            var scan = new Scan();
+            foreach (Transform room in mapRoot)
+            {
+                Transform points = room.Find("Points");
+                Transform structure = room.Find("Structure");
+                if (points == null || structure == null)
+                {
+                    continue;
+                }
+
+                foreach (Transform doorPoint in points)
+                {
+                    if (!doorPoint.name.StartsWith(DoorPointPrefix))
+                    {
+                        continue;
+                    }
+
+                    if (!IsClosedDoor(structure, doorPoint))
+                    {
+                        scan.OpenDoors++;
+                        continue;
+                    }
+
+                    Vector3 inward = -doorPoint.forward;
+                    inward.y = 0f;
+                    if (inward.sqrMagnitude < 0.0001f)
+                    {
+                        scan.Notes.Add($"{room.name}/{doorPoint.name}: 방향을 정할 수 없음");
+                        continue;
+                    }
+
+                    if (
+                        !TryFindWallSurface(
+                            structure,
+                            doorPoint,
+                            inward.normalized,
+                            out Vector3 surface,
+                            out Vector3 facing,
+                            out string surfaceReason
+                        )
+                    )
+                    {
+                        scan.Notes.Add($"{room.name}/{doorPoint.name}: {surfaceReason}");
+                        continue;
+                    }
+
+                    var candidate = new GameObject($"VentCandidate_{room.name}_{doorPoint.name}");
+                    candidate.transform.SetParent(candidateRoot, false);
+                    candidate.transform.SetPositionAndRotation(
+                        surface,
+                        Quaternion.LookRotation(facing, Vector3.up)
+                    );
+                    VentPlacementPoint point = candidate.AddComponent<VentPlacementPoint>();
+                    point.Setup(
+                        $"{room.name}_{doorPoint.name}",
+                        Mathf.RoundToInt(doorPoint.position.y / floorHeight)
+                    );
+                    scan.WallGaps.Add(Vector3.Distance(surface, doorPoint.position));
+                    scan.NavAccessDistance = point.NavAccessDistance;
+                    scan.Created++;
+                }
+            }
+
+            return scan;
+        }
+
+        // 문 자리의 벽 표면과 법선을 실제 콜라이더에서 읽는다.
+        // 벽 콜라이더를 무시하는 것이 아니라, 환풍구를 벽 "속"이 아니라 "표면"에 놓기 위한 측정이다.
+        // 진입 공간 검사와 NavMesh 검사는 그대로 남아 벽과 겹치면 여전히 거절된다.
+        private static bool TryFindWallSurface(
+            Transform structure,
+            Transform doorPoint,
+            Vector3 inward,
+            out Vector3 position,
+            out Vector3 facing,
+            out string reason
+        )
+        {
+            position = doorPoint.position;
+            facing = inward;
+
+            Vector3 origin =
+                doorPoint.position
+                + (inward * SurfaceProbeDistance)
+                + (Vector3.up * SurfaceProbeHeight);
+            if (
+                !Physics.Raycast(
+                    origin,
+                    -inward,
+                    out RaycastHit hit,
+                    SurfaceProbeDistance + 0.5f,
+                    Physics.AllLayers,
+                    QueryTriggerInteraction.Ignore
+                )
+            )
+            {
+                reason = "문 앞에서 벽 표면을 찾지 못했습니다.";
+                return false;
+            }
+
+            // 옆 방 벽이나 설비에 맞으면 이 방의 벽이 아니다. 그 자리는 건너뛴다.
+            if (!hit.collider.transform.IsChildOf(structure))
+            {
+                reason = $"벽 대신 {hit.collider.name}에 맞았습니다.";
+                return false;
+            }
+
+            Vector3 normal = hit.normal;
+            normal.y = 0f;
+            if (normal.sqrMagnitude < 0.0001f)
+            {
+                reason = "벽 법선이 수평이 아닙니다.";
+                return false;
+            }
+
+            normal.Normalize();
+            if (Vector3.Dot(normal, inward) < FacingTolerance)
+            {
+                reason = "벽 표면이 방 안쪽을 향하지 않습니다.";
+                return false;
+            }
+
+            facing = normal;
+            position =
+                new Vector3(hit.point.x, doorPoint.position.y, hit.point.z) + (facing * SurfaceGap);
+            reason = string.Empty;
+            return true;
+        }
+
+        // TempMapGenerator는 연결되지 않은 문만 원래 벽을 끄고 닫힌 문 벽으로 바꾼다.
+        // 교체본 "Wall DoorClosed(Clone)"도 이름이 "Wall Door"로 시작하므로 비활성인 쪽만 센다.
+        private static bool IsClosedDoor(Transform structure, Transform doorPoint)
+        {
+            foreach (Transform wall in structure)
+            {
+                if (wall.gameObject.activeSelf || !wall.name.StartsWith(WallDoorPrefix))
+                {
+                    continue;
+                }
+
+                Vector3 center =
+                    wall.position + wall.rotation * new Vector3(0f, 0f, DoorWallOffset);
+                if ((center - doorPoint.position).sqrMagnitude < DoorWallToleranceSqr)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static string FloorBreakdown(Transform candidateRoot)
+        {
+            string floors = string.Join(
+                ", ",
+                candidateRoot
+                    .GetComponentsInChildren<VentPlacementPoint>()
+                    .GroupBy(point => point.FloorIndex)
+                    .OrderBy(group => group.Key)
+                    .Select(group => $"{group.Key + 1}F {group.Count()}개")
+            );
+            return $"({(floors.Length == 0 ? "없음" : floors)})";
+        }
+
+        private static string Join(IReadOnlyList<string> notes)
+        {
+            string head = string.Join(" | ", notes.Take(8));
+            return notes.Count > 8 ? $"{head} 외 {notes.Count - 8}곳" : head;
+        }
+
+        private static Transform NewChild(Transform parent, string name)
+        {
+            var child = new GameObject(name).transform;
+            child.SetParent(parent, false);
+            return child;
+        }
+
+        private sealed class Scan
+        {
+            public int Created;
+            public int OpenDoors;
+            public float NavAccessDistance;
+            public List<string> Notes = new List<string>();
+            public List<float> WallGaps = new List<float>();
+        }
+    }
+}
