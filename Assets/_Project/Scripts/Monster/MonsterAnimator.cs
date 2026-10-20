@@ -1,9 +1,11 @@
+using Unity.Netcode;
+using Unity.Netcode.Components;
 using UnityEngine;
 
 namespace FactoryEscape.Monster
 {
     // 괴물의 실제 이동 속도와 공격을 Animator 파라미터로 넘긴다.
-    // 속도는 위치 변화로 재서, 위치만 동기화받는 클라이언트에서도 같은 걸음이 나온다.
+    // 속도는 위치 변화로 잰다. 멀티에서는 서버만 값을 쓰고 NetworkAnimator가 클라이언트에 그대로 복사한다.
     [RequireComponent(typeof(Animator), typeof(MonsterBrain))]
     public sealed class MonsterAnimator : MonoBehaviour
     {
@@ -18,6 +20,7 @@ namespace FactoryEscape.Monster
         private float _speedSmoothing = 10f;
 
         private Animator _animator;
+        private NetworkAnimator _networkAnimator;
         private MonsterBrain _brain;
         private Vector3 _lastPosition;
         private float _speed;
@@ -25,6 +28,7 @@ namespace FactoryEscape.Monster
         private void Awake()
         {
             _animator = GetComponent<Animator>();
+            _networkAnimator = GetComponent<NetworkAnimator>();
             _brain = GetComponent<MonsterBrain>();
             _lastPosition = transform.position;
         }
@@ -41,6 +45,13 @@ namespace FactoryEscape.Monster
 
         private void Update()
         {
+            // 클라이언트까지 값을 쓰면 서버에서 받은 값과 서로 덮어써 모션이 떨린다.
+            NetworkManager network = NetworkManager.Singleton;
+            if (network != null && network.IsListening && !network.IsServer)
+            {
+                return;
+            }
+
             Vector3 step = transform.position - _lastPosition;
             _lastPosition = transform.position;
             step.y = 0f;
@@ -59,8 +70,15 @@ namespace FactoryEscape.Monster
             _animator.SetFloat(_speedId, _speed);
         }
 
+        // 공격은 서버의 괴물 AI에서만 시작된다. 트리거는 NetworkAnimator로 보내야 클라이언트에도 보인다.
         private void PlayAttack()
         {
+            if (_networkAnimator != null && _networkAnimator.IsSpawned)
+            {
+                _networkAnimator.SetTrigger(_attackId);
+                return;
+            }
+
             _animator.SetTrigger(_attackId);
         }
     }

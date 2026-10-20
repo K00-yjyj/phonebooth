@@ -79,7 +79,21 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 2624566909678251312, guid: e95a0ab6562aed64d9211311aca95614, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2712461062227052081}
+    - targetCorrespondingSourceObject: {fileID: 2624566909678251312, guid: e95a0ab6562aed64d9211311aca95614, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4041380148831299349}
+    - targetCorrespondingSourceObject: {fileID: 2624566909678251312, guid: e95a0ab6562aed64d9211311aca95614, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4079778347191511792}
+    - targetCorrespondingSourceObject: {fileID: 2624566909678251312, guid: e95a0ab6562aed64d9211311aca95614, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1767062708775182060}
   m_SourcePrefab: {fileID: 100100000, guid: e95a0ab6562aed64d9211311aca95614, type: 3}
+--- !u!95 &34803143286987925 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 8775169088219540976, guid: e95a0ab6562aed64d9211311aca95614, type: 3}
+  m_PrefabInstance: {fileID: 8771899972797886821}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &6760001165108026453 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 2624566909678251312, guid: e95a0ab6562aed64d9211311aca95614, type: 3}
@@ -160,3 +174,104 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.MonsterAnimator
   _maxStepSpeed: 10
   _speedSmoothing: 10
+--- !u!114 &4041380148831299349
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6760001165108026453}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 3871629375
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 0
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 1
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
+--- !u!114 &4079778347191511792
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6760001165108026453}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e96cb6065543e43c4a752faaa1468eb1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.Components.NetworkTransform
+  ShowTopMostFoldoutHeaderGroup: 1
+  NetworkTransformExpanded: 0
+  AutoOwnerAuthorityTickOffset: 1
+  PositionInterpolationType: 0
+  RotationInterpolationType: 0
+  ScaleInterpolationType: 0
+  PositionLerpSmoothing: 1
+  PositionMaxInterpolationTime: 0.1
+  RotationLerpSmoothing: 1
+  RotationMaxInterpolationTime: 0.1
+  ScaleLerpSmoothing: 1
+  ScaleMaxInterpolationTime: 0.1
+  AuthorityMode: 0
+  TickSyncChildren: 0
+  UseUnreliableDeltas: 0
+  SyncPositionX: 1
+  SyncPositionY: 1
+  SyncPositionZ: 1
+  SyncRotAngleX: 0
+  SyncRotAngleY: 1
+  SyncRotAngleZ: 0
+  SyncScaleX: 0
+  SyncScaleY: 0
+  SyncScaleZ: 0
+  PositionThreshold: 0.001
+  RotAngleThreshold: 0.01
+  ScaleThreshold: 0.01
+  UseQuaternionSynchronization: 0
+  UseQuaternionCompression: 0
+  UseHalfFloatPrecision: 0
+  InLocalSpace: 0
+  SwitchTransformSpaceWhenParented: 0
+  Interpolate: 1
+  SlerpPosition: 0
+--- !u!114 &1767062708775182060
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6760001165108026453}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e8d0727d5ae3244e3b569694d3912374, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.Components.NetworkAnimator
+  ShowTopMostFoldoutHeaderGroup: 1
+  NetworkAnimatorExpanded: 0
+  AuthorityMode: 0
+  m_Animator: {fileID: 34803143286987925}
+  TransitionStateInfoList: []
+  AnimatorParameterEntries:
+    ParameterEntries:
+    - name: Speed
+      NameHash: -823668238
+      Synchronize: 1
+      ParameterType: 1
+    - name: Attack
+      NameHash: 1080829965
+      Synchronize: 1
+      ParameterType: 9
+  AnimatorParametersExpanded: 0

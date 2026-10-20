@@ -174,6 +174,12 @@ namespace FactoryEscape.Player
             }
 
             ConfigureLocalPlayer();
+            // 게임 씬에서는 서버(PlayerSpawner)가 정한 자리에 스폰되므로 스스로 시작 위치를 찾지 않는다.
+            if (PlayerSpawner.PlacesPlayers)
+            {
+                return;
+            }
+
             SceneManager.activeSceneChanged += OnActiveSceneChanged;
             RestartPlayerStartSearch();
         }
