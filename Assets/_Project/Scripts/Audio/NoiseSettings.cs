@@ -65,9 +65,22 @@ namespace FactoryEscape.Audio
             return BaseRadius(noise.Type) * Mathf.Pow(_floorAttenuation, floorDifference);
         }
 
-        // 층 차이는 감쇠로만 반영하므로 거리는 높이를 뺀 수평 거리로 잰다.
+        // 생성된 맵이 있으면 방·통로를 따라 잰다(SoundRoomGraph). 벽·닫힌 문 너머는 덜 들린다.
+        // 맵이 없는 테스트 씬에서는 층 차이를 감쇠로만 반영하고 높이를 뺀 수평 거리로 잰다.
         public bool CanHear(NoiseEvent noise, Vector3 listenerPosition, int listenerFloor)
         {
+            var graph = SoundRoomGraph.Current;
+            if (graph != null)
+            {
+                var path = graph.Trace(
+                    noise.Position,
+                    listenerPosition,
+                    Mathf.Abs(listenerFloor - noise.Floor),
+                    _floorAttenuation
+                );
+                return path.EffectiveDistance <= BaseRadius(noise.Type);
+            }
+
             Vector2 offset = new Vector2(
                 listenerPosition.x - noise.Position.x,
                 listenerPosition.z - noise.Position.z

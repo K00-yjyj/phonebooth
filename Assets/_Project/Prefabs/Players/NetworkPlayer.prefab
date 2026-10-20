@@ -137,6 +137,7 @@ GameObject:
   - component: {fileID: 5874724025075643043}
   - component: {fileID: 8144603251855853583}
   - component: {fileID: 994056461095293520}
+  - component: {fileID: 7985390865879485422}
   m_Layer: 0
   m_Name: NetworkPlayer
   m_TagString: Untagged
@@ -304,6 +305,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e291f40bd2bc27f42b21bf65b9da5351, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.MonsterTarget
+--- !u!114 &7985390865879485422
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7450218996588036775}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1bccbfdedbdc29e4383499548166f341, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.VoiceNoiseEmitter
+  _monsterSettings: {fileID: 11400000, guid: be475c2ae917fa24c8259fd2468acea7, type: 2}
+  _interval: 0.5
 --- !u!1 &8014602438281085965
 GameObject:
   m_ObjectHideFlags: 0

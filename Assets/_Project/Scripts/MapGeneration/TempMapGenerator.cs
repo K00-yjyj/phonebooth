@@ -869,6 +869,8 @@ public sealed class TempMapGenerator : MonoBehaviour
             instances[room] = go;
         }
 
+        AddSoundGraph(root, rooms, doors);
+
         // 연결되지 않은 문은 그 자리의 "Wall Door"를 끄고 같은 크기의 닫힌 문 벽으로 바꾼다.
         // 문 벽의 중앙(벽 기준점에서 3m)이 DoorPoint 위치와 같은 벽을 찾는다.
         foreach (var door in doors.Where(d => !d.Connected))
@@ -999,6 +1001,31 @@ public sealed class TempMapGenerator : MonoBehaviour
         if (bakeNavMesh)
         {
             BakeNavMesh(root);
+        }
+    }
+
+    // 소리 길 계산용으로 방 상자와 이어진 문(통로)을 넘긴다. 배치 계산 결과만 읽으므로 맵 모양에는 영향이 없다.
+    private static void AddSoundGraph(Transform root, List<Placement> rooms, List<OpenDoor> doors)
+    {
+        var graph = root.gameObject.AddComponent<FactoryEscape.Audio.SoundRoomGraph>();
+        var ids = new Dictionary<Placement, int>();
+        foreach (var room in rooms)
+        {
+            var corner = room.ToWorld(
+                new Vector3(room.Room.Width * Tile, 0f, room.Room.Depth * Tile)
+            );
+            var bounds = new Bounds(room.ToWorld(Vector3.zero), Vector3.zero);
+            bounds.Encapsulate(corner + Vector3.up * (room.Room.Levels * FloorHeight));
+            ids[room] = graph.AddRoom(bounds);
+        }
+
+        foreach (
+            var door in doors.Where(d =>
+                d.Partner != null && rooms.IndexOf(d.Owner) < rooms.IndexOf(d.Partner.Owner)
+            )
+        )
+        {
+            graph.AddPortal(door.Position, ids[door.Owner], ids[door.Partner.Owner]);
         }
     }
 
