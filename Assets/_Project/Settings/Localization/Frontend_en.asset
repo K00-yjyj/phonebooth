@@ -372,6 +372,22 @@ MonoBehaviour:
     m_Localized: Microphone input volume
     m_Metadata:
       m_Items: []
+  - m_Id: 1394272229855232
+    m_Localized: Crouch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1394272284381184
+    m_Localized: Crouch mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1394272284381185
+    m_Localized: Hold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1394272284381186
+    m_Localized: Toggle
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

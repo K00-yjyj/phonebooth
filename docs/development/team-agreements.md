@@ -26,6 +26,7 @@
 | `Bootstrap` 씬에서 Play 시작 | 네트워크 → 전원 | NetworkManager가 Bootstrap에만 있다. `Scenes/Frontend/` 씬을 연 채로 Play하면 `FrontendPlayModeStart`가 Bootstrap부터 시작한다. 다른 폴더 씬에서 네트워크가 필요하면 Bootstrap에서 Play한다. | S15P31E107-105 |
 | 씬 이름 `Settings` | 설정 UI → 메인 메뉴 | `MainMenuController`가 Settings를 열고 뒤로 가기는 opening을 연다. 두 씬을 빌드 목록에 유지한다. | S15P31E107-202 |
 | `GameSettings.Current`, `GetKey(GameControlAction)` | 설정 UI → 플레이어·카메라·음성 | 감도·변경 키·마이크 장치를 읽는다. `Changed` 이벤트로 미리보기와 적용을 받으며, 실제 소비 기능에서 연결한다. | S15P31E107-202 |
+| `GameControlAction.Crouch`, `GameSettings.Current.ToggleCrouch` | 설정 UI → 플레이어 입력 | 앉기 키 기본값은 LeftControl, 방식은 false(홀드)다. true는 토글이다. 기존 키 저장값의 순서를 유지한다. 사용자 확인에 따라 컨트롤러의 앉기 입력 연결만 추가했고, 플레이어팀의 속도·높이·카메라·천장 판정·네트워크 동작과 프리팹은 유지한다. | S15P31E107-227 |
 | `GameSettings.Current.MicrophoneVolume` | 설정 UI → 로비·음성 | 내 마이크 입력 배율(0~1, 기본 1). `Changed`로 변경을 받고 송신 단계 한 곳에 적용한다. 설정 화면·저장·입력 테스트 막대까지 연결했으며 로비 배치·실제 음성 송신 연결은 후속이다. 듣기용 `VoiceVolume`·`PlayerVoiceVolumes`와 구분하며 상세는 `docs/development/microphone-volume.md`를 따른다. | S15P31E107-221 |
 | `AudioVolumeBinding` | 설정 UI → 오디오 | AudioSource에 붙여 Music/Effects/Voice를 지정한다. 원래 소스 음량에 해당 채널 설정을 곱하며, 전체 음량은 AudioListener에 적용한다. | S15P31E107-202 |
 | `NoiseEvents.Emit(NoiseType, Vector3, int floor)` | 소음 이벤트 → 플레이어·전화·엘리베이터·미션·음성 | 괴물을 부르는 소리는 모두 이것으로 낸다. 서버에서만 호출한다. 소리를 내는 쪽은 반경을 넘기지 않는다. 층 번호는 1층 = 0이다(아래 괴물의 층 계산과 같다). | S15P31E107-150, S15P31E107-122 |

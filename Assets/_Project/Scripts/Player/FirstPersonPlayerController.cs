@@ -107,6 +107,7 @@ namespace FactoryEscape.Player
         private Transform _rightFoot;
         private float _verticalVelocity;
         private float _pitch;
+        private bool _crouchRequested;
         private bool _localCrouching;
         private byte _localAnimation;
         private byte _localDirection = NeutralDirection;
@@ -373,8 +374,20 @@ namespace FactoryEscape.Player
 
         private void UpdateCrouchInput()
         {
-            bool wantsToCrouch = Input.GetKey(_crouchKey);
-            bool nextCrouching = wantsToCrouch || (IsCrouching && !CanStand());
+            _crouchKey = GameSettings.GetKey(GameControlAction.Crouch);
+            if (GameSettings.Current.ToggleCrouch)
+            {
+                if (Input.GetKeyDown(_crouchKey))
+                {
+                    _crouchRequested = !_crouchRequested;
+                }
+            }
+            else
+            {
+                _crouchRequested = Input.GetKey(_crouchKey);
+            }
+
+            bool nextCrouching = _crouchRequested || (IsCrouching && !CanStand());
             if (nextCrouching == IsCrouching)
             {
                 return;

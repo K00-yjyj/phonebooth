@@ -36,6 +36,9 @@ namespace FactoryEscape.UI
         private TMP_Dropdown _frameRate;
 
         [SerializeField]
+        private TMP_Dropdown _crouchMode;
+
+        [SerializeField]
         private UnityEngine.UI.Button _apply;
 
         [SerializeField]
@@ -87,6 +90,7 @@ namespace FactoryEscape.UI
             _language.onValueChanged.AddListener(ChangeLanguage);
             _microphone.onValueChanged.AddListener(ChangeMicrophone);
             _frameRate.onValueChanged.AddListener(ChangeFrameRate);
+            _crouchMode.onValueChanged.AddListener(ChangeCrouchMode);
             LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
             _ready = true;
             GameSettings.Preview(_draft);
@@ -247,6 +251,7 @@ namespace FactoryEscape.UI
             {
                 _draft.MouseSensitivity = defaults.MouseSensitivity;
                 _draft.Keys = defaults.Keys;
+                _draft.ToggleCrouch = defaults.ToggleCrouch;
             }
             else if (_page == 1)
             {
@@ -422,6 +427,13 @@ namespace FactoryEscape.UI
             Refresh();
         }
 
+        private void ChangeCrouchMode(int index)
+        {
+            _draft.ToggleCrouch = index == 1;
+            GameSettings.Preview(_draft);
+            Refresh();
+        }
+
         private void OnLocaleChanged(Locale locale)
         {
             if (_ready)
@@ -509,6 +521,11 @@ namespace FactoryEscape.UI
             }
 
             _language.SetValueWithoutNotify(_draft.Language == "ko" ? 0 : 1);
+            _crouchMode.ClearOptions();
+            _crouchMode.AddOptions(
+                new List<string> { Translate("crouchHold"), Translate("crouchToggle") }
+            );
+            _crouchMode.SetValueWithoutNotify(_draft.ToggleCrouch ? 1 : 0);
             var options = new List<string> { Translate("systemDefault") };
             options.AddRange(_devices);
             _microphone.ClearOptions();
@@ -558,7 +575,13 @@ namespace FactoryEscape.UI
                 return ((int)key - (int)KeyCode.Alpha0).ToString();
             }
 
-            return key == KeyCode.LeftShift ? "L SHIFT" : key.ToString().ToUpperInvariant();
+            return key switch
+            {
+                KeyCode.LeftShift => "L SHIFT",
+                KeyCode.LeftControl => "L CTRL",
+                KeyCode.RightControl => "R CTRL",
+                _ => key.ToString().ToUpperInvariant(),
+            };
         }
     }
 }
