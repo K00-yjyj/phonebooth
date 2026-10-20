@@ -46,6 +46,9 @@ public sealed class TempMapGenerator : MonoBehaviour
 
     // 통로 조각이 한 줄로 길게 이어지면 불쾌하므로, 한 번에 까는 통로는 이 칸 수까지만 허용한다.
     private const int MaxPassageRun = 3;
+
+    // 위아래 층 벽이 같은 면에서 겹치지 않게 홀수 층 벽을 미는 거리. 눈에 안 띌 만큼만 민다.
+    private const float StackedWallNudge = 0.02f;
     private static readonly float[] _loopTimings = { 0.5f, 0.8f }; // 층이 이만큼 찼을 때 고리를 만든다
     private const int MaxAttempts = 50; // 방이 목표 개수만큼 안 붙으면 다음 시드로 다시 시도
 
@@ -918,6 +921,8 @@ public sealed class TempMapGenerator : MonoBehaviour
             wall.gameObject.SetActive(false);
         }
 
+        ResolveOverlappingWalls(instances.Values);
+
         // 스폰 지점 고르기. 지금은 규칙이 단순하다:
         // 모든 후보를 한 번 섞은 뒤 종류별로 정해진 개수만큼 앞에서부터 가져온다.
         // 거리·분산·미션에 필요한 아이템 같은 규칙은 아직 없다.
@@ -1027,6 +1032,77 @@ public sealed class TempMapGenerator : MonoBehaviour
         {
             graph.AddPortal(door.Position, ids[door.Owner], ids[door.Partner.Owner]);
         }
+    }
+
+    // 같은 자리에 겹친 벽이 지지직거리는(Z-파이팅) 것을 막는다.
+    //   1. 붙어 있는 두 방이 같은 경계에 벽을 하나씩 가지면 하나만 남긴다.
+    //      모양이 다르면 열린 문 > 환풍기·창문 벽 > 일반 벽 > 닫힌 문 순서로 남긴다.
+    //   2. 킷 벽은 높이가 10 m(바닥 아래 1 m 포함)라 9 m 간격으로 쌓으면 위아래 층 벽이 1 m 겹친다.
+    //      홀수 층 벽만 아주 조금 밀어 같은 면에 겹치지 않게 한다.
+    private static void ResolveOverlappingWalls(IEnumerable<GameObject> rooms)
+    {
+        var walls = rooms
+            .Select(room => room.transform.Find("Structure"))
+            .Where(structure => structure != null)
+            .SelectMany(structure => structure.Cast<Transform>())
+            .Where(t => t.gameObject.activeSelf && t.name.StartsWith("Wall"))
+            .ToList();
+
+        foreach (var group in walls.GroupBy(WallSlotKey))
+        {
+            foreach (var extra in group.OrderByDescending(WallPriority).Skip(1))
+            {
+                extra.gameObject.SetActive(false);
+            }
+        }
+
+        foreach (var wall in walls.Where(w => w.gameObject.activeSelf))
+        {
+            int level = Mathf.RoundToInt(wall.position.y / FloorHeight);
+            if (level % 2 == 1)
+            {
+                wall.position += WallAxis(wall) * StackedWallNudge;
+            }
+        }
+    }
+
+    // 벽 기준점은 한쪽 끝이라 180도 돌린 벽은 반대쪽 끝에 있다. 벽 한가운데(Tile/2)로 같은 자리를 판단한다.
+    private static (int, int, int, bool) WallSlotKey(Transform wall)
+    {
+        var center = wall.position + wall.rotation * new Vector3(0f, 0f, Tile / 2f);
+        return (
+            Mathf.RoundToInt(center.x * 10f),
+            Mathf.RoundToInt(wall.position.y * 10f),
+            Mathf.RoundToInt(center.z * 10f),
+            WallAxis(wall).x > 0.5f
+        );
+    }
+
+    // 벽 두께 방향을 월드 +X 또는 +Z로 맞춘다. 방 방향과 관계없이 같은 쪽으로 밀어야 겹침이 풀린다.
+    private static Vector3 WallAxis(Transform wall)
+    {
+        var normal = wall.rotation * Vector3.right;
+        return Mathf.Abs(normal.x) > Mathf.Abs(normal.z) ? Vector3.right : Vector3.forward;
+    }
+
+    private static int WallPriority(Transform wall)
+    {
+        if (wall.name.StartsWith("Wall DoorClosed"))
+        {
+            return 0;
+        }
+
+        if (wall.name.StartsWith("Wall Door"))
+        {
+            return 3;
+        }
+
+        if (wall.name.StartsWith("Wall Fan") || wall.name.StartsWith("Wall Window"))
+        {
+            return 2;
+        }
+
+        return 1;
     }
 
     // 괴물이 걸어 다닐 NavMesh를 생성된 맵의 충돌체로 굽는다.
