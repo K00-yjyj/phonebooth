@@ -437,6 +437,53 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Networking.MonsterSpawner
   ShowTopMostFoldoutHeaderGroup: 1
   _monsterPrefab: {fileID: 4041380148831299349, guid: 62e73073f6e4b3e41a15863ed493e860, type: 3}
+--- !u!1 &2038676236
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2038676238}
+  - component: {fileID: 2038676237}
+  m_Layer: 0
+  m_Name: MapGenerator
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2038676237
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2038676236}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5c57097d9ce244409a9d4adf75376ce, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TempMapGenerator
+  _catalog: {fileID: 11400000, guid: da1749af54dfbfd4282edd75ef5daf13, type: 2}
+  _generateOnAwake: 0
+  _fixedSeed: 0
+--- !u!4 &2038676238
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2038676236}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2054766451
 GameObject:
   m_ObjectHideFlags: 0
@@ -519,3 +566,4 @@ SceneRoots:
   - {fileID: 511183418}
   - {fileID: 879826965}
   - {fileID: 1312831957}
+  - {fileID: 2038676238}

@@ -1,16 +1,15 @@
-#if UNITY_EDITOR
 using System.Collections.Generic;
 using System.Linq;
-using UnityEditor;
+using FactoryEscape.MapGeneration;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 // 절차적 맵 생성 PoC용 임시 코드. 정식 맵 생성기가 아니다.
-// ProcGenTest 씬을 재생하면 방 프리팹을 문끼리 이어 붙여 3층짜리 맵을 만든다.
-// 정지하면 생성물은 사라진다. 같은 맵을 다시 보려면 FixedSeed에 콘솔의 시드를 넣는다.
+// 방 프리팹을 문끼리 이어 붙여 3층짜리 맵을 만든다. 씬에 이 컴포넌트를 하나 두고 RoomCatalog를 연결한다.
+//   - ProcGenTest: Generate On Awake를 켜면 재생할 때 바로 만든다. 같은 맵을 다시 보려면 Fixed Seed에 콘솔의 시드를 넣는다.
+//   - Gameplay: MapSeedSync가 서버 시드로 Generate(seed, bakeNavMesh)를 부른다.
 //
 // 전체 흐름
-//   1. LoadTemplates: Rooms 폴더의 방 프리팹을 읽어 크기·문·스폰 지점을 정리한다.
+//   1. LoadTemplates: RoomCatalog의 방 프리팹을 읽어 크기·문·스폰 지점을 정리한다.
 //   2. TryLayout: 실제 오브젝트 없이 "어디에 어떤 방을 놓을지"만 계산한다.
 //      시작 방 → 열린 문에 맞는 방을 회전해 붙이기 → 겹치면 다른 방·회전 시도 → 층마다 반복.
 //      층마다 떨어진 구역을 통로 조각(Passage_A)으로 잇고, 가능하면 순환 고리를 1~2개 만든다.
@@ -18,7 +17,7 @@ using UnityEngine.SceneManagement;
 //   3. Build: 계산 결과대로 방을 생성하고, 남은 문은 닫힌 문 벽으로 막고, 스폰 지점을 고른다.
 //      시작 방에는 "PlayerStart" 오브젝트를 남긴다. 플레이어 생성은 하지 않는다.
 //
-// 에셋 의존 부분: ClosedDoorPath와 바닥 타일 이름("Floor Tile")은 SciFi Warehouse Kit 기준이다.
+// 에셋 의존 부분: RoomCatalog의 벽 프리팹과 바닥 타일 이름("Floor Tile")은 SciFi Warehouse Kit 기준이다.
 // 새 에셋으로 방을 만들면 이 두 곳을 새 에셋에 맞게 바꾼다.
 //
 // 방 프리팹 약속 (이 규칙이 바뀌면 생성기도 함께 고쳐야 한다)
@@ -26,21 +25,14 @@ using UnityEngine.SceneManagement;
 //   - Structure 아래 바닥 타일 이름은 "Floor Tile"로 시작한다. 방 크기를 이것으로 계산한다.
 //   - Points 아래 "DoorPoint_xx"는 문 중앙에서 바깥을 바라본다. 나머지는 "종류_번호" 형식이다.
 //   - 층 높이는 9m다. 계단실처럼 2층에 걸친 방은 9m 위에 있는 Point로 구분한다.
-internal static class TempMapGenerator
+public sealed class TempMapGenerator : MonoBehaviour
 {
-    private const string TestSceneName = "ProcGenTest";
-    private const string RoomFolder = "Assets/_Project/Prefabs/Rooms";
-    private const string ClosedDoorPath =
-        "Assets/ThirdParty/SciFiWarehouseKit/Prefabs/Structures/Walls/Wall DoorClosed.prefab";
     private const string StartRoomName = "ElevatorEntry_A"; // 출입·탈출 엘리베이터. 맵에 1개만 놓는다.
     private const string ConnectorRoomName = "Corridor_A"; // 문이 많은 연결용 방
     private const string ShaftRoomName = "ElevatorShaft_A"; // 층 이동용 엘리베이터. 프리팹이 있으면 맵마다 1개
     private const string StairRoomName = "Stairwell_A";
     private const string PassageRoomName = "Passage_A"; // 사방에 문이 있는 1칸 통로. 구역 잇기·고리용
-    private const string PlainWallPath =
-        "Assets/ThirdParty/SciFiWarehouseKit/Prefabs/Structures/Walls/Wall Plain.prefab";
 
-    private const int FixedSeed = 0; // 0이면 매번 랜덤
     private const float Tile = 6f;
     private const float FloorHeight = 9f;
     private const int GridSize = 10; // 층당 10x10칸 = 60x60m
@@ -104,17 +96,36 @@ internal static class TempMapGenerator
         public OpenDoor Partner;
     }
 
-    // 플레이 모드에 들어갈 때 Unity가 자동으로 호출한다. ProcGenTest 씬에서만 동작한다.
+    [SerializeField]
+    private RoomCatalog _catalog;
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    private static void GenerateInTestScene()
+    [SerializeField]
+    private bool _generateOnAwake; // 혼자 테스트하는 씬(ProcGenTest)에서만 켠다
+
+    [SerializeField]
+    private int _fixedSeed; // 0이면 매번 랜덤 (Generate On Awake일 때만 쓴다)
+
+    private static TempMapGenerator _instance;
+
+    // 다른 오브젝트의 Start보다 먼저 맵이 있어야 PlayerStart를 찾을 수 있으므로 Awake에서 만든다.
+    private void Awake()
     {
-        if (SceneManager.GetActiveScene().name != TestSceneName)
+        _instance = this;
+        if (_generateOnAwake)
         {
-            return;
+            Generate(
+                _fixedSeed != 0 ? _fixedSeed : System.Environment.TickCount & 0x7fffffff,
+                true
+            );
         }
+    }
 
-        Generate(FixedSeed != 0 ? FixedSeed : System.Environment.TickCount & 0x7fffffff, true);
+    private void OnDestroy()
+    {
+        if (_instance == this)
+        {
+            _instance = null;
+        }
     }
 
     // 멀티에서는 서버가 정한 시드로 모든 피어가 이 함수를 불러 같은 맵을 만든다.
@@ -122,7 +133,17 @@ internal static class TempMapGenerator
     // NavMesh는 괴물 AI가 도는 서버만 굽는다.
     internal static void Generate(int seed, bool bakeNavMesh)
     {
-        var templates = LoadTemplates();
+        var generator = _instance != null ? _instance : FindAnyObjectByType<TempMapGenerator>();
+        var catalog = generator != null ? generator._catalog : null;
+        if (catalog == null || catalog.ClosedDoorWall == null || catalog.PlainWall == null)
+        {
+            Debug.LogError(
+                "[TempMapGenerator] 씬에 TempMapGenerator와 벽 프리팹이 채워진 RoomCatalog가 있어야 합니다. 무료 에셋을 임포트했는지 확인하세요."
+            );
+            return;
+        }
+
+        var templates = LoadTemplates(catalog);
         if (
             !templates.Any(t => t.Prefab.name == StartRoomName)
             || !templates.Any(t => t.Prefab.name == StairRoomName)
@@ -131,7 +152,7 @@ internal static class TempMapGenerator
         )
         {
             Debug.LogWarning(
-                $"[TempMapGenerator] {RoomFolder}에 {StartRoomName}, {StairRoomName}, {ConnectorRoomName}, {PassageRoomName} 프리팹이 있어야 생성할 수 있습니다."
+                $"[TempMapGenerator] RoomCatalog에 {StartRoomName}, {StairRoomName}, {ConnectorRoomName}, {PassageRoomName} 프리팹이 있어야 생성할 수 있습니다."
             );
             return;
         }
@@ -142,7 +163,7 @@ internal static class TempMapGenerator
             var random = new System.Random(seed + attempt);
             if (TryLayout(templates, random, out var rooms, out var doors, out var report))
             {
-                Build(rooms, doors, random, bakeNavMesh, out var spawnReport);
+                Build(catalog, rooms, doors, random, bakeNavMesh, out var spawnReport);
                 Debug.Log(
                     $"[TempMapGenerator] seed={seed + attempt} (시도 {attempt + 1}회)\n{report}{spawnReport}"
                 );
@@ -155,15 +176,12 @@ internal static class TempMapGenerator
         );
     }
 
-    // 프리팹을 실제로 만들지 않고 에셋 데이터만 읽는다.
-    private static List<Template> LoadTemplates()
+    // 프리팹을 실제로 만들지 않고 프리팹 안의 위치 정보만 읽는다.
+    private static List<Template> LoadTemplates(RoomCatalog catalog)
     {
         var templates = new List<Template>();
-        foreach (var guid in AssetDatabase.FindAssets("t:Prefab", new[] { RoomFolder }))
+        foreach (var prefab in catalog.Rooms.Where(r => r != null))
         {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
-                AssetDatabase.GUIDToAssetPath(guid)
-            );
             var template = new Template { Prefab = prefab };
 
             // 1층 높이(y≈0)의 바닥 타일 중 가장 먼 것을 보고 방 크기를 정한다.
@@ -826,6 +844,7 @@ internal static class TempMapGenerator
 
     // 계산된 배치를 실제 씬에 만든다.
     private static void Build(
+        RoomCatalog catalog,
         List<Placement> rooms,
         List<OpenDoor> doors,
         System.Random random,
@@ -834,8 +853,8 @@ internal static class TempMapGenerator
     )
     {
         var root = new GameObject("GeneratedMap").transform;
-        var closedDoor = AssetDatabase.LoadAssetAtPath<GameObject>(ClosedDoorPath);
-        var plainWall = AssetDatabase.LoadAssetAtPath<GameObject>(PlainWallPath);
+        var closedDoor = catalog.ClosedDoorWall;
+        var plainWall = catalog.PlainWall;
         var instances = new Dictionary<Placement, GameObject>();
 
         foreach (var room in rooms)
@@ -937,7 +956,7 @@ internal static class TempMapGenerator
         markers.SetParent(root);
         foreach (var (kind, position) in chosen)
         {
-            Marker(kind, position, markers);
+            Marker(kind, position, markers, catalog.MarkerMaterial);
         }
 
         // 괴물 순찰 지점. 방마다 찍어 둔 MonsterSpawnPoint 자리를 모두 쓴다(기획서 Monster Spawn Point).
@@ -1014,7 +1033,12 @@ internal static class TempMapGenerator
 
     // 선택된 스폰 지점을 눈에 보이게 표시하는 임시 물체. 충돌체는 지워서 걸어 다닐 때 안 막히게 한다.
     // 파랑 상자 = 전화부스, 노랑 원기둥 = 미션, 초록 작은 상자 = 아이템, 빨강 캡슐 = 괴물
-    private static void Marker(string kind, Vector3 position, Transform parent)
+    private static void Marker(
+        string kind,
+        Vector3 position,
+        Transform parent,
+        Material baseMaterial
+    )
     {
         (PrimitiveType shape, Vector3 size, Color color) style = kind switch
         {
@@ -1045,9 +1069,12 @@ internal static class TempMapGenerator
             + Vector3.up * (style.size.y * (style.shape == PrimitiveType.Cube ? 0.5f : 1f));
         Object.Destroy(go.GetComponent<Collider>());
 
-        // 프로젝트가 URP라 URP 셰이더를 먼저 쓴다. Standard는 URP에서 분홍색으로 나온다.
-        var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-        var material = new Material(shader) { color = style.color };
+        // 빌드에서는 Shader.Find가 쓰지 않는 셰이더를 못 찾으므로 RoomCatalog의 머티리얼을 복사해 쓴다.
+        var material =
+            baseMaterial != null
+                ? new Material(baseMaterial)
+                : new Material(Shader.Find("Universal Render Pipeline/Lit"));
+        material.color = style.color;
         material.EnableKeyword("_EMISSION");
         material.SetColor("_EmissionColor", style.color * 0.8f);
         go.GetComponent<Renderer>().material = material;
@@ -1064,4 +1091,3 @@ internal sealed class GeneratedNavMesh : MonoBehaviour
         Instance.Remove();
     }
 }
-#endif
