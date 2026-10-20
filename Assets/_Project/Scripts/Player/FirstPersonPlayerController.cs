@@ -73,6 +73,10 @@ namespace FactoryEscape.Player
         [SerializeField]
         private float _maximumPitch = 85f;
 
+        [Header("Interaction")]
+        [SerializeField]
+        private float _interactionDistance = 2.5f;
+
         [Header("Character")]
         [SerializeField]
         private GameObject _characterModel;
@@ -205,6 +209,10 @@ namespace FactoryEscape.Player
                 UpdateCrouchInput();
                 UpdateMovement();
                 UpdateAnimationState();
+                if (Input.GetKeyDown(GameSettings.GetKey(GameControlAction.Interact)))
+                {
+                    TryInteract();
+                }
             }
 
             UpdateCrouchShape(IsCrouching);
@@ -280,6 +288,38 @@ namespace FactoryEscape.Player
             transform.Rotate(Vector3.up, yawDelta, Space.Self);
             _pitch = Mathf.Clamp(_pitch - pitchDelta, _minimumPitch, _maximumPitch);
             _cameraPivot.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
+        }
+
+        public bool TryInteract()
+        {
+            if (!HasInputAuthority || _playerCamera == null)
+            {
+                return false;
+            }
+
+            Transform view = _playerCamera.transform;
+            if (
+                !Physics.Raycast(
+                    view.position,
+                    view.forward,
+                    out RaycastHit hit,
+                    _interactionDistance,
+                    ~0,
+                    QueryTriggerInteraction.Collide
+                )
+            )
+            {
+                return false;
+            }
+
+            var interactable = hit.collider.GetComponentInParent<IInteractable>();
+            if (interactable == null || !interactable.CanInteract(this))
+            {
+                return false;
+            }
+
+            interactable.Interact(this);
+            return true;
         }
 
         private void UpdateMovement()
