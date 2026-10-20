@@ -27,6 +27,7 @@
 | 씬 이름 `Settings` | 설정 UI → 메인 메뉴 | `MainMenuController`가 Settings를 열고 뒤로 가기는 opening을 연다. 두 씬을 빌드 목록에 유지한다. | S15P31E107-202 |
 | `Gameplay` 기본 조명 | 맵 기준 → 게임 화면·설정 UI | `ProcGenTest`의 맵팀 기준에 맞춰 Gameplay의 환경광·반사·주 조명만 반영한다. 환경광은 단색 `(0.04, 0.045, 0.05)`, 반사 `0.25`, 주 조명 색 `(1, 0.96, 0.88)`·강도 `1.2`다. 설정 밝기 50%는 추가 보정 없는 중립값이다. 맵팀 테스트 씬·생성 코드·프리팹·데이터 원본은 수정하지 않는다. | S15P31E107-223 |
 | `GameSettings.Current`, `GetKey(GameControlAction)` | 설정 UI → 플레이어·카메라·음성 | 감도·변경 키·마이크 장치를 읽는다. `Changed` 이벤트로 미리보기와 적용을 받으며, 실제 소비 기능에서 연결한다. | S15P31E107-202 |
+| `GameControlAction.Crouch`, `GameSettings.Current.ToggleCrouch` | 설정 UI → 플레이어 입력 | 앉기 키 기본값은 LeftControl, 방식은 false(홀드)다. true는 토글이다. 기존 키 저장값의 순서를 유지한다. 사용자 확인에 따라 컨트롤러의 앉기 입력 연결만 추가했고, 플레이어팀의 속도·높이·카메라·천장 판정·네트워크 동작과 프리팹은 유지한다. | S15P31E107-227 |
 | `GameSettings.Current.MicrophoneVolume` | 설정 UI → 로비·음성 | 내 마이크 입력 배율(0~1, 기본 1). `Changed`로 변경을 받고 송신 단계 한 곳에 적용한다. 설정 화면·저장·입력 테스트 막대까지 연결했으며 로비 배치·실제 음성 송신 연결은 후속이다. 듣기용 `VoiceVolume`·`PlayerVoiceVolumes`와 구분하며 상세는 `docs/development/microphone-volume.md`를 따른다. | S15P31E107-221 |
 | `AudioVolumeBinding` | 설정 UI → 오디오 | AudioSource에 붙여 Music/Effects/Voice를 지정한다. 원래 소스 음량에 해당 채널 설정을 곱하며, 전체 음량은 AudioListener에 적용한다. | S15P31E107-202 |
 | `NoiseEvents.Emit(NoiseType, Vector3, int floor)` | 소음 이벤트 → 플레이어·전화·엘리베이터·미션·음성 | 괴물을 부르는 소리는 모두 이것으로 낸다. 서버에서만 호출한다. 소리를 내는 쪽은 반경을 넘기지 않는다. 층 번호는 1층 = 0이다(아래 괴물의 층 계산과 같다). | S15P31E107-150, S15P31E107-122 |

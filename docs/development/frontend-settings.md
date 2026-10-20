@@ -13,6 +13,10 @@
 - BACK에서 저장하지 않은 변경이 있으면 저장하고 돌아가기 / 변경 취소 / 계속 설정을 선택한다.
 - RESET TAB은 현재 탭을 기본값으로 돌린다. 언어는 유지하며, 저장하려면 APPLY를 누른다.
 
+## 앉기 설정
+
+앉기 키와 홀드·토글은 조작 탭에서 설정한다. 기본값은 왼쪽 Ctrl과 홀드이며, 저장·취소·초기화와 실제 입력에 연결된다. 기존 키 저장값은 유지한다. 규격과 검증은 [앉기 설정 문서](crouch-settings.md)를 따른다(S15P31E107-227).
+
 ## 한국어와 영어
 
 화면을 언어별로 복제하지 않는다. Unity Localization의 `Frontend` String Table과 `FrontendFonts` Asset Table을 사용한다.
@@ -33,7 +37,7 @@ var forwardKey = GameSettings.GetKey(GameControlAction.MoveForward);
 var sensitivity = GameSettings.Current.MouseSensitivity;
 ```
 
-플레이어 이동·카메라 코드가 키와 감도를 이 값에서 읽도록 연결해야 한다. 현재 프로젝트에는 해당 플레이어 구현이 없다.
+`FirstPersonPlayerController`는 이동·달리기·앉기 키와 마우스 감도를 이 값에서 읽는다. 앉기 방식은 `GameSettings.Current.ToggleCrouch`를 따른다.
 
 전체 음량은 `AudioListener.volume`에 적용된다. 개별 소리에는 `AudioVolumeBinding`을 AudioSource에 추가하고 Music / Effects / Voice를 지정한다. 원래 소스 음량에 설정 비율을 곱한다. 향후 생성되는 소스에도 이 컴포넌트를 연결해야 한다.
 

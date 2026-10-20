@@ -307,6 +307,22 @@ MonoBehaviour:
     m_Key: microphoneVolume
     m_Metadata:
       m_Items: []
+  - m_Id: 1394272229855232
+    m_Key: crouch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1394272284381184
+    m_Key: crouchMode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1394272284381185
+    m_Key: crouchHold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1394272284381186
+    m_Key: crouchToggle
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

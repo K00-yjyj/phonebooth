@@ -15,6 +15,7 @@ namespace FactoryEscape.UI
         Slot2,
         Slot3,
         Slot4,
+        Crouch,
     }
 
     [Serializable]
@@ -22,6 +23,7 @@ namespace FactoryEscape.UI
     {
         public string Language = "en";
         public float MouseSensitivity = 1f;
+        public bool ToggleCrouch;
         public float MasterVolume = 0.8f;
         public float MusicVolume = 0.5f;
         public float EffectsVolume = 0.8f;
@@ -42,6 +44,7 @@ namespace FactoryEscape.UI
             KeyCode.Alpha2,
             KeyCode.Alpha3,
             KeyCode.Alpha4,
+            KeyCode.LeftControl,
         };
 
         public GameSettingsData Copy()
@@ -76,6 +79,11 @@ namespace FactoryEscape.UI
             var defaults = new GameSettingsData();
             if (Keys == null || Keys.Length != defaults.Keys.Length)
             {
+                if (Keys != null)
+                {
+                    Array.Copy(Keys, defaults.Keys, Math.Min(Keys.Length, defaults.Keys.Length));
+                }
+
                 Keys = defaults.Keys;
             }
         }
