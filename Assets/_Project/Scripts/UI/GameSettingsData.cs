@@ -26,6 +26,7 @@ namespace FactoryEscape.UI
         public float MusicVolume = 0.5f;
         public float EffectsVolume = 0.8f;
         public float VoiceVolume = 1f;
+        public float MicrophoneVolume = 1f;
         public float Brightness = 0.5f;
         public int FrameRate = 60;
         public string MicrophoneDevice = "";
@@ -58,6 +59,7 @@ namespace FactoryEscape.UI
             MusicVolume = Mathf.Clamp01(MusicVolume);
             EffectsVolume = Mathf.Clamp01(EffectsVolume);
             VoiceVolume = Mathf.Clamp01(VoiceVolume);
+            MicrophoneVolume = Mathf.Clamp01(MicrophoneVolume);
             Brightness = Mathf.Clamp01(Brightness);
             MicrophoneDevice ??= "";
             if (

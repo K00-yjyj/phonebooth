@@ -303,6 +303,10 @@ MonoBehaviour:
     m_Key: hudBatteryLow
     m_Metadata:
       m_Items: []
+  - m_Id: 1319776194072576
+    m_Key: microphoneVolume
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
