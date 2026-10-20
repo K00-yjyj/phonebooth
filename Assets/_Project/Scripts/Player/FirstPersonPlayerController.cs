@@ -1,4 +1,6 @@
 using System.Collections;
+using FactoryEscape.Audio;
+using FactoryEscape.Monster;
 using FactoryEscape.Networking;
 using FactoryEscape.UI;
 using Unity.Netcode;
@@ -19,6 +21,8 @@ namespace FactoryEscape.Player
         private const byte CrouchWalkAnimation = 4;
         private const byte NeutralDirection = 4;
         private const int ObstructionBufferSize = 8;
+        private const float WalkNoiseDistance = 1.6f;
+        private const float RunNoiseDistance = 2.2f;
         private static readonly int _isMovingParameter = Animator.StringToHash("IsMoving");
         private static readonly int _isSprintingParameter = Animator.StringToHash("IsSprinting");
         private static readonly int _isCrouchingParameter = Animator.StringToHash("IsCrouching");
@@ -34,6 +38,10 @@ namespace FactoryEscape.Player
 
         [SerializeField]
         private float _gravity = -20f;
+
+        [Header("Movement Noise")]
+        [SerializeField]
+        private MonsterSettings _monsterSettings;
 
         [Header("Crouch")]
         [SerializeField]
@@ -106,6 +114,8 @@ namespace FactoryEscape.Player
         private Transform _leftFoot;
         private Transform _rightFoot;
         private float _verticalVelocity;
+        private float _distanceSinceNoise;
+        private bool _lastNoiseWasSprint;
         private float _pitch;
         private bool _localCrouching;
         private byte _localAnimation;
@@ -193,6 +203,7 @@ namespace FactoryEscape.Player
             _networkCrouching.OnValueChanged -= OnCrouchingChanged;
             _networkAnimation.OnValueChanged -= OnAnimationChanged;
             _networkDirection.OnValueChanged -= OnDirectionChanged;
+            _distanceSinceNoise = 0f;
             if (IsOwner)
             {
                 SceneManager.activeSceneChanged -= OnActiveSceneChanged;
@@ -368,7 +379,51 @@ namespace FactoryEscape.Player
 
             _verticalVelocity += _gravity * Time.deltaTime;
             Vector3 velocity = horizontalVelocity + Vector3.up * _verticalVelocity;
+            Vector3 beforeMove = transform.position;
             _characterController.Move(velocity * Time.deltaTime);
+            UpdateMovementNoise(transform.position - beforeMove);
+        }
+
+        private void UpdateMovementNoise(Vector3 displacement)
+        {
+            if (!IsSpawned || !IsMoving || IsCrouching || !_characterController.isGrounded)
+            {
+                _distanceSinceNoise = 0f;
+                return;
+            }
+
+            if (_lastNoiseWasSprint != IsSprinting)
+            {
+                _distanceSinceNoise = 0f;
+                _lastNoiseWasSprint = IsSprinting;
+            }
+
+            displacement.y = 0f;
+            _distanceSinceNoise += displacement.magnitude;
+            float interval = IsSprinting ? RunNoiseDistance : WalkNoiseDistance;
+            if (_distanceSinceNoise < interval)
+            {
+                return;
+            }
+
+            _distanceSinceNoise %= interval;
+            EmitMovementNoiseRpc(IsSprinting);
+        }
+
+        [Rpc(SendTo.Server)]
+        private void EmitMovementNoiseRpc(bool sprinting)
+        {
+            if (_monsterSettings == null)
+            {
+                return;
+            }
+
+            Vector3 position = transform.position;
+            NoiseEvents.Emit(
+                sprinting ? NoiseType.Run : NoiseType.Walk,
+                position,
+                _monsterSettings.FloorOf(position)
+            );
         }
 
         private void UpdateCrouchInput()
