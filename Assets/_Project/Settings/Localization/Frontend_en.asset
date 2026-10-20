@@ -368,6 +368,10 @@ MonoBehaviour:
     m_Localized: BATTERY LOW
     m_Metadata:
       m_Items: []
+  - m_Id: 1319776194072576
+    m_Localized: Microphone input volume
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

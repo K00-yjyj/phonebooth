@@ -145,7 +145,7 @@ namespace FactoryEscape.UI
                     }
 
                     _microphoneMeter.fillAmount = Mathf.Clamp01(
-                        Mathf.Sqrt(sum / _microphoneSamples.Length) * 6f
+                        Mathf.Sqrt(sum / _microphoneSamples.Length) * _draft.MicrophoneVolume * 6f
                     );
                 }
             }
@@ -255,6 +255,7 @@ namespace FactoryEscape.UI
                 _draft.MusicVolume = defaults.MusicVolume;
                 _draft.EffectsVolume = defaults.EffectsVolume;
                 _draft.VoiceVolume = defaults.VoiceVolume;
+                _draft.MicrophoneVolume = defaults.MicrophoneVolume;
                 _draft.MicrophoneDevice = defaults.MicrophoneDevice;
             }
             else
@@ -390,6 +391,9 @@ namespace FactoryEscape.UI
                 case 5:
                     _draft.Brightness = value;
                     break;
+                case 6:
+                    _draft.MicrophoneVolume = value;
+                    break;
             }
 
             GameSettings.Preview(_draft);
@@ -487,6 +491,7 @@ namespace FactoryEscape.UI
                 _draft.EffectsVolume,
                 _draft.VoiceVolume,
                 _draft.Brightness,
+                _draft.MicrophoneVolume,
             };
             for (var i = 0; i < values.Length; i++)
             {
