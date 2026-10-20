@@ -388,6 +388,34 @@ MonoBehaviour:
     m_Localized: Toggle
     m_Metadata:
       m_Items: []
+  - m_Id: 1448854237306880
+    m_Localized: RESUME
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1448854342164480
+    m_Localized: ALL SETTINGS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1448854342164481
+    m_Localized: LEAVE ROOM
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1448854342164482
+    m_Localized: Leave the room?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1448854342164483
+    m_Localized: You can't rejoin this game after leaving.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1448854342164484
+    m_Localized: If the host leaves, the game ends for everyone.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1448854342164485
+    m_Localized: STAY
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

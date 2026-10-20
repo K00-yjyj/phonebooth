@@ -92,6 +92,8 @@ namespace FactoryEscape.UI
             _frameRate.onValueChanged.AddListener(ChangeFrameRate);
             _crouchMode.onValueChanged.AddListener(ChangeCrouchMode);
             LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
+            // 게임 중에는 음성 채팅이 마이크를 쓰고 있어서 테스트 녹음이 그 녹음을 끊는다.
+            _microphoneTest.gameObject.SetActive(!OpenedOverGame);
             _ready = true;
             GameSettings.Preview(_draft);
             ShowPage(0);
@@ -218,20 +220,35 @@ namespace FactoryEscape.UI
             }
             else
             {
-                SceneManager.LoadScene("opening");
+                Close();
             }
         }
 
         public void SaveAndBack()
         {
             Apply();
-            SceneManager.LoadScene("opening");
+            Close();
         }
 
         public void DiscardAndBack()
         {
             GameSettings.Preview(GameSettings.GetSaved());
-            SceneManager.LoadScene("opening");
+            Close();
+        }
+
+        // 게임 중 ESC 메뉴(PauseMenu)는 이 씬을 게임 위에 겹쳐 연다. 그때는 이 씬만 닫고 게임으로 돌아간다.
+        private bool OpenedOverGame => gameObject.scene != SceneManager.GetActiveScene();
+
+        private void Close()
+        {
+            if (OpenedOverGame)
+            {
+                SceneManager.UnloadSceneAsync(gameObject.scene);
+            }
+            else
+            {
+                SceneManager.LoadScene("opening");
+            }
         }
 
         public void CancelBack()

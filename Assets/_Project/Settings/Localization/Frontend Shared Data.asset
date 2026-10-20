@@ -323,6 +323,34 @@ MonoBehaviour:
     m_Key: crouchToggle
     m_Metadata:
       m_Items: []
+  - m_Id: 1448854237306880
+    m_Key: pauseResume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1448854342164480
+    m_Key: pauseSettings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1448854342164481
+    m_Key: pauseLeave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1448854342164482
+    m_Key: pauseLeaveTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1448854342164483
+    m_Key: pauseLeaveBody
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1448854342164484
+    m_Key: pauseLeaveHostBody
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1448854342164485
+    m_Key: pauseStay
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

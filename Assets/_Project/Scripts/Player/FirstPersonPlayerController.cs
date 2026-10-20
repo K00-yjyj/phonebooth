@@ -130,6 +130,9 @@ namespace FactoryEscape.Player
 
         private bool HasInputAuthority => !IsSpawned || IsOwner;
 
+        // ESC 메뉴처럼 화면이 마우스·키보드를 쓰는 동안 켠다. 내 캐릭터는 시점·이동·상호작용을 멈추고 중력만 받는다.
+        public static bool InputBlocked { get; set; }
+
         private void Awake()
         {
             _characterController = GetComponent<CharacterController>();
@@ -217,8 +220,12 @@ namespace FactoryEscape.Player
         {
             if (HasInputAuthority)
             {
-                UpdateView();
-                UpdateCrouchInput();
+                if (!InputBlocked)
+                {
+                    UpdateView();
+                    UpdateCrouchInput();
+                }
+
                 UpdateMovement();
                 UpdateAnimationState();
                 if (Input.GetKeyDown(GameSettings.GetKey(GameControlAction.Interact)))
@@ -317,7 +324,7 @@ namespace FactoryEscape.Player
         // 지금 바라보는 상호작용 대상. 없으면 null이다. 화면의 E 안내와 E키가 같은 판정을 쓴다.
         public IInteractable FindInteractable()
         {
-            if (!HasInputAuthority || _playerCamera == null)
+            if (!HasInputAuthority || InputBlocked || _playerCamera == null)
             {
                 return null;
             }
@@ -615,6 +622,11 @@ namespace FactoryEscape.Player
         private static float ReadAxis(GameControlAction negative, GameControlAction positive)
         {
             float value = 0f;
+            if (InputBlocked)
+            {
+                return value;
+            }
+
             if (Input.GetKey(GameSettings.GetKey(negative)))
             {
                 value -= 1f;
