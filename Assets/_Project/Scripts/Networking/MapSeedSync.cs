@@ -18,13 +18,7 @@ namespace FactoryEscape.Networking
             }
 
             // 클라이언트는 스폰될 때 서버가 정한 값을 이미 받아 둔 상태다.
-#if UNITY_EDITOR
             TempMapGenerator.Generate(_seed.Value, IsServer);
-#else
-            UnityEngine.Debug.LogError(
-                "[MapSeedSync] 임시 맵 생성기는 에디터 전용이라 빌드에서는 맵을 만들 수 없습니다."
-            );
-#endif
         }
     }
 }

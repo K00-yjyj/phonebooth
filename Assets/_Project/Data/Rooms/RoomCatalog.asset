@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ae5922e4aad91f144ba8414528873108, type: 3}
+  m_Name: RoomCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.MapGeneration.RoomCatalog
+  _rooms:
+  - {fileID: 4462981850695194089, guid: ea52370c25d4d6d418f534ec7ff58ce9, type: 3}
+  - {fileID: 2233057376851077788, guid: 9e09dd9d3d6def249aafc8fbd96830ac, type: 3}
+  - {fileID: 7322737439051180884, guid: 4a538b3bdd7b13d48b561ddc44642835, type: 3}
+  - {fileID: 3760676466795840803, guid: 9814daf54492d9d4a8b3f783afe48d35, type: 3}
+  - {fileID: 7920271944493448013, guid: 935728daa7fa7c84c90bf76c761f6c00, type: 3}
+  - {fileID: 319705497896944343, guid: 0a4664f691485bd46a910f8ef87d71c9, type: 3}
+  - {fileID: 5081417778730541928, guid: dfad1707df9a19142971a4af4da38557, type: 3}
+  - {fileID: 2289579537396955947, guid: 2748c9808632aba4897db1b4fc4f2ab8, type: 3}
+  _closedDoorWall: {fileID: 4261886463943454596, guid: af0f215540b1a80498f1cc5db63afe57, type: 3}
+  _plainWall: {fileID: 8730245854331329977, guid: b2452a5c2cd649a4db9eebcd16f7b155, type: 3}
+  _markerMaterial: {fileID: 2100000, guid: 1e8f0df0a94a96b43be21e27786f2b68, type: 2}
