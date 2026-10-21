@@ -47,6 +47,12 @@ public sealed class TempMapGenerator : MonoBehaviour
     // 통로 조각이 한 줄로 길게 이어지면 불쾌하므로, 한 번에 까는 통로는 이 칸 수까지만 허용한다.
     private const int MaxPassageRun = 3;
 
+    private const string RecoveryItemKind = "RecoveryItemSpawnPoint"; // 정신력·스태미너 회복 아이템(캔) 자리
+    private const string BatteryKind = "BatterySpawnPoint"; // 손전등 배터리 자리
+    private const int MaxItems = 8; // 회복 아이템 포함 아이템 자리 수
+
+    private const float MonsterMarkerHeight = 1.3f; // 예전 빨간 캡슐의 중심 높이. MonsterSpawner가 이 위치 근처에서 NavMesh를 찾는다.
+
     // 위아래 층 벽이 같은 면에서 겹치지 않게 홀수 층 벽을 미는 거리. 눈에 안 띌 만큼만 민다.
     private const float StackedWallNudge = 0.02f;
     private static readonly float[] _loopTimings = { 0.5f, 0.8f }; // 층이 이만큼 찼을 때 고리를 만든다
@@ -949,8 +955,26 @@ public sealed class TempMapGenerator : MonoBehaviour
                 .Take(random.Next(2, 5))
                 .Select(s => (s.Kind, s.Position))
         );
+        // 아이템 자리 중 층마다 1개를 정신력·스태미너 회복 아이템(캔)으로 쓰고, 나머지는 배터리 자리로 둔다.
+        // 배터리 모델이 없으면 예전처럼 일반 아이템 자리(초록 상자)로 둔다.
+        var itemSpots = spawns.Where(s => s.Kind == "ItemSpawnPoint").ToList();
+        for (int level = 0; level < Floors; level++)
+        {
+            int index = itemSpots.FindIndex(s => s.Level == level);
+            if (index >= 0)
+            {
+                chosen.Add((RecoveryItemKind, itemSpots[index].Position));
+                itemSpots.RemoveAt(index);
+            }
+        }
+
+        int recoveryCount = chosen.Count(c => c.Kind == RecoveryItemKind);
         chosen.AddRange(
-            spawns.Where(s => s.Kind == "ItemSpawnPoint").Take(8).Select(s => (s.Kind, s.Position))
+            itemSpots
+                .Take(MaxItems - recoveryCount)
+                .Select(s =>
+                    (catalog.BatteryItem != null ? BatteryKind : "ItemSpawnPoint", s.Position)
+                )
         );
         chosen.AddRange(
             spawns
@@ -963,7 +987,7 @@ public sealed class TempMapGenerator : MonoBehaviour
         markers.SetParent(root);
         foreach (var (kind, position) in chosen)
         {
-            Marker(kind, position, markers, catalog.MarkerMaterial);
+            Marker(kind, position, markers, catalog);
         }
 
         // 괴물 순찰 지점. 방마다 찍어 둔 MonsterSpawnPoint 자리를 모두 쓴다(기획서 Monster Spawn Point).
@@ -1134,15 +1158,114 @@ public sealed class TempMapGenerator : MonoBehaviour
         root.gameObject.AddComponent<GeneratedNavMesh>().Instance = instance;
     }
 
-    // 선택된 스폰 지점을 눈에 보이게 표시하는 임시 물체. 충돌체는 지워서 걸어 다닐 때 안 막히게 한다.
-    // 파랑 상자 = 전화부스, 노랑 원기둥 = 미션, 초록 작은 상자 = 아이템, 빨강 캡슐 = 괴물
-    private static void Marker(
+    // 아이템 모델을 그 자리에 고정해 두고 외곽선으로 눈에 띄게 한다.
+    // 맵은 PC마다 따로 만들어지므로 굴러다니면 위치가 달라진다. 물리는 끄고 그 자리에 고정한다.
+    private static void PlaceItem(
+        GameObject prefab,
         string kind,
         Vector3 position,
         Transform parent,
-        Material baseMaterial
+        float scale,
+        Color outlineColor,
+        Material outline
     )
     {
+        var item = Object.Instantiate(prefab, position, Quaternion.identity, parent);
+        item.name = kind;
+        item.transform.localScale *= scale;
+        foreach (var body in item.GetComponentsInChildren<Rigidbody>())
+        {
+            body.isKinematic = true;
+        }
+
+        if (outline != null)
+        {
+            AddOutline(item, outline, outlineColor);
+        }
+    }
+
+    // 모델의 메시마다 외곽선용 복사본을 붙인다. 색은 아이템마다 달라서 PropertyBlock으로 넣는다.
+    private static void AddOutline(GameObject item, Material outline, Color color)
+    {
+        var block = new MaterialPropertyBlock();
+        block.SetColor("_Color", color);
+
+        // LOD가 있는 모델은 가까운 단계(LOD0)에만 붙인다. 모든 단계에 붙이면 선이 겹쳐 그려진다.
+        var farLods = new HashSet<Transform>();
+        foreach (var group in item.GetComponentsInChildren<LODGroup>())
+        {
+            foreach (var lod in group.GetLODs().Skip(1))
+            {
+                farLods.UnionWith(lod.renderers.Where(r => r != null).Select(r => r.transform));
+            }
+        }
+
+        foreach (var filter in item.GetComponentsInChildren<MeshFilter>())
+        {
+            if (
+                filter.sharedMesh == null
+                || filter.GetComponentsInParent<Transform>().Any(farLods.Contains)
+            )
+            {
+                continue;
+            }
+
+            var shell = new GameObject("Outline");
+            shell.transform.SetParent(filter.transform, false);
+            shell.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
+            var renderer = shell.AddComponent<MeshRenderer>();
+            renderer.sharedMaterials = Enumerable
+                .Repeat(outline, filter.sharedMesh.subMeshCount)
+                .ToArray();
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.SetPropertyBlock(block);
+        }
+    }
+
+    // 선택된 스폰 지점을 눈에 보이게 표시하는 임시 물체. 충돌체는 지워서 걸어 다닐 때 안 막히게 한다.
+    // 파랑 상자 = 전화부스, 노랑 원기둥 = 미션, 초록 작은 상자 = 아이템, 캔 = 회복 아이템, 괴물 자리는 모양 없음
+    private static void Marker(string kind, Vector3 position, Transform parent, RoomCatalog catalog)
+    {
+        // 괴물은 MonsterSpawner가 실제로 스폰하므로 모양 없이 위치만 남긴다. 이름으로 찾으니 이름은 그대로 둔다.
+        if (kind == "MonsterSpawnPoint")
+        {
+            var spot = new GameObject(kind).transform;
+            spot.SetParent(parent);
+            spot.position = position + Vector3.up * MonsterMarkerHeight;
+            return;
+        }
+
+        // 회복 아이템은 캔 모델을 그 자리에 둔다. 줍기는 플레이어팀이 이 이름(RecoveryItemSpawnPoint)으로 찾아 연결한다.
+        if (kind == RecoveryItemKind && catalog.RecoveryItem != null)
+        {
+            PlaceItem(
+                catalog.RecoveryItem,
+                kind,
+                position,
+                parent,
+                1f,
+                new Color(1f, 0.7f, 0.45f),
+                catalog.ItemOutline
+            );
+            return;
+        }
+
+        // 배터리도 줍기는 플레이어팀이 이 이름(BatterySpawnPoint)으로 찾아 연결한다.
+        if (kind == BatteryKind && catalog.BatteryItem != null)
+        {
+            PlaceItem(
+                catalog.BatteryItem,
+                kind,
+                position,
+                parent,
+                catalog.BatteryScale,
+                new Color(0.45f, 0.85f, 1f),
+                catalog.ItemOutline
+            );
+            return;
+        }
+
+        var baseMaterial = catalog.MarkerMaterial;
         (PrimitiveType shape, Vector3 size, Color color) style = kind switch
         {
             "TelephoneSpawnPoint" => (
@@ -1154,11 +1277,6 @@ public sealed class TempMapGenerator : MonoBehaviour
                 PrimitiveType.Cylinder,
                 new Vector3(0.8f, 0.6f, 0.8f),
                 new Color(1f, 0.85f, 0.1f)
-            ),
-            "MonsterSpawnPoint" => (
-                PrimitiveType.Capsule,
-                new Vector3(1f, 1.3f, 1f),
-                new Color(1f, 0.15f, 0.1f)
             ),
             _ => (PrimitiveType.Cube, new Vector3(0.4f, 0.4f, 0.4f), new Color(0.2f, 1f, 0.3f)),
         };
