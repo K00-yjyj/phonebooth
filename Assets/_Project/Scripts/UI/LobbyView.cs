@@ -191,7 +191,7 @@ namespace FactoryEscape.UI
         // 클라이언트 ID는 재접속마다 커지므로 화면에는 자리 번호를 붙인다.
         private static string DescribePlayer(LobbyMember member)
         {
-            return string.Format(Translate("contractPlayer"), member.Seat + 1);
+            return PlayerNames.FromSeat(member.Seat);
         }
 
         private static string Translate(string key)

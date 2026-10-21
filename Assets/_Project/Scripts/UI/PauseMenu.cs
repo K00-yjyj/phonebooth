@@ -283,12 +283,7 @@ namespace FactoryEscape.UI
 
                 var clientId = _players[i].OwnerClientId;
                 _rows[i].gameObject.SetActive(true);
-                _rows[i]
-                    .Show(
-                        clientId,
-                        string.Format(Translate("contractPlayer"), SeatOf(clientId) + 1),
-                        false
-                    );
+                _rows[i].Show(clientId, PlayerNames.InGame(clientId), false);
             }
 
             for (var i = _players.Count; i < _rows.Count; i++)
