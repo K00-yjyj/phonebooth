@@ -33,3 +33,7 @@ MonoBehaviour:
   _targetHeight: 1.5
   _floorHeight: 9
   _ventTravelTime: 6
+  _noticeTimeNear: 0.2
+  _noticeTimeFar: 2.5
+  _awarenessDecay: 0.5
+  _stareTurnSpeed: 120

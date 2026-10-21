@@ -72,6 +72,24 @@ namespace FactoryEscape.Monster
         [SerializeField]
         private float _targetHeight = 1.5f;
 
+        [Header(
+            "알아채기: 시야 안에 머문 시간이 거리별 시간을 채우면 추격한다. 추격·수색 중에는 바로 반응한다"
+        )]
+        [SerializeField]
+        private float _noticeTimeNear = 0.2f;
+
+        // 시야 거리 끝에서 알아채는 데 걸리는 시간. 그 사이 거리는 선형 보간한다.
+        [SerializeField]
+        private float _noticeTimeFar = 2.5f;
+
+        // 보이지 않는 동안 게이지가 초당 줄어드는 양.
+        [SerializeField]
+        private float _awarenessDecay = 0.5f;
+
+        // 알아채는 동안 멈춰 서서 플레이어 쪽으로 몸을 돌리는 속도 (도/초).
+        [SerializeField]
+        private float _stareTurnSpeed = 120f;
+
         [Header("층")]
         [SerializeField]
         private float _floorHeight = 9f;
@@ -99,6 +117,10 @@ namespace FactoryEscape.Monster
         public float ViewDistance => _viewDistance;
         public float EyeHeight => _eyeHeight;
         public float TargetHeight => _targetHeight;
+        public float NoticeTimeNear => _noticeTimeNear;
+        public float NoticeTimeFar => _noticeTimeFar;
+        public float AwarenessDecay => _awarenessDecay;
+        public float StareTurnSpeed => _stareTurnSpeed;
         public float VentTravelTime => _ventTravelTime;
 
         // 맵 생성이 층 번호를 제공하기 전까지 1층 바닥 y = 0 기준 높이로 층을 나눈다.

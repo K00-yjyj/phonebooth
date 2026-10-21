@@ -18,6 +18,7 @@ namespace FactoryEscape.Monster
     public sealed class MonsterBrain : MonoBehaviour
     {
         private const float ArrivalTolerance = 0.2f;
+        private const float StareHold = 0.2f;
 
         private enum VentTravel
         {
@@ -51,6 +52,10 @@ namespace FactoryEscape.Monster
         private Vector3 _afterVent;
         private float _ventTimeLeft;
         private float _attackPauseLeft;
+
+        // 알아채는 중에는 멈춰 서서 그쪽을 본다. 보고가 끊기면 잠시 뒤 하던 이동을 이어 간다.
+        private Vector3 _starePoint;
+        private float _stareTimeLeft;
         private Renderer[] _renderers;
 
         // 공격 연출(애니메이션·소리)을 붙이는 곳.
@@ -123,11 +128,30 @@ namespace FactoryEscape.Monster
             {
                 State = MonsterState.Chase;
                 _agent.speed = _settings.ChaseSpeed;
+                _stareTimeLeft = 0f;
+                _agent.isStopped = false;
             }
+        }
+
+        // 시각 감지가 플레이어를 알아채는 중일 때 매 프레임 호출한다. 추격 중에는 오지 않는다.
+        public void ReportSuspicion(Vector3 position)
+        {
+            if (IsInVent)
+            {
+                return;
+            }
+
+            _starePoint = position;
+            _stareTimeLeft = StareHold;
         }
 
         private void Update()
         {
+            if (UpdateStare())
+            {
+                return;
+            }
+
             if (_ventTravel != VentTravel.None)
             {
                 UpdateVentTravel();
@@ -149,6 +173,36 @@ namespace FactoryEscape.Monster
                     UpdateSweep(_settings.SearchRadius);
                     break;
             }
+        }
+
+        // 멈춰 선 채 플레이어 쪽으로 몸만 돌린다. 하던 상태의 시간은 그동안 흐르지 않는다.
+        private bool UpdateStare()
+        {
+            if (_stareTimeLeft <= 0f)
+            {
+                return false;
+            }
+
+            _stareTimeLeft -= Time.deltaTime;
+            if (_stareTimeLeft <= 0f)
+            {
+                _agent.isStopped = false;
+                return false;
+            }
+
+            _agent.isStopped = true;
+            Vector3 toPoint = _starePoint - transform.position;
+            toPoint.y = 0f;
+            if (toPoint.sqrMagnitude > 0.001f)
+            {
+                transform.rotation = Quaternion.RotateTowards(
+                    transform.rotation,
+                    Quaternion.LookRotation(toPoint),
+                    _settings.StareTurnSpeed * Time.deltaTime
+                );
+            }
+
+            return true;
         }
 
         private void EnterPatrol()
