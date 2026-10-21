@@ -491,6 +491,7 @@ GameObject:
   - component: {fileID: 8057220475123606630}
   - component: {fileID: 4825799120662533658}
   - component: {fileID: 16297063102049890}
+  - component: {fileID: 4254621213803583937}
   m_Layer: 5
   m_Name: HUDCanvas
   m_TagString: Untagged
@@ -599,16 +600,27 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.UI.HudController
   _flashlightBar: {fileID: 2094944735100213003}
   _staminaBar: {fileID: 2423406792166326504}
-  _batteryCountText: {fileID: 6607738083657789816}
   _interactionPrompt: {fileID: 7402714962368113705}
   _alertText: {fileID: 4537416396753038664}
   _flashlightPercent: 100
   _staminaPercent: 100
-  _hasBattery: 0
   _showInteraction: 1
   _interactionMessage: hudInteract
   _showAlert: 0
   _alertMessage: hudBatteryLow
+--- !u!114 &4254621213803583937
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4134676291606775506}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f29574033da6c014da68cf86e777bf13, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.UI.HotbarView
+  _slotTemplate: {fileID: 813613763127836898}
 --- !u!1 &4252582484637571350
 GameObject:
   m_ObjectHideFlags: 0
@@ -1122,7 +1134,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 02579de4577dd4649859d52db0423974, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.UI.KeyBindingHint
   _action: 5
 --- !u!1 &4611498506842099093
@@ -1646,7 +1658,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0, g: 0, b: 0, a: 0.55}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -1757,7 +1769,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0, g: 0, b: 0, a: 0.55}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
