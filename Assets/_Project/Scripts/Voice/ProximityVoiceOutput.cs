@@ -15,8 +15,12 @@ namespace FactoryEscape.Voice
     [RequireComponent(typeof(StreamedAudioSource))]
     public sealed class ProximityVoiceOutput : MonoBehaviour
     {
-        // 기획서 근거리 음성 거리. 괴물도 같은 거리에서 듣는다.
-        private const float HearingDistance = 15f;
+        // 사람끼리 들리는 최대 거리. 맵이 커져 긴 복도 끝에서도 들리도록 기획서 15 m보다 넓혔다.
+        // 괴물이 음성을 듣는 거리는 NoiseSettings의 음성 반경을 따로 쓴다.
+        private const float HearingDistance = 25f;
+
+        // 이 거리까지는 최대 음량으로 듣는다. 그 뒤로는 처음엔 천천히, 끝으로 갈수록 빠르게 줄어든다(1 - t²).
+        private const float FullVolumeDistance = 3f;
 
         // 소음과 같은 층간 감쇠. 층이 하나 다를 때마다 들리는 거리가 이만큼 줄어든다.
         private const float OtherFloorFactor = 0.35f;
@@ -31,8 +35,8 @@ namespace FactoryEscape.Voice
         private const float PhoneLowCutHz = 300f;
         private const float PhoneHighCutHz = 3400f;
 
-        // 벽·닫힌 문 너머 먹먹한 소리. 저음만 남긴다.
-        private const float MuffledHighCutHz = 900f;
+        // 벽·닫힌 문 너머 먹먹한 소리. 말을 알아듣는 대역(1~2 kHz)은 남겨 너무 작게 느껴지지 않게 한다.
+        private const float MuffledHighCutHz = 2000f;
 
         private ulong _speakerId;
         private MonsterSettings _monsterSettings;
@@ -142,7 +146,13 @@ namespace FactoryEscape.Voice
             transform.position = path.ApparentPosition + Vector3.up * MouthHeight;
             SetFilters(false, path.Muffled);
             _source.spatialBlend = 1f;
-            _source.volume = volume * Mathf.Clamp01(1f - path.EffectiveDistance / HearingDistance);
+            _source.volume = volume * DistanceVolume(path.EffectiveDistance);
+        }
+
+        private static float DistanceVolume(float distance)
+        {
+            float t = Mathf.InverseLerp(FullVolumeDistance, HearingDistance, distance);
+            return 1f - t * t;
         }
 
         // 맵이 없으면(테스트 씬) 층 감쇠만 반영한 직선으로 잰다.

@@ -1,3 +1,13 @@
+// RNNoise4Unity에는 Windows·Android·iOS용 네이티브 파일만 있다. Mac·Linux에서 켜면 음성 시작 자체가 실패한다.
+#if UNIVOICE_FILTER_RNNOISE4UNITY && (UNITY_EDITOR_WIN || (!UNITY_EDITOR && UNITY_STANDALONE_WIN))
+#define VOICE_DENOISE
+#endif
+
+// 울림 제거 DLL(factory_aec)은 Windows용만 있다.
+#if UNITY_EDITOR_WIN || (!UNITY_EDITOR && UNITY_STANDALONE_WIN)
+#define VOICE_ECHO_CANCEL
+#endif
+
 using System.Collections.Generic;
 using System.Linq;
 using Adrenak.UniMic;
@@ -37,6 +47,9 @@ namespace FactoryEscape.Voice
         private NGOServer _server;
         private ClientSession<int> _session;
         private UniMicInput _micInput;
+#if VOICE_ECHO_CANCEL
+        private EchoCanceller _echoCanceller;
+#endif
 
         private void Start()
         {
@@ -45,6 +58,17 @@ namespace FactoryEscape.Voice
             _server = new NGOServer(_client);
             _micInput = new UniMicInput(null);
             _session = new ClientSession<int>(_client, _micInput, StreamedAudioSourceOutput.New);
+
+            // 울림 제거는 스피커 소리와 그대로 비교해야 하므로 다른 처리보다 먼저 한다.
+#if VOICE_ECHO_CANCEL
+            _echoCanceller = new EchoCanceller();
+            _session.InputFilters.Add(_echoCanceller);
+#endif
+
+            // 잡음을 먼저 지워야 VAD가 타건·선풍기 소리를 말소리로 보지 않고, 괴물도 부르지 않는다.
+#if VOICE_DENOISE
+            _session.InputFilters.Add(new SpeechDenoiser());
+#endif
             _session.InputFilters.Add(new SimpleVadFilter(new SimpleVad()));
             _session.InputFilters.Add(new LocalSpeechMarker(this));
             _session.InputFilters.Add(new ConcentusEncodeFilter());
@@ -76,10 +100,16 @@ namespace FactoryEscape.Voice
             StopMic(false);
             _session?.Dispose();
             _server?.Dispose();
+#if VOICE_ECHO_CANCEL
+            _echoCanceller?.Dispose();
+#endif
         }
 
         private void Update()
         {
+#if VOICE_ECHO_CANCEL
+            _echoCanceller.FollowListener();
+#endif
             var network = NetworkManager.Singleton;
             if (network == null || !network.IsServer)
             {
@@ -216,6 +246,35 @@ namespace FactoryEscape.Voice
             return devices.FirstOrDefault(device => device.Name == name)
                 ?? devices.FirstOrDefault();
         }
+
+#if VOICE_DENOISE
+        // RNNoise는 48 kHz 모노 기준으로 학습돼 다른 형식에 걸면 목소리가 뭉개진다. 그런 마이크는 그대로 보낸다.
+        private sealed class SpeechDenoiser : IAudioFilter
+        {
+            private const int RNNoiseFrequency = 48000;
+
+            private readonly RNNoiseFilter _rnnoise = new RNNoiseFilter();
+            private bool _warnedFormat;
+
+            public AudioFrame Run(AudioFrame input)
+            {
+                if (input.frequency == RNNoiseFrequency && input.channelCount == 1)
+                {
+                    return _rnnoise.Run(input);
+                }
+
+                if (!_warnedFormat)
+                {
+                    _warnedFormat = true;
+                    Debug.LogWarning(
+                        $"[ProximityVoice] 마이크가 {input.frequency} Hz·{input.channelCount}채널이라 잡음·울림 제거를 건너뜁니다."
+                    );
+                }
+
+                return input;
+            }
+        }
+#endif
 
         // VAD 뒤에 두어 실제로 말소리가 나간 프레임만 표시한다.
         private sealed class LocalSpeechMarker : IAudioFilter
