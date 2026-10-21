@@ -88,6 +88,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 2624566909678251312, guid: e95a0ab6562aed64d9211311aca95614, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1767062708775182060}
+    - targetCorrespondingSourceObject: {fileID: 2624566909678251312, guid: e95a0ab6562aed64d9211311aca95614, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8883935749921155424}
   m_SourcePrefab: {fileID: 100100000, guid: e95a0ab6562aed64d9211311aca95614, type: 3}
 --- !u!95 &34803143286987925 stripped
 Animator:
@@ -275,3 +278,16 @@ MonoBehaviour:
       Synchronize: 1
       ParameterType: 9
   AnimatorParametersExpanded: 0
+--- !u!114 &8883935749921155424
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6760001165108026453}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8fc6d38988a63ee4f8920fa26d9f13c7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.MonsterVentSync
+  ShowTopMostFoldoutHeaderGroup: 1
