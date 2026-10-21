@@ -37,3 +37,6 @@ MonoBehaviour:
   _noticeTimeFar: 2.5
   _awarenessDecay: 0.5
   _stareTurnSpeed: 120
+  _litViewDistance: 30
+  _flashlightReach: 18
+  _flashlightAngle: 55

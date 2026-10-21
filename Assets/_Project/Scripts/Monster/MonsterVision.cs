@@ -82,9 +82,10 @@ namespace FactoryEscape.Monster
                 Vector3 toTarget = point - eye;
                 float distance = toTarget.magnitude;
                 if (
-                    distance > _settings.ViewDistance
-                    || distance >= nearestDistance
-                    || Vector3.Angle(transform.forward, toTarget) > _settings.ViewAngle * 0.5f
+                    distance >= nearestDistance
+                    || !(
+                        IsInView(target, toTarget, distance) || IsLitBy(target, toTarget, distance)
+                    )
                     || IsBlocked(eye, point, target)
                 )
                 {
@@ -96,6 +97,25 @@ namespace FactoryEscape.Monster
             }
 
             return nearest;
+        }
+
+        // 손전등을 켠 플레이어는 더 멀리서도 보인다.
+        private bool IsInView(MonsterTarget target, Vector3 toTarget, float distance)
+        {
+            float viewDistance = target.IsFlashlightOn
+                ? _settings.LitViewDistance
+                : _settings.ViewDistance;
+            return distance <= viewDistance
+                && Vector3.Angle(transform.forward, toTarget) <= _settings.ViewAngle * 0.5f;
+        }
+
+        // 플레이어의 손전등 불빛이 괴물에 닿으면 괴물 시야 밖이어도 알아챈다.
+        private bool IsLitBy(MonsterTarget target, Vector3 toTarget, float distance)
+        {
+            return target.IsFlashlightOn
+                && distance <= _settings.FlashlightReach
+                && Vector3.Angle(target.FlashlightForward, -toTarget)
+                    <= _settings.FlashlightAngle * 0.5f;
         }
 
         // 플레이어 자신의 충돌체에 맞은 것은 가린 것으로 보지 않는다.
