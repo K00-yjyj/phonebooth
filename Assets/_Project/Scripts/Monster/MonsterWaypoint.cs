@@ -12,6 +12,9 @@ namespace FactoryEscape.Monster
 
         public Vector3 Position => transform.position;
 
+        // 괴물이 이 방에서 최근에 들은 소리의 양. 괴물이 한 마리라 방에 바로 둔다. 올리고 식히는 건 MonsterBrain이 한다.
+        public float Interest { get; set; }
+
         private void OnEnable()
         {
             _active.Add(this);

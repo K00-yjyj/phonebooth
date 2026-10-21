@@ -86,10 +86,25 @@ namespace FactoryEscape.Monster
             EnterPatrol();
         }
 
-        // 추격 중에는 소리보다 눈에 보이는 플레이어를 우선한다. 환풍구 안에서는 나올 때까지 계획을 바꾸지 않는다.
+        // 들은 소리는 그 방의 관심도로 남긴다. 추격 중에는 소리보다 눈에 보이는 플레이어를 우선한다.
+        // 환풍구 안에서는 듣지도 않고 나올 때까지 계획을 바꾸지 않는다.
         public void HearNoise(Vector3 position)
         {
-            if (State == MonsterState.Chase || IsInVent)
+            if (IsInVent)
+            {
+                return;
+            }
+
+            MonsterWaypoint room = NearestWaypoint(position);
+            if (room != null)
+            {
+                room.Interest = Mathf.Min(
+                    room.Interest + _settings.InterestPerNoise,
+                    _settings.MaxInterest
+                );
+            }
+
+            if (State == MonsterState.Chase)
             {
                 return;
             }
@@ -147,6 +162,7 @@ namespace FactoryEscape.Monster
 
         private void Update()
         {
+            CoolInterest();
             if (UpdateStare())
             {
                 return;
@@ -172,6 +188,26 @@ namespace FactoryEscape.Monster
                 case MonsterState.Search:
                     UpdateSweep(_settings.SearchRadius);
                     break;
+            }
+        }
+
+        // 들은 지 오래된 소리는 잊는다.
+        private void CoolInterest()
+        {
+            float step = _settings.InterestDecay * Time.deltaTime;
+            foreach (MonsterWaypoint waypoint in MonsterWaypoint.Active)
+            {
+                waypoint.Interest = Mathf.MoveTowards(waypoint.Interest, 0f, step);
+            }
+        }
+
+        // 방에 와서 확인했으면 그 방의 소리는 잊는다.
+        private static void ForgetRoom(Vector3 position)
+        {
+            MonsterWaypoint room = NearestWaypoint(position);
+            if (room != null)
+            {
+                room.Interest = 0f;
             }
         }
 
@@ -229,6 +265,10 @@ namespace FactoryEscape.Monster
             if (HasArrived())
             {
                 _patrolPauseLeft = _settings.PatrolPause;
+                if (_patrolWaypoint != null)
+                {
+                    _patrolWaypoint.Interest = 0f;
+                }
             }
         }
 
@@ -257,12 +297,15 @@ namespace FactoryEscape.Monster
                 }
             }
 
+            // 최근에 소리가 난 방일수록 자주 고른다. 가중치 = 1 + 관심도.
             _candidates.Clear();
+            float totalWeight = 0f;
             foreach (MonsterWaypoint waypoint in MonsterWaypoint.Active)
             {
                 if (waypoint != _patrolWaypoint && CanPatrolTo(waypoint))
                 {
                     _candidates.Add(waypoint);
+                    totalWeight += 1f + waypoint.Interest;
                 }
             }
 
@@ -271,7 +314,17 @@ namespace FactoryEscape.Monster
                 return null;
             }
 
-            return _candidates[Random.Range(0, _candidates.Count)];
+            float pick = Random.value * totalWeight;
+            foreach (MonsterWaypoint waypoint in _candidates)
+            {
+                pick -= 1f + waypoint.Interest;
+                if (pick <= 0f)
+                {
+                    return waypoint;
+                }
+            }
+
+            return _candidates[_candidates.Count - 1];
         }
 
         // 순찰은 계단을 쓰지 않으므로 다른 층 방은 양쪽 층에 환풍구가 있을 때만 고른다.
@@ -402,6 +455,7 @@ namespace FactoryEscape.Monster
                 if (HasArrived())
                 {
                     _reachedFocus = true;
+                    ForgetRoom(_focus);
                     WanderAround(_focus, radius);
                 }
 
