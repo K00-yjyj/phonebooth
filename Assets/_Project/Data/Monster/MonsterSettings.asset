@@ -40,3 +40,6 @@ MonoBehaviour:
   _litViewDistance: 30
   _flashlightReach: 18
   _flashlightAngle: 55
+  _interestPerNoise: 1
+  _maxInterest: 10
+  _interestDecay: 0.1

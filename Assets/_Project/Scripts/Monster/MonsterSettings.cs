@@ -30,6 +30,19 @@ namespace FactoryEscape.Monster
         [SerializeField, Range(0f, 1f)]
         private float _earlyEncounterChance = 0.7f;
 
+        [Header(
+            "소음 기억: 들은 소리마다 가까운 방의 관심도를 올리고, 순찰 때 관심도 높은 방을 더 자주 고른다"
+        )]
+        [SerializeField]
+        private float _interestPerNoise = 1f;
+
+        [SerializeField]
+        private float _maxInterest = 10f;
+
+        // 관심도가 초당 줄어드는 양. 방에 도착해 확인하면 바로 0이 된다.
+        [SerializeField]
+        private float _interestDecay = 0.1f;
+
         [Header("조사: 들은 소리 주변")]
         [SerializeField]
         private float _investigateRadius = 6f;
@@ -118,6 +131,9 @@ namespace FactoryEscape.Monster
         public float PatrolPause => _patrolPause;
         public float EarlyEncounterDuration => _earlyEncounterDuration;
         public float EarlyEncounterChance => _earlyEncounterChance;
+        public float InterestPerNoise => _interestPerNoise;
+        public float MaxInterest => _maxInterest;
+        public float InterestDecay => _interestDecay;
         public float InvestigateRadius => _investigateRadius;
         public float InvestigateDuration => _investigateDuration;
         public float NoiseReachDistance => _noiseReachDistance;
