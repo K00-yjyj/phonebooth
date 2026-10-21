@@ -24,3 +24,7 @@ MonoBehaviour:
   _closedDoorWall: {fileID: 4261886463943454596, guid: af0f215540b1a80498f1cc5db63afe57, type: 3}
   _plainWall: {fileID: 8730245854331329977, guid: b2452a5c2cd649a4db9eebcd16f7b155, type: 3}
   _markerMaterial: {fileID: 2100000, guid: 1e8f0df0a94a96b43be21e27786f2b68, type: 2}
+  _recoveryItem: {fileID: 2588616344386064687, guid: 091c40835fc7ae44ba18d6d34a022afa, type: 3}
+  _batteryItem: {fileID: 7180474826093858418, guid: 305be5e0fdd8efe4ba012079676d5c7c, type: 3}
+  _batteryScale: 0.5
+  _itemOutline: {fileID: 2100000, guid: f7233af0721f92a4a8638667db0e11af, type: 2}

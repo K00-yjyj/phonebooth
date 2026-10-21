@@ -20,9 +20,25 @@ namespace FactoryEscape.MapGeneration
         [SerializeField]
         private Material _markerMaterial; // 스폰 위치 임시 표시 도형
 
+        [SerializeField]
+        private GameObject _recoveryItem; // 정신력·스태미너 회복 아이템 자리에 둘 모델 (캔)
+
+        [SerializeField]
+        private GameObject _batteryItem; // 손전등 배터리 자리에 둘 모델
+
+        [SerializeField]
+        private float _batteryScale = 1f; // 배터리 모델 크기 배율
+
+        [SerializeField]
+        private Material _itemOutline; // 아이템 둘레에 그리는 외곽선
+
         public IReadOnlyList<GameObject> Rooms => _rooms;
         public GameObject ClosedDoorWall => _closedDoorWall;
         public GameObject PlainWall => _plainWall;
         public Material MarkerMaterial => _markerMaterial;
+        public GameObject RecoveryItem => _recoveryItem;
+        public GameObject BatteryItem => _batteryItem;
+        public float BatteryScale => _batteryScale;
+        public Material ItemOutline => _itemOutline;
     }
 }
