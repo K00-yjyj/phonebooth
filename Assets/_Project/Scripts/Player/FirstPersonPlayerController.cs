@@ -23,6 +23,7 @@ namespace FactoryEscape.Player
         private const int ObstructionBufferSize = 8;
         private const float WalkNoiseDistance = 1.6f;
         private const float RunNoiseDistance = 2.2f;
+        private const float MinimumHorizontalDisplacementSqr = 0.000001f;
         private static readonly int _isMovingParameter = Animator.StringToHash("IsMoving");
         private static readonly int _isSprintingParameter = Animator.StringToHash("IsSprinting");
         private static readonly int _isCrouchingParameter = Animator.StringToHash("IsCrouching");
@@ -38,6 +39,19 @@ namespace FactoryEscape.Player
 
         [SerializeField]
         private float _gravity = -20f;
+
+        [Header("Stamina")]
+        [SerializeField]
+        private float _maximumStamina = 100f;
+
+        [SerializeField]
+        private float _staminaDrainPerSecond = 20f;
+
+        [SerializeField]
+        private float _staminaRecoveryPerSecond = 15f;
+
+        [SerializeField]
+        private float _minimumStaminaToResume = 10f;
 
         [Header("Movement Noise")]
         [SerializeField]
@@ -109,6 +123,11 @@ namespace FactoryEscape.Player
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Owner
         );
+        private readonly NetworkVariable<float> _networkStamina = new(
+            100f,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Owner
+        );
         private Coroutine _moveToPlayerStartRoutine;
         private Renderer[] _characterRenderers;
         private Transform _leftFoot;
@@ -121,12 +140,22 @@ namespace FactoryEscape.Player
         private bool _localCrouching;
         private byte _localAnimation;
         private byte _localDirection = NeutralDirection;
+        private float _localStamina;
+        private bool _sprintExhausted;
+        private bool _sprintReleasedAfterExhaustion;
 
         public bool IsMoving { get; private set; }
 
         public bool IsSprinting { get; private set; }
 
         public bool IsCrouching => IsSpawned ? _networkCrouching.Value : _localCrouching;
+
+        public float CurrentStamina => IsSpawned ? _networkStamina.Value : _localStamina;
+
+        public float MaximumStamina => _maximumStamina;
+
+        public float StaminaRatio =>
+            _maximumStamina > 0f ? Mathf.Clamp01(CurrentStamina / _maximumStamina) : 0f;
 
         private bool HasInputAuthority => !IsSpawned || IsOwner;
 
@@ -135,6 +164,11 @@ namespace FactoryEscape.Player
 
         private void Awake()
         {
+            _maximumStamina = Mathf.Max(0f, _maximumStamina);
+            _staminaDrainPerSecond = Mathf.Max(0f, _staminaDrainPerSecond);
+            _staminaRecoveryPerSecond = Mathf.Max(0f, _staminaRecoveryPerSecond);
+            _minimumStaminaToResume = Mathf.Clamp(_minimumStaminaToResume, 0f, _maximumStamina);
+            _localStamina = _maximumStamina;
             _characterController = GetComponent<CharacterController>();
             if (_playerCamera == null)
             {
@@ -190,6 +224,8 @@ namespace FactoryEscape.Player
             {
                 return;
             }
+
+            _networkStamina.Value = _maximumStamina;
 
             ConfigureLocalPlayer();
             // 게임 씬에서는 서버(PlayerSpawner)가 정한 자리에 스폰되므로 스스로 시작 위치를 찾지 않는다.
@@ -371,10 +407,11 @@ namespace FactoryEscape.Player
             }
 
             IsMoving = input.sqrMagnitude > 0f;
+            bool sprintHeld =
+                !InputBlocked && Input.GetKey(GameSettings.GetKey(GameControlAction.Sprint));
+            UpdateSprintExhaustion(sprintHeld);
             IsSprinting =
-                !IsCrouching
-                && IsMoving
-                && Input.GetKey(GameSettings.GetKey(GameControlAction.Sprint));
+                !IsCrouching && IsMoving && sprintHeld && !_sprintExhausted && CurrentStamina > 0f;
             float speed = _walkSpeed;
             if (IsCrouching)
             {
@@ -396,7 +433,65 @@ namespace FactoryEscape.Player
             Vector3 velocity = horizontalVelocity + Vector3.up * _verticalVelocity;
             Vector3 beforeMove = transform.position;
             _characterController.Move(velocity * Time.deltaTime);
-            UpdateMovementNoise(transform.position - beforeMove);
+            Vector3 displacement = transform.position - beforeMove;
+            Vector3 horizontalDisplacement = Vector3.ProjectOnPlane(displacement, Vector3.up);
+            if (
+                IsSprinting
+                && horizontalDisplacement.sqrMagnitude <= MinimumHorizontalDisplacementSqr
+            )
+            {
+                IsSprinting = false;
+            }
+
+            UpdateStamina();
+            UpdateMovementNoise(displacement);
+        }
+
+        private void UpdateSprintExhaustion(bool sprintHeld)
+        {
+            if (!_sprintExhausted)
+            {
+                return;
+            }
+
+            if (!sprintHeld)
+            {
+                _sprintReleasedAfterExhaustion = true;
+                return;
+            }
+
+            if (_sprintReleasedAfterExhaustion && CurrentStamina >= _minimumStaminaToResume)
+            {
+                _sprintExhausted = false;
+                _sprintReleasedAfterExhaustion = false;
+            }
+        }
+
+        private void UpdateStamina()
+        {
+            float change = IsSprinting
+                ? -_staminaDrainPerSecond * Time.deltaTime
+                : _staminaRecoveryPerSecond * Time.deltaTime;
+            float nextStamina = Mathf.Clamp(CurrentStamina + change, 0f, _maximumStamina);
+            SetCurrentStamina(nextStamina);
+
+            if (!IsSprinting || nextStamina > 0f)
+            {
+                return;
+            }
+
+            IsSprinting = false;
+            _sprintExhausted = true;
+            _sprintReleasedAfterExhaustion = false;
+        }
+
+        private void SetCurrentStamina(float stamina)
+        {
+            _localStamina = stamina;
+            if (IsSpawned)
+            {
+                _networkStamina.Value = stamina;
+            }
         }
 
         private void UpdateMovementNoise(Vector3 displacement)
