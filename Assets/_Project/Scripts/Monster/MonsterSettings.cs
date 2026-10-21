@@ -64,6 +64,10 @@ namespace FactoryEscape.Monster
         [SerializeField]
         private float _searchDuration = 15f;
 
+        // 놓친 플레이어가 달리던 방향으로 이만큼 앞선 지점부터 수색한다. 서 있었거나 그 지점이 걸을 수 없으면 마지막 목격 위치.
+        [SerializeField]
+        private float _searchLeadDistance = 8f;
+
         [Header("공격: 추격 대상이 이 거리 안이면 한 대 치고 잠깐 멈춘다")]
         [SerializeField]
         private float _attackRange = 1.3f;
@@ -140,6 +144,7 @@ namespace FactoryEscape.Monster
         public float ChaseMemory => _chaseMemory;
         public float SearchRadius => _searchRadius;
         public float SearchDuration => _searchDuration;
+        public float SearchLeadDistance => _searchLeadDistance;
         public float AttackRange => _attackRange;
         public float AttackRecovery => _attackRecovery;
         public float ViewAngle => _viewAngle;

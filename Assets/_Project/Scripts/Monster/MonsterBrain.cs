@@ -20,6 +20,10 @@ namespace FactoryEscape.Monster
         private const float ArrivalTolerance = 0.2f;
         private const float StareHold = 0.2f;
 
+        // 이보다 느리면 서 있던 것으로 보고 도주 방향을 쓰지 않는다. 앞선 지점은 이 거리 안에서만 걸을 수 있는 곳을 찾는다.
+        private const float MinLeadSpeed = 0.5f;
+        private const float LeadSampleDistance = 2f;
+
         private enum VentTravel
         {
             None,
@@ -43,6 +47,9 @@ namespace FactoryEscape.Monster
 
         private MonsterTarget _chased;
         private float _lastSeenTime;
+
+        // 놓쳤을 때 어느 쪽으로 도망갔는지 짐작하는 데 쓴다. 직전 목격과의 위치 차이로 잰다.
+        private Vector3 _lastSeenVelocity;
         private float _appearedTime;
 
         // 순찰·조사 중 다른 층으로 갈 때만 환풍구를 쓴다. 추격·수색은 계단(NavMesh)으로 간다.
@@ -140,6 +147,10 @@ namespace FactoryEscape.Monster
             }
 
             _ventTravel = VentTravel.None;
+            _lastSeenVelocity =
+                _chased == target && Time.time > _lastSeenTime
+                    ? (target.Position - _focus) / (Time.time - _lastSeenTime)
+                    : Vector3.zero;
             _chased = target;
             _lastSeenTime = Time.time;
             _focus = target.Position;
@@ -407,6 +418,7 @@ namespace FactoryEscape.Monster
                 || Time.time - _lastSeenTime > _settings.ChaseMemory
             )
             {
+                _focus = LeadLastSeen();
                 EnterSweep(MonsterState.Search, _settings.SearchSpeed);
                 return;
             }
@@ -422,6 +434,27 @@ namespace FactoryEscape.Monster
 
             // 시야에서 사라진 뒤 잠깐은 실제 위치를 계속 따라간다.
             _agent.SetDestination(_chased.Position);
+        }
+
+        // 놓친 플레이어가 달리던 방향으로 앞선 지점부터 찾는다. 서 있었거나 그 지점이 걸을 수 없으면 마지막 목격 위치.
+        private Vector3 LeadLastSeen()
+        {
+            Vector3 velocity = _lastSeenVelocity;
+            velocity.y = 0f;
+            if (velocity.sqrMagnitude < MinLeadSpeed * MinLeadSpeed)
+            {
+                return _focus;
+            }
+
+            Vector3 lead = _focus + velocity.normalized * _settings.SearchLeadDistance;
+            return NavMesh.SamplePosition(
+                lead,
+                out NavMeshHit hit,
+                LeadSampleDistance,
+                NavMesh.AllAreas
+            )
+                ? hit.position
+                : _focus;
         }
 
         private bool IsInAttackRange(MonsterTarget target)
