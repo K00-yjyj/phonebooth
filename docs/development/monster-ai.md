@@ -7,7 +7,7 @@
 | 파일 | 역할 |
 | --- | --- |
 | `Scripts/Monster/MonsterBrain.cs` | 순찰·조사·추격·수색 상태머신. 서버에서만 동작한다. |
-| `Scripts/Monster/MonsterVision.cs` | 시야 110°, 18 m, 눈 높이 2.1 m에서 플레이어 1.5 m 지점을 본다. 벽·장애물 뒤는 못 본다. 보이는 동안 게이지(`Awareness`)를 채워 가득 차면 추격을, 그 전에는 의심(`ReportSuspicion`)을 알린다. 추격·수색 중에는 바로 추격을 알린다. |
+| `Scripts/Monster/MonsterVision.cs` | 시야 110°, 18 m, 눈 높이 2.1 m에서 플레이어 1.5 m 지점을 본다. 벽·장애물 뒤는 못 본다. 보이는 동안 게이지(`Awareness`)를 채워 가득 차면 추격을, 그 전에는 의심(`ReportSuspicion`)을 알린다. 추격·수색 중에는 바로 추격을 알린다. 손전등을 켠 플레이어(`MonsterTarget.IsFlashlightOn`)는 30 m까지 보이고, 불빛(18 m, 55°)이 괴물에 닿으면 시야각 밖이어도 본다. |
 | `Scripts/Monster/MonsterHearing.cs` | 소음 이벤트 중 괴물 위치에서 들리는 소리(`NoiseSettings.CanHear`)를 조사로 넘긴다. 벽은 소리를 막지 않는다. |
 | `Scripts/Monster/VoiceNoiseEmitter.cs` | 플레이어에 붙이며, `IsSpeaking`인 동안 0.5초마다 음성 소음을 낸다. 사망자는 소음을 내지 않는다. |
 | `Scripts/Monster/MonsterVent.cs` | 층을 옮길 때 드나드는 환풍구 위치. 괴물이 드나들면 긁힘 소리를 내고 덮개를 1.5초 흔든다(최대 6°, 점점 약하게). |
@@ -16,7 +16,7 @@
 | `Scripts/Monster/MonsterAnimator.cs` | 실제 이동 속도(위치 변화)를 Animator `Speed`로, 공격을 `Attack` 트리거로 넘긴다 |
 | `Prefabs/Monsters/Monster.prefab` | 괴물 프리팹. 캐릭터 프리팹의 배리언트에 AI 컴포넌트와 괴물 Animator를 붙였다 |
 | `Art/Animations/Monster/Monster.controller` | 서 있기·걷기·달리기를 `Speed`로 섞고 `Attack`으로 공격 동작 재생 |
-| `Scripts/Monster/MonsterTarget.cs` | 괴물이 노리는 플레이어 표시 |
+| `Scripts/Monster/MonsterTarget.cs` | 괴물이 노리는 플레이어 표시. 손전등 켜짐(`IsFlashlightOn`)과 비추는 방향(`Flashlight Aim`, 비면 정면)은 손전등 기능이 서버에서 채운다 |
 | `Scripts/Monster/MonsterWaypoint.cs` | 순찰할 방 위치 |
 | `Data/Monster/MonsterSettings.asset` | 속도·시간·반경·층 높이(9 m) 수치 |
 | `Data/Monster/NoiseSettings.asset` | 소음 종류별 반경과 층간 감쇠 |
@@ -69,6 +69,7 @@
 - 버그 수정(-208): 사망한 플레이어가 4.9초 말해도 음성 소음 0회·괴물 순찰 유지, 살아나면 다시 조사. 바닥 밖 45 m 소리는 무시, 바닥 끝에서 1.5 m 밖 소리는 바닥 끝(z −14.33)을 조사, 일반 소리는 그대로 조사.
 - 층 높이 9 m(-215): 0 m·4.5 m(계단 참)→1층, 9 m→2층, 18 m→3층, 27 m→4층. 테스트 씬 2층을 y = 9로 올린 뒤 1층→2층 환풍구 이동과 경사로 경로 확인.
 - 알아채기(-236), 2026-10-21: 17 m 정면에 0.8초 스치면 게이지 0.35·멈춰 섬(속도 0)·순찰 유지, 치운 뒤 0.4초에 이동 재개(게이지 0.15), 2초 뒤 게이지 0·순찰 2 m/s. 17 m 40° 옆에 머무르면 0.5초 안에 정면으로 돌아보고 2.37초 뒤 추격(계산값 2.37초). 2 m 앞은 0.5초 안에 추격. 콘솔 오류 0개.
+- 손전등(-238), 2026-10-21, `FindVisibleTarget` 직접 호출: 손전등 끔 25 m 정면 안 보임·17 m 보임(기존 유지). 손전등 켬 25 m 정면 보임, 32 m 안 보임. 괴물 뒤 10 m에서 손전등으로 괴물을 비추면 보임, 다른 곳을 비추면 안 보임, 끄면 안 보임, 20 m에서 비추면 안 보임(비추는 거리 18 m 밖). 옆 90° 10 m에서 비추면 보임. 실제 손전등 기능이 `IsFlashlightOn`을 켜는 연결은 S15P31E107-115에서 한다.
 - 네트워크(호스트·클라이언트) 실행은 미검증이다. 실제 게임 씬과 플레이어가 생기면 확인한다.
 
 2026-10-19, 실제 생성 맵(`Scenes/Sandbox/ProcGenTest`, SciFi Warehouse Kit 설치 후, 3층·방 28개):

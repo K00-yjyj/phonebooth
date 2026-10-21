@@ -90,6 +90,19 @@ namespace FactoryEscape.Monster
         [SerializeField]
         private float _stareTurnSpeed = 120f;
 
+        [Header(
+            "손전등: 켠 플레이어는 이 거리까지 보이고, 불빛이 괴물에 닿으면 시야 밖이어도 알아챈다"
+        )]
+        [SerializeField]
+        private float _litViewDistance = 30f;
+
+        // 기획서 손전등 값(거리 18 m, 각도 55°)과 같게 둔다. 손전등 수치가 바뀌면 함께 바꾼다.
+        [SerializeField]
+        private float _flashlightReach = 18f;
+
+        [SerializeField]
+        private float _flashlightAngle = 55f;
+
         [Header("층")]
         [SerializeField]
         private float _floorHeight = 9f;
@@ -121,6 +134,9 @@ namespace FactoryEscape.Monster
         public float NoticeTimeFar => _noticeTimeFar;
         public float AwarenessDecay => _awarenessDecay;
         public float StareTurnSpeed => _stareTurnSpeed;
+        public float LitViewDistance => _litViewDistance;
+        public float FlashlightReach => _flashlightReach;
+        public float FlashlightAngle => _flashlightAngle;
         public float VentTravelTime => _ventTravelTime;
 
         // 맵 생성이 층 번호를 제공하기 전까지 1층 바닥 y = 0 기준 높이로 층을 나눈다.
