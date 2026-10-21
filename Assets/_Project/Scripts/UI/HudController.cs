@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.Localization.Components;
-using UnityEngine.Localization.SmartFormat.PersistentVariables;
 
 namespace FactoryEscape.UI
 {
@@ -60,16 +59,6 @@ namespace FactoryEscape.UI
             }
         }
 
-        private void OnEnable()
-        {
-            GameSettings.Changed += RefreshInteractionKey;
-        }
-
-        private void OnDisable()
-        {
-            GameSettings.Changed -= RefreshInteractionKey;
-        }
-
         private void Start()
         {
             ApplyTestValues();
@@ -104,7 +93,7 @@ namespace FactoryEscape.UI
                 {
                     _interactionLocalization.StringReference.TableEntryReference =
                         _interactionMessage;
-                    RefreshInteractionKey();
+                    _interactionLocalization.RefreshString();
                 }
 
                 _interactionPrompt.gameObject.SetActive(_showInteraction);
@@ -128,19 +117,6 @@ namespace FactoryEscape.UI
             if (_interactionPrompt != null && _interactionPrompt.gameObject.activeSelf != visible)
             {
                 _interactionPrompt.gameObject.SetActive(visible);
-            }
-        }
-
-        private void RefreshInteractionKey()
-        {
-            if (
-                _interactionLocalization != null
-                && _interactionLocalization.StringReference.TryGetValue("key", out var variable)
-                && variable is StringVariable key
-            )
-            {
-                key.Value = GameSettings.GetKey(GameControlAction.Interact).ToString();
-                _interactionLocalization.RefreshString();
             }
         }
     }

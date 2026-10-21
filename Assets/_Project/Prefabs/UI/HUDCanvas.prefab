@@ -914,6 +914,7 @@ GameObject:
   - component: {fileID: 7402714962368113705}
   - component: {fileID: 2279179674120951457}
   - component: {fileID: 6919431432390669415}
+  - component: {fileID: 7978898696528477956}
   m_Layer: 5
   m_Name: InteractionPrompt
   m_TagString: Untagged
@@ -1111,6 +1112,19 @@ MonoBehaviour:
       type: {class: StringVariable, ns: UnityEngine.Localization.SmartFormat.PersistentVariables, asm: Unity.Localization}
       data:
         m_Value: E
+--- !u!114 &7978898696528477956
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4342518650699928106}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02579de4577dd4649859d52db0423974, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.UI.KeyBindingHint
+  _action: 5
 --- !u!1 &4611498506842099093
 GameObject:
   m_ObjectHideFlags: 0

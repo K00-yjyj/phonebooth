@@ -39,6 +39,32 @@ namespace FactoryEscape.UI
             return Current.Keys[(int)action];
         }
 
+        public static bool IsConfigurableAction(GameControlAction action)
+        {
+            // Slot1-4 retain their saved indices but no longer represent gameplay actions.
+            return (action >= GameControlAction.MoveForward && action <= GameControlAction.Interact)
+                || action == GameControlAction.Crouch;
+        }
+
+        public static string FormatKey(KeyCode key)
+        {
+            if (key >= KeyCode.Alpha0 && key <= KeyCode.Alpha9)
+            {
+                return ((int)key - (int)KeyCode.Alpha0).ToString();
+            }
+
+            return key switch
+            {
+                KeyCode.LeftShift => "L SHIFT",
+                KeyCode.RightShift => "R SHIFT",
+                KeyCode.LeftControl => "L CTRL",
+                KeyCode.RightControl => "R CTRL",
+                KeyCode.LeftAlt => "L ALT",
+                KeyCode.RightAlt => "R ALT",
+                _ => key.ToString().ToUpperInvariant(),
+            };
+        }
+
         public static void Preview(GameSettingsData settings)
         {
             EnsureLoaded();

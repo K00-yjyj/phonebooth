@@ -186,7 +186,12 @@ namespace FactoryEscape.UI
 
         public void BeginRebind(int index)
         {
-            if (!_ready)
+            if (
+                !_ready
+                || index < 0
+                || index >= _keyButtons.Length
+                || !GameSettings.IsConfigurableAction((GameControlAction)index)
+            )
             {
                 return;
             }
@@ -200,6 +205,8 @@ namespace FactoryEscape.UI
         {
             if (_ready)
             {
+                _waitingKey = -1;
+                _keyMessage = "";
                 GameSettings.Save(_draft);
                 Refresh();
             }
@@ -214,6 +221,8 @@ namespace FactoryEscape.UI
 
             StopMicrophone();
             _waitingKey = -1;
+            _keyMessage = "";
+            Refresh();
             if (GameSettings.HasUnsavedChanges(_draft))
             {
                 _unsavedDialog.SetActive(true);
@@ -479,7 +488,13 @@ namespace FactoryEscape.UI
 
         public bool TryAssignKey(KeyCode key)
         {
-            if (!_ready || _waitingKey < 0 || key == KeyCode.None)
+            if (
+                !_ready
+                || _waitingKey < 0
+                || key == KeyCode.None
+                || key >= KeyCode.Mouse0
+                || !Enum.IsDefined(typeof(KeyCode), key)
+            )
             {
                 return false;
             }
@@ -494,7 +509,11 @@ namespace FactoryEscape.UI
 
             for (var i = 0; i < _draft.Keys.Length; i++)
             {
-                if (i != _waitingKey && _draft.Keys[i] == key)
+                if (
+                    i != _waitingKey
+                    && GameSettings.IsConfigurableAction((GameControlAction)i)
+                    && _draft.Keys[i] == key
+                )
                 {
                     _keyMessage = "keyConflict";
                     Refresh();
@@ -534,7 +553,9 @@ namespace FactoryEscape.UI
             for (var i = 0; i < _keyButtons.Length; i++)
             {
                 _keyButtons[i].GetComponentInChildren<TMP_Text>().text =
-                    i == _waitingKey ? Translate("pressKey") : FormatKey(_draft.Keys[i]);
+                    i == _waitingKey
+                        ? Translate("pressKey")
+                        : GameSettings.FormatKey(_draft.Keys[i]);
             }
 
             _language.SetValueWithoutNotify(_draft.Language == "ko" ? 0 : 1);
@@ -583,22 +604,6 @@ namespace FactoryEscape.UI
         private static string Translate(string key)
         {
             return LocalizationSettings.StringDatabase.GetLocalizedString("Frontend", key);
-        }
-
-        private static string FormatKey(KeyCode key)
-        {
-            if (key >= KeyCode.Alpha0 && key <= KeyCode.Alpha9)
-            {
-                return ((int)key - (int)KeyCode.Alpha0).ToString();
-            }
-
-            return key switch
-            {
-                KeyCode.LeftShift => "L SHIFT",
-                KeyCode.LeftControl => "L CTRL",
-                KeyCode.RightControl => "R CTRL",
-                _ => key.ToString().ToUpperInvariant(),
-            };
         }
     }
 }
