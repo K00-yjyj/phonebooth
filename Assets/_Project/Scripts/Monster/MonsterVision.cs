@@ -3,6 +3,7 @@ using UnityEngine;
 namespace FactoryEscape.Monster
 {
     // 눈앞의 플레이어를 찾아 추격을 알린다. 벽·장애물 뒤는 보지 못한다.
+    // 바로 쫓지 않고 시야 안에 머문 시간만큼 게이지를 채운다. 멀리서 잠깐 스친 플레이어는 놓친다.
     [RequireComponent(typeof(MonsterBrain))]
     public sealed class MonsterVision : MonoBehaviour
     {
@@ -10,6 +11,11 @@ namespace FactoryEscape.Monster
         private MonsterSettings _settings;
 
         private MonsterBrain _brain;
+
+        // 0이면 모름, 1이면 알아챔.
+        private float _awareness;
+
+        public float Awareness => _awareness;
 
         private void Awake()
         {
@@ -24,18 +30,46 @@ namespace FactoryEscape.Monster
                 return;
             }
 
-            MonsterTarget seen = FindVisibleTarget();
-            if (seen != null)
+            MonsterTarget seen = FindVisibleTarget(out float distance);
+            if (seen == null)
+            {
+                _awareness = Mathf.MoveTowards(
+                    _awareness,
+                    0f,
+                    _settings.AwarenessDecay * Time.deltaTime
+                );
+                return;
+            }
+
+            // 이미 쫓거나 찾는 중이면 게이지 없이 바로 반응한다.
+            if (_brain.State == MonsterState.Chase || _brain.State == MonsterState.Search)
+            {
+                _awareness = 1f;
+                _brain.ReportTargetVisible(seen);
+                return;
+            }
+
+            float noticeTime = Mathf.Lerp(
+                _settings.NoticeTimeNear,
+                _settings.NoticeTimeFar,
+                distance / _settings.ViewDistance
+            );
+            _awareness = Mathf.MoveTowards(_awareness, 1f, Time.deltaTime / noticeTime);
+            if (_awareness >= 1f)
             {
                 _brain.ReportTargetVisible(seen);
             }
+            else
+            {
+                _brain.ReportSuspicion(seen.Position);
+            }
         }
 
-        public MonsterTarget FindVisibleTarget()
+        public MonsterTarget FindVisibleTarget(out float nearestDistance)
         {
             Vector3 eye = transform.position + Vector3.up * _settings.EyeHeight;
             MonsterTarget nearest = null;
-            float nearestDistance = float.MaxValue;
+            nearestDistance = float.MaxValue;
 
             foreach (MonsterTarget target in MonsterTarget.Active)
             {
