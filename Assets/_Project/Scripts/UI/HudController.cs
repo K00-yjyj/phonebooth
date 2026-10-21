@@ -1,3 +1,5 @@
+using FactoryEscape.Player;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Localization.Components;
 
@@ -13,9 +15,6 @@ namespace FactoryEscape.UI
         private UnityEngine.UI.Slider _staminaBar;
 
         [SerializeField]
-        private TMPro.TMP_Text _batteryCountText;
-
-        [SerializeField]
         private TMPro.TMP_Text _interactionPrompt;
 
         [SerializeField]
@@ -27,9 +26,6 @@ namespace FactoryEscape.UI
 
         [SerializeField, Range(0f, 100f)]
         private float _staminaPercent = 100f;
-
-        [SerializeField]
-        private bool _hasBattery;
 
         [SerializeField]
         private bool _showInteraction = true;
@@ -45,6 +41,7 @@ namespace FactoryEscape.UI
 
         private LocalizeStringEvent _interactionLocalization;
         private LocalizeStringEvent _alertLocalization;
+        private FirstPersonPlayerController _localPlayer;
 
         private void Awake()
         {
@@ -64,6 +61,30 @@ namespace FactoryEscape.UI
             ApplyTestValues();
         }
 
+        // 게임 중에는 내 캐릭터의 스태미너를 막대에 보여 준다. 캐릭터가 없는 테스트 씬에서는 시험값을 그대로 둔다.
+        private void Update()
+        {
+            if (_staminaBar == null)
+            {
+                return;
+            }
+
+            if (_localPlayer == null)
+            {
+                var network = NetworkManager.Singleton;
+                var playerObject = network != null ? network.LocalClient?.PlayerObject : null;
+                _localPlayer =
+                    playerObject != null
+                        ? playerObject.GetComponent<FirstPersonPlayerController>()
+                        : null;
+            }
+
+            if (_localPlayer != null)
+            {
+                _staminaBar.SetValueWithoutNotify(_localPlayer.StaminaRatio * _staminaBar.maxValue);
+            }
+        }
+
         [ContextMenu("Apply Test Values")]
         private void ApplyTestValues()
         {
@@ -80,11 +101,6 @@ namespace FactoryEscape.UI
             if (_staminaBar != null)
             {
                 _staminaBar.SetValueWithoutNotify(_staminaPercent);
-            }
-
-            if (_batteryCountText != null)
-            {
-                _batteryCountText.text = _hasBattery ? "1 / 1" : "0 / 1";
             }
 
             if (_interactionPrompt != null)
