@@ -1,3 +1,4 @@
+using FactoryEscape.Items;
 using FactoryEscape.Player;
 using Unity.Netcode;
 using UnityEngine;
@@ -61,9 +62,11 @@ namespace FactoryEscape.UI
             ApplyTestValues();
         }
 
-        // 게임 중에는 내 캐릭터의 스태미너를 막대에 보여 준다. 캐릭터가 없는 테스트 씬에서는 시험값을 그대로 둔다.
+        // 게임 중에는 내 캐릭터의 스태미너·손전등 잔량을 보여 준다. 캐릭터가 없는 테스트 씬에서는 시험값을 그대로 둔다.
         private void Update()
         {
+            UpdateFlashlight();
+
             if (_staminaBar == null)
             {
                 return;
@@ -82,6 +85,28 @@ namespace FactoryEscape.UI
             if (_localPlayer != null)
             {
                 _staminaBar.SetValueWithoutNotify(_localPlayer.StaminaRatio * _staminaBar.maxValue);
+            }
+        }
+
+        // 잔량이 부족 기준 아래면 "배터리 부족" 알림을 띄운다.
+        private void UpdateFlashlight()
+        {
+            var flashlights = Flashlights.Instance;
+            if (flashlights == null)
+            {
+                return;
+            }
+
+            float charge = flashlights.GetCharge(flashlights.NetworkManager.LocalClientId);
+            if (_flashlightBar != null)
+            {
+                _flashlightBar.SetValueWithoutNotify(charge * _flashlightBar.maxValue);
+            }
+
+            bool low = charge < flashlights.LowCharge;
+            if (_alertText != null && _alertText.gameObject.activeSelf != low)
+            {
+                _alertText.gameObject.SetActive(low);
             }
         }
 
