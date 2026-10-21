@@ -61,6 +61,10 @@ namespace FactoryEscape.Monster
         // 공격 연출(애니메이션·소리)을 붙이는 곳.
         public event System.Action AttackStarted;
 
+        // 환풍구에 들어갈 때·나올 때. 클라이언트 동기화(MonsterVentSync)가 받는다.
+        public event System.Action<MonsterVent> VentEntered;
+        public event System.Action<MonsterVent> VentExited;
+
         public MonsterState State { get; private set; }
         public MonsterTarget Chased => _chased;
         public int Floor => _settings.FloorOf(transform.position);
@@ -519,6 +523,7 @@ namespace FactoryEscape.Monster
                     _agent.enabled = false;
                     SetVisible(false);
                     _entryVent.PlayMonsterPassing();
+                    VentEntered?.Invoke(_entryVent);
                 }
 
                 return;
@@ -536,6 +541,7 @@ namespace FactoryEscape.Monster
             _agent.Warp(_exitVent.Position);
             SetVisible(true);
             _exitVent.PlayMonsterPassing();
+            VentExited?.Invoke(_exitVent);
             _agent.SetDestination(_afterVent);
         }
 
@@ -556,7 +562,8 @@ namespace FactoryEscape.Monster
             return nearest;
         }
 
-        private void SetVisible(bool visible)
+        // 클라이언트에서는 MonsterVentSync가 서버 값을 받아 부른다.
+        public void SetVisible(bool visible)
         {
             foreach (Renderer part in _renderers)
             {
