@@ -43,3 +43,4 @@ MonoBehaviour:
   _interestPerNoise: 1
   _maxInterest: 10
   _interestDecay: 0.1
+  _searchLeadDistance: 8
