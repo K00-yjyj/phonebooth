@@ -97,8 +97,8 @@ namespace FactoryEscape.Monster
             EnterPatrol();
         }
 
-        // 들은 소리는 그 방의 관심도로 남긴다. 추격 중에는 소리보다 눈에 보이는 플레이어를 우선한다.
-        // 환풍구 안에서는 듣지도 않고 나올 때까지 계획을 바꾸지 않는다.
+        // 들은 소리는 그 방의 관심도로 남긴다. 추격 중에는 소리보다 눈에 보이는 플레이어를 우선하되,
+        // 놓친 직후 쫓던 플레이어 쪽에서 나는 소리는 계속 쫓는 근거가 된다. 환풍구 안에서는 듣지도 않고 나올 때까지 계획을 바꾸지 않는다.
         public void HearNoise(Vector3 position)
         {
             if (IsInVent)
@@ -117,6 +117,17 @@ namespace FactoryEscape.Monster
 
             if (State == MonsterState.Chase)
             {
+                if (
+                    _chased != null
+                    && Time.time > _lastSeenTime
+                    && (position - _chased.Position).sqrMagnitude
+                        <= _settings.ChaseNoiseDistance * _settings.ChaseNoiseDistance
+                )
+                {
+                    _lastSeenTime = Time.time;
+                    _focus = position;
+                }
+
                 return;
             }
 
