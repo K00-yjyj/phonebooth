@@ -22,19 +22,19 @@ namespace FactoryEscape.UI
                 float scanline = 0f;
                 if (row == 0)
                 {
-                    scanline = 0.04f;
+                    scanline = 0.075f;
                 }
                 else if (row == 1 || row == 5)
                 {
-                    scanline = 0.012f;
+                    scanline = 0.026f;
                 }
                 for (int x = 0; x < TextureWidth; x++)
                 {
                     float horizontal = Mathf.Abs((x + 0.5f) / TextureWidth * 2f - 1f);
                     float edge = (Mathf.Pow(horizontal, 4f) + verticalEdge) * 0.11f;
                     float noise = (float)grain.NextDouble() * 2f - 1f;
-                    float dark = Mathf.Min(edge + Mathf.Max(-noise, 0f) * 0.02f, 0.26f);
-                    float light = (Mathf.Max(noise, 0f) * 0.035f + scanline) * (1f - dark);
+                    float dark = Mathf.Min(edge + Mathf.Max(-noise, 0f) * 0.025f, 0.26f);
+                    float light = (Mathf.Max(noise, 0f) * 0.05f + scanline) * (1f - dark);
                     float alpha = dark + light;
                     pixels[y * TextureWidth + x] =
                         alpha > 0f
