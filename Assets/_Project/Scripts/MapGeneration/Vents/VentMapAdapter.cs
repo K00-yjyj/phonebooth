@@ -14,6 +14,9 @@ namespace FactoryEscape.MapGeneration.Vents
         private const float DoorWallToleranceSqr = 0.04f;
         private const string WallDoorPrefix = "Wall Door";
         private const string DoorPointPrefix = "DoorPoint";
+        private const string WallPrefix = "Wall";
+        private const string ClosedWallPrefix = "Wall DoorClosed";
+        private const string StructureName = "Structure";
 
         // DoorPoint는 벽 중심면에 있다. Wall DoorClosed 콜라이더는 두께 0.3 m라 그 자리에 놓으면
         // 진입 공간 앞쪽 0.15 m가 벽 속에 박혀 LP_Door_Wall_snaps와 겹친다.
@@ -33,7 +36,10 @@ namespace FactoryEscape.MapGeneration.Vents
             int seed,
             int ventsPerFloor,
             float floorHeight,
-            out string report
+            out string report,
+            // 멀티플레이에서는 끈다. NavMesh 는 서버에만 있어 켜 두면 피어마다 후보가 달라진다.
+            // 끈 경우에도 서버가 배치 후 따로 감사한다(VentGameplayPlacer.AuditNavAccess).
+            bool requireNavAccess = true
         )
         {
             if (mapRoot == null || ventPrefab == null)
@@ -80,7 +86,15 @@ namespace FactoryEscape.MapGeneration.Vents
                 generatorObject.AddComponent<VentPlacementGenerator>();
 
             // generateOnStart를 끈다. 아래에서 직접 호출하므로 Start에서 또 생성하면 안 된다.
-            generator.Setup(ventPrefab, candidateRoot, generatedRoot, ventsPerFloor, seed, false);
+            generator.Setup(
+                ventPrefab,
+                candidateRoot,
+                generatedRoot,
+                ventsPerFloor,
+                seed,
+                false,
+                requireNavAccess
+            );
             return generator.TryGenerate(seed, out report);
         }
 
@@ -145,7 +159,8 @@ namespace FactoryEscape.MapGeneration.Vents
                     VentPlacementPoint point = candidate.AddComponent<VentPlacementPoint>();
                     point.Setup(
                         $"{room.name}_{doorPoint.name}",
-                        Mathf.RoundToInt(doorPoint.position.y / floorHeight)
+                        Mathf.RoundToInt(doorPoint.position.y / floorHeight),
+                        mapRoot
                     );
                     scan.WallGaps.Add(Vector3.Distance(surface, doorPoint.position));
                     scan.NavAccessDistance = point.NavAccessDistance;
@@ -154,6 +169,59 @@ namespace FactoryEscape.MapGeneration.Vents
             }
 
             return scan;
+        }
+
+        // 맞은 콜라이더가 이 DoorPoint 자리의 벽인지 기하로 판정한다.
+        // 판정식은 TempMapGenerator 가 문 벽을 찾을 때 쓰는 것과 같다.
+        // 벽 기준점에서 Tile/2 만큼 간 곳이 벽 중앙이고, 그 자리가 DoorPoint 와 겹쳐야 한다.
+        private static bool IsWallForDoor(Transform hit, Transform doorPoint, out string reason)
+        {
+            Transform wall = FindWallRoot(hit);
+            if (wall == null)
+            {
+                reason = $"벽이 아닌 {hit.name}에 맞았습니다.";
+                return false;
+            }
+
+            Vector3 center = wall.position + (wall.rotation * new Vector3(0f, 0f, DoorWallOffset));
+            if ((center - doorPoint.position).sqrMagnitude >= DoorWallToleranceSqr)
+            {
+                reason = $"{wall.name}은 이 문 자리의 벽이 아닙니다.";
+                return false;
+            }
+
+            // 그 자리에 살아남은 벽이 열린 문이면 통행로다. 막으면 안 된다.
+            if (wall.name.StartsWith(WallDoorPrefix) && !wall.name.StartsWith(ClosedWallPrefix))
+            {
+                reason = $"{wall.name}은 열린 출입구입니다.";
+                return false;
+            }
+
+            reason = string.Empty;
+            return true;
+        }
+
+        // 콜라이더가 벽 오브젝트의 자식일 수 있다.
+        // 생성기와 같은 기준으로 "Structure 바로 아래의 Wall* 오브젝트"를 벽으로 본다.
+        private static Transform FindWallRoot(Transform start)
+        {
+            Transform cursor = start;
+            while (cursor != null)
+            {
+                Transform parent = cursor.parent;
+                if (
+                    parent != null
+                    && parent.name == StructureName
+                    && cursor.name.StartsWith(WallPrefix)
+                )
+                {
+                    return cursor;
+                }
+
+                cursor = parent;
+            }
+
+            return null;
         }
 
         // 문 자리의 벽 표면과 법선을 실제 콜라이더에서 읽는다.
@@ -190,10 +258,13 @@ namespace FactoryEscape.MapGeneration.Vents
                 return false;
             }
 
-            // 옆 방 벽이나 설비에 맞으면 이 방의 벽이 아니다. 그 자리는 건너뛴다.
-            if (!hit.collider.transform.IsChildOf(structure))
+            // 맞은 것이 "이 문 자리를 막고 있는 벽"인지 본다. 방 소유로 따지면 안 된다.
+            // ResolveOverlappingWalls 는 같은 슬롯에서 우선순위가 가장 높은 벽 하나만 남기는데
+            // Wall DoorClosed 가 최하위(0)라서 옆 방의 Wall Plain(1)이 살아남는 일이 흔하다.
+            // 그때 실제 벽면은 옆 방 소유지만 위치와 법선은 이 문 자리의 벽과 같다.
+            if (!IsWallForDoor(hit.collider.transform, doorPoint, out string wallReason))
             {
-                reason = $"벽 대신 {hit.collider.name}에 맞았습니다.";
+                reason = wallReason;
                 return false;
             }
 

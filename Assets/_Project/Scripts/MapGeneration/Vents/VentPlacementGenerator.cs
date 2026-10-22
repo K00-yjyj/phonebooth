@@ -48,7 +48,8 @@ namespace FactoryEscape.MapGeneration.Vents
             Transform generatedParent,
             int ventsPerFloor,
             int seed,
-            bool generateOnStart
+            bool generateOnStart,
+            bool requireNavAccess = true
         )
         {
             _ventPrefab = ventPrefab;
@@ -57,6 +58,7 @@ namespace FactoryEscape.MapGeneration.Vents
             _ventsPerFloor = Mathf.Max(1, ventsPerFloor);
             _seed = seed;
             _generateOnStart = generateOnStart;
+            _requireNavAccess = requireNavAccess;
         }
 
         private void Start()
