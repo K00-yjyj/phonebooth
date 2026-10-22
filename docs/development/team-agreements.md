@@ -14,6 +14,7 @@
 
 | 약속 | 제공 → 사용 | 내용 | 티켓 |
 | --- | --- | --- | --- |
+| HUD 사망 불투명도 | HUD → 플레이어 상태 표시 | `HUDCanvas`의 `HudController`가 기존 로컬 `PlayerHealth.IsDead`만 읽어 `StatusHUD`·`InventoryHUD` CanvasGroup 알파를 생존 1, 사망 0.4로 맞춘다. `HotbarView`는 `InventoryHUD` 아래 템플릿과 같은 부모에 4칸을 복제한다. 상호작용 안내·경고·피격 화면 효과는 이 그룹 밖에 둔다. | S15P31E107-212 |
 | `NetworkSession.StartHost()` | 네트워크 → `MainMenuController`(opening) | 릴레이 방을 만들고 `Lobby` 씬으로 이동한다. `Task`를 반환하며 실패 시 예외를 던진다. | S15P31E107-105 |
 | `NetworkSession.JoinGame(string joinCode)` | 네트워크 → `MainMenuController`(opening) | 참가 코드로 방에 들어간다. `Task`를 반환하며 실패 시 예외를 던진다. | S15P31E107-105 |
 | `NetworkSession.LeaveGame()` | 네트워크 → 로비 UI | 세션에서 나가 네트워크를 끄고 `opening`으로 돌아간다. 방장이 나가 연결이 끊긴 참가자도 자동으로 `opening`으로 돌아간다. | S15P31E107-108 |

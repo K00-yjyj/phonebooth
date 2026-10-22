@@ -27,6 +27,16 @@ namespace FactoryEscape.UI
         [SerializeField]
         private TMPro.TMP_Text _alertText;
 
+        [Header("Death Appearance")]
+        [SerializeField]
+        private CanvasGroup _statusGroup;
+
+        [SerializeField]
+        private CanvasGroup _inventoryGroup;
+
+        [SerializeField, Range(0f, 1f)]
+        private float _deadOpacity = 0.4f;
+
         [Header("Test Values")]
         [SerializeField, Range(0f, 100f)]
         private float _flashlightPercent = 100f;
@@ -102,6 +112,21 @@ namespace FactoryEscape.UI
             }
 
             UpdateHealth();
+            UpdateDeathOpacity();
+        }
+
+        private void UpdateDeathOpacity()
+        {
+            float opacity = _localHealth != null && _localHealth.IsDead ? _deadOpacity : 1f;
+            if (_statusGroup != null && _statusGroup.alpha != opacity)
+            {
+                _statusGroup.alpha = opacity;
+            }
+
+            if (_inventoryGroup != null && _inventoryGroup.alpha != opacity)
+            {
+                _inventoryGroup.alpha = opacity;
+            }
         }
 
         // 남은 목숨(맞을 수 있는 횟수)을 바로 보여 주고, 죽으면 라벨을 "사망"으로 바꾼다.
