@@ -31,6 +31,13 @@ namespace FactoryEscape.MapGeneration.Vents
         [SerializeField]
         private float _groundProbeDistance = 1.5f;
 
+        // 진입 공간·바닥 검사에서 장애물로 인정할 범위. 보통 생성된 맵 루트(GeneratedMap)다.
+        // 플레이어·괴물처럼 런타임에 스폰되는 것은 맵 밖에 있어 자동으로 빠진다.
+        // 피어마다 스폰 시점이 달라도 같은 후보가 나오게 하려면 이 제한이 필요하다.
+        // null 이면 씬 전체를 본다(맵 없이 쓰는 단독 테스트 씬용).
+        [SerializeField]
+        private Transform _obstacleRoot;
+
         public string StableId => _stableId;
         public int FloorIndex => _floorIndex;
         public Vector3 Position => transform.position;
@@ -40,8 +47,9 @@ namespace FactoryEscape.MapGeneration.Vents
         public Vector3 NavAccessPosition =>
             transform.TransformPoint(new Vector3(0f, 0f, _navAccessDistance));
 
-        public void Setup(string stableId, int floorIndex)
+        public void Setup(string stableId, int floorIndex, Transform obstacleRoot)
         {
+            _obstacleRoot = obstacleRoot;
             _stableId = stableId;
             _floorIndex = floorIndex;
         }
@@ -66,6 +74,12 @@ namespace FactoryEscape.MapGeneration.Vents
                     continue;
                 }
 
+                // 맵에 속한 구조물만 장애물로 센다. 벽·배관·상자는 모두 맵 아래라 그대로 걸린다.
+                if (!BelongsToMap(obstacle.transform))
+                {
+                    continue;
+                }
+
                 if (obstacle.bounds.max.y <= transform.position.y + FloorTolerance)
                 {
                     continue;
@@ -76,16 +90,7 @@ namespace FactoryEscape.MapGeneration.Vents
             }
 
             Vector3 probeOrigin = NavAccessPosition + Vector3.up * 0.5f;
-            if (
-                !Physics.Raycast(
-                    probeOrigin,
-                    Vector3.down,
-                    out _,
-                    _groundProbeDistance,
-                    Physics.AllLayers,
-                    QueryTriggerInteraction.Ignore
-                )
-            )
+            if (!HasMapGroundBelow(probeOrigin))
             {
                 reason = $"환풍구 앞 {_navAccessDistance:0.##}m 지점에서 바닥을 찾지 못했습니다.";
                 return false;
@@ -93,6 +98,34 @@ namespace FactoryEscape.MapGeneration.Vents
 
             reason = string.Empty;
             return true;
+        }
+
+        private bool BelongsToMap(Transform candidate)
+        {
+            return _obstacleRoot == null || candidate.IsChildOf(_obstacleRoot);
+        }
+
+        // 바닥 검사도 맵 소속만 본다. 플레이어가 그 자리에 서 있으면
+        // 플레이어를 바닥으로 착각해 통과시킬 수 있기 때문이다.
+        // 가장 가까운 것 하나만 보면 앞을 가린 물체에 가려지므로 전부 훑는다.
+        private bool HasMapGroundBelow(Vector3 origin)
+        {
+            RaycastHit[] hits = Physics.RaycastAll(
+                origin,
+                Vector3.down,
+                _groundProbeDistance,
+                Physics.AllLayers,
+                QueryTriggerInteraction.Ignore
+            );
+            foreach (RaycastHit hit in hits)
+            {
+                if (BelongsToMap(hit.transform))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // NavMesh가 구워진 뒤에만 의미가 있다. 괴물이 설 자리를 NavMesh 위 좌표로 되돌린다.

@@ -368,7 +368,8 @@ namespace FactoryEscape.MapGeneration.Vents.Editor
                     Quaternion.LookRotation(forward, Vector3.up)
                 );
                 VentPlacementPoint point = pointObject.AddComponent<VentPlacementPoint>();
-                point.Setup($"floor-{floorIndex}-{name}", floorIndex);
+                // 단독 프로토타입 씬에는 GeneratedMap 이 없다. 씬 전체를 장애물로 본다.
+                point.Setup($"floor-{floorIndex}-{name}", floorIndex, null);
             }
         }
 
