@@ -519,6 +519,8 @@ StyleCopReport.xml
 *_h.h
 *.ilk
 *.obj
+# Unity 3D 모델(.obj)은 Assets 안에 있으므로 다시 포함한다.
+!/[Aa]ssets/**/*.obj
 *.iobj
 *.pch
 *.ipdb
