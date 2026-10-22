@@ -299,6 +299,14 @@ MonoBehaviour:
     m_Key: hudInteract
     m_Metadata:
       m_Items: []
+  - m_Id: 7554860246826907
+    m_Key: hudHealth
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8139052980188180
+    m_Key: hudDead
+    m_Metadata:
+      m_Items: []
   - m_Id: 1078094450069504
     m_Key: hudBatteryLow
     m_Metadata:

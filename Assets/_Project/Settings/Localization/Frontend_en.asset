@@ -368,6 +368,14 @@ MonoBehaviour:
     m_Localized: BATTERY LOW
     m_Metadata:
       m_Items: []
+  - m_Id: 7554860246826907
+    m_Localized: HEALTH
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8139052980188180
+    m_Localized: DEAD
+    m_Metadata:
+      m_Items: []
   - m_Id: 1319776194072576
     m_Localized: Microphone input volume
     m_Metadata:

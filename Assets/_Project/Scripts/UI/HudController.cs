@@ -16,6 +16,12 @@ namespace FactoryEscape.UI
         private UnityEngine.UI.Slider _staminaBar;
 
         [SerializeField]
+        private UnityEngine.UI.Slider _healthBar;
+
+        [SerializeField]
+        private TMPro.TMP_Text _healthLabel;
+
+        [SerializeField]
         private TMPro.TMP_Text _interactionPrompt;
 
         [SerializeField]
@@ -40,9 +46,15 @@ namespace FactoryEscape.UI
         [SerializeField, InspectorName("Alert Entry Key")]
         private string _alertMessage = "hudBatteryLow";
 
+        private const string HealthEntryKey = "hudHealth";
+        private const string DeadEntryKey = "hudDead";
+
         private LocalizeStringEvent _interactionLocalization;
         private LocalizeStringEvent _alertLocalization;
+        private LocalizeStringEvent _healthLocalization;
         private FirstPersonPlayerController _localPlayer;
+        private PlayerHealth _localHealth;
+        private bool _deadShown;
 
         private void Awake()
         {
@@ -54,6 +66,11 @@ namespace FactoryEscape.UI
             if (_alertText != null)
             {
                 _alertLocalization = _alertText.GetComponent<LocalizeStringEvent>();
+            }
+
+            if (_healthLabel != null)
+            {
+                _healthLocalization = _healthLabel.GetComponent<LocalizeStringEvent>();
             }
         }
 
@@ -67,11 +84,6 @@ namespace FactoryEscape.UI
         {
             UpdateFlashlight();
 
-            if (_staminaBar == null)
-            {
-                return;
-            }
-
             if (_localPlayer == null)
             {
                 var network = NetworkManager.Singleton;
@@ -80,12 +92,41 @@ namespace FactoryEscape.UI
                     playerObject != null
                         ? playerObject.GetComponent<FirstPersonPlayerController>()
                         : null;
+                _localHealth =
+                    playerObject != null ? playerObject.GetComponent<PlayerHealth>() : null;
             }
 
-            if (_localPlayer != null)
+            if (_localPlayer != null && _staminaBar != null)
             {
                 _staminaBar.SetValueWithoutNotify(_localPlayer.StaminaRatio * _staminaBar.maxValue);
             }
+
+            UpdateHealth();
+        }
+
+        // 남은 목숨(맞을 수 있는 횟수)을 바로 보여 주고, 죽으면 라벨을 "사망"으로 바꾼다.
+        private void UpdateHealth()
+        {
+            if (_localHealth == null || _healthBar == null)
+            {
+                return;
+            }
+
+            float remaining =
+                (float)(_localHealth.MaxHits - _localHealth.Hits) / _localHealth.MaxHits;
+            _healthBar.SetValueWithoutNotify(remaining * _healthBar.maxValue);
+
+            bool dead = _localHealth.IsDead;
+            if (dead == _deadShown || _healthLocalization == null)
+            {
+                return;
+            }
+
+            _deadShown = dead;
+            _healthLocalization.StringReference.TableEntryReference = dead
+                ? DeadEntryKey
+                : HealthEntryKey;
+            _healthLocalization.RefreshString();
         }
 
         // 잔량이 부족 기준 아래면 "배터리 부족" 알림을 띄운다.

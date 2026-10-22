@@ -20,6 +20,7 @@ namespace FactoryEscape.Player
         public event Action Changed;
 
         public int Hits => _hits.Value;
+        public int MaxHits => _settings.HitsToDie;
         public bool IsDead => _isDead.Value;
         public bool IsWounded => Hits > 0 && !IsDead;
 
@@ -36,6 +37,15 @@ namespace FactoryEscape.Player
         private void Awake()
         {
             _target = GetComponent<MonsterTarget>();
+        }
+
+        // 늦게 접속한 피어는 초기 동기화에서 OnValueChanged가 오지 않으므로 사망 상태를 여기서 맞춘다.
+        public override void OnNetworkSpawn()
+        {
+            if (_isDead.Value)
+            {
+                _target.IsAlive = false;
+            }
         }
 
         private void OnEnable()
