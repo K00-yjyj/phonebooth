@@ -1001,6 +1001,26 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 2137645678}
     m_Modifications:
+    - target: {fileID: 4041380148831299349, guid: 62e73073f6e4b3e41a15863ed493e860, type: 3}
+      propertyPath: m_InScenePlaced
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4041380148831299349, guid: 62e73073f6e4b3e41a15863ed493e860, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 2960858355
+      objectReference: {fileID: 0}
+    - target: {fileID: 4041380148831299349, guid: 62e73073f6e4b3e41a15863ed493e860, type: 3}
+      propertyPath: SceneMigrationSynchronization
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4041380148831299349, guid: 62e73073f6e4b3e41a15863ed493e860, type: 3}
+      propertyPath: m_InScenePlacedDisabledByDefault
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4041380148831299349, guid: 62e73073f6e4b3e41a15863ed493e860, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 3871629375
+      objectReference: {fileID: 0}
     - target: {fileID: 6240732972128782063, guid: 62e73073f6e4b3e41a15863ed493e860, type: 3}
       propertyPath: m_LocalPosition.x
       value: -15
@@ -1064,6 +1084,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 6240732972128782063, guid: 62e73073f6e4b3e41a15863ed493e860, type: 3}
   m_PrefabInstance: {fileID: 716786298}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &716786301 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 1665978908320043029, guid: 62e73073f6e4b3e41a15863ed493e860, type: 3}
+  m_PrefabInstance: {fileID: 716786298}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 716786299}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 99dfa82f9ed72b1489adce2bfb14c482, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.MonsterBrain
 --- !u!1 &788719086
 GameObject:
   m_ObjectHideFlags: 0
@@ -1272,6 +1303,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e291f40bd2bc27f42b21bf65b9da5351, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.MonsterTarget
+  _flashlightAim: {fileID: 0}
 --- !u!114 &829699804
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1842,6 +1874,129 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ba28e90b421cc1a4f950501bc3b70fc7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.MonsterWaypoint
+--- !u!1 &1511409928
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1511409932}
+  - component: {fileID: 1511409931}
+  - component: {fileID: 1511409930}
+  - component: {fileID: 1511409929}
+  m_Layer: 0
+  m_Name: NetworkManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1511409929
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1511409928}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1f65fda10f37ec4fb59285d0f93b0ea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.MonsterSandboxNetwork
+  _network: {fileID: 1511409931}
+  _monster: {fileID: 716786301}
+  _noiseDelay: 5
+  _noisePosition: {x: 45, y: 9, z: -10}
+--- !u!114 &1511409930
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1511409928}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6960e84d07fb87f47956e7a81d71c4e6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.Transports.UTP.UnityTransport
+  m_ProtocolType: 0
+  m_UseWebSockets: 0
+  m_UseEncryption: 0
+  m_MaxPacketQueueSize: 128
+  m_MaxPayloadSize: 6144
+  m_HeartbeatTimeoutMS: 500
+  m_ConnectTimeoutMS: 1000
+  m_MaxConnectAttempts: 60
+  m_DisconnectTimeoutMS: 30000
+  ConnectionData:
+    Address: 127.0.0.1
+    Port: 7777
+    WebSocketPath: 
+    ServerListenAddress: 127.0.0.1
+    ClientBindPort: 0
+  DebugSimulator:
+    PacketDelayMS: 0
+    PacketJitterMS: 0
+    PacketDropRate: 0
+--- !u!114 &1511409931
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1511409928}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 593a2fe42fa9d37498c96f9a383b6521, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkManager
+  NetworkManagerExpanded: 0
+  NetworkConfig:
+    ProtocolVersion: 0
+    NetworkTransport: {fileID: 1511409930}
+    PlayerPrefab: {fileID: 0}
+    Prefabs:
+      NetworkPrefabsLists:
+      - {fileID: 11400000, guid: 48e7829872556f64387e985a2928bb15, type: 2}
+    TickRate: 30
+    ClientConnectionBufferTimeout: 10
+    ConnectionApproval: 0
+    ConnectionData: 
+    EnableTimeResync: 0
+    TimeResyncInterval: 30
+    EnsureNetworkVariableLengthSafety: 0
+    EnableSceneManagement: 1
+    ForceSamePrefabs: 1
+    RecycleNetworkIds: 1
+    NetworkIdRecycleDelay: 120
+    RpcHashSize: 0
+    LoadSceneTimeOut: 120
+    SpawnTimeout: 10
+    EnableNetworkLogs: 1
+    NetworkTopology: 0
+    UseCMBService: 0
+    AutoSpawnPlayerPrefabClientSide: 1
+    NetworkProfilingMetrics: 1
+    OldPrefabList: []
+  RunInBackground: 1
+  LogLevel: 1
+--- !u!4 &1511409932
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1511409928}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1543262488
 GameObject:
   m_ObjectHideFlags: 0
@@ -2635,3 +2790,4 @@ SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
   - {fileID: 2137645678}
+  - {fileID: 1511409932}
