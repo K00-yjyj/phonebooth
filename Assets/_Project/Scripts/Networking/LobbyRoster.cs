@@ -29,6 +29,10 @@ namespace FactoryEscape.Networking
     // 로비 참가자와 계약서 서명 상태. 접속 목록은 서버만 알기 때문에 서버가 갱신해 모두에게 동기화한다.
     public class LobbyRoster : NetworkBehaviour
     {
+        // 로비 계약서의 도장 자리 수. 이보다 큰 자리 번호는 자동 서명된다.
+        [SerializeField, Min(0)]
+        private int _stampSlotCount = 4;
+
         // 기획서의 보통 난이도 수리 목표. 인덱스가 인원 수다.
         private static readonly int[] _repairTargets = { 0, 3, 4, 4, 5 };
 
@@ -164,7 +168,16 @@ namespace FactoryEscape.Networking
         {
             if (IndexOf(clientId) < 0)
             {
-                Members.Add(new LobbyMember { ClientId = clientId, Seat = FirstFreeSeat() });
+                // 계약서 도장 자리를 넘는 자리는 서명할 UI가 없어 자동으로 서명한 것으로 둔다.
+                var seat = FirstFreeSeat();
+                Members.Add(
+                    new LobbyMember
+                    {
+                        ClientId = clientId,
+                        Seat = seat,
+                        Signed = seat >= _stampSlotCount,
+                    }
+                );
             }
         }
 

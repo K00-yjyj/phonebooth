@@ -113,11 +113,28 @@ namespace FactoryEscape.Networking
 
             foreach (var (clientId, seat) in AssignSeats(clientsCompleted))
             {
-                var spot = playerStart.transform.Find($"Spot_{seat + 1}");
-                var player = Instantiate(_playerPrefab, spot.position, spot.rotation);
+                var player = Instantiate(
+                    _playerPrefab,
+                    SpawnPosition(playerStart.transform, seat),
+                    playerStart.transform.rotation
+                );
                 player.SpawnAsPlayerObject(clientId, destroyWithScene: true);
                 _seats.Add(new LobbyMember { ClientId = clientId, Seat = seat });
             }
+        }
+
+        // 맵의 스폰 자리(Spot_1~4)는 엘리베이터 안 2x2다. 그보다 많은 인원은 두 열 사이(x 0)에 앞뒤로 세워
+        // 엘리베이터 밖으로 나가지 않게 한다. 스폰 자리 수는 PlayerStart의 자식 수다.
+        private static Vector3 SpawnPosition(Transform playerStart, int seat)
+        {
+            var spot = playerStart.Find($"Spot_{seat + 1}");
+            if (spot != null)
+            {
+                return spot.position;
+            }
+
+            int extra = seat - playerStart.childCount;
+            return playerStart.TransformPoint(new Vector3(0f, 0f, 1f - extra % 3));
         }
 
         // 로비 자리를 먼저 그대로 주고, 로비 자리가 없는 사람에게 남은 앞자리를 준다.

@@ -18,10 +18,11 @@
 | `NetworkSession.JoinGame(string joinCode)` | 네트워크 → `MainMenuController`(opening) | 참가 코드로 방에 들어간다. `Task`를 반환하며 실패 시 예외를 던진다. | S15P31E107-105 |
 | `NetworkSession.LeaveGame()` | 네트워크 → 로비 UI | 세션에서 나가 네트워크를 끄고 `opening`으로 돌아간다. 방장이 나가 연결이 끊긴 참가자도 자동으로 `opening`으로 돌아간다. | S15P31E107-108 |
 | `NetworkSession.JoinCode` | 네트워크 → UI | 현재 방의 참가 코드. 방에 들어가기 전에는 `null`이다. | S15P31E107-105 |
+| `NetworkSession.MaxPlayers` | 네트워크 → 로비·스폰·UI | 방 정원. Bootstrap 씬 `Bootstrap` 컴포넌트의 `Max Players`(정식 4)로 정하고 상수가 아니다. 테스트 때 늘리면 로비 도장 자리(`LobbyRoster.Stamp Slot Count`, 4)를 넘는 자리는 입장 시 자동 서명되고, 맵 스폰 자리(Spot_1~4)를 넘는 인원은 엘리베이터 안 두 열 사이에 앞뒤로 스폰된다. | S15P31E107-254 |
 | `Art/Animations/Player/FlashlightHold.anim`, `FlashlightArm.mask` | 아트 → 플레이어 | 손전등을 든 왼팔 자세. 플레이어 Animator에 `FlashlightArm` 마스크 레이어를 따로 두고 이 클립을 넣으면 이동 동작 위에 왼팔만 덮어쓴다. | S15P31E107-205 |
 | 씬 이름 `opening`, `Lobby` | 메인 메뉴·네트워크 | Bootstrap의 `First Scene Name`이 `opening`을, `NetworkSession`이 `Lobby`를 연다. 바꾸면 빌드 목록과 이 설정·코드도 함께 바꾼다. | S15P31E107-198 |
 | `LobbyRoster.WorkStartRequested` | 로비 → 게임 시작 흐름 | Lobby 씬의 `LobbyRoster`가 서버에서만 발생시킨다. 전원 서명한 상태에서 방장이 작업 시작을 누르면 한 번 알린다. 문 열림·씬 이동은 받는 쪽이 한다. | S15P31E107-108 |
-| `LobbyRoster.Members`, `RepairTarget` | 로비 → 게임 시작 흐름·미션 | 참가자 ID·서명 여부·자리 번호(`Seat`, 0~3, 나간 자리는 다음 참가자가 채움), 인원별 수리 목표(기획서 보통 난이도 3/4/4/5). 모든 피어에서 읽을 수 있다. | S15P31E107-108 |
+| `LobbyRoster.Members`, `RepairTarget` | 로비 → 게임 시작 흐름·미션 | 참가자 ID·서명 여부·자리 번호(`Seat`, 0부터 `MaxPlayers`-1, 나간 자리는 다음 참가자가 채움), 인원별 수리 목표(기획서 보통 난이도 3/4/4/5). 모든 피어에서 읽을 수 있다. | S15P31E107-108 |
 | `PlayerVoiceVolumes.Get(ulong clientId)` | 로비 UI → 음성 | 로비 왼쪽 슬라이더로 정한 플레이어별 음성 볼륨(0~1, 기본 1). 음성 기능이 그 플레이어 목소리를 재생할 때 설정의 Voice 볼륨과 함께 곱한다. `Changed`로 변경을 받는다. 실행 중에만 유지된다. `ProximityVoiceOutput`이 매 프레임 읽어 적용한다. | S15P31E107-108, S15P31E107-131 |
 | `Bootstrap` 씬에서 Play 시작 | 네트워크 → 전원 | NetworkManager가 Bootstrap에만 있다. `Scenes/Frontend/` 씬을 연 채로 Play하면 `FrontendPlayModeStart`가 Bootstrap부터 시작한다. 다른 폴더 씬에서 네트워크가 필요하면 Bootstrap에서 Play한다. | S15P31E107-105 |
 | 씬 이름 `Settings` | 설정 UI → 메인 메뉴 | `MainMenuController`가 Settings를 열고 뒤로 가기는 opening을 연다. 두 씬을 빌드 목록에 유지한다. | S15P31E107-202 |

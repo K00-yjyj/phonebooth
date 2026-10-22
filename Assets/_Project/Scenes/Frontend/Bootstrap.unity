@@ -149,6 +149,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Networking.Bootstrap
   _firstSceneName: opening
+  _maxPlayers: 6
 --- !u!4 &727336570
 Transform:
   m_ObjectHideFlags: 0
