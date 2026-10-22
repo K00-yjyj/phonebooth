@@ -22,5 +22,6 @@ EditorBuildSettings:
     guid: 8fd46f536466a004ab2eb41354cd1280
   m_configObjects:
     com.unity.addressableassets: {fileID: 11400000, guid: 24366061fb4a2474db5a7e6ff9249d0b, type: 2}
+    com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.localization.settings: {fileID: 11400000, guid: 69f67603372afb34d919d444c910f524, type: 2}
   m_UseUCBPForAssetBundles: 0

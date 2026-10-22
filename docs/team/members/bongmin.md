@@ -1,6 +1,7 @@
 # Bongmin
 
 - 팀: Monster·Player
+- TIL: [`bongmin/TIL/`](bongmin/TIL/) (날짜별 기록)
 - Git 작성자: `bongmin`
 
 ## 맡은 영역
@@ -38,6 +39,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-243 놓친 직후 쫓던 플레이어 소리로 추격 유지
 - S15P31E107-245 괴물 환풍구 동기화 호스트·클라이언트 검증
 - S15P31E107-260 괴물 AI 학습용 ML-Agents 4.1.0 패키지 추가
+- S15P31E107-263 ML-Agents 학습 파이프라인 연결 테스트(테스트 씬·에이전트·Linux 서버 빌드 메뉴·학습 설정, `tools/monster-ai/README.md`)
 
 ## 작업 메모
 
