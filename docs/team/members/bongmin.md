@@ -36,6 +36,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-240 괴물 환풍구 숨기·연출 클라이언트 동기화
 - S15P31E107-242 괴물 수색 시작 위치에 도주 방향 반영
 - S15P31E107-243 놓친 직후 쫓던 플레이어 소리로 추격 유지
+- S15P31E107-245 괴물 환풍구 동기화 호스트·클라이언트 검증
 
 ## 작업 메모
 
@@ -57,7 +58,8 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 
 아직 Jira Task가 없는 항목이다. 시작할 때 Task를 만든다.
 
-- 괴물 네트워크 동기화: 괴물 판정은 서버에서만 돈다. 프리팹에 `NetworkObject`·`NetworkTransform`·`NetworkAnimator`·`MonsterVentSync`가 붙어 있지만 호스트·클라이언트 실제 실행은 미검증이다. 실제 게임 씬에서 2인 이상으로 환풍구 숨김·연출·애니메이션을 확인한다.
+- 괴물 네트워크 동기화: 괴물 판정은 서버에서만 돈다. `MonsterSandbox`에서 호스트·클라이언트로 환풍구 숨김·연출·순간 이동·애니메이션을 확인했다(S15P31E107-245, 방법은 `docs/development/monster-ai.md` 테스트 씬). 실제 게임 씬에 환풍구 지점이 생기면 거기서 2인 이상으로 다시 확인한다.
+- 손전등 감지 마무리: 카메라 상하 각도 동기화와 `NetworkPlayer.prefab`의 `Flashlight Aim` 연결은 윤지 님이 S15P31E107-234에서 한다. 머지되면 `MonsterSandbox`에서 켠 상태 감지 30 m, 불빛 18 m·55°를 검증한다.
 - 층 번호 기준: 괴물은 맵 생성기와 같은 층 높이 9 m로 층을 나눈다(S15P31E107-215, 기획서도 9 m로 맞춤). 맵 층 높이가 바뀌면 `MonsterSettings`, `team-agreements.md`, 기획서를 함께 고친다.
 - 맵 연결: 생성기가 방마다 `MonsterWaypoint`, 환풍구 지점에 `MonsterVent`를 붙이고 NavMesh를 구워야 실제 맵에서 괴물이 돈다. 지금 생성기에는 환풍구 지점이 없다. 맵 팀(준성·수원)과 맞춘다. 자세한 내용은 `docs/development/monster-ai.md`의 "맵 연결에 필요한 것".
 - 연결 대기: 실제 소리(발소리·전화·엘리베이터·미션)는 각 기능에서 `NoiseEvents.Emit`을, 음성 기능은 `VoiceNoiseEmitter.IsSpeaking`을 연결해야 한다. 괴물 시작 위치·등장 시점(문 열림 10초 뒤)도 아직 없다. 사망 뒤 조작 막기·배터리 떨어뜨리기·관전 전환은 `PlayerHealth.Changed`/`IsDead`에 연결한다.

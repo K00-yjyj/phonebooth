@@ -72,6 +72,8 @@
 | --- | --- | --- | --- |
 | `Assets/_Project/Scripts/Monster/MonsterSandboxNavMesh.cs`, `Scenes/Sandbox/MonsterSandbox.unity` | 맵·플레이어 없이 괴물 AI를 검증하는 2층 테스트 씬과 NavMesh 생성 | 맵 생성이 서버에서 NavMesh를 굽고 실제 게임 씬에서 괴물을 검증할 수 있으면 삭제한다. | S15P31E107-151 |
 | `Assets/_Project/Scripts/UI/DamageVignette.cs`, `HUDCanvas.prefab`의 `DamageVignette` | 1번 맞은 동안 화면 가장자리를 붉게 칠하는 임시 표시. `HUDCanvas` 프리팹 첫 자식으로 들어가 로컬 플레이어의 `PlayerHealth`를 실행 시 찾는다. 샌드박스는 Inspector로 직접 연결한다. | 최소 HUD(S15P31E107-167)가 피격 표시를 구현하면 프리팹의 오브젝트와 함께 삭제한다. | S15P31E107-157, S15P31E107-244 |
+| `Assets/_Project/Scripts/Monster/MonsterSandboxNetwork.cs`, `MonsterSandbox` 씬의 `NetworkManager` | 호스트·클라이언트에서 괴물 환풍구 동기화를 확인하는 임시 네트워크 구성. 메인 에디터가 호스트, Multiplayer Play Mode 가상 플레이어가 클라이언트가 된다. Play 전 `MonsterSandbox`를 Build Settings에 넣어야 하며 그 변경은 커밋하지 않는다. | 실제 게임 씬에 환풍구 지점이 생겨 거기서 확인할 수 있으면 삭제한다. | S15P31E107-245 |
+| `Assets/_Project/Scripts/UI/DamageVignette.cs` | 1번 맞은 동안 화면 가장자리를 붉게 칠하는 임시 표시. 테스트 씬 HUD에만 연결돼 있다. | 최소 HUD(S15P31E107-167)가 피격 표시를 구현하면 삭제한다. | S15P31E107-157 |
 | `Scenes/Sandbox/HUDPreview.unity`, `HudController`의 Test Values·`ApplyTestValues`·`Start` 테스트 적용 | 플레이어 데이터 없이 HUD 상태와 한영 표시를 확인 | 실제 데이터 연결과 게임 씬 통합 검증이 끝나면 테스트 필드·메서드·초기 적용을 제거하고 Sandbox 씬의 유지 여부를 정한다. HUD 프리팹과 표시 기능은 유지한다. | S15P31E107-167 |
 | `Assets/_Project/Scripts/UI/LobbyRosterView.cs` | 참가자 목록·참가 코드를 IMGUI로 임시 표시 | 계약서 UI(S15P31E107-108)가 목록과 참가 코드를 표시하면 삭제한다. | S15P31E107-105 |
 | `Assets/_Project/Scripts/MapGeneration/TempMapGenerator.cs`, `Assets/_Project/Scenes/Sandbox/ProcGenTest.unity` | 절차적 맵 생성 PoC. 스폰 위치는 색깔 도형으로만 표시한다. | 정식 맵 생성기가 `MapGeneration`에 들어오면 삭제한다. | S15P31E107-56 |
