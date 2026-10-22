@@ -53,6 +53,10 @@ public sealed class TempMapGenerator : MonoBehaviour
 
     private const float MonsterMarkerHeight = 1.3f; // 예전 빨간 캡슐의 중심 높이. MonsterSpawner가 이 위치 근처에서 NavMesh를 찾는다.
 
+    // 괴물이 플레이어 시작 위치 코앞에서 나타나지 않게 하는 최소 직선거리. 맵을 키우면 함께 늘린다.
+    private const float MinMonsterSpawnDistance = 20f;
+    private const float MinMonsterSpawnDistanceStartFloor = 30f; // 시작 층은 더 멀리
+
     // 위아래 층 벽이 같은 면에서 겹치지 않게 홀수 층 벽을 미는 거리. 눈에 안 띌 만큼만 민다.
     private const float StackedWallNudge = 0.02f;
     private static readonly float[] _loopTimings = { 0.5f, 0.8f }; // 층이 이만큼 찼을 때 고리를 만든다
@@ -931,7 +935,7 @@ public sealed class TempMapGenerator : MonoBehaviour
 
         // 스폰 지점 고르기. 지금은 규칙이 단순하다:
         // 모든 후보를 한 번 섞은 뒤 종류별로 정해진 개수만큼 앞에서부터 가져온다.
-        // 거리·분산·미션에 필요한 아이템 같은 규칙은 아직 없다.
+        // 괴물만 시작 위치와의 거리 규칙이 있고, 다른 종류의 거리·분산·미션에 필요한 아이템 같은 규칙은 아직 없다.
         var spawns = rooms
             .SelectMany(r =>
                 r.Room.Spawns.Select(s =>
@@ -976,12 +980,32 @@ public sealed class TempMapGenerator : MonoBehaviour
                     (catalog.BatteryItem != null ? BatteryKind : "ItemSpawnPoint", s.Position)
                 )
         );
-        chosen.AddRange(
-            spawns
-                .Where(s => s.Kind == "MonsterSpawnPoint")
-                .Take(1)
-                .Select(s => (s.Kind, s.Position))
-        );
+
+        // 괴물: 시작 위치에서 기준 거리 밖인 후보 중 섞인 순서의 첫 번째.
+        // 기준을 넘는 후보가 없으면 가장 먼 후보를 써서 괴물이 빠지지 않게 한다.
+        var startRoom = rooms[0];
+        var startPosition = startRoom.ToWorld(new Vector3(3f, 0.1f, 3f));
+        var monsterSpots = spawns.Where(s => s.Kind == "MonsterSpawnPoint").ToList();
+        if (monsterSpots.Count > 0)
+        {
+            var farEnough = monsterSpots
+                .Where(s =>
+                    Vector3.Distance(s.Position, startPosition)
+                    >= (
+                        s.Level == startRoom.BaseLevel
+                            ? MinMonsterSpawnDistanceStartFloor
+                            : MinMonsterSpawnDistance
+                    )
+                )
+                .ToList();
+            var monster =
+                farEnough.Count > 0
+                    ? farEnough[0]
+                    : monsterSpots
+                        .OrderByDescending(s => Vector3.Distance(s.Position, startPosition))
+                        .First();
+            chosen.Add((monster.Kind, monster.Position));
+        }
 
         var markers = new GameObject("SpawnMarkers").transform;
         markers.SetParent(root);
@@ -1010,13 +1034,9 @@ public sealed class TempMapGenerator : MonoBehaviour
         );
 
         // 플레이어 코드는 다른 팀 영역이라 직접 부르지 않고 시작 위치만 남긴다.
-        var startRoom = rooms[0];
         var playerStart = new GameObject("PlayerStart").transform;
         playerStart.SetParent(root);
-        playerStart.SetPositionAndRotation(
-            startRoom.ToWorld(new Vector3(3f, 0.1f, 3f)),
-            startRoom.Rotation
-        );
+        playerStart.SetPositionAndRotation(startPosition, startRoom.Rotation);
 
         // 4인 스폰 자리. 엘리베이터 안 2x2 배치이고 모두 문 쪽을 본다. 순서는 접속 순서에 쓴다.
         int spot = 0;
