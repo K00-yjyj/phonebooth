@@ -29,6 +29,8 @@
 - S15P31E107-105 릴레이 기반 방 생성·참가 로비 구현
 - S15P31E107-217 로비 계약서 READY 도장 이미지 적용
 - S15P31E107-216 UI 폰트 고정 아틀라스 전환, 자동 생성 파일 git 정리
+- S15P31E107-254 방 정원 Inspector 조정, 초과 자리 자동 서명·엘리베이터 스폰
+- S15P31E107-252 Gameplay·Lobby 씬의 기본 Directional Light 제거(실내 전체 그림자 패스 제거)
 - S15P31E107-244 플레이어 체력·사망 네트워크 동기화와 게임 씬 적용(NetworkPlayer 프리팹·HUD 피격 표시)
 - S15P31E107-108 로비 계약서 UI와 서명 동기화, 영어 Special Elite 폰트, Frontend 씬 Play 시 Bootstrap 자동 시작
 - S15P31E107-198 시작화면 방 만들기·참가를 네트워크 세션에 연결

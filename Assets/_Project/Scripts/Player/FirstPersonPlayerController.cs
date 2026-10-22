@@ -880,7 +880,7 @@ namespace FactoryEscape.Player
                 return Vector3.zero;
             }
 
-            int index = (int)(OwnerClientId % NetworkSession.MaxPlayers);
+            int index = (int)(OwnerClientId % (ulong)NetworkSession.MaxPlayers);
             int column = index % 2;
             int row = index / 2;
             var localOffset = new Vector3((column - 0.5f) * 1.2f, 0f, -row * 1.2f);
