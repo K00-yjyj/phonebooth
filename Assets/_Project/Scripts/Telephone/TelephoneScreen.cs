@@ -1,0 +1,323 @@
+using System.Collections.Generic;
+using FactoryEscape.Player;
+using FactoryEscape.UI;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace FactoryEscape.Telephone
+{
+    // 수화기를 든 사람에게 전화기 본체 화면(WP_Screen)에 PDA 지도를 띄운다.
+    // 카메라를 화면 앞으로 당기고 커서를 풀어, 지도의 부스를 클릭하면 그 부스로 전화를 건다. E로 수화기를 내려놓는다.
+    public sealed class TelephoneScreen : MonoBehaviour
+    {
+        // PdaDevice 캔버스의 가로 픽셀 수. 화면 유리 너비에 맞춰 축소한다.
+        private const float CanvasWidth = 1400f;
+
+        // 캔버스가 화면 유리와 겹쳐 깜빡이지 않게 띄우는 거리.
+        private const float ScreenGap = 0.002f;
+        private const float ViewDistance = 0.42f;
+
+        // 화면 유리가 18 cm라 시야를 좁혀 지도를 크게 보여 준다.
+        private const float FocusFieldOfView = 22f;
+        private const float FocusSeconds = 0.25f;
+        private const float FloorHeight = 9f;
+
+        // PdaMapGraphic이 부스 표시를 그리는 자리: 투영 지점에서 왼쪽 28, 원 반지름 19.
+        private const float MarkerOffsetX = -28f;
+        private const float MarkerHitRadius = 26f;
+        private const float RefreshInterval = 0.1f;
+
+        [SerializeField]
+        private TelephoneBooth _booth;
+
+        [SerializeField]
+        private PdaView _viewPrefab;
+
+        // 지도를 띄울 화면 유리. 앞면이 +Z다.
+        [SerializeField]
+        private Transform _screen;
+
+        private readonly List<PdaBoothMarker> _markers = new List<PdaBoothMarker>();
+        private readonly List<TelephoneBooth> _markerBooths = new List<TelephoneBooth>();
+        private PdaView _view;
+        private PdaMapSource _mapSource;
+        private PdaController _pda;
+        private PauseMenu _pause;
+        private FirstPersonPlayerController _player;
+        private Camera _camera;
+        private bool _focused;
+        private Vector3 _restLocalPosition;
+        private float _restFieldOfView;
+        private float _focusAmount;
+        private float _nextRefresh;
+
+        private void Update()
+        {
+            bool holding = IsHeldByLocalPlayer();
+            if (holding && !_focused)
+            {
+                BeginFocus();
+            }
+            else if (!holding && _focused)
+            {
+                EndFocus();
+            }
+
+            if (!_focused)
+            {
+                return;
+            }
+
+            // 손 PDA와 화면이 커서를 두고 다투지 않게 수화기를 든 동안은 벽 전화기 화면만 쓴다.
+            if (_pda != null && _pda.IsOpen)
+            {
+                _pda.Close();
+            }
+
+            MoveCamera();
+            if (_pause != null && _pause.CapturesInput)
+            {
+                return;
+            }
+
+            FirstPersonPlayerController.InputBlocked = true;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+
+            if (_view != null)
+            {
+                UpdateMap();
+            }
+
+            if (Input.GetKeyDown(GameSettings.GetKey(GameControlAction.Interact)))
+            {
+                _booth.Interact(_player);
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (_focused)
+            {
+                EndFocus();
+            }
+        }
+
+        private bool IsHeldByLocalPlayer()
+        {
+            var network = NetworkManager.Singleton;
+            if (network == null || !_booth.IsSpawned || _booth.Holder != network.LocalClientId)
+            {
+                return false;
+            }
+
+            var playerObject = network.LocalClient?.PlayerObject;
+            if (playerObject == null)
+            {
+                return false;
+            }
+
+            if (_player == null || _player.gameObject != playerObject.gameObject)
+            {
+                _player = playerObject.GetComponent<FirstPersonPlayerController>();
+                _camera = playerObject.GetComponentInChildren<Camera>();
+            }
+
+            return _player != null && _camera != null;
+        }
+
+        private void BeginFocus()
+        {
+            if (_mapSource == null)
+            {
+                _mapSource = FindFirstObjectByType<PdaMapSource>();
+                _pda = FindFirstObjectByType<PdaController>();
+                _pause = FindFirstObjectByType<PauseMenu>();
+            }
+
+            if (_view == null && _mapSource != null && _viewPrefab != null)
+            {
+                _view = Instantiate(_viewPrefab, _screen);
+                _view.transform.localPosition = new Vector3(0f, 0f, ScreenGap);
+                _view.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                float width = _screen.GetComponent<MeshFilter>().sharedMesh.bounds.size.x;
+                _view.transform.localScale = Vector3.one * (width / CanvasWidth);
+                SetLayer(_view.transform, gameObject.layer);
+            }
+
+            if (_view != null)
+            {
+                _view.Canvas.worldCamera = _camera;
+                _view.gameObject.SetActive(true);
+                _view.SelectFloor(FloorOf(_player.transform.position));
+                _nextRefresh = 0f;
+            }
+
+            _restLocalPosition = _camera.transform.localPosition;
+            _restFieldOfView = _camera.fieldOfView;
+            _focusAmount = 0f;
+            _focused = true;
+        }
+
+        private void EndFocus()
+        {
+            _focused = false;
+            if (_view != null)
+            {
+                _view.gameObject.SetActive(false);
+            }
+
+            // 높이는 플레이어 조작이 관리하므로 옆·앞뒤만 되돌린다. 시선은 커서가 잠기면 조작이 다시 잡는다.
+            if (_camera != null)
+            {
+                Vector3 local = _camera.transform.localPosition;
+                _camera.transform.localPosition = new Vector3(
+                    _restLocalPosition.x,
+                    local.y,
+                    _restLocalPosition.z
+                );
+                _camera.fieldOfView = _restFieldOfView;
+            }
+
+            if (_pause == null || !_pause.CapturesInput)
+            {
+                FirstPersonPlayerController.InputBlocked = false;
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+            }
+        }
+
+        // 커서가 풀려 있으면 시선 입력이 멈추므로 카메라를 직접 화면 앞으로 옮긴다.
+        private void MoveCamera()
+        {
+            _focusAmount = Mathf.MoveTowards(_focusAmount, 1f, Time.deltaTime / FocusSeconds);
+            Transform camera = _camera.transform;
+            Vector3 target = camera.parent.InverseTransformPoint(
+                _screen.position + _screen.forward * ViewDistance
+            );
+            Vector3 local = camera.localPosition;
+            local.x = Mathf.Lerp(_restLocalPosition.x, target.x, _focusAmount);
+            local.z = Mathf.Lerp(_restLocalPosition.z, target.z, _focusAmount);
+            camera.localPosition = local;
+            Quaternion look = Quaternion.LookRotation(_screen.position - camera.position);
+            camera.rotation = Quaternion.Slerp(camera.rotation, look, _focusAmount);
+            _camera.fieldOfView = Mathf.Lerp(_restFieldOfView, FocusFieldOfView, _focusAmount);
+        }
+
+        private void UpdateMap()
+        {
+            if (Time.unscaledTime >= _nextRefresh)
+            {
+                _nextRefresh = Time.unscaledTime + RefreshInterval;
+                Render();
+            }
+
+            float scroll = Input.mouseScrollDelta.y;
+            if (scroll != 0f)
+            {
+                _view.SelectFloor(_view.Floor + (scroll > 0f ? 1 : -1));
+                Render();
+            }
+
+            if (Input.GetMouseButtonDown(0))
+            {
+                var target = BoothUnderCursor();
+                if (target != null && target != _booth)
+                {
+                    _booth.RequestDial(target);
+                }
+            }
+        }
+
+        // 손 PDA(PdaController.Refresh)와 같은 기준으로 탐사한 방의 부스만 지도에 올린다.
+        private void Render()
+        {
+            _markers.Clear();
+            _markerBooths.Clear();
+            foreach (var booth in TelephoneBooth.All)
+            {
+                if (booth == null || !booth.IsSpawned)
+                {
+                    continue;
+                }
+
+                var room = _mapSource.RoomAt(booth.Floor, booth.transform.position);
+                if (room == null || !room.Explored)
+                {
+                    continue;
+                }
+
+                _markers.Add(
+                    new PdaBoothMarker
+                    {
+                        Floor = booth.Floor,
+                        Position = booth.transform.position,
+                        State = booth.State,
+                        RoomId = room.Id,
+                        Mine = booth == _booth,
+                    }
+                );
+                _markerBooths.Add(booth);
+            }
+
+            Vector3 position = _player.transform.position;
+            _view.Render(
+                _mapSource,
+                _markers,
+                position,
+                _player.transform.forward,
+                FloorOf(position),
+                true
+            );
+        }
+
+        private TelephoneBooth BoothUnderCursor()
+        {
+            var map = _view.Map;
+            if (
+                !RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    map.rectTransform,
+                    Input.mousePosition,
+                    _camera,
+                    out Vector2 point
+                )
+            )
+            {
+                return null;
+            }
+
+            for (int index = 0; index < _markers.Count; index++)
+            {
+                var marker = _markers[index];
+                if (marker.Floor != _view.Floor)
+                {
+                    continue;
+                }
+
+                Vector2 center =
+                    map.Project(new Vector2(marker.Position.x, marker.Position.z))
+                    + new Vector2(MarkerOffsetX, 0f);
+                if ((point - center).sqrMagnitude <= MarkerHitRadius * MarkerHitRadius)
+                {
+                    return _markerBooths[index];
+                }
+            }
+
+            return null;
+        }
+
+        private static int FloorOf(Vector3 position)
+        {
+            return Mathf.FloorToInt((position.y + 0.5f) / FloorHeight);
+        }
+
+        private static void SetLayer(Transform root, int layer)
+        {
+            root.gameObject.layer = layer;
+            foreach (Transform child in root)
+            {
+                SetLayer(child, layer);
+            }
+        }
+    }
+}

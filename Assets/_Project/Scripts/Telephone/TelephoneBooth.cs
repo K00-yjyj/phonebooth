@@ -47,6 +47,10 @@ namespace FactoryEscape.Telephone
         [SerializeField]
         private Renderer _lamp;
 
+        // 걸려 있는 수화기 모델. 누가 들고 있으면 숨긴다.
+        [SerializeField]
+        private GameObject _handset;
+
         // 벨: 부스 위치에서 3D로 울린다.
         [SerializeField]
         private AudioSource _bell;
@@ -346,6 +350,7 @@ namespace FactoryEscape.Telephone
             _lampBlock.SetColor("_BaseColor", lamp);
             _lampBlock.SetColor("_EmissionColor", lamp);
             _lamp.SetPropertyBlock(_lampBlock);
+            _handset.SetActive(_holder.Value == NoClient);
 
             Play(_bell, state == BoothState.Ringing ? PhoneTones.Bell : null);
             bool holdingHere = _holder.Value == NetworkManager.LocalClientId;
