@@ -13,4 +13,3 @@ MonoBehaviour:
   m_Name: PlayerHealthSettings
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Player.PlayerHealthSettings
   _hitsToDie: 2
-  _recoverDelay: 30
