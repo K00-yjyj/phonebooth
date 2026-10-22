@@ -3,7 +3,57 @@ guid: ceaa7f8b8179fcf488e8320b46510d73
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: WP_Beacon
+    second: {fileID: 2100000, guid: dfaba31f68d613b479495349a0873422, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: WP_Body_Baked
+    second: {fileID: 2100000, guid: 4b06b1fc1c0fae54a8a044ba7effbb2d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: WP_ChargeLed
+    second: {fileID: 2100000, guid: 392d0f82baa1a2348a6dae6ca052be03, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: WP_Cord
+    second: {fileID: 2100000, guid: 337f948ffba9208448c8396cefaa6254, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: WP_Handset_Baked
+    second: {fileID: 2100000, guid: bdbce120f579372409e163425a08e81b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: WP_Key
+    second: {fileID: 2100000, guid: 83e2ad257076eda4c8ea4c7b9000f952, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: WP_KeyLed
+    second: {fileID: 2100000, guid: 90f7a2f92e9039a44a5a6e462aa64863, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: WP_LightBar
+    second: {fileID: 2100000, guid: 817dcd42592c2a14391005e0a050fb7b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: WP_Plate
+    second: {fileID: 2100000, guid: aed4d6f33112d3f45921bdc6daea588c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: WP_Screen
+    second: {fileID: 2100000, guid: 97bb4aa3277f4504bb3c758df3357f2e, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -16,10 +66,10 @@ ModelImporter:
     resampleCurves: 1
     optimizeGameObjects: 0
     removeConstantScaleCurves: 0
-    motionNodeName:
-    animationImportErrors:
-    animationImportWarnings:
-    animationRetargetingWarnings:
+    motionNodeName: 
+    animationImportErrors: 
+    animationImportWarnings: 
+    animationRetargetingWarnings: 
     animationDoRetargetingWarnings: 0
     importAnimatedCustomProperties: 0
     importConstraints: 0
@@ -93,7 +143,7 @@ ModelImporter:
     legStretch: 0.05
     feetSpacing: 0
     globalScale: 1
-    rootMotionBoneName:
+    rootMotionBoneName: 
     hasTranslationDoF: 0
     hasExtraRoot: 0
     skeletonHasParents: 1
@@ -106,6 +156,6 @@ ModelImporter:
   importBlendShapeDeformPercent: 1
   remapMaterialsIfMaterialImportModeIsNone: 0
   additionalBone: 0
-  userData:
-  assetBundleName:
-  assetBundleVariant:
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

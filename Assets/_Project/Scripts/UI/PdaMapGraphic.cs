@@ -10,6 +10,9 @@ namespace FactoryEscape.UI
         public Vector3 Position;
         public BoothState State;
         public string RoomId;
+
+        // 내가 수화기를 든 부스.
+        public bool Mine;
     }
 
     [RequireComponent(typeof(CanvasRenderer))]
@@ -18,6 +21,7 @@ namespace FactoryEscape.UI
         private static readonly Color _green = new Color(0.33f, 1f, 0.63f);
         private static readonly Color _amber = new Color(1f, 0.78f, 0.28f);
         private static readonly Color _red = new Color(1f, 0.24f, 0.18f);
+        private static readonly Color _blue = new Color(0.4f, 0.7f, 1f);
         private PdaMapSource _source;
         private IReadOnlyList<PdaBoothMarker> _booths;
         private int _floor;
@@ -173,8 +177,12 @@ namespace FactoryEscape.UI
                 Vector2 center =
                     Project(new Vector2(booth.Position.x, booth.Position.z))
                     + new Vector2(-28f, 0f);
-                var room = _source.RoomAt(booth.Floor, booth.Position);
-                Color tint = room != null && room.Shared ? _amber : _green;
+                // 걸 수 있는 부스는 파랑, 누가 쓰거나 통화 중이면 빨강, 내가 든 부스는 노랑.
+                Color tint = booth.State == BoothState.Idle ? _blue : _red;
+                if (booth.Mine)
+                {
+                    tint = _amber;
+                }
                 if (booth.State == BoothState.Ringing)
                 {
                     tint = Color.Lerp(_red, _amber, Mathf.PingPong(Time.unscaledTime * 3f, 1f));

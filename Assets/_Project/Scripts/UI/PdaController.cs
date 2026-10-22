@@ -348,6 +348,7 @@ namespace FactoryEscape.UI
                             Position = booth.transform.position,
                             State = booth.State,
                             RoomId = room.Id,
+                            Mine = booth == _held,
                         }
                     );
                 }
