@@ -95,6 +95,13 @@ namespace FactoryEscape.Player
         [SerializeField]
         private float _maximumPitch = 85f;
 
+        [Header("Aim Sync")]
+        [SerializeField]
+        private float _aimSyncInterval = 0.05f;
+
+        [SerializeField]
+        private float _aimSyncThreshold = 0.5f;
+
         [Header("Interaction")]
         [SerializeField]
         private float _interactionDistance = 2.5f;
@@ -128,6 +135,11 @@ namespace FactoryEscape.Player
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Owner
         );
+        private readonly NetworkVariable<float> _networkAimPitch = new(
+            0f,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server
+        );
         private Coroutine _moveToPlayerStartRoutine;
         private Renderer[] _characterRenderers;
         private Transform _leftFoot;
@@ -136,6 +148,9 @@ namespace FactoryEscape.Player
         private float _distanceSinceNoise;
         private bool _lastNoiseWasSprint;
         private float _pitch;
+        private float _lastAimPitchSent;
+        private float _lastServerAimPitchUpdateTime = float.NegativeInfinity;
+        private float _nextAimPitchSendTime;
         private bool _crouchRequested;
         private bool _localCrouching;
         private byte _localAnimation;
@@ -156,6 +171,8 @@ namespace FactoryEscape.Player
 
         public float StaminaRatio =>
             _maximumStamina > 0f ? Mathf.Clamp01(CurrentStamina / _maximumStamina) : 0f;
+
+        public Transform FlashlightAimTransform => _cameraPivot;
 
         private bool HasInputAuthority => !IsSpawned || IsOwner;
 
@@ -215,6 +232,12 @@ namespace FactoryEscape.Player
             _networkCrouching.OnValueChanged += OnCrouchingChanged;
             _networkAnimation.OnValueChanged += OnAnimationChanged;
             _networkDirection.OnValueChanged += OnDirectionChanged;
+            _networkAimPitch.OnValueChanged += OnAimPitchChanged;
+            if (!IsOwner)
+            {
+                ApplyAimPitch(_networkAimPitch.Value);
+            }
+
             SetLocalViewEnabled(IsOwner);
             SetCharacterVisible(!IsOwner);
             ApplyCrouchImmediately(_networkCrouching.Value);
@@ -243,6 +266,7 @@ namespace FactoryEscape.Player
             _networkCrouching.OnValueChanged -= OnCrouchingChanged;
             _networkAnimation.OnValueChanged -= OnAnimationChanged;
             _networkDirection.OnValueChanged -= OnDirectionChanged;
+            _networkAimPitch.OnValueChanged -= OnAimPitchChanged;
             _distanceSinceNoise = 0f;
             if (IsOwner)
             {
@@ -259,6 +283,7 @@ namespace FactoryEscape.Player
                 if (!InputBlocked)
                 {
                     UpdateView();
+                    SyncAimPitch();
                     UpdateCrouchInput();
                 }
 
@@ -342,6 +367,75 @@ namespace FactoryEscape.Player
 
             transform.Rotate(Vector3.up, yawDelta, Space.Self);
             _pitch = Mathf.Clamp(_pitch - pitchDelta, _minimumPitch, _maximumPitch);
+            _cameraPivot.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
+        }
+
+        private void SyncAimPitch()
+        {
+            if (
+                !IsSpawned
+                || !IsOwner
+                || NetworkManager.Singleton == null
+                || !NetworkManager.Singleton.IsListening
+                || Time.unscaledTime < _nextAimPitchSendTime
+            )
+            {
+                return;
+            }
+
+            float threshold = Mathf.Max(0f, _aimSyncThreshold);
+            if (Mathf.Abs(_pitch - _lastAimPitchSent) < threshold)
+            {
+                return;
+            }
+
+            _lastAimPitchSent = _pitch;
+            _nextAimPitchSendTime = Time.unscaledTime + Mathf.Max(0.01f, _aimSyncInterval);
+            SubmitAimPitchServerRpc(_pitch);
+        }
+
+        [ServerRpc]
+        private void SubmitAimPitchServerRpc(float requestedPitch)
+        {
+            if (float.IsNaN(requestedPitch) || float.IsInfinity(requestedPitch))
+            {
+                return;
+            }
+
+            float now = Time.unscaledTime;
+            float minimumInterval = Mathf.Max(0.01f, _aimSyncInterval) * 0.8f;
+            if (now - _lastServerAimPitchUpdateTime < minimumInterval)
+            {
+                return;
+            }
+
+            float validatedPitch = Mathf.Clamp(requestedPitch, _minimumPitch, _maximumPitch);
+            float threshold = Mathf.Max(0f, _aimSyncThreshold);
+            if (Mathf.Abs(validatedPitch - _networkAimPitch.Value) < threshold)
+            {
+                return;
+            }
+
+            _lastServerAimPitchUpdateTime = now;
+            _networkAimPitch.Value = validatedPitch;
+        }
+
+        private void OnAimPitchChanged(float previousPitch, float currentPitch)
+        {
+            if (!IsOwner)
+            {
+                ApplyAimPitch(currentPitch);
+            }
+        }
+
+        private void ApplyAimPitch(float pitch)
+        {
+            if (_cameraPivot == null)
+            {
+                return;
+            }
+
+            _pitch = Mathf.Clamp(pitch, _minimumPitch, _maximumPitch);
             _cameraPivot.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
         }
 
