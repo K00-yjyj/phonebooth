@@ -95,6 +95,19 @@ namespace FactoryEscape.Player
         [SerializeField]
         private float _maximumPitch = 85f;
 
+        [Header("Spectator View")]
+        [SerializeField, Min(1f)]
+        private float _spectatorDistance = 3f;
+
+        [SerializeField]
+        private float _spectatorFocusHeight = 1.6f;
+
+        [SerializeField, Range(0f, 80f)]
+        private float _spectatorPitch = 20f;
+
+        [SerializeField, Min(0f)]
+        private float _deathViewSeconds = 2f;
+
         [Header("Aim Sync")]
         [SerializeField]
         private float _aimSyncInterval = 0.05f;
@@ -158,6 +171,16 @@ namespace FactoryEscape.Player
         private float _localStamina;
         private bool _sprintExhausted;
         private bool _sprintReleasedAfterExhaustion;
+        private MonsterTarget _monsterTarget;
+        private bool _deathApplied;
+        private FirstPersonPlayerController _spectatedPlayer;
+        private float _spectatorYaw;
+        private float _deathViewEndsAt;
+        private Camera _spectatorCamera;
+        private FirstPersonPlayerController _hiddenSpectatorModel;
+        private readonly RaycastHit[] _spectatorHits = new RaycastHit[32];
+
+        public bool IsDead => _monsterTarget != null && !_monsterTarget.IsAlive;
 
         public bool IsMoving { get; private set; }
 
@@ -187,6 +210,7 @@ namespace FactoryEscape.Player
             _minimumStaminaToResume = Mathf.Clamp(_minimumStaminaToResume, 0f, _maximumStamina);
             _localStamina = _maximumStamina;
             _characterController = GetComponent<CharacterController>();
+            _monsterTarget = GetComponent<MonsterTarget>();
             if (_playerCamera == null)
             {
                 _playerCamera = GetComponentInChildren<Camera>(true);
@@ -263,6 +287,13 @@ namespace FactoryEscape.Player
 
         public override void OnNetworkDespawn()
         {
+            RestoreSpectatedModel();
+            if (_spectatorCamera != null)
+            {
+                Destroy(_spectatorCamera.gameObject);
+                _spectatorCamera = null;
+            }
+
             _networkCrouching.OnValueChanged -= OnCrouchingChanged;
             _networkAnimation.OnValueChanged -= OnAnimationChanged;
             _networkDirection.OnValueChanged -= OnDirectionChanged;
@@ -280,6 +311,35 @@ namespace FactoryEscape.Player
         {
             if (HasInputAuthority)
             {
+                if (IsDead)
+                {
+                    if (!_deathApplied)
+                    {
+                        _deathApplied = true;
+                        _deathViewEndsAt = Time.unscaledTime + _deathViewSeconds;
+                        SetCharacterVisible(true);
+                        IsMoving = false;
+                        IsSprinting = false;
+                        _localDirection = NeutralDirection;
+                        ApplyDirection(NeutralDirection);
+                        _localAnimation = IdleAnimation;
+                        ApplyAnimation(IdleAnimation);
+                        if (IsSpawned)
+                        {
+                            _networkDirection.Value = NeutralDirection;
+                            _networkAnimation.Value = IdleAnimation;
+                        }
+
+                        if (_moveToPlayerStartRoutine != null)
+                        {
+                            StopCoroutine(_moveToPlayerStartRoutine);
+                            _moveToPlayerStartRoutine = null;
+                        }
+                    }
+
+                    return;
+                }
+
                 if (!InputBlocked)
                 {
                     UpdateView();
@@ -300,6 +360,11 @@ namespace FactoryEscape.Player
 
         private void LateUpdate()
         {
+            if (HasInputAuthority && IsDead && _deathApplied)
+            {
+                UpdateSpectatorCamera();
+            }
+
             if (_characterModel == null || _leftFoot == null || _rightFoot == null)
             {
                 return;
@@ -317,6 +382,191 @@ namespace FactoryEscape.Player
         private void OnActiveSceneChanged(Scene previousScene, Scene nextScene)
         {
             RestartPlayerStartSearch();
+        }
+
+        private void UpdateSpectatorCamera()
+        {
+            if (_playerCamera == null)
+            {
+                return;
+            }
+
+            if (_spectatorCamera == null)
+            {
+                var cameraObject = new GameObject("SpectatorCamera");
+                cameraObject.transform.SetParent(transform, false);
+                cameraObject.transform.SetPositionAndRotation(
+                    _playerCamera.transform.position,
+                    _playerCamera.transform.rotation
+                );
+                _spectatorCamera = cameraObject.AddComponent<Camera>();
+                _spectatorCamera.CopyFrom(_playerCamera);
+                _spectatorCamera.nearClipPlane = Mathf.Min(_playerCamera.nearClipPlane, 0.1f);
+                cameraObject.tag = "MainCamera";
+                SetLocalViewEnabled(false);
+                cameraObject.AddComponent<AudioListener>();
+            }
+
+            if (Time.unscaledTime < _deathViewEndsAt)
+            {
+                PositionSpectatorCamera(
+                    this,
+                    transform.position + Vector3.up * 0.8f,
+                    Quaternion.Euler(90f, transform.eulerAngles.y, 0f)
+                );
+                return;
+            }
+
+            bool canLook = !InputBlocked && Cursor.lockState == CursorLockMode.Locked;
+            if (_spectatedPlayer == null || !_spectatedPlayer.IsSpawned || _spectatedPlayer.IsDead)
+            {
+                SelectSpectatorTarget(forward: true);
+            }
+            else if (canLook && Input.GetKeyDown(KeyCode.A))
+            {
+                SelectSpectatorTarget(forward: false);
+            }
+            else if (canLook && Input.GetKeyDown(KeyCode.D))
+            {
+                SelectSpectatorTarget(forward: true);
+            }
+
+            if (_spectatedPlayer == null)
+            {
+                return;
+            }
+
+            if (canLook)
+            {
+                _spectatorYaw +=
+                    Input.GetAxisRaw("Mouse X") * GameSettings.Current.MouseSensitivity;
+            }
+
+            var focus = _spectatedPlayer.transform.position + Vector3.up * _spectatorFocusHeight;
+            var rotation = Quaternion.Euler(
+                _spectatorPitch,
+                _spectatedPlayer.transform.eulerAngles.y + _spectatorYaw,
+                0f
+            );
+            PositionSpectatorCamera(_spectatedPlayer, focus, rotation);
+        }
+
+        private void PositionSpectatorCamera(
+            FirstPersonPlayerController subject,
+            Vector3 focus,
+            Quaternion rotation
+        )
+        {
+            var offset = rotation * Vector3.back * _spectatorDistance;
+            float distance = offset.magnitude;
+            // 플레이어 충돌체를 제외하고 벽 앞까지만 카메라를 둔다.
+            int hitCount = Physics.SphereCastNonAlloc(
+                focus,
+                0.2f,
+                offset.normalized,
+                _spectatorHits,
+                distance,
+                ~0,
+                QueryTriggerInteraction.Ignore
+            );
+            for (int i = 0; i < hitCount; i++)
+            {
+                var hit = _spectatorHits[i];
+                if (hit.collider.GetComponentInParent<FirstPersonPlayerController>() == null)
+                {
+                    distance = Mathf.Min(distance, Mathf.Max(0f, hit.distance - 0.05f));
+                }
+            }
+
+            if (distance < 1f && _hiddenSpectatorModel == null)
+            {
+                subject.SetCharacterVisible(false);
+                _hiddenSpectatorModel = subject;
+            }
+            else if (distance >= 1f)
+            {
+                RestoreSpectatedModel();
+            }
+
+            _spectatorCamera.transform.SetPositionAndRotation(
+                focus + offset.normalized * distance,
+                rotation
+            );
+        }
+
+        private void SelectSpectatorTarget(bool forward)
+        {
+            RestoreSpectatedModel();
+            var network = NetworkManager.Singleton;
+            if (network == null || network.SpawnManager == null)
+            {
+                _spectatedPlayer = null;
+                return;
+            }
+
+            ulong previousId =
+                _spectatedPlayer != null ? _spectatedPlayer.OwnerClientId : OwnerClientId;
+            FirstPersonPlayerController first = null;
+            FirstPersonPlayerController next = null;
+            foreach (var spawned in network.SpawnManager.SpawnedObjectsList)
+            {
+                if (!spawned.IsPlayerObject || spawned.OwnerClientId == OwnerClientId)
+                {
+                    continue;
+                }
+
+                var player = spawned.GetComponent<FirstPersonPlayerController>();
+                if (player == null || player.IsDead)
+                {
+                    continue;
+                }
+
+                if (forward)
+                {
+                    if (first == null || player.OwnerClientId < first.OwnerClientId)
+                    {
+                        first = player;
+                    }
+
+                    if (
+                        player.OwnerClientId > previousId
+                        && (next == null || player.OwnerClientId < next.OwnerClientId)
+                    )
+                    {
+                        next = player;
+                    }
+                }
+                else
+                {
+                    if (first == null || player.OwnerClientId > first.OwnerClientId)
+                    {
+                        first = player;
+                    }
+
+                    if (
+                        player.OwnerClientId < previousId
+                        && (next == null || player.OwnerClientId > next.OwnerClientId)
+                    )
+                    {
+                        next = player;
+                    }
+                }
+            }
+
+            _spectatedPlayer = next != null ? next : first;
+            if (_spectatedPlayer != null)
+            {
+                _spectatorYaw = 0f;
+            }
+        }
+
+        private void RestoreSpectatedModel()
+        {
+            if (_hiddenSpectatorModel != null)
+            {
+                _hiddenSpectatorModel.SetCharacterVisible(true);
+                _hiddenSpectatorModel = null;
+            }
         }
 
         private void ConfigureLocalPlayer()
@@ -397,7 +647,7 @@ namespace FactoryEscape.Player
         [ServerRpc]
         private void SubmitAimPitchServerRpc(float requestedPitch)
         {
-            if (float.IsNaN(requestedPitch) || float.IsInfinity(requestedPitch))
+            if (IsDead || float.IsNaN(requestedPitch) || float.IsInfinity(requestedPitch))
             {
                 return;
             }
@@ -456,6 +706,7 @@ namespace FactoryEscape.Player
         {
             if (
                 !HasInputAuthority
+                || IsDead
                 || InputBlocked
                 || Cursor.lockState != CursorLockMode.Locked
                 || _playerCamera == null
@@ -622,7 +873,7 @@ namespace FactoryEscape.Player
         [Rpc(SendTo.Server)]
         private void EmitMovementNoiseRpc(bool sprinting)
         {
-            if (_monsterSettings == null)
+            if (IsDead || _monsterSettings == null)
             {
                 return;
             }

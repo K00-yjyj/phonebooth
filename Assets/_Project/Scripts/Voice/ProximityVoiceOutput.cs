@@ -111,6 +111,14 @@ namespace FactoryEscape.Voice
             var listener = network.LocalClient?.PlayerObject;
             var channels = VoiceChannelState.Instance;
             ulong localId = network.LocalClientId;
+            bool speakerDead = channels != null && channels.IsDead(_speakerId);
+            bool listenerDead = channels != null && channels.IsDead(localId);
+            if (speakerDead != listenerDead)
+            {
+                SetFilters(false, false);
+                _source.volume = 0f;
+                return;
+            }
 
             // 통화 상대: 거리·층과 상관없이 전화 음질로 듣는다.
             bool onCall = channels != null && channels.AreInCall(localId, _speakerId);
@@ -123,11 +131,10 @@ namespace FactoryEscape.Voice
             }
 
             // 사망자 채널: 사망자끼리는 어디서든 그대로 들린다. 생존자에게는 서버가 보내지 않지만 한 번 더 막는다.
-            if (channels != null && channels.IsDead(_speakerId))
+            if (speakerDead)
             {
-                bool listenerDead = channels.IsDead(localId);
                 _source.spatialBlend = 0f;
-                _source.volume = listenerDead ? volume : 0f;
+                _source.volume = volume;
                 return;
             }
 

@@ -121,11 +121,18 @@ namespace FactoryEscape.Telephone
         public bool CanInteract(FirstPersonPlayerController player)
         {
             return IsSpawned
+                && player != null
+                && !player.IsDead
                 && (_holder.Value == NoClient || _holder.Value == player.OwnerClientId);
         }
 
         public void Interact(FirstPersonPlayerController player)
         {
+            if (player == null || player.IsDead)
+            {
+                return;
+            }
+
             ToggleReceiverRpc();
         }
 
@@ -171,6 +178,7 @@ namespace FactoryEscape.Telephone
         {
             if (
                 rpcParams.Receive.SenderClientId != _holder.Value
+                || !CanUse(rpcParams.Receive.SenderClientId)
                 || _state.Value != BoothState.OffHook
                 || !targetReference.TryGet(out var targetObject)
                 || !targetObject.TryGetComponent(out TelephoneBooth target)
