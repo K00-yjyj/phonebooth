@@ -58,6 +58,8 @@ namespace FactoryEscape.Items
         {
             var inventories = Inventories.Instance;
             return IsSpawned
+                && player != null
+                && !player.IsDead
                 && !_taken
                 && inventories != null
                 && inventories.HasFreeSlot(NetworkManager.LocalClientId);
@@ -65,6 +67,11 @@ namespace FactoryEscape.Items
 
         public void Interact(FirstPersonPlayerController player)
         {
+            if (player == null || player.IsDead)
+            {
+                return;
+            }
+
             // 응답이 오기 전 같은 아이템을 또 누르지 않게 내 화면에서 먼저 막는다. 실제 판정은 서버가 한다.
             _taken = true;
             PickUpRpc();
@@ -80,6 +87,10 @@ namespace FactoryEscape.Items
             if (
                 !IsSpawned
                 || player == null
+                || (
+                    player.TryGetComponent<FirstPersonPlayerController>(out var controller)
+                    && controller.IsDead
+                )
                 || Vector3.Distance(player.transform.position, transform.position)
                     > MaxPickupDistance
                 || Inventories.Instance == null

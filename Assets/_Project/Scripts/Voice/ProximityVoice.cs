@@ -35,6 +35,7 @@ namespace FactoryEscape.Voice
         internal const int FrameDurationMs = 20;
 
         private const string DeadTag = "dead";
+        private const string AliveTag = "alive";
 
         // 층 계산을 괴물·소음과 맞춘다.
         [SerializeField]
@@ -56,6 +57,7 @@ namespace FactoryEscape.Voice
             Mic.Init();
             _client = new NGOClient();
             _server = new NGOServer(_client);
+            _server.OnClientVoiceSettingsUpdated += ApplyChannels;
             _micInput = new UniMicInput(null);
             _session = new ClientSession<int>(_client, _micInput, StreamedAudioSourceOutput.New);
 
@@ -99,6 +101,11 @@ namespace FactoryEscape.Voice
 
             StopMic(false);
             _session?.Dispose();
+            if (_server != null)
+            {
+                _server.OnClientVoiceSettingsUpdated -= ApplyChannels;
+            }
+
             _server?.Dispose();
 #if VOICE_ECHO_CANCEL
             _echoCanceller?.Dispose();
@@ -134,7 +141,7 @@ namespace FactoryEscape.Voice
             }
         }
 
-        // 사망자 목소리는 서버가 생존자에게 아예 보내지 않는다(UniVoice 태그 라우팅).
+        // 생존자와 사망자 음성은 서버에서 양방향으로 분리한다(UniVoice 태그 라우팅).
         // 클라이언트가 보낸 음성 설정은 쓰지 않고 서버가 정한 값으로 덮는다.
         private void ApplyChannel(ulong clientId)
         {
@@ -145,6 +152,8 @@ namespace FactoryEscape.Voice
                 _server.ClientVoiceSettings.TryGetValue(id, out var current)
                 && current.myTags.Contains(DeadTag) == dead
                 && current.mutedTags.Contains(DeadTag) != dead
+                && current.myTags.Contains(AliveTag) != dead
+                && current.mutedTags.Contains(AliveTag) == dead
             )
             {
                 return;
@@ -154,13 +163,29 @@ namespace FactoryEscape.Voice
             if (dead)
             {
                 settings.myTags.Add(DeadTag);
+                settings.mutedTags.Add(AliveTag);
             }
             else
             {
                 settings.mutedTags.Add(DeadTag);
+                settings.myTags.Add(AliveTag);
             }
 
             _server.ClientVoiceSettings[id] = settings;
+        }
+
+        private void ApplyChannels()
+        {
+            var network = NetworkManager.Singleton;
+            if (network == null || !network.IsServer)
+            {
+                return;
+            }
+
+            foreach (var client in network.ConnectedClientsList)
+            {
+                ApplyChannel(client.ClientId);
+            }
         }
 
         private void AttachProximity(int peerId)

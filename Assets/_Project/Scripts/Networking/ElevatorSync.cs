@@ -1,5 +1,6 @@
 using System.Linq;
 using FactoryEscape.Escape;
+using FactoryEscape.Monster;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -31,8 +32,25 @@ namespace FactoryEscape.Networking
         }
 
         [Rpc(SendTo.Server)]
-        private void RequestFloorRpc(int shaftIndex, int floor)
+        private void RequestFloorRpc(int shaftIndex, int floor, RpcParams rpcParams = default)
         {
+            if (
+                !NetworkManager.ConnectedClients.TryGetValue(
+                    rpcParams.Receive.SenderClientId,
+                    out var client
+                )
+                || client.PlayerObject == null
+            )
+            {
+                return;
+            }
+
+            var target = client.PlayerObject.GetComponent<MonsterTarget>();
+            if (target != null && !target.IsAlive)
+            {
+                return;
+            }
+
             var shaft = ShaftAt(shaftIndex);
             if (shaft == null || shaft.IsMoving)
             {

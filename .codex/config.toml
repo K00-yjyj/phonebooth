@@ -3,6 +3,24 @@ command = "unity"
 args = ["mcp"]
 startup_timeout_sec = 30
 
+[mcp_servers.unity-editor.tools.read_text_file]
+approval_mode = "approve"
+
+[mcp_servers.unity-editor.tools.list_open_scenes]
+approval_mode = "approve"
+
+[mcp_servers.unity-editor.tools.eval]
+approval_mode = "approve"
+
+[mcp_servers.unity-editor.tools.recompile]
+approval_mode = "approve"
+
+[mcp_servers.unity-editor.tools.set_autotick]
+approval_mode = "approve"
+
+[mcp_servers.unity-editor.tools.recompile_status]
+approval_mode = "approve"
+
 [sandbox_workspace_write]
 network_access = true
 

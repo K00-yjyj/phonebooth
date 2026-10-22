@@ -106,7 +106,11 @@ namespace FactoryEscape.Items
         private void ReadInput()
         {
             var player = NetworkManager.LocalClient?.PlayerObject;
-            if (player == null || FirstPersonPlayerController.InputBlocked)
+            if (
+                player == null
+                || FirstPersonPlayerController.InputBlocked
+                || !IsAlive(NetworkManager.LocalClientId)
+            )
             {
                 return;
             }
@@ -127,6 +131,11 @@ namespace FactoryEscape.Items
         private void ToggleRpc(RpcParams rpcParams = default)
         {
             ulong sender = rpcParams.Receive.SenderClientId;
+            if (!IsAlive(sender))
+            {
+                return;
+            }
+
             var row = GetRow(sender);
             float charge = ChargeAt(row, Now);
             Store(sender, !row.IsOn && charge > 0f, charge);
@@ -137,6 +146,11 @@ namespace FactoryEscape.Items
         private void ReloadRpc(int preferredSlot, RpcParams rpcParams = default)
         {
             ulong sender = rpcParams.Receive.SenderClientId;
+            if (!IsAlive(sender))
+            {
+                return;
+            }
+
             var inventories = Inventories.Instance;
             int slot = FindBatterySlot(sender, preferredSlot);
             if (inventories == null || slot < 0 || !inventories.TryTake(sender, slot, out _))
@@ -152,9 +166,9 @@ namespace FactoryEscape.Items
             for (int i = 0; i < _rows.Count; i++)
             {
                 var row = _rows[i];
-                if (row.IsOn && ChargeAt(row, Now) <= 0f)
+                if (row.IsOn && (!IsAlive(row.ClientId) || ChargeAt(row, Now) <= 0f))
                 {
-                    Store(row.ClientId, false, 0f);
+                    Store(row.ClientId, false, ChargeAt(row, Now));
                 }
             }
         }
@@ -285,6 +299,29 @@ namespace FactoryEscape.Items
         private bool HasBattery(ulong clientId)
         {
             return FindBatterySlot(clientId, 0) >= 0;
+        }
+
+        private bool IsAlive(ulong clientId)
+        {
+            var network = NetworkManager;
+            if (network.IsServer)
+            {
+                if (
+                    !network.ConnectedClients.TryGetValue(clientId, out var client)
+                    || client.PlayerObject == null
+                )
+                {
+                    return false;
+                }
+
+                var target = client.PlayerObject.GetComponent<MonsterTarget>();
+                return target == null || target.IsAlive;
+            }
+
+            var localPlayer = network.LocalClient?.PlayerObject;
+            var localTarget =
+                localPlayer != null ? localPlayer.GetComponent<MonsterTarget>() : null;
+            return localTarget != null && localTarget.IsAlive;
         }
 
         private float ChargeAt(FlashlightRow row, double now)

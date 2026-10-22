@@ -59,7 +59,22 @@ namespace FactoryEscape.Voice
 
         public bool IsDead(ulong clientId)
         {
-            return _deadClients.Contains(clientId);
+            if (_deadClients.Contains(clientId))
+            {
+                return true;
+            }
+
+            // 목록 동기화보다 체력 동기화가 먼저 도착해도 사망 즉시 음성을 차단한다.
+            foreach (var spawned in NetworkManager.SpawnManager.SpawnedObjectsList)
+            {
+                if (spawned.IsPlayerObject && spawned.OwnerClientId == clientId)
+                {
+                    var target = spawned.GetComponent<MonsterTarget>();
+                    return target != null && !target.IsAlive;
+                }
+            }
+
+            return false;
         }
 
         public bool AreInCall(ulong first, ulong second)
