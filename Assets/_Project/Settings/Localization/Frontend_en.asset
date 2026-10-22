@@ -424,6 +424,111 @@ MonoBehaviour:
     m_Localized: STAY
     m_Metadata:
       m_Items: []
+  - m_Id: 1698696626114560
+    m_Localized: EXPLORATION MAP
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172693000
+    m_Localized: '[WHEEL] Floor
+
+      [TAB] Close PDA'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172692999
+    m_Localized: '{floor}01'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 1721017172692998
+    m_Localized: YOU
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172692997
+    m_Localized: LOCATING...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172692996
+    m_Localized: CORRIDOR
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172692995
+    m_Localized: VIEWING
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172692994
+    m_Localized: CURRENT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172692993
+    m_Localized: '{floor}F'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 1721017172692992
+    m_Localized: FLOORS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696693223439
+    m_Localized: "[WHEEL] Floor\n[{key}] Hang up \xB7 [TAB] Close"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 1721017126555648
+    m_Localized: 'LOCATION:'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696697417729
+    m_Localized: NO EXPLORED ROOMS ON THIS FLOOR
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696697417730
+    m_Localized: CONTROL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696697417731
+    m_Localized: MACHINE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696697417732
+    m_Localized: STORAGE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696697417733
+    m_Localized: STAIRS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696697417734
+    m_Localized: LIFT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1700463669612544
+    m_Localized: MAP REGISTERED & SYNCED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1700463724138496
+    m_Localized: EXPLORED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1700463724138497
+    m_Localized: SYNCED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1797563870810112
+    m_Localized: MAP REGISTERED / ALL BOOTHS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1797563908558848
+    m_Localized: REGISTER MAP
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1797563908558849
+    m_Localized: SYNC MAP
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1797563908558850
+    m_Localized: VISIT A BOOTH TO REGISTER OR SYNC MAPS
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -433,3 +538,6 @@ MonoBehaviour:
         m_Entries: 
         m_SharedEntries:
         - id: 1078094441680897
+        - id: 1698696693223439
+        - id: 1721017172692999
+        - id: 1721017172692993

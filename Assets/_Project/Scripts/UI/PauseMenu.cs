@@ -78,6 +78,8 @@ namespace FactoryEscape.UI
 
         private bool IsOpen => _panel.activeSelf;
 
+        public bool CapturesInput => IsOpen || _settingsOpen;
+
         private void Start()
         {
             _microphoneVolume.onValueChanged.AddListener(ChangeMicrophoneVolume);
@@ -130,6 +132,7 @@ namespace FactoryEscape.UI
 
         private void Open()
         {
+            GetComponentInChildren<PdaController>()?.Close();
             _draft = GameSettings.GetSaved();
             _microphoneVolume.SetValueWithoutNotify(_draft.MicrophoneVolume);
             _panel.SetActive(true);

@@ -359,6 +359,106 @@ MonoBehaviour:
     m_Key: pauseStay
     m_Metadata:
       m_Items: []
+  - m_Id: 1698696626114560
+    m_Key: pdaTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696693223439
+    m_Key: pdaReceiverHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696697417729
+    m_Key: pdaEmptyMap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696697417730
+    m_Key: pdaControlRoom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696697417731
+    m_Key: pdaMachineRoom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696697417732
+    m_Key: pdaWarehouse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696697417733
+    m_Key: pdaStairs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696697417734
+    m_Key: pdaElevator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1700463669612544
+    m_Key: pdaSyncComplete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1700463724138496
+    m_Key: pdaOwnLegend
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1700463724138497
+    m_Key: pdaSharedLegend
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017126555648
+    m_Key: pdaLocationCaption
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172692992
+    m_Key: pdaFloorSelect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172692993
+    m_Key: pdaFloorNumber
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172692994
+    m_Key: pdaCurrentFloor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172692995
+    m_Key: pdaViewingFloor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172692996
+    m_Key: pdaCorridor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172692997
+    m_Key: pdaLocating
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172692998
+    m_Key: pdaMyPosition
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172692999
+    m_Key: pdaBoothNumber
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172693000
+    m_Key: pdaCloseHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1797563870810112
+    m_Key: pdaUploadComplete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1797563908558848
+    m_Key: pdaUpload
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1797563908558849
+    m_Key: pdaDownload
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1797563908558850
+    m_Key: pdaStationHint
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

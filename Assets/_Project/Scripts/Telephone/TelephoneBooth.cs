@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using FactoryEscape.Audio;
+using FactoryEscape.Exploration;
 using FactoryEscape.Monster;
 using FactoryEscape.Player;
 using FactoryEscape.Voice;
@@ -11,7 +12,7 @@ namespace FactoryEscape.Telephone
     public enum BoothState : byte
     {
         Idle, // 수화기가 걸려 있음
-        OffHook, // 누가 수화기를 들고 있음. 이때 PDA로 걸 수 있다
+        OffHook, // 누가 수화기를 들고 있음. 이때 전화기에서 발신할 수 있다
         Dialing, // 건 쪽. 상대 부스 벨이 울리는 중
         Ringing, // 받는 쪽. 벨이 울리는 중
         InCall, // 통화 연결됨
@@ -19,7 +20,7 @@ namespace FactoryEscape.Telephone
     }
 
     // 전화부스 하나. 상태는 서버가 정해 모두에게 동기화하고, 통화가 연결되면 VoiceChannelState로 두 사람 음성을 잇는다.
-    // E키(IInteractable)로 수화기를 들고 내려놓는다. 상대 고르기는 PDA가 RequestDial로 한다.
+    // E키(IInteractable)로 수화기를 들고 내려놓는다. 발신 UI는 RequestDial을 사용한다.
     public class TelephoneBooth : NetworkBehaviour, IInteractable
     {
         public const ulong NoClient = ulong.MaxValue;
@@ -33,6 +34,9 @@ namespace FactoryEscape.Telephone
         private const float MarkerSearchRadius = 2f;
 
         private static readonly List<TelephoneBooth> _all = new List<TelephoneBooth>();
+
+        // Server-only team archive. Every booth accesses the same uploaded snapshot union.
+        private static readonly HashSet<int> _registeredMap = new HashSet<int>();
         private static readonly Color _idleColor = new Color(0.25f, 0.25f, 0.25f);
         private static readonly Color _ringColor = new Color(1f, 0.1f, 0.05f);
         private static readonly Color _callColor = new Color(0.1f, 1f, 0.2f);
@@ -72,6 +76,10 @@ namespace FactoryEscape.Telephone
 
         public override void OnNetworkSpawn()
         {
+            if (IsServer && _all.Count == 0)
+            {
+                _registeredMap.Clear();
+            }
             _all.Add(this);
             _lampBlock = new MaterialPropertyBlock();
             HideSpawnMarker();
@@ -80,6 +88,34 @@ namespace FactoryEscape.Telephone
         public override void OnNetworkDespawn()
         {
             _all.Remove(this);
+            if (IsServer && _all.Count == 0)
+            {
+                _registeredMap.Clear();
+            }
+        }
+
+        public bool CanAccessMap(ulong clientId)
+        {
+            return IsSpawned && CanUse(clientId);
+        }
+
+        internal static void RegisterMap(NetworkList<int> rooms)
+        {
+            for (int index = 0; index < rooms.Count; index++)
+            {
+                _registeredMap.Add(rooms[index]);
+            }
+        }
+
+        internal static void DownloadMap(NetworkList<int> rooms)
+        {
+            foreach (int room in _registeredMap)
+            {
+                if (!rooms.Contains(room))
+                {
+                    rooms.Add(room);
+                }
+            }
         }
 
         public bool CanInteract(FirstPersonPlayerController player)
@@ -93,7 +129,7 @@ namespace FactoryEscape.Telephone
             ToggleReceiverRpc();
         }
 
-        // PDA가 부른다. 이 부스 수화기를 든 사람만 걸 수 있고, 서버가 다시 확인한다.
+        // 발신 UI가 부른다. 이 부스 수화기를 든 사람만 걸 수 있고, 서버가 다시 확인한다.
         public void RequestDial(TelephoneBooth target)
         {
             DialRpc(target.NetworkObject);
@@ -115,6 +151,11 @@ namespace FactoryEscape.Telephone
             }
 
             _holder.Value = sender;
+            var player = NetworkManager.ConnectedClients[sender].PlayerObject;
+            if (player.TryGetComponent(out PlayerExploration exploration))
+            {
+                exploration.SyncAtBooth(this);
+            }
             if (_state.Value == BoothState.Ringing)
             {
                 Connect();
@@ -250,21 +291,32 @@ namespace FactoryEscape.Telephone
 
         private bool CanUse(ulong clientId)
         {
-            if (
-                !NetworkManager.ConnectedClients.TryGetValue(clientId, out var client)
-                || client.PlayerObject == null
-            )
+            NetworkObject player;
+            if (IsServer)
+            {
+                player = NetworkManager.ConnectedClients.TryGetValue(clientId, out var client)
+                    ? client.PlayerObject
+                    : null;
+            }
+            else
+            {
+                player =
+                    clientId == NetworkManager.LocalClientId
+                        ? NetworkManager.LocalClient?.PlayerObject
+                        : null;
+            }
+            if (player == null)
             {
                 return false;
             }
 
-            var target = client.PlayerObject.GetComponent<MonsterTarget>();
+            var target = player.GetComponent<MonsterTarget>();
             if (target != null && !target.IsAlive)
             {
                 return false;
             }
 
-            Vector3 offset = client.PlayerObject.transform.position - transform.position;
+            Vector3 offset = player.transform.position - transform.position;
             return new Vector2(offset.x, offset.z).sqrMagnitude <= UseDistance * UseDistance
                 && Mathf.Abs(offset.y) <= UseHeight;
         }

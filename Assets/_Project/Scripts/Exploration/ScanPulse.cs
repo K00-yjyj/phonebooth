@@ -1,6 +1,4 @@
 using System;
-using FactoryEscape.Player;
-using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
@@ -18,7 +16,7 @@ namespace FactoryEscape.Exploration
     //     옆으로는 표면 점과 같은 간격 격자에 살짝 흩뜨려 놓고, 점마다 앞선보다 조금씩 느려서 앞쪽은 빽빽하고 뒤로 처질수록 듬성듬성 옅어진다.
     // 표면은 화면에 보이는 곳(깊이)에만, 떠 있는 점은 눈에서 막힘이 없는 곳에만 생겨 벽 너머로는 보이지 않는다.
     // 주변을 밝히지 않는다(색은 1 이하, 표면은 덮어 그림). 괴물 소음은 내지 않는다.
-    // 지도·미션이 생기면 Tab 입력에서 Fire를 부르고, 발견 판정은 Started와 Radius로 같은 파동을 따라간다.
+    // PDA를 열 때 Fire를 부르며, 후속 발견 판정은 Started와 Radius로 같은 파동을 따라간다.
     // 렌더러 설정 파일을 건드리지 않도록 실행 시 만들어 스캔 중인 게임 카메라에만 패스를 끼워 넣는다.
     public sealed class ScanPulse : MonoBehaviour
     {
@@ -65,9 +63,6 @@ namespace FactoryEscape.Exploration
         private const float ParticleMinLifetime = 0.5f;
         private const float ParticleMaxLifetime = 0.8f;
         private const float ParticleMaxAlpha = 0.8f;
-
-        // 임시: 지도(PDA) 입력이 생기기 전까지 Tab으로 직접 쏴 본다. PDA 열기에 Fire를 연결하면 지운다.
-        private const KeyCode TestFireKey = KeyCode.Tab;
 
         // 끝까지 퍼진 뒤 이 시간 동안 사라진다.
         private const float FadeSeconds = 0.4f;
@@ -158,11 +153,6 @@ namespace FactoryEscape.Exploration
 
         private void Update()
         {
-            if (Input.GetKeyDown(TestFireKey) && !FirstPersonPlayerController.InputBlocked)
-            {
-                FireFromLocalCamera();
-            }
-
             float radius = Radius;
             if (!IsActive || radius >= MaxRadius || radius < ParticleNearDistance)
             {
@@ -293,17 +283,6 @@ namespace FactoryEscape.Exploration
             renderer.minParticleSize = 0.003f;
             renderer.sharedMaterial = material;
             return particles;
-        }
-
-        private static void FireFromLocalCamera()
-        {
-            var network = NetworkManager.Singleton;
-            var player = network != null ? network.LocalClient?.PlayerObject : null;
-            var camera = player != null ? player.GetComponentInChildren<Camera>() : null;
-            if (camera != null && camera.isActiveAndEnabled)
-            {
-                Fire(camera.transform.position, camera.transform.forward);
-            }
         }
 
         private void EnqueuePass(ScriptableRenderContext context, Camera camera)
