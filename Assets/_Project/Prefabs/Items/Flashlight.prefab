@@ -95,11 +95,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Items.FlashlightModel
   _range: 18
   _spotAngle: 55
-  _intensity: 5
+  _intensity: 12
   _color: {r: 1, g: 0.88, b: 0.7, a: 1}
-  _throwIntensity: 25
-  _throwStartDistance: 4
-  _throwFullDistance: 8
+  _boostStartDistance: 4
   _lowBrightness: 0.35
   _needleEmptyAngle: -110
   _needleFullAngle: 110

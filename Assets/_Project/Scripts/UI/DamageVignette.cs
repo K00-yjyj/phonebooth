@@ -1,4 +1,5 @@
 using FactoryEscape.Player;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -11,7 +12,7 @@ namespace FactoryEscape.UI
     {
         private const int TextureSize = 128;
 
-        // 로컬 플레이어가 생기면 그 플레이어의 PlayerHealth를 연결한다.
+        // 샌드박스는 여기에 직접 연결한다. 비어 있으면 게임 씬의 로컬 플레이어를 실행 시 찾는다.
         [SerializeField]
         private PlayerHealth _health;
 
@@ -38,9 +39,23 @@ namespace FactoryEscape.UI
 
         private void Update()
         {
+            if (_health == null)
+            {
+                _health = FindLocalPlayerHealth();
+            }
+
             float target = _health != null && _health.IsWounded ? 1f : 0f;
             _strength = Mathf.MoveTowards(_strength, target, _fadeSpeed * Time.deltaTime);
             ApplyStrength();
+        }
+
+        // 로컬 플레이어는 HUD보다 늦게 스폰되므로 생길 때까지 매 프레임 찾는다.
+        private static PlayerHealth FindLocalPlayerHealth()
+        {
+            var network = NetworkManager.Singleton;
+            var player =
+                network != null && network.IsListening ? network.LocalClient?.PlayerObject : null;
+            return player != null ? player.GetComponent<PlayerHealth>() : null;
         }
 
         private void ApplyStrength()

@@ -12,11 +12,6 @@ namespace FactoryEscape.Player
         [SerializeField]
         private int _hitsToDie = 2;
 
-        // 마지막으로 맞은 뒤 이 시간 동안 더 맞지 않으면 다친 상태가 풀린다.
-        [SerializeField]
-        private float _recoverDelay = 30f;
-
         public int HitsToDie => _hitsToDie;
-        public float RecoverDelay => _recoverDelay;
     }
 }

@@ -30,9 +30,17 @@ namespace FactoryEscape.UI
         private readonly List<ulong> _gone = new List<ulong>();
         private RectTransform _canvas;
 
+        // 시연에서는 이름표를 쓰지 않는다. 다시 켜려면 true로 바꾼다.
+        private static readonly bool _enabled = false;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void CreateRuntime()
         {
+            if (!_enabled)
+            {
+                return;
+            }
+
             var root = new GameObject("PlayerNameTags");
             DontDestroyOnLoad(root);
             root.AddComponent<PlayerNameTags>();

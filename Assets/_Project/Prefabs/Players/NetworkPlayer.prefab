@@ -138,6 +138,7 @@ GameObject:
   - component: {fileID: 8144603251855853583}
   - component: {fileID: 994056461095293520}
   - component: {fileID: 7985390865879485422}
+  - component: {fileID: 763262059529107928}
   m_Layer: 0
   m_Name: NetworkPlayer
   m_TagString: Untagged
@@ -432,3 +433,16 @@ Animator:
   m_CorrespondingSourceObject: {fileID: 4402721389931940425, guid: 743e5f99fcdf01d4a8b79f17997cfb91, type: 3}
   m_PrefabInstance: {fileID: 5984182271166359646}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &763262059529107928
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7450218996588036775}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5b7f83d17f51384bbf2a5ee2d3a5798, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Player.PlayerHealth
+  _settings: {fileID: 11400000, guid: dbd432844753ebd47924d6f126a7112a, type: 2}

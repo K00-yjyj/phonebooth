@@ -10,11 +10,14 @@ namespace FactoryEscape.Items
         private const string LensName = "Flashlight_Lens";
         private const string NeedleName = "Flashlight_GaugeNeedle";
 
-        // 보조 불빛을 비친 지점에서 얼마나 앞(손전등 쪽)에 둘지(m).
-        private const float ThrowBackoff = 4f;
-
         // 원 안에서 최대 밝기를 유지하는 안쪽 각도 비율. 클수록 가운데만 몰리지 않고 원 전체가 고르게 밝다.
         private const float InnerAngleRatio = 0.8f;
+
+        // 비친 거리에 따른 세기 증가 지수. 2면 비친 지점 밝기가 거리와 상관없이 같고, 그보다 작으면 먼 곳이 조금 어둡다.
+        private const float BoostPower = 1.5f;
+
+        // 세기 배율이 초당 바뀌는 최대량. 문틀 가장자리를 스칠 때 밝기가 튀지 않게 한다.
+        private const float BoostSmoothing = 6f;
 
         private static readonly int _emissionColorId = Shader.PropertyToID("_EmissionColor");
 
@@ -25,22 +28,17 @@ namespace FactoryEscape.Items
         [SerializeField]
         private float _spotAngle = 55f;
 
+        // 비친 지점이 _boostStartDistance 안일 때의 세기.
         [SerializeField]
-        private float _intensity = 5f;
+        private float _intensity = 12f;
 
         [SerializeField]
         private Color _color = new Color(1f, 0.88f, 0.7f);
 
-        // 멀리 비친 곳을 밝히는 보조 불빛 세기. 빛은 거리 제곱으로 약해져서 본 불빛만으로는 먼 곳이 거의 안 보인다.
+        // 빛은 거리 제곱으로 약해져서 불빛 하나로는 먼 곳이 거의 안 보인다.
+        // 비친 지점이 이 거리보다 멀면 거리 비율에 따라 세기를 키운다. 가까운 곳은 본 세기 그대로다.
         [SerializeField]
-        private float _throwIntensity = 25f;
-
-        // 비친 지점이 이 거리부터 보조 불빛이 켜지기 시작해 두 번째 거리에서 최대가 된다. 가까운 곳은 본 불빛만으로 충분히 밝다.
-        [SerializeField]
-        private float _throwStartDistance = 4f;
-
-        [SerializeField]
-        private float _throwFullDistance = 8f;
+        private float _boostStartDistance = 4f;
 
         // 잔량이 바닥일 때 남는 밝기 비율. 부족 구간에서 이 값까지 어두워진다.
         [SerializeField, Range(0f, 1f)]
@@ -54,12 +52,12 @@ namespace FactoryEscape.Items
         private float _needleFullAngle = 110f;
 
         private Light _light;
-        private Light _throw;
         private Renderer _lens;
         private Transform _needle;
         private Color _lensEmission;
         private MaterialPropertyBlock _lensBlock;
         private float _flickerSeed;
+        private float _boost = 1f;
 
         private void Awake()
         {
@@ -73,14 +71,6 @@ namespace FactoryEscape.Items
             _light.color = _color;
             _light.shadows = LightShadows.Soft;
             _light.enabled = false;
-
-            // 그림자 없이 비친 지점 근처만 비추므로 범위를 짧게 둬서 벽 너머로 새지 않게 한다.
-            _throw = new GameObject("BeamThrow").AddComponent<Light>();
-            _throw.transform.SetParent(_light.transform, false);
-            _throw.type = LightType.Spot;
-            _throw.color = _color;
-            _throw.shadows = LightShadows.None;
-            _throw.enabled = false;
 
             var lens = FindChild(LensName);
             _lens = lens != null ? lens.GetComponent<Renderer>() : null;
@@ -98,8 +88,12 @@ namespace FactoryEscape.Items
         {
             float brightness = on ? Brightness(charge, lowCharge) : 0f;
             _light.enabled = brightness > 0f;
-            _light.intensity = _intensity * brightness;
-            UpdateThrow(brightness);
+            if (_light.enabled)
+            {
+                UpdateBoost();
+            }
+
+            _light.intensity = _intensity * brightness * _boost;
 
             if (_lens != null)
             {
@@ -114,35 +108,23 @@ namespace FactoryEscape.Items
             }
         }
 
-        // 손전등 방향으로 처음 닿는 곳의 조금 앞에 보조 불빛을 두고, 본 불빛과 같은 크기의 원을 비추게 각도를 맞춘다.
-        private void UpdateThrow(float brightness)
+        // 손전등 방향으로 처음 닿는 곳까지의 거리로 세기 배율을 정한다. 문 구멍처럼 레이가 멀리 빠지면
+        // 가까운 문틀은 그만큼 더 밝아지는데, 이는 실제 손전등과 같은 결과다.
+        private void UpdateBoost()
         {
             var beam = _light.transform;
-            float distance =
-                brightness > 0f
-                && Physics.Raycast(
-                    beam.position,
-                    beam.forward,
-                    out var hit,
-                    _range,
-                    Physics.DefaultRaycastLayers,
-                    QueryTriggerInteraction.Ignore
-                )
-                    ? hit.distance
-                    : _range;
-            float weight = Mathf.InverseLerp(_throwStartDistance, _throwFullDistance, distance);
-            _throw.enabled = brightness > 0f && weight > 0f;
-            if (!_throw.enabled)
-            {
-                return;
-            }
-
-            float radius = distance * Mathf.Tan(_spotAngle * 0.5f * Mathf.Deg2Rad);
-            _throw.transform.localPosition = Vector3.forward * (distance - ThrowBackoff);
-            _throw.spotAngle = 2f * Mathf.Atan(radius / ThrowBackoff) * Mathf.Rad2Deg;
-            _throw.innerSpotAngle = _throw.spotAngle * InnerAngleRatio;
-            _throw.range = ThrowBackoff * 2f;
-            _throw.intensity = _throwIntensity * brightness * weight;
+            float distance = Physics.Raycast(
+                beam.position,
+                beam.forward,
+                out var hit,
+                _range,
+                Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore
+            )
+                ? hit.distance
+                : _range;
+            float target = Mathf.Pow(Mathf.Max(1f, distance / _boostStartDistance), BoostPower);
+            _boost = Mathf.MoveTowards(_boost, target, BoostSmoothing * Time.deltaTime);
         }
 
         // 부족 구간에서는 잔량에 따라 어두워지고, 잔량이 적을수록 자주 꺼질 듯 깜빡인다.
