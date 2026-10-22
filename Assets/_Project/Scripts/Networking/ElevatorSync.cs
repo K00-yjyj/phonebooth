@@ -70,6 +70,25 @@ namespace FactoryEscape.Networking
             }
         }
 
+        // 시작 엘리베이터는 맵에 하나뿐이다. 전원이 나갔는지는 서버만 판단하고, 문은 모든 피어에서 함께 닫는다.
+        public void CloseEntryDoor()
+        {
+            if (IsServer)
+            {
+                CloseEntryDoorRpc();
+            }
+        }
+
+        [Rpc(SendTo.Everyone)]
+        private void CloseEntryDoorRpc()
+        {
+            var entry = FindAnyObjectByType<ElevatorEntrySequence>();
+            if (entry != null)
+            {
+                entry.CloseForGood();
+            }
+        }
+
         // 모든 피어가 같은 맵을 만들므로 위치 순서로 같은 엘리베이터를 가리킬 수 있다.
         private static ElevatorShaft[] Shafts()
         {
