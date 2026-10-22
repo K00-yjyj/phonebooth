@@ -356,7 +356,7 @@ namespace FactoryEscape.Player
 
         private void UpdateView()
         {
-            if (_cameraPivot == null)
+            if (_cameraPivot == null || Cursor.lockState != CursorLockMode.Locked)
             {
                 return;
             }
@@ -454,7 +454,12 @@ namespace FactoryEscape.Player
         // 지금 바라보는 상호작용 대상. 없으면 null이다. 화면의 E 안내와 E키가 같은 판정을 쓴다.
         public IInteractable FindInteractable()
         {
-            if (!HasInputAuthority || InputBlocked || _playerCamera == null)
+            if (
+                !HasInputAuthority
+                || InputBlocked
+                || Cursor.lockState != CursorLockMode.Locked
+                || _playerCamera == null
+            )
             {
                 return null;
             }
