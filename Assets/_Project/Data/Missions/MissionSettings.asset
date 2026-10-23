@@ -33,6 +33,10 @@ MonoBehaviour:
     Weight: 1
     MaxPerGame: 1
     MinPlayers: 1
+  - Prefab: {fileID: 2647906697178925652, guid: 99f802d76d068754fb2e08755a925034, type: 3}
+    Weight: 1
+    MaxPerGame: 1
+    MinPlayers: 1
   _repairHoldSeconds: 6
   _machineNoiseInterval: 1.5
   _timeLimitStartScale: 1

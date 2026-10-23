@@ -9,6 +9,9 @@ namespace FactoryEscape.Items
     {
         Recovery,
         Battery,
+
+        // 발전기 부품. 맵 생성기 자리가 아니라 GeneratorMission이 따로 놓는다.
+        GeneratorPart,
     }
 
     // 맵에 놓인 아이템 하나를 E키로 줍게 하는 네트워크 오브젝트. ItemSpawner가 서버에서 아이템 자리마다 스폰한다.

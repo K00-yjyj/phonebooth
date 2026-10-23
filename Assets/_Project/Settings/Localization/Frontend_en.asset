@@ -788,6 +788,21 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 313224911569813585
+  - m_Id: 2496467187359744
+    m_Localized: PICK UP PART
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2496467283828736
+    m_Localized: INSERT PART
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2496467283828737
+    m_Localized: START GENERATOR
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
   references:
     version: 2
     RefIds:
@@ -838,3 +853,6 @@ MonoBehaviour:
         - id: 2488340266180608
         - id: 2488340379426816
         - id: 2488340379426817
+        - id: 2496467187359744
+        - id: 2496467283828736
+        - id: 2496467283828737
