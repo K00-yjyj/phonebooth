@@ -771,6 +771,21 @@ MonoBehaviour:
     m_Localized: "\uAD34\uBB3C\uC2DC\uC810"
     m_Metadata:
       m_Items: []
+  - m_Id: 2488340266180608
+    m_Localized: "{floor} \uB204\uB974\uAE30"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2488340379426816
+    m_Localized: "\uC785\uB825 \uC9C0\uC6B0\uAE30"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2488340379426817
+    m_Localized: "\uCF54\uB4DC \uC785\uB825"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
   references:
     version: 2
     RefIds:
@@ -818,3 +833,6 @@ MonoBehaviour:
         - id: 2441114010980353
         - id: 2441114015174656
         - id: 2441114015174657
+        - id: 2488340266180608
+        - id: 2488340379426816
+        - id: 2488340379426817

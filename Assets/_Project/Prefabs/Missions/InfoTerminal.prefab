@@ -14,7 +14,7 @@ GameObject:
   - component: {fileID: 8473977702672957668}
   - component: {fileID: 3410244598006502731}
   m_Layer: 0
-  m_Name: ValveTerminal
+  m_Name: InfoTerminal
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -98,7 +98,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 507ef75a95f970949bc0cfdec3a91dc9, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Missions.ValveTerminal
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Missions.InfoTerminal
   ShowTopMostFoldoutHeaderGroup: 1
   _targetText: {fileID: 7672700828950510873}
   _timeBar: {fileID: 296950281027065690}
