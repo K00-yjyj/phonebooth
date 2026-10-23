@@ -14,10 +14,31 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Missions.MissionSettings
   _difficulty: 2
   _levels:
-  - RepairTargets: 0000000002000000030000000300000004000000
-  - RepairTargets: 0000000003000000040000000400000005000000
-  - RepairTargets: 0000000004000000050000000600000007000000
+  - MaxMissions: 6
+    EscapeTarget: 3
+  - MaxMissions: 7
+    EscapeTarget: 4
+  - MaxMissions: 8
+    EscapeTarget: 5
+  _missions:
+  - Prefab: {fileID: 2647906697178925652, guid: a33ac9c29c49411429f35fff6be97292, type: 3}
+    Weight: 1
+    MaxPerGame: 0
+    MinPlayers: 1
+  - Prefab: {fileID: 5782089681056517283, guid: d9693c7e23163b542a47a072f9305caf, type: 3}
+    Weight: 1
+    MaxPerGame: 2
+    MinPlayers: 1
   _repairHoldSeconds: 6
   _machineNoiseInterval: 1.5
   _timeLimitStartScale: 1
   _timeLimitEndScale: 0.6
+  _infoCallSeconds: 20
+  _infoTravelSpeed: 3
+  _infoPlayerFactors:
+  - 0
+  - 1.5
+  - 1.2
+  - 1
+  - 0.9
+  _infoFailLockSeconds: 10

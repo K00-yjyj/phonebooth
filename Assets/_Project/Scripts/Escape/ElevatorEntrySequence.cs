@@ -112,6 +112,13 @@ namespace FactoryEscape.Escape
             _door.Close();
         }
 
+        // 탈출 목표를 채우면 닫혔던 문을 다시 열고 다시 닫지 않는다. 입장 연출이 아직 진행 중이면 그쪽의 닫기도 막는다.
+        internal void Reopen()
+        {
+            _closed = true;
+            _door.Open();
+        }
+
         private void Play()
         {
             if (_played)

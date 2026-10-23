@@ -955,12 +955,9 @@ public sealed class TempMapGenerator : MonoBehaviour
             chosen.Add((phone.Kind, phone.Position));
         }
 
-        // 미션 2~4개, 아이템 최대 8개, 괴물 1마리 (후보가 모자라면 있는 만큼만)
+        // 미션 자리는 후보를 모두 넘기고 MissionDirector가 판마다 개수를 골라 쓴다. 아이템 최대 8개, 괴물 1마리 (후보가 모자라면 있는 만큼만)
         chosen.AddRange(
-            spawns
-                .Where(s => s.Kind == "MissionSpawnPoint")
-                .Take(random.Next(2, 5))
-                .Select(s => (s.Kind, s.Position))
+            spawns.Where(s => s.Kind == "MissionSpawnPoint").Select(s => (s.Kind, s.Position))
         );
         // 아이템 자리 중 층마다 1개를 정신력·스태미너 회복 아이템(캔)으로 쓰고, 나머지는 배터리 자리로 둔다.
         // 배터리 모델이 없으면 예전처럼 일반 아이템 자리(초록 상자)로 둔다.

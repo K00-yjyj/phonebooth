@@ -8,7 +8,8 @@ using UnityEngine.SceneManagement;
 
 namespace FactoryEscape.Missions
 {
-    // 게임 씬에 하나 둔다. 모든 피어가 맵을 만든 뒤 서버가 미션 자리(노란 원기둥)에 미션을 스폰하고, 완료 수를 집계해 목표 달성을 알린다.
+    // 게임 씬에 하나 둔다. 모든 피어가 맵을 만든 뒤 서버가 미션 자리 중 스테이지의 최대 미션 수만큼 무작위로 골라
+    // MissionSettings 목록의 미션을 배치하고, 스테이지의 탈출 목표만큼 완료되면 탈출 가능(GoalReached)을 알린다.
     public sealed class MissionDirector : NetworkBehaviour
     {
         // 전용 방에 딸린 미션. 맵 생성기가 그 방에 남긴 자리 표시(이름)마다 방과 같은 위치·방향으로 하나씩 스폰한다.
@@ -25,25 +26,32 @@ namespace FactoryEscape.Missions
         [SerializeField]
         private MonsterSettings _monsterSettings;
 
-        // 자리마다 순서대로 돌아가며 스폰한다. 지금은 일반 수리 하나다.
-        [SerializeField]
-        private NetworkObject[] _missionPrefabs;
-
         [SerializeField]
         private RoomMission[] _roomMissions;
 
         private readonly NetworkVariable<int> _completed = new NetworkVariable<int>();
         private readonly NetworkVariable<int> _target = new NetworkVariable<int>();
+        private readonly NetworkVariable<int> _placed = new NetworkVariable<int>();
+
+        // 탈출 가능 여부는 서버만 정한다. 목표 달성 또는 미션을 하나도 못 놓은 판(탈출이 막히지 않게)에 켜진다.
+        private readonly NetworkVariable<bool> _escapeUnlocked = new NetworkVariable<bool>();
 
         public static MissionDirector Instance { get; private set; }
 
-        // 모든 피어에서 완료 수가 바뀔 때 발생한다. 목표 달성(탈출 층 해금)은 GoalReached로 확인한다.
+        // 모든 피어에서 완료 수·목표가 바뀔 때 발생한다.
         public event Action CompletedChanged;
+
+        // 모든 피어에서 완료 수가 목표에 처음 닿을 때 한 번 발생한다. 탈출 쪽(엘리베이터·UI)이 받는다.
+        public event Action EscapeUnlocked;
 
         public MissionSettings Settings => _settings;
         public int Completed => _completed.Value;
         public int Target => _target.Value;
-        public bool GoalReached => _target.Value > 0 && _completed.Value >= _target.Value;
+
+        // 이번 판에 배치된 미션 수.
+        public int Placed => _placed.Value;
+
+        public bool GoalReached => _escapeUnlocked.Value;
 
         // 시간제한 미션의 유효 시간에 곱한다. 수리가 진행될수록 줄어든다.
         public float TimeLimitScale =>
@@ -60,9 +68,10 @@ namespace FactoryEscape.Missions
         {
             Instance = this;
             _completed.OnValueChanged += OnCompletedChanged;
+            _target.OnValueChanged += OnTargetChanged;
+            _escapeUnlocked.OnValueChanged += OnEscapeUnlockedChanged;
             if (IsServer)
             {
-                _target.Value = _settings.RepairTarget(NetworkManager.ConnectedClientsIds.Count);
                 NetworkManager.SceneManager.OnLoadEventCompleted += SpawnMissions;
             }
         }
@@ -70,6 +79,8 @@ namespace FactoryEscape.Missions
         public override void OnNetworkDespawn()
         {
             _completed.OnValueChanged -= OnCompletedChanged;
+            _target.OnValueChanged -= OnTargetChanged;
+            _escapeUnlocked.OnValueChanged -= OnEscapeUnlockedChanged;
             if (IsServer)
             {
                 NetworkManager.SceneManager.OnLoadEventCompleted -= SpawnMissions;
@@ -90,15 +101,39 @@ namespace FactoryEscape.Missions
             }
 
             _completed.Value++;
+            if (_completed.Value >= _target.Value)
+            {
+                _escapeUnlocked.Value = true;
+            }
+
             Debug.Log(
                 $"[MissionDirector] {mission.name} 완료 ({_completed.Value}/{_target.Value})"
-                    + (GoalReached ? " 목표 달성" : "")
+                    + (GoalReached ? " 탈출 가능" : "")
             );
         }
 
         private void OnCompletedChanged(int previous, int current)
         {
             CompletedChanged?.Invoke();
+        }
+
+        private void OnTargetChanged(int previous, int current)
+        {
+            CompletedChanged?.Invoke();
+        }
+
+        private void OnEscapeUnlockedChanged(bool previous, bool current)
+        {
+            if (previous || !current)
+            {
+                return;
+            }
+
+            EscapeUnlocked?.Invoke();
+            if (IsServer && ElevatorSync.Instance != null)
+            {
+                ElevatorSync.Instance.ReopenEntryDoor();
+            }
         }
 
         private void SpawnMissions(
@@ -113,44 +148,208 @@ namespace FactoryEscape.Missions
                 return;
             }
 
-            int roomMissions = 0;
+            var entries = SpawnableEntries();
+            var free = new List<Vector3>();
+            foreach (var marker in SpawnMarkers.Find(Mission.SpawnMarkerName))
+            {
+                free.Add(SpawnMarkers.Ground(marker.position));
+            }
+
+            Shuffle(free);
+            int spots = free.Count;
+            int players = NetworkManager.ConnectedClientsIds.Count;
+            var counts = new Dictionary<MissionSettings.Entry, int>();
+
+            // 방 전용 미션은 그 방이 나오면 항상 놓고, 스테이지의 최대 미션 수에 포함한다.
+            int placed = SpawnRoomMissions();
+
+            // 섞인 순서대로 본체 자리를 정한다. 맞는 미션이 없던 자리는 다른 미션의 추가 자리로 쓸 수 있게 남긴다.
+            foreach (var main in free.ToArray())
+            {
+                if (placed >= _settings.MaxMissions)
+                {
+                    break;
+                }
+
+                if (!free.Remove(main))
+                {
+                    continue;
+                }
+
+                var entry = Pick(entries, counts, players, main, free);
+                if (entry == null)
+                {
+                    free.Add(main);
+                    continue;
+                }
+
+                var mission = entry.Prefab.GetComponent<Mission>();
+                var extras = new List<Pose>();
+                for (int i = 0; i < free.Count && extras.Count < mission.ExtraSpotCount; )
+                {
+                    if (mission.AcceptsExtraSpot(main, free[i]))
+                    {
+                        extras.Add(new Pose(free[i], SpawnMarkers.FacingAwayFromWall(free[i])));
+                        free.RemoveAt(i);
+                    }
+                    else
+                    {
+                        i++;
+                    }
+                }
+
+                var instance = Instantiate(
+                    entry.Prefab,
+                    main,
+                    SpawnMarkers.FacingAwayFromWall(main)
+                );
+                instance.GetComponent<Mission>().AssignExtraSpots(extras);
+                instance.Spawn(destroyWithScene: true);
+                counts[entry] = counts.TryGetValue(entry, out int count) ? count + 1 : 1;
+                placed++;
+            }
+
+            _placed.Value = placed;
+            _target.Value = _settings.EscapeTarget(placed);
+            if (placed == 0)
+            {
+                Debug.LogError(
+                    "[MissionDirector] 미션을 하나도 놓지 못해 탈출을 바로 엽니다(미션 자리·MissionSettings 목록 확인)."
+                );
+                _escapeUnlocked.Value = true;
+            }
+            Debug.Log(
+                $"[MissionDirector] 미션 {placed}개 배치(자리 {spots}개, 최대 {_settings.MaxMissions}개), 탈출 목표 {_target.Value}/{placed}"
+            );
+            if (_target.Value < _settings.PlannedEscapeTarget)
+            {
+                Debug.LogWarning(
+                    $"[MissionDirector] 맵의 미션 자리가 모자라 탈출 목표를 {_settings.PlannedEscapeTarget}에서 {_target.Value}로 줄였습니다."
+                );
+            }
+        }
+
+        private int SpawnRoomMissions()
+        {
+            int spawned = 0;
             foreach (var roomMission in _roomMissions ?? Array.Empty<RoomMission>())
             {
                 foreach (var marker in SpawnMarkers.Find(roomMission.MarkerName))
                 {
                     Instantiate(roomMission.Prefab, marker.position, marker.rotation)
                         .Spawn(destroyWithScene: true);
-                    roomMissions++;
+                    spawned++;
                 }
             }
 
-            if (_missionPrefabs == null || _missionPrefabs.Length == 0)
+            return spawned;
+        }
+
+        // 프리팹이 비었거나 Mission이 없거나 네트워크 프리팹 목록에 없으면 스폰할 수 없으니 이유를 알리고 뺀다.
+        private List<MissionSettings.Entry> SpawnableEntries()
+        {
+            var entries = new List<MissionSettings.Entry>();
+            foreach (var entry in _settings.Missions)
             {
-                Debug.LogWarning("[MissionDirector] 미션 프리팹이 없어 미션을 만들지 않았습니다.");
-                return;
+                if (entry == null || entry.Prefab == null || entry.Weight <= 0f)
+                {
+                    continue;
+                }
+
+                if (entry.Prefab.GetComponent<Mission>() == null)
+                {
+                    Debug.LogError(
+                        $"[MissionDirector] {entry.Prefab.name}에 Mission을 상속한 컴포넌트가 없어 뺍니다."
+                    );
+                    continue;
+                }
+
+                if (!NetworkManager.NetworkConfig.Prefabs.Contains(entry.Prefab.gameObject))
+                {
+                    Debug.LogError(
+                        $"[MissionDirector] {entry.Prefab.name}이 네트워크 프리팹 목록(DefaultNetworkPrefabs)에 없어 뺍니다."
+                    );
+                    continue;
+                }
+
+                entries.Add(entry);
             }
 
-            int index = 0;
-            foreach (var marker in SpawnMarkers.Find(Mission.SpawnMarkerName))
+            if (entries.Count == 0)
             {
-                Vector3 position = SpawnMarkers.Ground(marker.position);
-                var prefab = _missionPrefabs[index % _missionPrefabs.Length];
-                index++;
-                Instantiate(prefab, position, SpawnMarkers.FacingAwayFromWall(position))
-                    .Spawn(destroyWithScene: true);
+                Debug.LogWarning(
+                    "[MissionDirector] 배치할 수 있는 미션이 없습니다(MissionSettings 목록 확인)."
+                );
             }
 
-            if (index == 0)
+            return entries;
+        }
+
+        // 이 자리에 놓을 수 있는 미션 중 가중치로 하나를 고른다. 없으면 null.
+        private static MissionSettings.Entry Pick(
+            List<MissionSettings.Entry> entries,
+            Dictionary<MissionSettings.Entry, int> counts,
+            int players,
+            Vector3 main,
+            List<Vector3> free
+        )
+        {
+            var fits = new List<MissionSettings.Entry>();
+            float total = 0f;
+            foreach (var entry in entries)
             {
-                Debug.LogWarning(
-                    "[MissionDirector] 생성된 맵에 미션 자리가 없어 미션을 만들지 않았습니다."
-                );
+                counts.TryGetValue(entry, out int count);
+                if (
+                    players < entry.MinPlayers
+                    || (entry.MaxPerGame > 0 && count >= entry.MaxPerGame)
+                    || !HasExtraSpots(entry.Prefab.GetComponent<Mission>(), main, free)
+                )
+                {
+                    continue;
+                }
+
+                fits.Add(entry);
+                total += entry.Weight;
             }
-            else if (index + roomMissions < _target.Value)
+
+            float roll = UnityEngine.Random.value * total;
+            foreach (var entry in fits)
             {
-                Debug.LogWarning(
-                    $"[MissionDirector] 미션 자리 {index + roomMissions}개가 수리 목표 {_target.Value}보다 적습니다."
-                );
+                roll -= entry.Weight;
+                if (roll < 0f)
+                {
+                    return entry;
+                }
+            }
+
+            return fits.Count > 0 ? fits[fits.Count - 1] : null;
+        }
+
+        private static bool HasExtraSpots(Mission mission, Vector3 main, List<Vector3> free)
+        {
+            int needed = mission.ExtraSpotCount;
+            foreach (var candidate in free)
+            {
+                if (needed <= 0)
+                {
+                    break;
+                }
+
+                if (mission.AcceptsExtraSpot(main, candidate))
+                {
+                    needed--;
+                }
+            }
+
+            return needed <= 0;
+        }
+
+        private static void Shuffle(List<Vector3> list)
+        {
+            for (int i = list.Count - 1; i > 0; i--)
+            {
+                int j = UnityEngine.Random.Range(0, i + 1);
+                (list[i], list[j]) = (list[j], list[i]);
             }
         }
     }

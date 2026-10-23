@@ -408,8 +408,6 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _settings: {fileID: 11400000, guid: 370ea19fb20100344af1574f37747f47, type: 2}
   _monsterSettings: {fileID: 11400000, guid: be475c2ae917fa24c8259fd2468acea7, type: 2}
-  _missionPrefabs:
-  - {fileID: 2647906697178925652, guid: a33ac9c29c49411429f35fff6be97292, type: 3}
   _roomMissions:
   - MarkerName: GlassMazeSpawnPoint
     Prefab: {fileID: 6943299120253354079, guid: a927f1ca010cf1e41b03a994aa3adfcb, type: 3}

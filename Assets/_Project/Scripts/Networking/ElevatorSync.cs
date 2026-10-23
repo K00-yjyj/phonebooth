@@ -89,6 +89,25 @@ namespace FactoryEscape.Networking
             }
         }
 
+        // 탈출 목표를 채우면 MissionDirector(서버)가 부른다. 닫혀 있던 시작 엘리베이터 문을 모든 피어에서 다시 연다.
+        public void ReopenEntryDoor()
+        {
+            if (IsServer)
+            {
+                ReopenEntryDoorRpc();
+            }
+        }
+
+        [Rpc(SendTo.Everyone)]
+        private void ReopenEntryDoorRpc()
+        {
+            var entry = FindAnyObjectByType<ElevatorEntrySequence>();
+            if (entry != null)
+            {
+                entry.Reopen();
+            }
+        }
+
         // 모든 피어가 같은 맵을 만들므로 위치 순서로 같은 엘리베이터를 가리킬 수 있다.
         private static ElevatorShaft[] Shafts()
         {

@@ -32,6 +32,15 @@
 - 거리·시야·벽 가림·대상 선택은 `InteractionTargeting`의 공통 판정을 사용한다. 기능 코드나 HUD에 별도 거리·시선 판정을 복제하지 않는다. 서버 권한·거리·상태 검증은 해당 기능에서 유지한다.
 - 검증에는 안내 대상과 실행 대상 일치, 키 변경 시 실제 입력·안내 동시 변경, 거리 이탈·벽·사용 불가 상태에서 두 경로 차단, 한영 문구를 포함한다.
 
+## 미션(기믹) 추가
+
+- 새 미션을 만들거나 수정하기 전에 `docs/development/missions.md`를 읽고 공통 경로로 구현한다.
+- `Mission`을 상속해 조작만 구현하고 성공은 서버에서 `Complete()`로 알린다. 배치·완료 집계·탈출 목표를 기능 코드에서 따로 만들지 않는다.
+- 프리팹을 `DefaultNetworkPrefabs`에 등록하고 `Data/Missions/MissionSettings.asset`의 `Missions` 목록에 추가해야 판마다 무작위 배치에 나온다. 씬에 직접 두지 않는다.
+- 수치(스테이지별 최대 미션 수·탈출 목표, 정보 교환형 시간 공식)는 `MissionSettings.asset`에서만 조정하고 코드에 고정하지 않는다.
+- 다른 위치가 필요한 미션은 `ExtraSpotCount`·`AcceptsExtraSpot`으로 자리를 요청하고, 정보 교환형 주기는 `InfoExchange.Period`를 쓴다.
+- 검증에는 로컬 호스트 배치(`[MissionDirector]` 로그), 성공·실패, 완료 집계를 포함한다.
+
 ## Jira
 
 - Epic·Story·Task만 사용한다. 버그 수정은 새 Task로 등록한다.

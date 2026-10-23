@@ -33,7 +33,7 @@ namespace FactoryEscape.Networking
         [SerializeField, Min(0)]
         private int _stampSlotCount = 4;
 
-        // 계약서에 적는 수리 목표. 난이도·인원별 값은 이 에셋에서 조정한다.
+        // 계약서에 적는 수리 목표. 스테이지별 값은 이 에셋에서 조정한다.
         [SerializeField]
         private FactoryEscape.Missions.MissionSettings _missionSettings;
 
@@ -45,7 +45,7 @@ namespace FactoryEscape.Networking
         // 서버에서만 발생한다. 전원 서명한 상태에서 방장이 작업 시작을 누르면 알린다.
         public event Action WorkStartRequested;
 
-        public int RepairTarget => _missionSettings.RepairTarget(Members.Count);
+        public int RepairTarget => _missionSettings.PlannedEscapeTarget;
 
         public bool AllSigned
         {
