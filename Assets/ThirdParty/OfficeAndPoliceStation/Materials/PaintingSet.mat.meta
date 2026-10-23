@@ -1,0 +1,16 @@
+fileFormatVersion: 2
+guid: bee53b63aa3001f4f802e00d0540cd53
+timeCreated: 1541611593
+licenseType: Store
+NativeFormatImporter:
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 74311
+  packageName: Office and Police Station Pack (Modular)
+  packageVersion: 2.0.0
+  assetPath: Assets/OfficeAndPoliceStation/Materials/PaintingSet.mat
+  uploadId: 1005286

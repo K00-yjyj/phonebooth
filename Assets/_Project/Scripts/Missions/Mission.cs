@@ -1,0 +1,105 @@
+using System.Collections.Generic;
+using FactoryEscape.Networking;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace FactoryEscape.Missions
+{
+    // 구역 미션 하나. 완료는 서버가 정해 모두에게 동기화하고 MissionDirector가 집계한다.
+    // 새 기믹은 이 클래스를 상속해 조작만 구현하고, 끝나면 Complete()를 부른다.
+    // 배치는 MissionDirector가 MissionSettings 목록에서 무작위로 정한다(docs/development/missions.md).
+    public abstract class Mission : NetworkBehaviour
+    {
+        public const ulong NoClient = ulong.MaxValue;
+        public const string SpawnMarkerName = "MissionSpawnPoint";
+
+        private static readonly List<Mission> _all = new List<Mission>();
+
+        private readonly List<Pose> _extraSpots = new List<Pose>();
+
+        private readonly NetworkVariable<bool> _completed = new NetworkVariable<bool>();
+
+        public static IReadOnlyList<Mission> All => _all;
+
+        public bool IsCompleted => _completed.Value;
+
+        public int Floor => MissionDirector.Instance.FloorOf(transform.position);
+
+        // 정보 단말기처럼 본체와 떨어진 자리가 더 필요한 미션은 개수를 돌려준다. 자리마다 방 하나를 쓴다.
+        // 서버가 프리팹에서 읽으므로 상수처럼 구현한다.
+        public virtual int ExtraSpotCount => 0;
+
+        // 서버에서만 채워진다. 스폰 직전에 받으므로 OnNetworkSpawn(서버)에서 부품을 스폰하면 된다.
+        protected IReadOnlyList<Pose> ExtraSpots => _extraSpots;
+
+        // 추가 자리 후보가 이 미션에 맞는지. 예: 본체와 다른 층만 받기. 프리팹에서 부르므로 필드를 쓰지 않는다.
+        public virtual bool AcceptsExtraSpot(Vector3 main, Vector3 candidate)
+        {
+            return true;
+        }
+
+        public override void OnNetworkSpawn()
+        {
+            _all.Add(this);
+            // 쓰지 않은 자리 표시도 보이지 않게 한다. 맵은 피어마다 따로 만들어지므로 모든 피어에서 숨긴다.
+            SpawnMarkers.HideAll(SpawnMarkerName);
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            _all.Remove(this);
+        }
+
+        internal void AssignExtraSpots(IEnumerable<Pose> spots)
+        {
+            _extraSpots.Clear();
+            _extraSpots.AddRange(spots);
+        }
+
+        // 서버에서만 부른다. 두 번 불러도 한 번만 집계된다.
+        protected void Complete()
+        {
+            if (!IsServer || _completed.Value)
+            {
+                return;
+            }
+
+            _completed.Value = true;
+            MissionDirector.Instance.ReportCompleted(this);
+        }
+
+        // 기획서 부스와 같은 기준: 수평 거리와 높이 차 안에 살아 있는 플레이어가 있어야 조작할 수 있다.
+        protected bool IsPlayerInRange(ulong clientId, float distance, float height)
+        {
+            NetworkObject player;
+            if (IsServer)
+            {
+                player = NetworkManager.ConnectedClients.TryGetValue(clientId, out var client)
+                    ? client.PlayerObject
+                    : null;
+            }
+            else
+            {
+                player =
+                    clientId == NetworkManager.LocalClientId
+                        ? NetworkManager.LocalClient?.PlayerObject
+                        : null;
+            }
+
+            if (player == null)
+            {
+                return false;
+            }
+
+            var target = player.GetComponent<Monster.MonsterTarget>();
+            if (target != null && !target.IsAlive)
+            {
+                return false;
+            }
+
+            Vector3 offset = player.transform.position - transform.position;
+            return new Vector2(offset.x, offset.z).sqrMagnitude <= distance * distance
+                && Mathf.Abs(offset.y) <= height;
+        }
+    }
+}

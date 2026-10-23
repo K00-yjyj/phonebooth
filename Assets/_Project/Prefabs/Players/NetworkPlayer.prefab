@@ -137,6 +137,9 @@ GameObject:
   - component: {fileID: 5874724025075643043}
   - component: {fileID: 8144603251855853583}
   - component: {fileID: 994056461095293520}
+  - component: {fileID: 7985390865879485422}
+  - component: {fileID: 763262059529107928}
+  - component: {fileID: 5262651659556087142}
   m_Layer: 0
   m_Name: NetworkPlayer
   m_TagString: Untagged
@@ -274,8 +277,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Player.FirstPersonPlayerController
   ShowTopMostFoldoutHeaderGroup: 1
   _walkSpeed: 3
-  _sprintSpeed: 5
+  _sprintSpeed: 5.5
   _gravity: -20
+  _maximumStamina: 100
+  _staminaDrainPerSecond: 20
+  _staminaRecoveryPerSecond: 20
+  _minimumStaminaToResume: 30
+  _monsterSettings: {fileID: 11400000, guid: be475c2ae917fa24c8259fd2468acea7, type: 2}
   _crouchKey: 306
   _crouchSpeed: 1.5
   _standingHeight: 1.8
@@ -290,6 +298,13 @@ MonoBehaviour:
   _playerCamera: {fileID: 8868643563830894579}
   _minimumPitch: -85
   _maximumPitch: 85
+  _spectatorDistance: 3
+  _spectatorFocusHeight: 1.6
+  _spectatorPitch: 20
+  _deathViewSeconds: 2
+  _aimSyncInterval: 0.05
+  _aimSyncThreshold: 0.5
+  _interactionDistance: 2.5
   _characterModel: {fileID: 3728542537475580631}
   _animator: {fileID: 7932402273171792407}
 --- !u!114 &994056461095293520
@@ -304,6 +319,48 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e291f40bd2bc27f42b21bf65b9da5351, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.MonsterTarget
+  _flashlightAim: {fileID: 1415398159992854982}
+--- !u!114 &7985390865879485422
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7450218996588036775}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1bccbfdedbdc29e4383499548166f341, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.VoiceNoiseEmitter
+  _monsterSettings: {fileID: 11400000, guid: be475c2ae917fa24c8259fd2468acea7, type: 2}
+  _interval: 0.5
+--- !u!114 &763262059529107928
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7450218996588036775}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5b7f83d17f51384bbf2a5ee2d3a5798, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Player.PlayerHealth
+  ShowTopMostFoldoutHeaderGroup: 1
+  _settings: {fileID: 11400000, guid: dbd432844753ebd47924d6f126a7112a, type: 2}
+--- !u!114 &5262651659556087142
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7450218996588036775}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 846ac1578c95eb54880d33ebb8247ffb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Exploration.PlayerExploration
+  ShowTopMostFoldoutHeaderGroup: 1
 --- !u!1 &8014602438281085965
 GameObject:
   m_ObjectHideFlags: 0

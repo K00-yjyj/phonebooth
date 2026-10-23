@@ -1,6 +1,8 @@
 # Bongmin
 
 - 팀: Monster·Player
+- TIL: [`bongmin/TIL/`](bongmin/TIL/) (날짜별 기록)
+- 학습 노트: [`bongmin/notes/`](bongmin/notes/) (ML-Agents 훈련 순서 등)
 - Git 작성자: `bongmin`
 
 ## 맡은 영역
@@ -30,6 +32,26 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-165 괴물 모델·애니메이션 적용
 - S15P31E107-215 괴물 층 계산 기준을 맵 층 높이 9 m로 수정
 - S15P31E107-218 괴물 작업 관련 문서 최신화
+- S15P31E107-236 괴물 시각 감지 게이지 적용
+- S15P31E107-238 손전등 켠 플레이어 괴물 감지 강화
+- S15P31E107-239 소음 기억 기반 순찰 가중치 적용
+- S15P31E107-240 괴물 환풍구 숨기·연출 클라이언트 동기화
+- S15P31E107-242 괴물 수색 시작 위치에 도주 방향 반영
+- S15P31E107-243 놓친 직후 쫓던 플레이어 소리로 추격 유지
+- S15P31E107-245 괴물 환풍구 동기화 호스트·클라이언트 검증
+- S15P31E107-260 괴물 AI 학습용 ML-Agents 4.1.0 패키지 추가
+- S15P31E107-263 ML-Agents 학습 파이프라인 연결 테스트(테스트 씬·에이전트·Linux 서버 빌드 메뉴·학습 설정, `tools/monster-ai/README.md`)
+- S15P31E107-265 괴물 방 선택 강화학습 설계 문서 (`docs/development/monster-learning.md`)
+- S15P31E107-266 괴물 학습 씬 오프라인 부트스트랩 구현 (`Scenes/Sandbox/MonsterTraining`, Linux 서버 빌드 메뉴)
+- S15P31E107-268 괴물 학습용 플레이어 봇 구현 (`Scripts/Monster/Learning/PlayerBot`)
+- S15P31E107-276 플레이어 달리기 속도를 기획서 값 5.5 m/s로 조정 (`NetworkPlayer.prefab`, 윤지 님 영역, 사전 공유)
+- S15P31E107-278 플레이어 시체를 괴물 길찾기 장애물로 처리 (`PlayerHealth`)
+- S15P31E107-279 괴물이 들은 소리 위치에 거리 비례 오차 적용 (거리의 30%, 최대 6 m)
+- S15P31E107-285 괴물 순찰 방 선택 학습 에이전트 v1 (`MonsterAgent`, `IPatrolRoomChooser`)
+- S15P31E107-291 플레이어 스태미너 회복 20/초·30%에서 다시 달리기로 조정 (`NetworkPlayer.prefab`, 윤지 님 영역, 학습 봇 동일)
+- S15P31E107-293 괴물 초반 조우 규칙 제거, 수색 중 알아채기 게이지(절반), 학습 첫 추격 보상
+- S15P31E107-294 혼자 최신 게임을 바로 실행하는 로컬 테스트 씬 (`Scenes/Sandbox/LocalGameplay`)
+- S15P31E107-295 괴물 추격이 실제 위치 대신 마지막으로 보거나 들은 자극을 쫓도록 변경
 
 ## 작업 메모
 
@@ -51,8 +73,8 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 
 아직 Jira Task가 없는 항목이다. 시작할 때 Task를 만든다.
 
-- 괴물 네트워크 동기화: 괴물 판정은 서버에서만 돈다. 환풍구에서 사라지기와 긁힘 소리·덮개 흔들림은 아직 호스트 화면에만 보인다. 괴물 프리팹을 네트워크 오브젝트로 만들 때 클라이언트에 전달한다.
-- 괴물 애니메이션은 서버에서만 정해진다. 클라이언트에 보이게 하려면 괴물을 네트워크 오브젝트로 만들 때 NetworkAnimator를 붙인다.
+- 괴물 네트워크 동기화: 괴물 판정은 서버에서만 돈다. `MonsterSandbox`에서 호스트·클라이언트로 환풍구 숨김·연출·순간 이동·애니메이션을 확인했다(S15P31E107-245, 방법은 `docs/development/monster-ai.md` 테스트 씬). 실제 게임 씬에 환풍구 지점이 생기면 거기서 2인 이상으로 다시 확인한다.
+- 손전등 감지 마무리: 카메라 상하 각도 동기화와 `NetworkPlayer.prefab`의 `Flashlight Aim` 연결은 윤지 님이 S15P31E107-234에서 한다. 머지되면 `MonsterSandbox`에서 켠 상태 감지 30 m, 불빛 18 m·55°를 검증한다.
 - 층 번호 기준: 괴물은 맵 생성기와 같은 층 높이 9 m로 층을 나눈다(S15P31E107-215, 기획서도 9 m로 맞춤). 맵 층 높이가 바뀌면 `MonsterSettings`, `team-agreements.md`, 기획서를 함께 고친다.
 - 맵 연결: 생성기가 방마다 `MonsterWaypoint`, 환풍구 지점에 `MonsterVent`를 붙이고 NavMesh를 구워야 실제 맵에서 괴물이 돈다. 지금 생성기에는 환풍구 지점이 없다. 맵 팀(준성·수원)과 맞춘다. 자세한 내용은 `docs/development/monster-ai.md`의 "맵 연결에 필요한 것".
 - 연결 대기: 실제 소리(발소리·전화·엘리베이터·미션)는 각 기능에서 `NoiseEvents.Emit`을, 음성 기능은 `VoiceNoiseEmitter.IsSpeaking`을 연결해야 한다. 괴물 시작 위치·등장 시점(문 열림 10초 뒤)도 아직 없다. 사망 뒤 조작 막기·배터리 떨어뜨리기·관전 전환은 `PlayerHealth.Changed`/`IsDead`에 연결한다.

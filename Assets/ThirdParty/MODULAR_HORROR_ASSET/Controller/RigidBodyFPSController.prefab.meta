@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 4f9c0df08b5925348899bad1ced12a42
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 342062
+  packageName: 'Modular Horror Kit: Industrial Edition'
+  packageVersion: 1.0
+  assetPath: Assets/MODULAR_HORROR_ASSET/Controller/RigidBodyFPSController.prefab
+  uploadId: 811366

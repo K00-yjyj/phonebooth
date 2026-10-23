@@ -1,0 +1,2366 @@
+fileFormatVersion: 2
+guid: 016b23e3593a2ab42b5f7deb97de541c
+timeCreated: 1467898554
+licenseType: Store
+ModelImporter:
+  serializedVersion: 19
+  fileIDToRecycleName:
+    100000: Head
+    100002: Head1_Mesh
+    100004: Head2_Mesh
+    100006: Head3_Mesh
+    100008: HeadEnd
+    100010: Hips
+    100012: Hips1_Mesh
+    100014: Hips2_Mesh
+    100016: //RootNode
+    100018: LeftArm
+    100020: LeftArm_Mesh
+    100022: LeftFoot
+    100024: LeftFoot_Mesh
+    100026: LeftForeArm
+    100028: LeftForeArm_Mesh
+    100030: LeftHand
+    100032: LeftHand_Mesh
+    100034: LeftHandIndex1
+    100036: LeftHandIndex1_Mesh
+    100038: LeftHandIndex2
+    100040: LeftHandIndex2_Mesh
+    100042: LeftHandIndex3
+    100044: LeftHandIndex3_Mesh
+    100046: LeftHandIndex4
+    100048: LeftHandMiddle1
+    100050: LeftHandMiddle1_Mesh
+    100052: LeftHandMiddle2
+    100054: LeftHandMiddle2_Mesh
+    100056: LeftHandMiddle3
+    100058: LeftHandMiddle3_Mesh
+    100060: LeftHandMiddle4
+    100062: LeftHandPinky1
+    100064: LeftHandPinky1_Mesh
+    100066: LeftHandPinky2
+    100068: LeftHandPinky2_Mesh
+    100070: LeftHandPinky3
+    100072: LeftHandPinky3_Mesh
+    100074: LeftHandPinky4
+    100076: LeftHandRing1
+    100078: LeftHandRing1_Mesh
+    100080: LeftHandRing2
+    100082: LeftHandRing2_Mesh
+    100084: LeftHandRing3
+    100086: LeftHandRing3_Mesh
+    100088: LeftHandRing4
+    100090: LeftHandThumb1
+    100092: LeftHandThumb1_Mesh
+    100094: LeftHandThumb2
+    100096: LeftHandThumb2_Mesh
+    100098: LeftHandThumb3
+    100100: LeftHandThumb3_Mesh
+    100102: LeftHandThumb4
+    100104: LeftLeg
+    100106: LeftLeg1_Mesh
+    100108: LeftLeg2_Mesh
+    100110: LeftShoulder
+    100112: LeftShoulder_Mesh
+    100114: LeftToe
+    100116: LeftToe_Mesh
+    100118: LeftToeEnd
+    100120: LeftUpLeg
+    100122: LeftUpLeg_Mesh
+    100124: Neck
+    100126: Neck_Mesh
+    100128: RightArm
+    100130: RightArm_Mesh
+    100132: RightFoot
+    100134: RightFoot_Mesh
+    100136: RightForeArm
+    100138: RightForeArm_Mesh
+    100140: RightHand
+    100142: RightHand_Mesh
+    100144: RightHandIndex1
+    100146: RightHandIndex1_Mesh
+    100148: RightHandIndex2
+    100150: RightHandIndex2_Mesh
+    100152: RightHandIndex3
+    100154: RightHandIndex3_Mesh
+    100156: RightHandIndex4
+    100158: RightHandMiddle1
+    100160: RightHandMiddle1_Mesh
+    100162: RightHandMiddle2
+    100164: RightHandMiddle2_Mesh
+    100166: RightHandMiddle3
+    100168: RightHandMiddle3_Mesh
+    100170: RightHandMiddle4
+    100172: RightHandPinky1
+    100174: RightHandPinky1_Mesh
+    100176: RightHandPinky2
+    100178: RightHandPinky2_Mesh
+    100180: RightHandPinky3
+    100182: RightHandPinky3_Mesh
+    100184: RightHandPinky4
+    100186: RightHandRing1
+    100188: RightHandRing1_Mesh
+    100190: RightHandRing2
+    100192: RightHandRing2_Mesh
+    100194: RightHandRing3
+    100196: RightHandRing3_Mesh
+    100198: RightHandRing4
+    100200: RightHandThumb1
+    100202: RightHandThumb1_Mesh
+    100204: RightHandThumb2
+    100206: RightHandThumb2_Mesh
+    100208: RightHandThumb3
+    100210: RightHandThumb3_Mesh
+    100212: RightHandThumb4
+    100214: RightLeg
+    100216: RightLeg1_Mesh
+    100218: RightLeg2_Mesh
+    100220: RightShoulder
+    100222: RightShoulder_Mesh
+    100224: RightToe
+    100226: RightToe_Mesh
+    100228: RightToeEnd
+    100230: RightUpLeg
+    100232: RightUpLeg_Mesh
+    100234: Root
+    100236: Spine1
+    100238: Spine1_Mesh
+    100240: Spine2
+    100242: Spine2_Mesh
+    100244: Spine3
+    400000: Head
+    400002: Head1_Mesh
+    400004: Head2_Mesh
+    400006: Head3_Mesh
+    400008: HeadEnd
+    400010: Hips
+    400012: Hips1_Mesh
+    400014: Hips2_Mesh
+    400016: //RootNode
+    400018: LeftArm
+    400020: LeftArm_Mesh
+    400022: LeftFoot
+    400024: LeftFoot_Mesh
+    400026: LeftForeArm
+    400028: LeftForeArm_Mesh
+    400030: LeftHand
+    400032: LeftHand_Mesh
+    400034: LeftHandIndex1
+    400036: LeftHandIndex1_Mesh
+    400038: LeftHandIndex2
+    400040: LeftHandIndex2_Mesh
+    400042: LeftHandIndex3
+    400044: LeftHandIndex3_Mesh
+    400046: LeftHandIndex4
+    400048: LeftHandMiddle1
+    400050: LeftHandMiddle1_Mesh
+    400052: LeftHandMiddle2
+    400054: LeftHandMiddle2_Mesh
+    400056: LeftHandMiddle3
+    400058: LeftHandMiddle3_Mesh
+    400060: LeftHandMiddle4
+    400062: LeftHandPinky1
+    400064: LeftHandPinky1_Mesh
+    400066: LeftHandPinky2
+    400068: LeftHandPinky2_Mesh
+    400070: LeftHandPinky3
+    400072: LeftHandPinky3_Mesh
+    400074: LeftHandPinky4
+    400076: LeftHandRing1
+    400078: LeftHandRing1_Mesh
+    400080: LeftHandRing2
+    400082: LeftHandRing2_Mesh
+    400084: LeftHandRing3
+    400086: LeftHandRing3_Mesh
+    400088: LeftHandRing4
+    400090: LeftHandThumb1
+    400092: LeftHandThumb1_Mesh
+    400094: LeftHandThumb2
+    400096: LeftHandThumb2_Mesh
+    400098: LeftHandThumb3
+    400100: LeftHandThumb3_Mesh
+    400102: LeftHandThumb4
+    400104: LeftLeg
+    400106: LeftLeg1_Mesh
+    400108: LeftLeg2_Mesh
+    400110: LeftShoulder
+    400112: LeftShoulder_Mesh
+    400114: LeftToe
+    400116: LeftToe_Mesh
+    400118: LeftToeEnd
+    400120: LeftUpLeg
+    400122: LeftUpLeg_Mesh
+    400124: Neck
+    400126: Neck_Mesh
+    400128: RightArm
+    400130: RightArm_Mesh
+    400132: RightFoot
+    400134: RightFoot_Mesh
+    400136: RightForeArm
+    400138: RightForeArm_Mesh
+    400140: RightHand
+    400142: RightHand_Mesh
+    400144: RightHandIndex1
+    400146: RightHandIndex1_Mesh
+    400148: RightHandIndex2
+    400150: RightHandIndex2_Mesh
+    400152: RightHandIndex3
+    400154: RightHandIndex3_Mesh
+    400156: RightHandIndex4
+    400158: RightHandMiddle1
+    400160: RightHandMiddle1_Mesh
+    400162: RightHandMiddle2
+    400164: RightHandMiddle2_Mesh
+    400166: RightHandMiddle3
+    400168: RightHandMiddle3_Mesh
+    400170: RightHandMiddle4
+    400172: RightHandPinky1
+    400174: RightHandPinky1_Mesh
+    400176: RightHandPinky2
+    400178: RightHandPinky2_Mesh
+    400180: RightHandPinky3
+    400182: RightHandPinky3_Mesh
+    400184: RightHandPinky4
+    400186: RightHandRing1
+    400188: RightHandRing1_Mesh
+    400190: RightHandRing2
+    400192: RightHandRing2_Mesh
+    400194: RightHandRing3
+    400196: RightHandRing3_Mesh
+    400198: RightHandRing4
+    400200: RightHandThumb1
+    400202: RightHandThumb1_Mesh
+    400204: RightHandThumb2
+    400206: RightHandThumb2_Mesh
+    400208: RightHandThumb3
+    400210: RightHandThumb3_Mesh
+    400212: RightHandThumb4
+    400214: RightLeg
+    400216: RightLeg1_Mesh
+    400218: RightLeg2_Mesh
+    400220: RightShoulder
+    400222: RightShoulder_Mesh
+    400224: RightToe
+    400226: RightToe_Mesh
+    400228: RightToeEnd
+    400230: RightUpLeg
+    400232: RightUpLeg_Mesh
+    400234: Root
+    400236: Spine1
+    400238: Spine1_Mesh
+    400240: Spine2
+    400242: Spine2_Mesh
+    400244: Spine3
+    2300000: Head1_Mesh
+    2300002: Head2_Mesh
+    2300004: Head3_Mesh
+    2300006: Hips1_Mesh
+    2300008: Hips2_Mesh
+    2300010: LeftArm_Mesh
+    2300012: LeftFoot_Mesh
+    2300014: LeftForeArm_Mesh
+    2300016: LeftHand_Mesh
+    2300018: LeftHandIndex1_Mesh
+    2300020: LeftHandIndex2_Mesh
+    2300022: LeftHandIndex3_Mesh
+    2300024: LeftHandMiddle1_Mesh
+    2300026: LeftHandMiddle2_Mesh
+    2300028: LeftHandMiddle3_Mesh
+    2300030: LeftHandPinky1_Mesh
+    2300032: LeftHandPinky2_Mesh
+    2300034: LeftHandPinky3_Mesh
+    2300036: LeftHandRing1_Mesh
+    2300038: LeftHandRing2_Mesh
+    2300040: LeftHandRing3_Mesh
+    2300042: LeftHandThumb1_Mesh
+    2300044: LeftHandThumb2_Mesh
+    2300046: LeftHandThumb3_Mesh
+    2300048: LeftLeg1_Mesh
+    2300050: LeftLeg2_Mesh
+    2300052: LeftShoulder_Mesh
+    2300054: LeftToe_Mesh
+    2300056: LeftUpLeg_Mesh
+    2300058: Neck_Mesh
+    2300060: RightArm_Mesh
+    2300062: RightFoot_Mesh
+    2300064: RightForeArm_Mesh
+    2300066: RightHand_Mesh
+    2300068: RightHandIndex1_Mesh
+    2300070: RightHandIndex2_Mesh
+    2300072: RightHandIndex3_Mesh
+    2300074: RightHandMiddle1_Mesh
+    2300076: RightHandMiddle2_Mesh
+    2300078: RightHandMiddle3_Mesh
+    2300080: RightHandPinky1_Mesh
+    2300082: RightHandPinky2_Mesh
+    2300084: RightHandPinky3_Mesh
+    2300086: RightHandRing1_Mesh
+    2300088: RightHandRing2_Mesh
+    2300090: RightHandRing3_Mesh
+    2300092: RightHandThumb1_Mesh
+    2300094: RightHandThumb2_Mesh
+    2300096: RightHandThumb3_Mesh
+    2300098: RightLeg1_Mesh
+    2300100: RightLeg2_Mesh
+    2300102: RightShoulder_Mesh
+    2300104: RightToe_Mesh
+    2300106: RightUpLeg_Mesh
+    2300108: Spine1_Mesh
+    2300110: Spine2_Mesh
+    3300000: Head1_Mesh
+    3300002: Head2_Mesh
+    3300004: Head3_Mesh
+    3300006: Hips1_Mesh
+    3300008: Hips2_Mesh
+    3300010: LeftArm_Mesh
+    3300012: LeftFoot_Mesh
+    3300014: LeftForeArm_Mesh
+    3300016: LeftHand_Mesh
+    3300018: LeftHandIndex1_Mesh
+    3300020: LeftHandIndex2_Mesh
+    3300022: LeftHandIndex3_Mesh
+    3300024: LeftHandMiddle1_Mesh
+    3300026: LeftHandMiddle2_Mesh
+    3300028: LeftHandMiddle3_Mesh
+    3300030: LeftHandPinky1_Mesh
+    3300032: LeftHandPinky2_Mesh
+    3300034: LeftHandPinky3_Mesh
+    3300036: LeftHandRing1_Mesh
+    3300038: LeftHandRing2_Mesh
+    3300040: LeftHandRing3_Mesh
+    3300042: LeftHandThumb1_Mesh
+    3300044: LeftHandThumb2_Mesh
+    3300046: LeftHandThumb3_Mesh
+    3300048: LeftLeg1_Mesh
+    3300050: LeftLeg2_Mesh
+    3300052: LeftShoulder_Mesh
+    3300054: LeftToe_Mesh
+    3300056: LeftUpLeg_Mesh
+    3300058: Neck_Mesh
+    3300060: RightArm_Mesh
+    3300062: RightFoot_Mesh
+    3300064: RightForeArm_Mesh
+    3300066: RightHand_Mesh
+    3300068: RightHandIndex1_Mesh
+    3300070: RightHandIndex2_Mesh
+    3300072: RightHandIndex3_Mesh
+    3300074: RightHandMiddle1_Mesh
+    3300076: RightHandMiddle2_Mesh
+    3300078: RightHandMiddle3_Mesh
+    3300080: RightHandPinky1_Mesh
+    3300082: RightHandPinky2_Mesh
+    3300084: RightHandPinky3_Mesh
+    3300086: RightHandRing1_Mesh
+    3300088: RightHandRing2_Mesh
+    3300090: RightHandRing3_Mesh
+    3300092: RightHandThumb1_Mesh
+    3300094: RightHandThumb2_Mesh
+    3300096: RightHandThumb3_Mesh
+    3300098: RightLeg1_Mesh
+    3300100: RightLeg2_Mesh
+    3300102: RightShoulder_Mesh
+    3300104: RightToe_Mesh
+    3300106: RightUpLeg_Mesh
+    3300108: Spine1_Mesh
+    3300110: Spine2_Mesh
+    4300000: Head1_Mesh
+    4300002: Head3_Mesh
+    4300004: Head2_Mesh
+    4300006: Neck_Mesh
+    4300008: LeftHandThumb3_Mesh
+    4300010: LeftHandThumb2_Mesh
+    4300012: LeftHandThumb1_Mesh
+    4300014: LeftHandIndex3_Mesh
+    4300016: LeftHandIndex2_Mesh
+    4300018: LeftHandIndex1_Mesh
+    4300020: LeftHandMiddle3_Mesh
+    4300022: LeftHandMiddle2_Mesh
+    4300024: LeftHandMiddle1_Mesh
+    4300026: LeftHandRing3_Mesh
+    4300028: LeftHandRing2_Mesh
+    4300030: LeftHandRing1_Mesh
+    4300032: LeftHandPinky3_Mesh
+    4300034: LeftHandPinky2_Mesh
+    4300036: LeftHandPinky1_Mesh
+    4300038: LeftHand_Mesh
+    4300040: LeftForeArm_Mesh
+    4300042: LeftArm_Mesh
+    4300044: LeftShoulder_Mesh
+    4300046: RightHandThumb3_Mesh
+    4300048: RightHandThumb2_Mesh
+    4300050: RightHandThumb1_Mesh
+    4300052: RightHandIndex3_Mesh
+    4300054: RightHandIndex2_Mesh
+    4300056: RightHandIndex1_Mesh
+    4300058: RightHandMiddle3_Mesh
+    4300060: RightHandMiddle2_Mesh
+    4300062: RightHandMiddle1_Mesh
+    4300064: RightHandRing3_Mesh
+    4300066: RightHandRing2_Mesh
+    4300068: RightHandRing1_Mesh
+    4300070: RightHandPinky3_Mesh
+    4300072: RightHandPinky2_Mesh
+    4300074: RightHandPinky1_Mesh
+    4300076: RightHand_Mesh
+    4300078: RightForeArm_Mesh
+    4300080: RightArm_Mesh
+    4300082: RightShoulder_Mesh
+    4300084: Spine2_Mesh
+    4300086: Spine1_Mesh
+    4300088: LeftToe_Mesh
+    4300090: LeftFoot_Mesh
+    4300092: LeftLeg2_Mesh
+    4300094: LeftLeg1_Mesh
+    4300096: LeftUpLeg_Mesh
+    4300098: RightToe_Mesh
+    4300100: RightFoot_Mesh
+    4300102: RightLeg2_Mesh
+    4300104: RightLeg1_Mesh
+    4300106: RightUpLeg_Mesh
+    4300108: Hips1_Mesh
+    4300110: Hips2_Mesh
+    7400000: Chop
+    7400002: ChopStart
+    7400004: ChopStop
+    9500000: //RootNode
+  materials:
+    importMaterials: 1
+    materialName: 0
+    materialSearch: 1
+  animations:
+    legacyGenerateAnimations: 4
+    bakeSimulation: 0
+    resampleRotations: 1
+    optimizeGameObjects: 0
+    motionNodeName: 
+    animationImportErrors: 
+    animationImportWarnings: "\nClip 'Take 001' has import animation warnings that
+      might lower retargeting quality:\nNote: Activate translation DOF on avatar
+      to improve retargeting quality.\n\t'Spine3' is inbetween humanoid transforms
+      and has rotation animation that will be discarded.\n"
+    animationRetargetingWarnings: 
+    animationDoRetargetingWarnings: 0
+    animationCompression: 3
+    animationRotationError: 0.5
+    animationPositionError: 0.5
+    animationScaleError: 0.5
+    animationWrapMode: 0
+    extraExposedTransformPaths: []
+    clipAnimations:
+    - serializedVersion: 16
+      name: Chop
+      takeName: Take 001
+      firstFrame: 0
+      lastFrame: 35
+      wrapMode: 0
+      orientationOffsetY: 0
+      level: 0
+      cycleOffset: 0
+      loop: 0
+      hasAdditiveReferencePose: 0
+      loopTime: 1
+      loopBlend: 0
+      loopBlendOrientation: 1
+      loopBlendPositionY: 1
+      loopBlendPositionXZ: 1
+      keepOriginalOrientation: 0
+      keepOriginalPositionY: 1
+      keepOriginalPositionXZ: 0
+      heightFromFeet: 0
+      mirror: 0
+      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
+      curves: []
+      events:
+      - time: 0
+        functionName: PlayInteractionAudio
+        data: 
+        objectReferenceParameter: {instanceID: 0}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      transformMask:
+      - path: 
+        weight: 1
+      - path: Root
+        weight: 1
+      - path: Root/Hips
+        weight: 1
+      - path: Root/Hips/Hips1_Mesh
+        weight: 0
+      - path: Root/Hips/Hips2_Mesh
+        weight: 0
+      - path: Root/Hips/LeftUpLeg
+        weight: 1
+      - path: Root/Hips/LeftUpLeg/LeftLeg
+        weight: 1
+      - path: Root/Hips/LeftUpLeg/LeftLeg/LeftFoot
+        weight: 1
+      - path: Root/Hips/LeftUpLeg/LeftLeg/LeftFoot/LeftFoot_Mesh
+        weight: 0
+      - path: Root/Hips/LeftUpLeg/LeftLeg/LeftFoot/LeftToe
+        weight: 1
+      - path: Root/Hips/LeftUpLeg/LeftLeg/LeftFoot/LeftToe/LeftToe_Mesh
+        weight: 0
+      - path: Root/Hips/LeftUpLeg/LeftLeg/LeftFoot/LeftToe/LeftToeEnd
+        weight: 0
+      - path: Root/Hips/LeftUpLeg/LeftLeg/LeftLeg1_Mesh
+        weight: 0
+      - path: Root/Hips/LeftUpLeg/LeftLeg/LeftLeg2_Mesh
+        weight: 0
+      - path: Root/Hips/LeftUpLeg/LeftUpLeg_Mesh
+        weight: 0
+      - path: Root/Hips/RightUpLeg
+        weight: 1
+      - path: Root/Hips/RightUpLeg/RightLeg
+        weight: 1
+      - path: Root/Hips/RightUpLeg/RightLeg/RightFoot
+        weight: 1
+      - path: Root/Hips/RightUpLeg/RightLeg/RightFoot/RightFoot_Mesh
+        weight: 0
+      - path: Root/Hips/RightUpLeg/RightLeg/RightFoot/RightToe
+        weight: 1
+      - path: Root/Hips/RightUpLeg/RightLeg/RightFoot/RightToe/RightToe_Mesh
+        weight: 0
+      - path: Root/Hips/RightUpLeg/RightLeg/RightFoot/RightToe/RightToeEnd
+        weight: 0
+      - path: Root/Hips/RightUpLeg/RightLeg/RightLeg1_Mesh
+        weight: 0
+      - path: Root/Hips/RightUpLeg/RightLeg/RightLeg2_Mesh
+        weight: 0
+      - path: Root/Hips/RightUpLeg/RightUpLeg_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftArm_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftForeArm_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHand_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandIndex1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandIndex1/LeftHandIndex1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandIndex1/LeftHandIndex2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandIndex1/LeftHandIndex2/LeftHandIndex2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandIndex1/LeftHandIndex2/LeftHandIndex3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandIndex1/LeftHandIndex2/LeftHandIndex3/LeftHandIndex3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandIndex1/LeftHandIndex2/LeftHandIndex3/LeftHandIndex4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandMiddle1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandMiddle1/LeftHandMiddle1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandMiddle1/LeftHandMiddle2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandMiddle1/LeftHandMiddle2/LeftHandMiddle2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandMiddle1/LeftHandMiddle2/LeftHandMiddle3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandMiddle1/LeftHandMiddle2/LeftHandMiddle3/LeftHandMiddle3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandMiddle1/LeftHandMiddle2/LeftHandMiddle3/LeftHandMiddle4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandPinky1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandPinky1/LeftHandPinky1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandPinky1/LeftHandPinky2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandPinky1/LeftHandPinky2/LeftHandPinky2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandPinky1/LeftHandPinky2/LeftHandPinky3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandPinky1/LeftHandPinky2/LeftHandPinky3/LeftHandPinky3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandPinky1/LeftHandPinky2/LeftHandPinky3/LeftHandPinky4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandRing1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandRing1/LeftHandRing1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandRing1/LeftHandRing2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandRing1/LeftHandRing2/LeftHandRing2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandRing1/LeftHandRing2/LeftHandRing3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandRing1/LeftHandRing2/LeftHandRing3/LeftHandRing3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandRing1/LeftHandRing2/LeftHandRing3/LeftHandRing4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandThumb1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandThumb1/LeftHandThumb1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandThumb1/LeftHandThumb2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandThumb1/LeftHandThumb2/LeftHandThumb2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandThumb1/LeftHandThumb2/LeftHandThumb3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandThumb1/LeftHandThumb2/LeftHandThumb3/LeftHandThumb3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandThumb1/LeftHandThumb2/LeftHandThumb3/LeftHandThumb4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftShoulder_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/Neck
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/Neck/Head
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/Neck/Head/Head1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/Neck/Head/Head2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/Neck/Head/Head3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/Neck/Head/HeadEnd
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/Neck/Neck_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightArm_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightForeArm_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHand_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandIndex1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandIndex1/RightHandIndex1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandIndex1/RightHandIndex2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandIndex1/RightHandIndex2/RightHandIndex2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandIndex1/RightHandIndex2/RightHandIndex3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandIndex1/RightHandIndex2/RightHandIndex3/RightHandIndex3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandIndex1/RightHandIndex2/RightHandIndex3/RightHandIndex4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandMiddle1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandMiddle1/RightHandMiddle1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandMiddle1/RightHandMiddle2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandMiddle1/RightHandMiddle2/RightHandMiddle2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandMiddle1/RightHandMiddle2/RightHandMiddle3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandMiddle1/RightHandMiddle2/RightHandMiddle3/RightHandMiddle3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandMiddle1/RightHandMiddle2/RightHandMiddle3/RightHandMiddle4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandPinky1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandPinky1/RightHandPinky1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandPinky1/RightHandPinky2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandPinky1/RightHandPinky2/RightHandPinky2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandPinky1/RightHandPinky2/RightHandPinky3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandPinky1/RightHandPinky2/RightHandPinky3/RightHandPinky3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandPinky1/RightHandPinky2/RightHandPinky3/RightHandPinky4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandRing1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandRing1/RightHandRing1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandRing1/RightHandRing2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandRing1/RightHandRing2/RightHandRing2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandRing1/RightHandRing2/RightHandRing3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandRing1/RightHandRing2/RightHandRing3/RightHandRing3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandRing1/RightHandRing2/RightHandRing3/RightHandRing4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandThumb1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandThumb1/RightHandThumb1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandThumb1/RightHandThumb2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandThumb1/RightHandThumb2/RightHandThumb2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandThumb1/RightHandThumb2/RightHandThumb3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandThumb1/RightHandThumb2/RightHandThumb3/RightHandThumb3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandThumb1/RightHandThumb2/RightHandThumb3/RightHandThumb4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightShoulder_Mesh
+        weight: 0
+      maskType: 0
+      maskSource: {instanceID: 0}
+      additiveReferencePoseFrame: 0
+    - serializedVersion: 16
+      name: ChopStart
+      takeName: Take 001
+      firstFrame: 0
+      lastFrame: 35
+      wrapMode: 0
+      orientationOffsetY: 0
+      level: 0
+      cycleOffset: 0
+      loop: 0
+      hasAdditiveReferencePose: 0
+      loopTime: 0
+      loopBlend: 0
+      loopBlendOrientation: 1
+      loopBlendPositionY: 1
+      loopBlendPositionXZ: 1
+      keepOriginalOrientation: 0
+      keepOriginalPositionY: 1
+      keepOriginalPositionXZ: 0
+      heightFromFeet: 0
+      mirror: 0
+      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
+      curves: []
+      events:
+      - time: 0.16033755
+        functionName: StartInteraction
+        data: 
+        objectReferenceParameter: {instanceID: 0}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      transformMask:
+      - path: 
+        weight: 1
+      - path: Root
+        weight: 1
+      - path: Root/Hips
+        weight: 1
+      - path: Root/Hips/Hips1_Mesh
+        weight: 0
+      - path: Root/Hips/Hips2_Mesh
+        weight: 0
+      - path: Root/Hips/LeftUpLeg
+        weight: 1
+      - path: Root/Hips/LeftUpLeg/LeftLeg
+        weight: 1
+      - path: Root/Hips/LeftUpLeg/LeftLeg/LeftFoot
+        weight: 1
+      - path: Root/Hips/LeftUpLeg/LeftLeg/LeftFoot/LeftFoot_Mesh
+        weight: 0
+      - path: Root/Hips/LeftUpLeg/LeftLeg/LeftFoot/LeftToe
+        weight: 1
+      - path: Root/Hips/LeftUpLeg/LeftLeg/LeftFoot/LeftToe/LeftToe_Mesh
+        weight: 0
+      - path: Root/Hips/LeftUpLeg/LeftLeg/LeftFoot/LeftToe/LeftToeEnd
+        weight: 0
+      - path: Root/Hips/LeftUpLeg/LeftLeg/LeftLeg1_Mesh
+        weight: 0
+      - path: Root/Hips/LeftUpLeg/LeftLeg/LeftLeg2_Mesh
+        weight: 0
+      - path: Root/Hips/LeftUpLeg/LeftUpLeg_Mesh
+        weight: 0
+      - path: Root/Hips/RightUpLeg
+        weight: 1
+      - path: Root/Hips/RightUpLeg/RightLeg
+        weight: 1
+      - path: Root/Hips/RightUpLeg/RightLeg/RightFoot
+        weight: 1
+      - path: Root/Hips/RightUpLeg/RightLeg/RightFoot/RightFoot_Mesh
+        weight: 0
+      - path: Root/Hips/RightUpLeg/RightLeg/RightFoot/RightToe
+        weight: 1
+      - path: Root/Hips/RightUpLeg/RightLeg/RightFoot/RightToe/RightToe_Mesh
+        weight: 0
+      - path: Root/Hips/RightUpLeg/RightLeg/RightFoot/RightToe/RightToeEnd
+        weight: 0
+      - path: Root/Hips/RightUpLeg/RightLeg/RightLeg1_Mesh
+        weight: 0
+      - path: Root/Hips/RightUpLeg/RightLeg/RightLeg2_Mesh
+        weight: 0
+      - path: Root/Hips/RightUpLeg/RightUpLeg_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftArm_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftForeArm_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHand_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandIndex1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandIndex1/LeftHandIndex1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandIndex1/LeftHandIndex2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandIndex1/LeftHandIndex2/LeftHandIndex2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandIndex1/LeftHandIndex2/LeftHandIndex3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandIndex1/LeftHandIndex2/LeftHandIndex3/LeftHandIndex3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandIndex1/LeftHandIndex2/LeftHandIndex3/LeftHandIndex4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandMiddle1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandMiddle1/LeftHandMiddle1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandMiddle1/LeftHandMiddle2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandMiddle1/LeftHandMiddle2/LeftHandMiddle2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandMiddle1/LeftHandMiddle2/LeftHandMiddle3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandMiddle1/LeftHandMiddle2/LeftHandMiddle3/LeftHandMiddle3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandMiddle1/LeftHandMiddle2/LeftHandMiddle3/LeftHandMiddle4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandPinky1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandPinky1/LeftHandPinky1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandPinky1/LeftHandPinky2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandPinky1/LeftHandPinky2/LeftHandPinky2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandPinky1/LeftHandPinky2/LeftHandPinky3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandPinky1/LeftHandPinky2/LeftHandPinky3/LeftHandPinky3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandPinky1/LeftHandPinky2/LeftHandPinky3/LeftHandPinky4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandRing1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandRing1/LeftHandRing1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandRing1/LeftHandRing2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandRing1/LeftHandRing2/LeftHandRing2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandRing1/LeftHandRing2/LeftHandRing3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandRing1/LeftHandRing2/LeftHandRing3/LeftHandRing3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandRing1/LeftHandRing2/LeftHandRing3/LeftHandRing4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandThumb1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandThumb1/LeftHandThumb1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandThumb1/LeftHandThumb2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandThumb1/LeftHandThumb2/LeftHandThumb2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandThumb1/LeftHandThumb2/LeftHandThumb3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandThumb1/LeftHandThumb2/LeftHandThumb3/LeftHandThumb3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandThumb1/LeftHandThumb2/LeftHandThumb3/LeftHandThumb4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftShoulder_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/Neck
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/Neck/Head
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/Neck/Head/Head1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/Neck/Head/Head2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/Neck/Head/Head3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/Neck/Head/HeadEnd
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/Neck/Neck_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightArm_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightForeArm_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHand_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandIndex1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandIndex1/RightHandIndex1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandIndex1/RightHandIndex2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandIndex1/RightHandIndex2/RightHandIndex2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandIndex1/RightHandIndex2/RightHandIndex3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandIndex1/RightHandIndex2/RightHandIndex3/RightHandIndex3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandIndex1/RightHandIndex2/RightHandIndex3/RightHandIndex4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandMiddle1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandMiddle1/RightHandMiddle1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandMiddle1/RightHandMiddle2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandMiddle1/RightHandMiddle2/RightHandMiddle2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandMiddle1/RightHandMiddle2/RightHandMiddle3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandMiddle1/RightHandMiddle2/RightHandMiddle3/RightHandMiddle3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandMiddle1/RightHandMiddle2/RightHandMiddle3/RightHandMiddle4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandPinky1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandPinky1/RightHandPinky1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandPinky1/RightHandPinky2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandPinky1/RightHandPinky2/RightHandPinky2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandPinky1/RightHandPinky2/RightHandPinky3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandPinky1/RightHandPinky2/RightHandPinky3/RightHandPinky3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandPinky1/RightHandPinky2/RightHandPinky3/RightHandPinky4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandRing1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandRing1/RightHandRing1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandRing1/RightHandRing2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandRing1/RightHandRing2/RightHandRing2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandRing1/RightHandRing2/RightHandRing3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandRing1/RightHandRing2/RightHandRing3/RightHandRing3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandRing1/RightHandRing2/RightHandRing3/RightHandRing4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandThumb1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandThumb1/RightHandThumb1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandThumb1/RightHandThumb2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandThumb1/RightHandThumb2/RightHandThumb2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandThumb1/RightHandThumb2/RightHandThumb3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandThumb1/RightHandThumb2/RightHandThumb3/RightHandThumb3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandThumb1/RightHandThumb2/RightHandThumb3/RightHandThumb4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightShoulder_Mesh
+        weight: 0
+      maskType: 0
+      maskSource: {instanceID: 0}
+      additiveReferencePoseFrame: 0
+    - serializedVersion: 16
+      name: ChopStop
+      takeName: Take 001
+      firstFrame: 0
+      lastFrame: 5
+      wrapMode: 0
+      orientationOffsetY: 0
+      level: 0
+      cycleOffset: 0
+      loop: 0
+      hasAdditiveReferencePose: 0
+      loopTime: 0
+      loopBlend: 0
+      loopBlendOrientation: 1
+      loopBlendPositionY: 1
+      loopBlendPositionXZ: 1
+      keepOriginalOrientation: 0
+      keepOriginalPositionY: 1
+      keepOriginalPositionXZ: 0
+      heightFromFeet: 0
+      mirror: 0
+      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
+      curves: []
+      events:
+      - time: 0.39943343
+        functionName: RetrieveControlToCharacter
+        data: 
+        objectReferenceParameter: {instanceID: 0}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      transformMask:
+      - path: 
+        weight: 1
+      - path: Root
+        weight: 1
+      - path: Root/Hips
+        weight: 1
+      - path: Root/Hips/Hips1_Mesh
+        weight: 0
+      - path: Root/Hips/Hips2_Mesh
+        weight: 0
+      - path: Root/Hips/LeftUpLeg
+        weight: 1
+      - path: Root/Hips/LeftUpLeg/LeftLeg
+        weight: 1
+      - path: Root/Hips/LeftUpLeg/LeftLeg/LeftFoot
+        weight: 1
+      - path: Root/Hips/LeftUpLeg/LeftLeg/LeftFoot/LeftFoot_Mesh
+        weight: 0
+      - path: Root/Hips/LeftUpLeg/LeftLeg/LeftFoot/LeftToe
+        weight: 1
+      - path: Root/Hips/LeftUpLeg/LeftLeg/LeftFoot/LeftToe/LeftToe_Mesh
+        weight: 0
+      - path: Root/Hips/LeftUpLeg/LeftLeg/LeftFoot/LeftToe/LeftToeEnd
+        weight: 0
+      - path: Root/Hips/LeftUpLeg/LeftLeg/LeftLeg1_Mesh
+        weight: 0
+      - path: Root/Hips/LeftUpLeg/LeftLeg/LeftLeg2_Mesh
+        weight: 0
+      - path: Root/Hips/LeftUpLeg/LeftUpLeg_Mesh
+        weight: 0
+      - path: Root/Hips/RightUpLeg
+        weight: 1
+      - path: Root/Hips/RightUpLeg/RightLeg
+        weight: 1
+      - path: Root/Hips/RightUpLeg/RightLeg/RightFoot
+        weight: 1
+      - path: Root/Hips/RightUpLeg/RightLeg/RightFoot/RightFoot_Mesh
+        weight: 0
+      - path: Root/Hips/RightUpLeg/RightLeg/RightFoot/RightToe
+        weight: 1
+      - path: Root/Hips/RightUpLeg/RightLeg/RightFoot/RightToe/RightToe_Mesh
+        weight: 0
+      - path: Root/Hips/RightUpLeg/RightLeg/RightFoot/RightToe/RightToeEnd
+        weight: 0
+      - path: Root/Hips/RightUpLeg/RightLeg/RightLeg1_Mesh
+        weight: 0
+      - path: Root/Hips/RightUpLeg/RightLeg/RightLeg2_Mesh
+        weight: 0
+      - path: Root/Hips/RightUpLeg/RightUpLeg_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftArm_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftForeArm_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHand_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandIndex1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandIndex1/LeftHandIndex1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandIndex1/LeftHandIndex2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandIndex1/LeftHandIndex2/LeftHandIndex2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandIndex1/LeftHandIndex2/LeftHandIndex3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandIndex1/LeftHandIndex2/LeftHandIndex3/LeftHandIndex3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandIndex1/LeftHandIndex2/LeftHandIndex3/LeftHandIndex4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandMiddle1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandMiddle1/LeftHandMiddle1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandMiddle1/LeftHandMiddle2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandMiddle1/LeftHandMiddle2/LeftHandMiddle2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandMiddle1/LeftHandMiddle2/LeftHandMiddle3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandMiddle1/LeftHandMiddle2/LeftHandMiddle3/LeftHandMiddle3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandMiddle1/LeftHandMiddle2/LeftHandMiddle3/LeftHandMiddle4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandPinky1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandPinky1/LeftHandPinky1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandPinky1/LeftHandPinky2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandPinky1/LeftHandPinky2/LeftHandPinky2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandPinky1/LeftHandPinky2/LeftHandPinky3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandPinky1/LeftHandPinky2/LeftHandPinky3/LeftHandPinky3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandPinky1/LeftHandPinky2/LeftHandPinky3/LeftHandPinky4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandRing1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandRing1/LeftHandRing1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandRing1/LeftHandRing2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandRing1/LeftHandRing2/LeftHandRing2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandRing1/LeftHandRing2/LeftHandRing3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandRing1/LeftHandRing2/LeftHandRing3/LeftHandRing3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandRing1/LeftHandRing2/LeftHandRing3/LeftHandRing4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandThumb1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandThumb1/LeftHandThumb1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandThumb1/LeftHandThumb2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandThumb1/LeftHandThumb2/LeftHandThumb2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandThumb1/LeftHandThumb2/LeftHandThumb3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandThumb1/LeftHandThumb2/LeftHandThumb3/LeftHandThumb3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftArm/LeftForeArm/LeftHand/LeftHandThumb1/LeftHandThumb2/LeftHandThumb3/LeftHandThumb4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/LeftShoulder/LeftShoulder_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/Neck
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/Neck/Head
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/Neck/Head/Head1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/Neck/Head/Head2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/Neck/Head/Head3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/Neck/Head/HeadEnd
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/Neck/Neck_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightArm_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightForeArm_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHand_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandIndex1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandIndex1/RightHandIndex1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandIndex1/RightHandIndex2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandIndex1/RightHandIndex2/RightHandIndex2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandIndex1/RightHandIndex2/RightHandIndex3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandIndex1/RightHandIndex2/RightHandIndex3/RightHandIndex3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandIndex1/RightHandIndex2/RightHandIndex3/RightHandIndex4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandMiddle1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandMiddle1/RightHandMiddle1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandMiddle1/RightHandMiddle2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandMiddle1/RightHandMiddle2/RightHandMiddle2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandMiddle1/RightHandMiddle2/RightHandMiddle3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandMiddle1/RightHandMiddle2/RightHandMiddle3/RightHandMiddle3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandMiddle1/RightHandMiddle2/RightHandMiddle3/RightHandMiddle4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandPinky1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandPinky1/RightHandPinky1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandPinky1/RightHandPinky2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandPinky1/RightHandPinky2/RightHandPinky2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandPinky1/RightHandPinky2/RightHandPinky3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandPinky1/RightHandPinky2/RightHandPinky3/RightHandPinky3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandPinky1/RightHandPinky2/RightHandPinky3/RightHandPinky4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandRing1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandRing1/RightHandRing1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandRing1/RightHandRing2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandRing1/RightHandRing2/RightHandRing2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandRing1/RightHandRing2/RightHandRing3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandRing1/RightHandRing2/RightHandRing3/RightHandRing3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandRing1/RightHandRing2/RightHandRing3/RightHandRing4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandThumb1
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandThumb1/RightHandThumb1_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandThumb1/RightHandThumb2
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandThumb1/RightHandThumb2/RightHandThumb2_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandThumb1/RightHandThumb2/RightHandThumb3
+        weight: 1
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandThumb1/RightHandThumb2/RightHandThumb3/RightHandThumb3_Mesh
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightArm/RightForeArm/RightHand/RightHandThumb1/RightHandThumb2/RightHandThumb3/RightHandThumb4
+        weight: 0
+      - path: Root/Hips/Spine1/Spine2/Spine3/RightShoulder/RightShoulder_Mesh
+        weight: 0
+      maskType: 0
+      maskSource: {instanceID: 0}
+      additiveReferencePoseFrame: 0
+    isReadable: 1
+  meshes:
+    lODScreenPercentages: []
+    globalScale: 1
+    meshCompression: 0
+    addColliders: 0
+    importBlendShapes: 1
+    swapUVChannels: 0
+    generateSecondaryUV: 0
+    useFileUnits: 1
+    optimizeMeshForGPU: 1
+    keepQuads: 0
+    weldVertices: 1
+    secondaryUVAngleDistortion: 8
+    secondaryUVAreaDistortion: 15.000001
+    secondaryUVHardAngle: 88
+    secondaryUVPackMargin: 4
+    useFileScale: 1
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 4
+  importAnimation: 1
+  copyAvatar: 1
+  humanDescription:
+    human:
+    - boneName: Hips
+      humanName: Hips
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftUpLeg
+      humanName: LeftUpperLeg
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightUpLeg
+      humanName: RightUpperLeg
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftLeg
+      humanName: LeftLowerLeg
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightLeg
+      humanName: RightLowerLeg
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftFoot
+      humanName: LeftFoot
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightFoot
+      humanName: RightFoot
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: Spine1
+      humanName: Spine
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: Spine2
+      humanName: Chest
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: Neck
+      humanName: Neck
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: Head
+      humanName: Head
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftShoulder
+      humanName: LeftShoulder
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightShoulder
+      humanName: RightShoulder
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftArm
+      humanName: LeftUpperArm
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightArm
+      humanName: RightUpperArm
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftForeArm
+      humanName: LeftLowerArm
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightForeArm
+      humanName: RightLowerArm
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftHand
+      humanName: LeftHand
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightHand
+      humanName: RightHand
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftToe
+      humanName: LeftToes
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightToe
+      humanName: RightToes
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftHandThumb1
+      humanName: Left Thumb Proximal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftHandThumb2
+      humanName: Left Thumb Intermediate
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftHandThumb3
+      humanName: Left Thumb Distal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftHandIndex1
+      humanName: Left Index Proximal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftHandIndex2
+      humanName: Left Index Intermediate
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftHandIndex3
+      humanName: Left Index Distal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftHandMiddle1
+      humanName: Left Middle Proximal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftHandMiddle2
+      humanName: Left Middle Intermediate
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftHandMiddle3
+      humanName: Left Middle Distal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftHandRing1
+      humanName: Left Ring Proximal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftHandRing2
+      humanName: Left Ring Intermediate
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftHandRing3
+      humanName: Left Ring Distal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftHandPinky1
+      humanName: Left Little Proximal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftHandPinky2
+      humanName: Left Little Intermediate
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: LeftHandPinky3
+      humanName: Left Little Distal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightHandThumb1
+      humanName: Right Thumb Proximal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightHandThumb2
+      humanName: Right Thumb Intermediate
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightHandThumb3
+      humanName: Right Thumb Distal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightHandIndex1
+      humanName: Right Index Proximal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightHandIndex2
+      humanName: Right Index Intermediate
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightHandIndex3
+      humanName: Right Index Distal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightHandMiddle1
+      humanName: Right Middle Proximal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightHandMiddle2
+      humanName: Right Middle Intermediate
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightHandMiddle3
+      humanName: Right Middle Distal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightHandRing1
+      humanName: Right Ring Proximal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightHandRing2
+      humanName: Right Ring Intermediate
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightHandRing3
+      humanName: Right Ring Distal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightHandPinky1
+      humanName: Right Little Proximal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightHandPinky2
+      humanName: Right Little Intermediate
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: RightHandPinky3
+      humanName: Right Little Distal
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    skeleton:
+    - name: HumanMale(Clone)
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: Root
+      position: {x: -1.1244688e-17, y: 0, z: 0}
+      rotation: {x: 0, y: -0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: Hips
+      position: {x: 2.954618e-16, y: 1.048, z: 0.040185}
+      rotation: {x: -0.050690275, y: 0, z: -0, w: 0.99871445}
+      scale: {x: 1.0000001, y: 1.0000001, z: 1.0000001}
+      transformModified: 1
+    - name: Hips1_Mesh
+      position: {x: 1.1244688e-17, y: 0.26354617, z: -0.01372498}
+      rotation: {x: 0.050690282, y: 0, z: -0, w: 0.99871445}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: Hips2_Mesh
+      position: {x: 1.1244688e-17, y: 0.26354617, z: -0.01372498}
+      rotation: {x: 0.050690282, y: 0, z: -0, w: 0.99871445}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: LeftUpLeg
+      position: {x: -0.08541279, y: -0.09601346, z: -0.0098895505}
+      rotation: {x: -0.48103884, y: -0.5182685, z: 0.42341828, w: 0.5663182}
+      scale: {x: 0.99999994, y: 0.99999994, z: 0.9999999}
+      transformModified: 1
+    - name: LeftLeg
+      position: {x: -0.4741204, y: 0.000009020762, z: -0.0000005216032}
+      rotation: {x: -0.00022580096, y: -0.0063560787, z: -0.035502087, w: 0.99934936}
+      scale: {x: 0.99999994, y: 0.9999999, z: 1}
+      transformModified: 1
+    - name: LeftFoot
+      position: {x: -0.3714701, y: 0.00000043452812, z: -0.0000017771215}
+      rotation: {x: -0.013598749, y: 0.0211311, z: 0.54094005, w: 0.84068567}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: LeftFoot_Mesh
+      position: {x: -0.067657284, y: 0.035387017, z: 0.001943465}
+      rotation: {x: 0.50936013, y: -0.52639484, z: 0.53590757, w: 0.41983783}
+      scale: {x: 1, y: 1.1567177, z: 1}
+      transformModified: 1
+    - name: LeftToe
+      position: {x: -0.1887071, y: 0.0000000033786907, z: -0.000000022912626}
+      rotation: {x: 0, y: 0, z: 0.3015911, w: 0.9534374}
+      scale: {x: 1, y: 0.99999994, z: 1}
+      transformModified: 1
+    - name: LeftToe_Mesh
+      position: {x: 0.11938007, y: -0.040665716, z: 0.001943465}
+      rotation: {x: 0.32688698, y: -0.655503, z: 0.38433495, w: 0.561914}
+      scale: {x: 1, y: 1.1567177, z: 1}
+      transformModified: 1
+    - name: LeftToeEnd
+      position: {x: -0.041547198, y: -2.112845e-17, z: 1.4060627e-18}
+      rotation: {x: -4.021064e-17, y: 0.6566896, z: 0.754161, w: -4.6179042e-17}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: LeftLeg1_Mesh
+      position: {x: -0.23264335, y: 0.001017322, z: -0.0014097086}
+      rotation: {x: 0.49886867, y: 0.51109517, z: -0.49543798, w: 0.49442187}
+      scale: {x: 1, y: 1.2290373, z: 1}
+      transformModified: 1
+    - name: LeftLeg2_Mesh
+      position: {x: -0.23264335, y: 0.001017322, z: -0.0014097086}
+      rotation: {x: 0.49886867, y: 0.51109517, z: -0.49543798, w: 0.49442187}
+      scale: {x: 1, y: 1.2290373, z: 1}
+      transformModified: 1
+    - name: LeftUpLeg_Mesh
+      position: {x: -0.25121155, y: 0.0021111923, z: -0.0116302455}
+      rotation: {x: 0.51136637, y: -0.4916362, z: 0.4916126, w: 0.5050896}
+      scale: {x: 1, y: 1.2290373, z: 1}
+      transformModified: 1
+    - name: RightUpLeg
+      position: {x: 0.085412785, y: -0.096013084, z: -0.009889474}
+      rotation: {x: 0.5663208, y: -0.42341504, z: -0.51827085, w: 0.48103634}
+      scale: {x: 0.99999994, y: 0.99999994, z: 0.99999994}
+      transformModified: 1
+    - name: RightLeg
+      position: {x: 0.47412118, y: -0.000003953614, z: 0.0000014556202}
+      rotation: {x: -0.00022578628, y: -0.006356609, z: -0.035496823, w: 0.99934953}
+      scale: {x: 0.99999994, y: 0.99999994, z: 0.99999994}
+      transformModified: 1
+    - name: RightFoot
+      position: {x: 0.37147012, y: -0.00000034278835, z: 0.000001161414}
+      rotation: {x: -0.013598694, y: 0.021131072, z: 0.5409401, w: 0.84068567}
+      scale: {x: 1, y: 1.0000001, z: 1}
+      transformModified: 1
+    - name: RightFoot_Mesh
+      position: {x: 0.06765697, y: -0.03538663, z: -0.0019432626}
+      rotation: {x: 0.52639484, y: 0.50936013, z: -0.41983783, w: 0.53590757}
+      scale: {x: 1, y: 1.1567177, z: -1}
+      transformModified: 1
+    - name: RightToe
+      position: {x: 0.18870683, y: 0.0000004704434, z: 0.0000004795298}
+      rotation: {x: 0, y: 0, z: 0.3015911, w: 0.9534374}
+      scale: {x: 0.99999994, y: 0.99999994, z: 1}
+      transformModified: 1
+    - name: RightToe_Mesh
+      position: {x: -0.119380146, y: 0.040665668, z: -0.0019437422}
+      rotation: {x: 0.655503, y: 0.32688698, z: -0.561914, w: 0.38433495}
+      scale: {x: 1, y: 1.1567177, z: -1}
+      transformModified: 1
+    - name: RightToeEnd
+      position: {x: 0.04154701, y: -0.000000004686931, z: -0.00000017296259}
+      rotation: {x: -1.8602502e-16, y: 0.6566896, z: 0.754161, w: -2.1363641e-16}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: RightLeg1_Mesh
+      position: {x: 0.23264295, y: -0.0010173786, z: 0.0014093226}
+      rotation: {x: 0.51109517, y: -0.49886867, z: 0.49442187, w: 0.49543798}
+      scale: {x: 1, y: 1.2290373, z: -1}
+      transformModified: 1
+    - name: RightLeg2_Mesh
+      position: {x: 0.23264295, y: -0.0010173786, z: 0.0014093226}
+      rotation: {x: 0.51109517, y: -0.49886867, z: 0.49442187, w: 0.49543798}
+      scale: {x: 1, y: 1.2290373, z: -1}
+      transformModified: 1
+    - name: RightUpLeg_Mesh
+      position: {x: 0.25121194, y: -0.0021112019, z: 0.011630275}
+      rotation: {x: 0.4916362, y: 0.51136637, z: -0.5050896, w: 0.4916126}
+      scale: {x: 1, y: 1.2290373, z: -1}
+      transformModified: 1
+    - name: Spine1
+      position: {x: -0, y: 0.13199997, z: -0.000000002659598}
+      rotation: {x: -0.034550656, y: 0, z: -0, w: 0.99940294}
+      scale: {x: 0.99999976, y: 0.99999976, z: 0.99999976}
+      transformModified: 1
+    - name: Spine1_Mesh
+      position: {x: 1.1244688e-17, y: 0.13217993, z: -0.0046076304}
+      rotation: {x: 0.085166246, y: 0, z: -0, w: 0.9963668}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: Spine2
+      position: {x: -0, y: 0.12599997, z: -0.0000000053268425}
+      rotation: {x: 0.047357716, y: 0, z: -0, w: 0.998878}
+      scale: {x: 1.0000002, y: 1.0000002, z: 1.0000002}
+      transformModified: 1
+    - name: Spine2_Mesh
+      position: {x: 1.1244688e-17, y: 0.005716296, z: -0.0051716417}
+      rotation: {x: 0.037885044, y: 0, z: -0, w: 0.9992821}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: Spine3
+      position: {x: -3.1554436e-32, y: 0.105000034, z: 0.0000000028112572}
+      rotation: {x: 0, y: -0, z: -0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: LeftShoulder
+      position: {x: -0.028857267, y: 0.024066405, z: -0.0039597233}
+      rotation: {x: 0, y: -0.06906002, z: -0, w: 0.99761254}
+      scale: {x: 0.99999994, y: 0.99999994, z: 0.99999994}
+      transformModified: 1
+    - name: LeftArm
+      position: {x: -0.1633203, y: 0.0000001056801, z: 0.0000000066743127}
+      rotation: {x: 0.00000929437, y: 0.0777718, z: -0.000008560688, w: 0.9969712}
+      scale: {x: 0.9999998, y: 0.9999999, z: 0.9999998}
+      transformModified: 1
+    - name: LeftArm_Mesh
+      position: {x: -0.13204159, y: -0.003828481, z: -0.000092947834}
+      rotation: {x: 0.019084495, y: 0.018075768, z: -0.6995395, w: 0.7141104}
+      scale: {x: 0.5647766, y: 0.61908865, z: 0.5647766}
+      transformModified: 1
+    - name: LeftForeArm
+      position: {x: -0.2554243, y: -0.000004047112, z: 0.000013485908}
+      rotation: {x: -0.0015703393, y: 0.029247114, z: 0.007383557, w: 0.9995438}
+      scale: {x: 1.0000001, y: 1, z: 1}
+      transformModified: 1
+    - name: LeftForeArm_Mesh
+      position: {x: -0.13598457, y: -0.0033751498, z: 0.0023214582}
+      rotation: {x: 0.016344998, y: 0.018721724, z: -0.70547205, w: 0.7083019}
+      scale: {x: 0.5647766, y: 0.61908865, z: 0.5647766}
+      transformModified: 1
+    - name: LeftHand
+      position: {x: -0.2566404, y: -0.00000031265628, z: -0.00000032334927}
+      rotation: {x: -0.000000061335705, y: -0.0000006269033, z: -0.097374246, w: 0.99524784}
+      scale: {x: 1.0000001, y: 1.0000001, z: 1.0000001}
+      transformModified: 1
+    - name: LeftHand_Mesh
+      position: {x: -0.05640531, y: -0.013770492, z: -0.000041796815}
+      rotation: {x: 0.16233566, y: 0.027354376, z: 0.101073764, w: 0.9811641}
+      scale: {x: 0.6111561, y: 0.2902478, z: 0.7112296}
+      transformModified: 1
+    - name: LeftHandIndex1
+      position: {x: -0.113700494, y: -0.026990851, z: 0.033170983}
+      rotation: {x: 0.006077841, y: -0.03058019, z: 0.1584337, w: 0.9868772}
+      scale: {x: 0.99999994, y: 0.9999999, z: 0.9999999}
+      transformModified: 1
+    - name: LeftHandIndex1_Mesh
+      position: {x: -0.0052805487, y: -0.0012889501, z: 0.00077962753}
+      rotation: {x: 0.04052231, y: 0.018480167, z: 0.021294365, w: 0.9987808}
+      scale: {x: 0.34552908, y: 0.08752439, z: 0.11949029}
+      transformModified: 1
+    - name: LeftHandIndex2
+      position: {x: -0.025607863, y: 0.000000102590676, z: 0.0000000060416827}
+      rotation: {x: 0.000000008966083, y: -0.000000010336038, z: 0.03925573, w: 0.9992292}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: LeftHandIndex2_Mesh
+      position: {x: -0.020922994, y: -0.0017735418, z: 0.0009204751}
+      rotation: {x: 0.033903338, y: -0.016282404, z: -0.020357965, w: 0.99908507}
+      scale: {x: 0.17253688, y: 0.099720426, z: 0.11949029}
+      transformModified: 1
+    - name: LeftHandIndex3
+      position: {x: -0.026117463, y: -0.000000053048343, z: -0.000000008043004}
+      rotation: {x: 0, y: 0, z: 0.043619387, w: 0.99904823}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: LeftHandIndex3_Mesh
+      position: {x: -0.021422502, y: -0.0010822208, z: -0.0006633298}
+      rotation: {x: -0.026872316, y: 0.9967573, z: 0.06815584, w: 0.033278536}
+      scale: {x: 0.13193254, y: 0.09446945, z: 0.10996355}
+      transformModified: 1
+    - name: LeftHandIndex4
+      position: {x: -0.02, y: 1.4210854e-16, z: -1.8873792e-17}
+      rotation: {x: 0, y: -0, z: -0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: LeftHandMiddle1
+      position: {x: -0.11217003, y: -0.021851888, z: 0.0049639908}
+      rotation: {x: 0.009842431, y: -0.041893568, z: 0.14432164, w: 0.9885946}
+      scale: {x: 0.9999999, y: 0.9999999, z: 0.99999994}
+      transformModified: 1
+    - name: LeftHandMiddle1_Mesh
+      position: {x: -0.005568054, y: 0.0013870684, z: 0.000121384764}
+      rotation: {x: 0.11464147, y: 0.027416475, z: 0.027269622, w: 0.992654}
+      scale: {x: 0.34552908, y: 0.08752439, z: 0.11949029}
+      transformModified: 1
+    - name: LeftHandMiddle2
+      position: {x: -0.030903462, y: 0.000000021839455, z: -0.000000012777549}
+      rotation: {x: 0.000000031460857, y: -0.000000041742563, z: 0.039255403, w: 0.9992292}
+      scale: {x: 1.0000001, y: 1.0000001, z: 1.0000001}
+      transformModified: 1
+    - name: LeftHandMiddle2_Mesh
+      position: {x: -0.019893348, y: -0.0015473501, z: 0.00045875774}
+      rotation: {x: 0.9923173, y: -0.0014434631, z: 0.028427102, w: -0.120399974}
+      scale: {x: 0.17957392, y: 0.08752439, z: 0.11949029}
+      transformModified: 1
+    - name: LeftHandMiddle3
+      position: {x: -0.028057817, y: -0.000000056136468, z: -0.0000000054459024}
+      rotation: {x: 0, y: 0, z: 0.043619387, w: 0.99904823}
+      scale: {x: 0.9999999, y: 1, z: 0.99999994}
+      transformModified: 1
+    - name: LeftHandMiddle3_Mesh
+      position: {x: -0.015728269, y: -0.00033826038, z: -0.00088018645}
+      rotation: {x: 0.9917924, y: -0.032305256, z: 0.03215796, w: -0.1194576}
+      scale: {x: 0.14360753, y: 0.08752439, z: 0.11949029}
+      transformModified: 1
+    - name: LeftHandMiddle4
+      position: {x: -0.018593179, y: 5.1847813e-17, z: -5.7035075e-18}
+      rotation: {x: 0, y: -0, z: -0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: LeftHandPinky1
+      position: {x: -0.10278475, y: -0.02185268, z: -0.042560052}
+      rotation: {x: 0.013177435, y: -0.04657485, z: 0.13362487, w: 0.98984927}
+      scale: {x: 0.99999994, y: 0.99999994, z: 1}
+      transformModified: 1
+    - name: LeftHandPinky1_Mesh
+      position: {x: -0.0025884253, y: -0.0017800379, z: 0.0010668864}
+      rotation: {x: -0.18399425, y: 0.004776511, z: -0.085675545, w: 0.9791747}
+      scale: {x: 0.34552908, y: 0.08752439, z: 0.11949029}
+      transformModified: 1
+    - name: LeftHandPinky2
+      position: {x: -0.026765049, y: -0.00000003227849, z: 0.0000000049076707}
+      rotation: {x: -0.000000008658932, y: 0.00000013899967, z: 0.039257165, w: 0.99922913}
+      scale: {x: 1, y: 0.99999994, z: 0.99999994}
+      transformModified: 1
+    - name: LeftHandPinky2_Mesh
+      position: {x: -0.01500895, y: 0.0017383181, z: -0.00057164906}
+      rotation: {x: -0.11241867, y: -0.0593619, z: 0.014474036, w: 0.9917806}
+      scale: {x: 0.14961354, y: 0.08752439, z: 0.11949029}
+      transformModified: 1
+    - name: LeftHandPinky3
+      position: {x: -0.026447862, y: -0.000000030580676, z: 0.00000000625749}
+      rotation: {x: 0, y: 0, z: 0.043619387, w: 0.99904823}
+      scale: {x: 1, y: 1.0000001, z: 1.0000002}
+      transformModified: 1
+    - name: LeftHandPinky3_Mesh
+      position: {x: -0.008422636, y: 0.0012851636, z: -0.000676483}
+      rotation: {x: -0.13213246, y: -0.029415632, z: -0.0058121462, w: 0.99077845}
+      scale: {x: 0.11283205, y: 0.08752439, z: 0.11949029}
+      transformModified: 1
+    - name: LeftHandPinky4
+      position: {x: -0.016877716, y: 3.5527135e-16, z: 7.105427e-17}
+      rotation: {x: 0, y: -0, z: -0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: LeftHandRing1
+      position: {x: -0.11044567, y: -0.016659813, z: -0.016449014}
+      rotation: {x: 0.012425635, y: -0.04587154, z: 0.13580327, w: 0.98959535}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: LeftHandRing1_Mesh
+      position: {x: -0.0063433014, y: -0.0006912002, z: -0.00052867807}
+      rotation: {x: 0.023067605, y: 0.02443403, z: -0.066317745, w: 0.9972326}
+      scale: {x: 0.34552908, y: 0.08752439, z: 0.11949029}
+      transformModified: 1
+    - name: LeftHandRing2
+      position: {x: -0.029058874, y: 0.000000069624726, z: -0.0000000040327794}
+      rotation: {x: 0.000000009259385, y: 0.00000004937226, z: 0.039253682, w: 0.9992293}
+      scale: {x: 0.99999994, y: 0.99999994, z: 0.99999994}
+      transformModified: 1
+    - name: LeftHandRing2_Mesh
+      position: {x: -0.014814297, y: 0.0045130323, z: 0.00048565833}
+      rotation: {x: 0.05581197, y: -0.019156974, z: -0.028690256, w: 0.9978452}
+      scale: {x: 0.17289874, y: 0.08752439, z: 0.11949029}
+      transformModified: 1
+    - name: LeftHandRing3
+      position: {x: -0.026066143, y: -0.00000006713753, z: -0.0000000048229576}
+      rotation: {x: 0, y: 0, z: 0.043619387, w: 0.99904823}
+      scale: {x: 1.0000001, y: 1.0000001, z: 1}
+      transformModified: 1
+    - name: LeftHandRing3_Mesh
+      position: {x: -0.012230394, y: 0.004074485, z: -0.002028481}
+      rotation: {x: 0.013575148, y: -0.07244073, z: 0.036163986, w: 0.9966244}
+      scale: {x: 0.17289874, y: 0.08752439, z: 0.11949029}
+      transformModified: 1
+    - name: LeftHandRing4
+      position: {x: -0.02397469, y: 7.105427e-17, z: 3.5527136e-17}
+      rotation: {x: 0, y: -0, z: -0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: LeftHandThumb1
+      position: {x: -0.041565757, y: -0.03197814, z: 0.037714094}
+      rotation: {x: 0.5125974, y: 0.39527997, z: -0.068917535, w: 0.7591101}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: LeftHandThumb1_Mesh
+      position: {x: -0.010364325, y: -0.0032800727, z: 0.0016799968}
+      rotation: {x: 0.18329218, y: -0.05156434, z: -0.063296355, w: 0.97966254}
+      scale: {x: 0.316806, y: 0.08752439, z: 0.11949029}
+      transformModified: 1
+    - name: LeftHandThumb2
+      position: {x: -0.026393821, y: 0.00000002690983, z: -0.00000004261886}
+      rotation: {x: 0, y: -0, z: -0, w: 1}
+      scale: {x: 1.0000001, y: 1.0000002, z: 1.0000001}
+      transformModified: 1
+    - name: LeftHandThumb2_Mesh
+      position: {x: -0.024589073, y: 0.000059026792, z: -0.00038865558}
+      rotation: {x: 0.2977706, y: 0.0019233194, z: 0.00783361, w: 0.9546034}
+      scale: {x: 0.16403404, y: 0.08752439, z: 0.11949029}
+      transformModified: 1
+    - name: LeftHandThumb3
+      position: {x: -0.028456809, y: -0.000000030309373, z: 0.00000006928412}
+      rotation: {x: 0, y: 0, z: 0.087155744, w: 0.9961947}
+      scale: {x: 1, y: 0.9999999, z: 1}
+      transformModified: 1
+    - name: LeftHandThumb3_Mesh
+      position: {x: -0.020535564, y: 0.002403035, z: -0.0012440392}
+      rotation: {x: 0.26605782, y: -0.039702002, z: 0.002676683, w: 0.9631354}
+      scale: {x: 0.16403404, y: 0.08752439, z: 0.11949029}
+      transformModified: 1
+    - name: LeftHandThumb4
+      position: {x: -0.020396754, y: -1.6431301e-16, z: 0}
+      rotation: {x: 0, y: -0, z: -0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: LeftShoulder_Mesh
+      position: {x: -0.13526936, y: 0.0011908481, z: 0.003822244}
+      rotation: {x: -0.018422998, y: 0.07091262, z: -0.70931894, w: 0.70106965}
+      scale: {x: 0.8759542, y: 0.14667794, z: 0.8759542}
+      transformModified: 1
+    - name: Neck
+      position: {x: 3.1554436e-32, y: 0.062484045, z: 0.0000000016438981}
+      rotation: {x: 0.19267243, y: 0, z: -0, w: 0.98126316}
+      scale: {x: 1, y: 0.99999994, z: 0.99999994}
+      transformModified: 1
+    - name: Head
+      position: {x: -0, y: 0.09899989, z: 0.00000003515458}
+      rotation: {x: -0.15653852, y: 0, z: -0, w: 0.98767185}
+      scale: {x: 0.9999999, y: 0.99999994, z: 0.99999994}
+      transformModified: 1
+    - name: Head1_Mesh
+      position: {x: 1.1244688e-17, y: 0.03519168, z: 0.013652045}
+      rotation: {x: 0.22685103, y: 0, z: -0, w: 0.97392946}
+      scale: {x: 0.80723536, y: 0.53615457, z: 1.2958064}
+      transformModified: 1
+    - name: Head2_Mesh
+      position: {x: 1.1244688e-17, y: 0.0686804, z: 0.049993247}
+      rotation: {x: 0.6777572, y: 0, z: -0, w: 0.73528576}
+      scale: {x: 0.900984, y: 0.6992068, z: 1.0648977}
+      transformModified: 1
+    - name: Head3_Mesh
+      position: {x: 1.1244688e-17, y: 0.121699296, z: 0.00050892483}
+      rotation: {x: 0.015136869, y: 0, z: -0, w: 0.99988544}
+      scale: {x: 1.0591305, y: 1.2691265, z: 1.2691265}
+      transformModified: 1
+    - name: HeadEnd
+      position: {x: -1.9428903e-18, y: 0.20226553, z: -3.5527136e-17}
+      rotation: {x: 0, y: -0, z: -0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: Neck_Mesh
+      position: {x: 1.1244688e-17, y: 0.072384074, z: -0.013351164}
+      rotation: {x: 0.00021437932, y: 0.022868013, z: 0.9996946, w: -0.009371313}
+      scale: {x: 0.9073283, y: 0.37110645, z: 0.8331658}
+      transformModified: 1
+    - name: RightShoulder
+      position: {x: 0.028857296, y: 0.024066405, z: -0.0039597247}
+      rotation: {x: 0.99761254, y: 4.269431e-18, z: -0.06906002, w: -6.049786e-17}
+      scale: {x: 0.99999994, y: 0.9999999, z: 0.9999999}
+      transformModified: 1
+    - name: RightArm
+      position: {x: 0.16332017, y: 0.0000021735893, z: 0.00000022649179}
+      rotation: {x: 0.000009235255, y: 0.0777718, z: -0.000008244742, w: 0.9969712}
+      scale: {x: 0.9999999, y: 1, z: 1}
+      transformModified: 1
+    - name: RightArm_Mesh
+      position: {x: 0.13204023, y: 0.0038266846, z: 0.00009281406}
+      rotation: {x: 0.018075768, y: -0.019084495, z: 0.7141104, w: 0.6995395}
+      scale: {x: 0.5647766, y: 0.61908865, z: -0.5647766}
+      transformModified: 1
+    - name: RightForeArm
+      position: {x: 0.25542054, y: -0.00000017616046, z: -0.000013358103}
+      rotation: {x: -0.0015697713, y: 0.029248422, z: 0.007378383, w: 0.9995438}
+      scale: {x: 1, y: 0.99999994, z: 0.99999994}
+      transformModified: 1
+    - name: RightForeArm_Mesh
+      position: {x: 0.13598701, y: 0.0033772455, z: -0.0023210365}
+      rotation: {x: 0.018721724, y: -0.016344998, z: 0.7083019, w: 0.70547205}
+      scale: {x: 0.5647766, y: 0.61908865, z: -0.5647766}
+      transformModified: 1
+    - name: RightHand
+      position: {x: 0.25664598, y: 0.0000044236353, z: 0.0000013014902}
+      rotation: {x: -0.00000008026544, y: -0.0000008203794, z: -0.097374454, w: 0.99524784}
+      scale: {x: 1.0000001, y: 1, z: 1}
+      transformModified: 1
+    - name: RightHand_Mesh
+      position: {x: 0.056402188, y: 0.013768507, z: 0.000041345655}
+      rotation: {x: 0.027354376, y: -0.16233566, z: 0.9811641, w: -0.101073764}
+      scale: {x: 0.6111561, y: 0.2902478, z: -0.7112296}
+      transformModified: 1
+    - name: RightHandIndex1
+      position: {x: 0.113697335, y: 0.026988568, z: -0.033171482}
+      rotation: {x: 0.006076855, y: -0.030573027, z: 0.15842365, w: 0.98687905}
+      scale: {x: 0.99999994, y: 1, z: 1}
+      transformModified: 1
+    - name: RightHandIndex1_Mesh
+      position: {x: 0.005280697, y: 0.0012891808, z: -0.0007795982}
+      rotation: {x: 0.018480167, y: -0.04052231, z: 0.9987808, w: -0.021294365}
+      scale: {x: 0.34552908, y: 0.08752439, z: -0.11949029}
+      transformModified: 1
+    - name: RightHandIndex2
+      position: {x: 0.025607772, y: 0.00000026488271, z: 0.00000003468718}
+      rotation: {x: -0.000000009290979, y: -0.000001024639, z: 0.039272714, w: 0.9992286}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: RightHandIndex2_Mesh
+      position: {x: 0.020923197, y: 0.0017734193, z: -0.00092047727}
+      rotation: {x: -0.016282404, y: -0.033903338, z: 0.99908507, w: 0.020357965}
+      scale: {x: 0.17253688, y: 0.099720426, z: -0.11949029}
+      transformModified: 1
+    - name: RightHandIndex3
+      position: {x: 0.02611756, y: -0.00000042320093, z: -0.00000004053928}
+      rotation: {x: 0, y: 0, z: 0.043619387, w: 0.99904823}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: RightHandIndex3_Mesh
+      position: {x: 0.021422654, y: 0.0010824999, z: 0.00066336803}
+      rotation: {x: 0.9967573, y: 0.026872316, z: 0.033278536, w: -0.06815584}
+      scale: {x: 0.13193254, y: 0.09446945, z: -0.10996355}
+      transformModified: 1
+    - name: RightHandIndex4
+      position: {x: 0.020000407, y: 0.0000006613477, z: 0.00000008762963}
+      rotation: {x: 0, y: -0, z: -0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: RightHandMiddle1
+      position: {x: 0.112166606, y: 0.021850223, z: -0.004964445}
+      rotation: {x: 0.009842179, y: -0.04189055, z: 0.14431849, w: 0.9885952}
+      scale: {x: 0.9999999, y: 1, z: 1}
+      transformModified: 1
+    - name: RightHandMiddle1_Mesh
+      position: {x: 0.005568201, y: -0.0013875149, z: -0.000121406694}
+      rotation: {x: 0.027416475, y: -0.11464147, z: 0.992654, w: -0.027269622}
+      scale: {x: 0.34552908, y: 0.08752439, z: -0.11949029}
+      transformModified: 1
+    - name: RightHandMiddle2
+      position: {x: 0.03090409, y: -0.000000111395536, z: -0.000000020254474}
+      rotation: {x: -0.000000024388166, y: -0.000000060582735, z: 0.039262336, w: 0.999229}
+      scale: {x: 1.0000001, y: 1, z: 0.99999994}
+      transformModified: 1
+    - name: RightHandMiddle2_Mesh
+      position: {x: 0.019892896, y: 0.001547344, z: -0.00045876278}
+      rotation: {x: 0.0014434631, y: 0.9923173, z: 0.120399974, w: 0.028427102}
+      scale: {x: 0.17957392, y: 0.08752439, z: -0.11949029}
+      transformModified: 1
+    - name: RightHandMiddle3
+      position: {x: 0.028057626, y: -0.0000004613714, z: -0.000000013262274}
+      rotation: {x: 0, y: 0, z: 0.043619387, w: 0.99904823}
+      scale: {x: 0.9999999, y: 1, z: 1}
+      transformModified: 1
+    - name: RightHandMiddle3_Mesh
+      position: {x: 0.01572788, y: 0.00033864932, z: 0.00088018645}
+      rotation: {x: 0.032305256, y: 0.9917924, z: 0.1194576, w: 0.03215796}
+      scale: {x: 0.14360753, y: 0.08752439, z: -0.11949029}
+      transformModified: 1
+    - name: RightHandMiddle4
+      position: {x: 0.018593136, y: 0.00000070589994, z: 0.0000000037165062}
+      rotation: {x: 0, y: -0, z: -0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: RightHandPinky1
+      position: {x: 0.102781646, y: 0.021851303, z: 0.042559657}
+      rotation: {x: 0.013177076, y: -0.04656936, z: 0.13362056, w: 0.9898501}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: RightHandPinky1_Mesh
+      position: {x: 0.0025879447, y: 0.0017796255, z: -0.001066829}
+      rotation: {x: 0.004776511, y: 0.18399425, z: 0.9791747, w: 0.085675545}
+      scale: {x: 0.34552908, y: 0.08752439, z: -0.11949029}
+      transformModified: 1
+    - name: RightHandPinky2
+      position: {x: 0.02676441, y: 0.00000009098758, z: 0.00000008943554}
+      rotation: {x: 0.00000003712242, y: -0.0000014945866, z: 0.039266493, w: 0.9992288}
+      scale: {x: 1, y: 0.99999994, z: 1}
+      transformModified: 1
+    - name: RightHandPinky2_Mesh
+      position: {x: 0.015008796, y: -0.0017387618, z: 0.00057161174}
+      rotation: {x: -0.0593619, y: 0.11241867, z: 0.9917806, w: -0.014474036}
+      scale: {x: 0.14961354, y: 0.08752439, z: -0.11949029}
+      transformModified: 1
+    - name: RightHandPinky3
+      position: {x: 0.026448151, y: -0.00000059781144, z: -0.00000003895947}
+      rotation: {x: 0, y: 0, z: 0.043619387, w: 0.99904823}
+      scale: {x: 1, y: 1.0000001, z: 1}
+      transformModified: 1
+    - name: RightHandPinky3_Mesh
+      position: {x: 0.008422178, y: -0.0012848516, z: 0.0006764912}
+      rotation: {x: -0.029415632, y: 0.13213246, z: 0.99077845, w: 0.0058121462}
+      scale: {x: 0.11283205, y: 0.08752439, z: -0.11949029}
+      transformModified: 1
+    - name: RightHandPinky4
+      position: {x: 0.016877059, y: 0.00000020473104, z: 0.00000004386794}
+      rotation: {x: 0, y: -0, z: -0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: RightHandRing1
+      position: {x: 0.11044255, y: 0.016658286, z: 0.016448611}
+      rotation: {x: 0.01242543, y: -0.045867026, z: 0.13580002, w: 0.989596}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: RightHandRing1_Mesh
+      position: {x: 0.0063429642, y: 0.00069074106, z: 0.0005286987}
+      rotation: {x: 0.02443403, y: -0.023067605, z: 0.9972326, w: 0.066317745}
+      scale: {x: 0.34552908, y: 0.08752439, z: -0.11949029}
+      transformModified: 1
+    - name: RightHandRing2
+      position: {x: 0.029058093, y: -0.00000028426834, z: 0.000000079027}
+      rotation: {x: -0.0000000069089556, y: -0.0000014846353, z: 0.039261617, w: 0.999229}
+      scale: {x: 1, y: 0.99999994, z: 1}
+      transformModified: 1
+    - name: RightHandRing2_Mesh
+      position: {x: 0.014814547, y: -0.004513465, z: -0.00048572093}
+      rotation: {x: -0.019156974, y: -0.05581197, z: 0.9978452, w: 0.028690256}
+      scale: {x: 0.17289874, y: 0.08752439, z: -0.11949029}
+      transformModified: 1
+    - name: RightHandRing3
+      position: {x: 0.026066175, y: -0.000000483328, z: -0.00000006786361}
+      rotation: {x: 0, y: 0, z: 0.043619387, w: 0.99904823}
+      scale: {x: 1.0000001, y: 1.0000001, z: 1}
+      transformModified: 1
+    - name: RightHandRing3_Mesh
+      position: {x: 0.01223059, y: -0.0040744925, z: 0.0020284816}
+      rotation: {x: -0.07244073, y: -0.013575148, z: 0.9966244, w: -0.036163986}
+      scale: {x: 0.17289874, y: 0.08752439, z: -0.11949029}
+      transformModified: 1
+    - name: RightHandRing4
+      position: {x: 0.023974976, y: -0.000000106579705, z: 0.000000025067598}
+      rotation: {x: 0, y: -0, z: -0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: RightHandThumb1
+      position: {x: 0.041563153, y: 0.031976286, z: -0.0377145}
+      rotation: {x: 0.5117959, y: 0.39580083, z: -0.068322346, w: 0.75943315}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: RightHandThumb1_Mesh
+      position: {x: 0.010363934, y: 0.0032799197, z: -0.0016802971}
+      rotation: {x: -0.05156434, y: -0.18329218, z: 0.97966254, w: 0.063296355}
+      scale: {x: 0.316806, y: 0.08752439, z: -0.11949029}
+      transformModified: 1
+    - name: RightHandThumb2
+      position: {x: 0.026393512, y: -0.00000014367563, z: -0.000000747712}
+      rotation: {x: 0, y: -0, z: -0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: RightHandThumb2_Mesh
+      position: {x: 0.02458908, y: -0.000059031838, z: 0.00038910843}
+      rotation: {x: 0.0019233194, y: -0.2977706, z: 0.9546034, w: -0.00783361}
+      scale: {x: 0.16403404, y: 0.08752439, z: -0.11949029}
+      transformModified: 1
+    - name: RightHandThumb3
+      position: {x: 0.02845664, y: -0.000000072519725, z: 0.00000020051617}
+      rotation: {x: 0, y: 0, z: 0.087155744, w: 0.9961947}
+      scale: {x: 1.0000001, y: 1.0000001, z: 0.99999994}
+      transformModified: 1
+    - name: RightHandThumb3_Mesh
+      position: {x: 0.020535681, y: -0.002402984, z: 0.0012441863}
+      rotation: {x: -0.039702002, y: -0.26605782, z: 0.9631354, w: -0.002676683}
+      scale: {x: 0.16403404, y: 0.08752439, z: -0.11949029}
+      transformModified: 1
+    - name: RightHandThumb4
+      position: {x: 0.020396745, y: 0.000000031649854, z: 0.0000005255511}
+      rotation: {x: 0, y: -0, z: -0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+      transformModified: 1
+    - name: RightShoulder_Mesh
+      position: {x: 0.13526933, y: -0.0011908672, z: -0.0038222435}
+      rotation: {x: 0.07091262, y: 0.018422998, z: 0.70106965, w: 0.70931894}
+      scale: {x: 0.8759542, y: 0.14667794, z: -0.8759542}
+      transformModified: 1
+    armTwist: 0.5
+    foreArmTwist: 0.5
+    upperLegTwist: 0.5
+    legTwist: 0.5
+    armStretch: 0.05
+    legStretch: 0.05
+    feetSpacing: 0
+    rootMotionBoneName: 
+    hasTranslationDoF: 0
+  lastHumanDescriptionAvatarSource: {fileID: 9000000, guid: 48e24ee5e5b0206489befa5cf44b9299,
+    type: 3}
+  animationType: 3
+  humanoidOversampling: 1
+  additionalBone: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 108413
+  packageName: Mine Animations
+  packageVersion: 1.54
+  assetPath: Assets/IC Interactive/Mine Animations/Models/HumanMale/HumanMaleChop.fbx
+  uploadId: 313479

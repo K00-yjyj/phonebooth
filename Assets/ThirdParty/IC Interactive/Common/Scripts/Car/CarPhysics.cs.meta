@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: d3ac05a643a59a64ab35bc74c63e9580
+MonoImporter:
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 108413
+  packageName: Mine Animations
+  packageVersion: 1.54
+  assetPath: Assets/IC Interactive/Common/Scripts/Car/CarPhysics.cs
+  uploadId: 313479

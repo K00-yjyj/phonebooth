@@ -1,0 +1,19 @@
+fileFormatVersion: 2
+guid: 6f58371833865f946a0a396f08b6b7aa
+timeCreated: 1520672841
+licenseType: Store
+MonoImporter:
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 108413
+  packageName: Mine Animations
+  packageVersion: 1.54
+  assetPath: Assets/IC Interactive/Common/Scripts/Items/Breakable.cs
+  uploadId: 313479

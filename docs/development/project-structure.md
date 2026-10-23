@@ -96,7 +96,7 @@ Assets/
 `Core`는 게임 전체의 진행에 필요한 코드만 둔다. 모든 기능을 모으는 Managers/Utils 폴더로 사용하지 않는다.
 스태미너·사망/관전은 우선 `Player`에서 관리하고 실제 코드 규모가 커질 때 하위 폴더를 만든다.
 네트워크 SDK 전용 연결 코드는 `Networking`, 각 기능의 동기화 코드는 해당 기능 폴더에 둔다.
-네트워크는 Netcode for GameObjects와 Unity Multiplayer Services로 정했다. 음성 솔루션은 Dissonance Voice Chat과 UniVoice 중 결정 중이다.
+네트워크는 Netcode for GameObjects와 Unity Multiplayer Services로 정했다. 음성은 UniVoice(`com.adrenak.univoice`, npmjs 레지스트리)를 쓴다. 에코 제거가 없어 헤드셋이 필요하고, 근거리 3D 감쇠·플레이어별 볼륨은 직접 연결한다.
 빈 폴더는 구현된 기능이나 패키지 설치를 뜻하지 않는다.
 
 ## 콘텐츠 배치

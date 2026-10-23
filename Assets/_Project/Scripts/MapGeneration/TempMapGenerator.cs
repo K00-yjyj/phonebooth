@@ -46,6 +46,23 @@ public sealed class TempMapGenerator : MonoBehaviour
 
     // 통로 조각이 한 줄로 길게 이어지면 불쾌하므로, 한 번에 까는 통로는 이 칸 수까지만 허용한다.
     private const int MaxPassageRun = 3;
+
+    private const string RecoveryItemKind = "RecoveryItemSpawnPoint"; // 정신력·스태미너 회복 아이템(캔) 자리
+    private const string BatteryKind = "BatterySpawnPoint"; // 손전등 배터리 자리
+    private const int MaxItems = 8; // 회복 아이템 포함 아이템 자리 수
+
+    // 전용 방에 딸린 미션 자리. 고르지 않고 방마다 모두 남기며, MissionDirector가 방과 같은 방향으로 스폰한다.
+    private static readonly string[] _roomMissionKinds = { "GlassMazeSpawnPoint" };
+    private const string MissionSpotKind = "MissionSpawnPoint";
+
+    private const float MonsterMarkerHeight = 1.3f; // 예전 빨간 캡슐의 중심 높이. MonsterSpawner가 이 위치 근처에서 NavMesh를 찾는다.
+
+    // 괴물이 플레이어 시작 위치 코앞에서 나타나지 않게 하는 최소 직선거리. 맵을 키우면 함께 늘린다.
+    private const float MinMonsterSpawnDistance = 20f;
+    private const float MinMonsterSpawnDistanceStartFloor = 30f; // 시작 층은 더 멀리
+
+    // 위아래 층 벽이 같은 면에서 겹치지 않게 홀수 층 벽을 미는 거리. 눈에 안 띌 만큼만 민다.
+    private const float StackedWallNudge = 0.02f;
     private static readonly float[] _loopTimings = { 0.5f, 0.8f }; // 층이 이만큼 찼을 때 고리를 만든다
     private const int MaxAttempts = 50; // 방이 목표 개수만큼 안 붙으면 다음 시드로 다시 시도
 
@@ -65,6 +82,9 @@ public sealed class TempMapGenerator : MonoBehaviour
         public int Width; // 가로 칸 수 (1칸 = 6m)
         public int Depth; // 세로 칸 수
         public int Levels; // 차지하는 층 수. 계단실만 2
+        public float Weight = 1f; // 일반 방끼리 뽑힐 확률 (RoomCatalog.RoomRules)
+        public int MinPerMap;
+        public int MaxPerMap; // 0이면 제한 없음
         public List<Door> Doors = new List<Door>();
         public List<(string Kind, Vector3 Position, int Level)> Spawns =
             new List<(string, Vector3, int)>();
@@ -161,7 +181,16 @@ public sealed class TempMapGenerator : MonoBehaviour
         for (int attempt = 0; attempt < MaxAttempts; attempt++)
         {
             var random = new System.Random(seed + attempt);
-            if (TryLayout(templates, random, out var rooms, out var doors, out var report))
+            if (
+                TryLayout(
+                    templates,
+                    catalog.MinMissionSpots,
+                    random,
+                    out var rooms,
+                    out var doors,
+                    out var report
+                )
+            )
             {
                 Build(catalog, rooms, doors, random, bakeNavMesh, out var spawnReport);
                 Debug.Log(
@@ -183,6 +212,13 @@ public sealed class TempMapGenerator : MonoBehaviour
         foreach (var prefab in catalog.Rooms.Where(r => r != null))
         {
             var template = new Template { Prefab = prefab };
+            var rule = catalog.RoomRules.FirstOrDefault(r => r != null && r.Room == prefab);
+            if (rule != null)
+            {
+                template.Weight = rule.Weight;
+                template.MinPerMap = rule.MinPerMap;
+                template.MaxPerMap = rule.MaxPerMap;
+            }
 
             // 1층 높이(y≈0)의 바닥 타일 중 가장 먼 것을 보고 방 크기를 정한다.
             var structure = prefab.transform.Find("Structure");
@@ -242,6 +278,7 @@ public sealed class TempMapGenerator : MonoBehaviour
     // 배치만 계산한다. 규칙을 못 지키면 false를 돌려주고, 호출한 쪽이 다음 시드로 다시 시도한다.
     private static bool TryLayout(
         List<Template> templates,
+        int minMissionSpots,
         System.Random random,
         out List<Placement> rooms,
         out List<OpenDoor> doors,
@@ -249,6 +286,7 @@ public sealed class TempMapGenerator : MonoBehaviour
     )
     {
         rooms = new List<Placement>();
+        var layout = rooms; // out 매개변수는 람다 안에서 쓸 수 없어 같은 목록을 지역 변수로 둔다
         doors = new List<OpenDoor>();
         var occupied = new HashSet<(int, int, int)>(); // 이미 방이 차지한 (층, x칸, z칸)
         // 위층 엘리베이터 문 앞 칸. 방은 못 놓고, 층을 다 키운 뒤 통로로 잇는 데만 쓴다.
@@ -321,7 +359,15 @@ public sealed class TempMapGenerator : MonoBehaviour
                 }
                 else
                 {
-                    pool = Shuffle(normal, random);
+                    // 가중치대로 섞되 최대 개수에 닿은 방은 빼고, 최소 개수를 못 채운 방을 먼저 시도한다.
+                    pool = WeightedShuffle(
+                            normal.Where(t =>
+                                t.MaxPerMap == 0 || PlacedCount(layout, t) < t.MaxPerMap
+                            ),
+                            random
+                        )
+                        .OrderByDescending(t => PlacedCount(layout, t) < t.MinPerMap)
+                        .ToList();
                     // 문이 1개뿐인 방만 붙으면 금방 막다른 길이 되므로, 열린 문이 적을 땐 복도를 먼저 시도한다.
                     if (open.Count <= 3)
                     {
@@ -410,6 +456,25 @@ public sealed class TempMapGenerator : MonoBehaviour
 
         // 엘리베이터의 층 문이 하나라도 막히면 그 층에서 내릴 수 없으므로 다시 생성한다.
         if (placedShaft != null && doors.Any(d => d.Owner == placedShaft && !d.Connected))
+        {
+            report = null;
+            return false;
+        }
+
+        // 꼭 나와야 하는 방(RoomCatalog.RoomRules의 MinPerMap)을 못 넣었으면 다시 생성한다.
+        if (normal.Any(t => PlacedCount(layout, t) < t.MinPerMap))
+        {
+            report = null;
+            return false;
+        }
+
+        // 미션 자리(일반 + 방 전용)가 모자라면 MissionDirector가 미션을 덜 놓고 탈출 목표도 줄어든다. 다시 생성한다.
+        int missionSpots = rooms.Sum(r =>
+            r.Room.Spawns.Count(s =>
+                s.Kind == MissionSpotKind || _roomMissionKinds.Contains(s.Kind)
+            )
+        );
+        if (missionSpots < minMissionSpots)
         {
             report = null;
             return false;
@@ -842,6 +907,22 @@ public sealed class TempMapGenerator : MonoBehaviour
     private static List<T> Shuffle<T>(List<T> source, System.Random random) =>
         source.OrderBy(_ => random.Next()).ToList();
 
+    // 가중치가 클수록 앞에 올 확률이 높게 섞는다. 가중치 0인 방은 뺀다.
+    // 지수 분포 키(-ln(u) / w)로 정렬하면 가중치에 비례해 첫 자리를 차지한다.
+    private static IEnumerable<Template> WeightedShuffle(
+        IEnumerable<Template> source,
+        System.Random random
+    ) =>
+        source
+            .Where(t => t.Weight > 0f)
+            .Select(t => (Template: t, Key: -System.Math.Log(1.0 - random.NextDouble()) / t.Weight))
+            .ToList()
+            .OrderBy(p => p.Key)
+            .Select(p => p.Template);
+
+    private static int PlacedCount(List<Placement> rooms, Template template) =>
+        rooms.Count(r => r.Room == template);
+
     // 계산된 배치를 실제 씬에 만든다.
     private static void Build(
         RoomCatalog catalog,
@@ -868,6 +949,8 @@ public sealed class TempMapGenerator : MonoBehaviour
             go.name = $"{room.BaseLevel + 1}F_{room.Room.Prefab.name}";
             instances[room] = go;
         }
+
+        AddSoundGraph(root, rooms, doors);
 
         // 연결되지 않은 문은 그 자리의 "Wall Door"를 끄고 같은 크기의 닫힌 문 벽으로 바꾼다.
         // 문 벽의 중앙(벽 기준점에서 3m)이 DoorPoint 위치와 같은 벽을 찾는다.
@@ -916,9 +999,11 @@ public sealed class TempMapGenerator : MonoBehaviour
             wall.gameObject.SetActive(false);
         }
 
+        ResolveOverlappingWalls(instances.Values);
+
         // 스폰 지점 고르기. 지금은 규칙이 단순하다:
         // 모든 후보를 한 번 섞은 뒤 종류별로 정해진 개수만큼 앞에서부터 가져온다.
-        // 거리·분산·미션에 필요한 아이템 같은 규칙은 아직 없다.
+        // 괴물만 시작 위치와의 거리 규칙이 있고, 다른 종류의 거리·분산·미션에 필요한 아이템 같은 규칙은 아직 없다.
         var spawns = rooms
             .SelectMany(r =>
                 r.Room.Spawns.Select(s =>
@@ -935,28 +1020,74 @@ public sealed class TempMapGenerator : MonoBehaviour
             chosen.Add((phone.Kind, phone.Position));
         }
 
-        // 미션 2~4개, 아이템 최대 8개, 괴물 1마리 (후보가 모자라면 있는 만큼만)
+        // 미션 자리는 후보를 모두 넘기고 MissionDirector가 판마다 개수를 골라 쓴다. 아이템 최대 8개, 괴물 1마리 (후보가 모자라면 있는 만큼만)
         chosen.AddRange(
-            spawns
-                .Where(s => s.Kind == "MissionSpawnPoint")
-                .Take(random.Next(2, 5))
-                .Select(s => (s.Kind, s.Position))
+            spawns.Where(s => s.Kind == "MissionSpawnPoint").Select(s => (s.Kind, s.Position))
         );
+        // 아이템 자리 중 층마다 1개를 정신력·스태미너 회복 아이템(캔)으로 쓰고, 나머지는 배터리 자리로 둔다.
+        // 배터리 모델이 없으면 예전처럼 일반 아이템 자리(초록 상자)로 둔다.
+        var itemSpots = spawns.Where(s => s.Kind == "ItemSpawnPoint").ToList();
+        for (int level = 0; level < Floors; level++)
+        {
+            int index = itemSpots.FindIndex(s => s.Level == level);
+            if (index >= 0)
+            {
+                chosen.Add((RecoveryItemKind, itemSpots[index].Position));
+                itemSpots.RemoveAt(index);
+            }
+        }
+
+        int recoveryCount = chosen.Count(c => c.Kind == RecoveryItemKind);
         chosen.AddRange(
-            spawns.Where(s => s.Kind == "ItemSpawnPoint").Take(8).Select(s => (s.Kind, s.Position))
+            itemSpots
+                .Take(MaxItems - recoveryCount)
+                .Select(s =>
+                    (catalog.BatteryItem != null ? BatteryKind : "ItemSpawnPoint", s.Position)
+                )
         );
-        chosen.AddRange(
-            spawns
-                .Where(s => s.Kind == "MonsterSpawnPoint")
-                .Take(1)
-                .Select(s => (s.Kind, s.Position))
-        );
+
+        // 괴물: 시작 위치에서 기준 거리 밖인 후보 중 섞인 순서의 첫 번째.
+        // 기준을 넘는 후보가 없으면 가장 먼 후보를 써서 괴물이 빠지지 않게 한다.
+        var startRoom = rooms[0];
+        var startPosition = startRoom.ToWorld(new Vector3(3f, 0.1f, 3f));
+        var monsterSpots = spawns.Where(s => s.Kind == "MonsterSpawnPoint").ToList();
+        if (monsterSpots.Count > 0)
+        {
+            var farEnough = monsterSpots
+                .Where(s =>
+                    Vector3.Distance(s.Position, startPosition)
+                    >= (
+                        s.Level == startRoom.BaseLevel
+                            ? MinMonsterSpawnDistanceStartFloor
+                            : MinMonsterSpawnDistance
+                    )
+                )
+                .ToList();
+            var monster =
+                farEnough.Count > 0
+                    ? farEnough[0]
+                    : monsterSpots
+                        .OrderByDescending(s => Vector3.Distance(s.Position, startPosition))
+                        .First();
+            chosen.Add((monster.Kind, monster.Position));
+        }
 
         var markers = new GameObject("SpawnMarkers").transform;
         markers.SetParent(root);
         foreach (var (kind, position) in chosen)
         {
-            Marker(kind, position, markers, catalog.MarkerMaterial);
+            Marker(kind, position, markers, catalog);
+        }
+
+        // 방 미션은 방 배치에 맞춰 놓여야 하므로 위치와 함께 방 회전을 남긴다. 모양은 미션이 대신한다.
+        foreach (var room in rooms)
+        {
+            foreach (var spawn in room.Room.Spawns.Where(s => _roomMissionKinds.Contains(s.Kind)))
+            {
+                var marker = new GameObject(spawn.Kind).transform;
+                marker.SetParent(markers);
+                marker.SetPositionAndRotation(room.ToWorld(spawn.Position), room.Rotation);
+            }
         }
 
         // 괴물 순찰 지점. 방마다 찍어 둔 MonsterSpawnPoint 자리를 모두 쓴다(기획서 Monster Spawn Point).
@@ -979,13 +1110,9 @@ public sealed class TempMapGenerator : MonoBehaviour
         );
 
         // 플레이어 코드는 다른 팀 영역이라 직접 부르지 않고 시작 위치만 남긴다.
-        var startRoom = rooms[0];
         var playerStart = new GameObject("PlayerStart").transform;
         playerStart.SetParent(root);
-        playerStart.SetPositionAndRotation(
-            startRoom.ToWorld(new Vector3(3f, 0.1f, 3f)),
-            startRoom.Rotation
-        );
+        playerStart.SetPositionAndRotation(startPosition, startRoom.Rotation);
 
         // 4인 스폰 자리. 엘리베이터 안 2x2 배치이고 모두 문 쪽을 본다. 순서는 접속 순서에 쓴다.
         int spot = 0;
@@ -1000,6 +1127,102 @@ public sealed class TempMapGenerator : MonoBehaviour
         {
             BakeNavMesh(root);
         }
+    }
+
+    // 소리 길 계산용으로 방 상자와 이어진 문(통로)을 넘긴다. 배치 계산 결과만 읽으므로 맵 모양에는 영향이 없다.
+    private static void AddSoundGraph(Transform root, List<Placement> rooms, List<OpenDoor> doors)
+    {
+        var graph = root.gameObject.AddComponent<FactoryEscape.Audio.SoundRoomGraph>();
+        var ids = new Dictionary<Placement, int>();
+        foreach (var room in rooms)
+        {
+            var corner = room.ToWorld(
+                new Vector3(room.Room.Width * Tile, 0f, room.Room.Depth * Tile)
+            );
+            var bounds = new Bounds(room.ToWorld(Vector3.zero), Vector3.zero);
+            bounds.Encapsulate(corner + Vector3.up * (room.Room.Levels * FloorHeight));
+            ids[room] = graph.AddRoom(bounds);
+        }
+
+        foreach (
+            var door in doors.Where(d =>
+                d.Partner != null && rooms.IndexOf(d.Owner) < rooms.IndexOf(d.Partner.Owner)
+            )
+        )
+        {
+            graph.AddPortal(door.Position, ids[door.Owner], ids[door.Partner.Owner]);
+        }
+    }
+
+    // 같은 자리에 겹친 벽이 지지직거리는(Z-파이팅) 것을 막는다.
+    //   1. 붙어 있는 두 방이 같은 경계에 벽을 하나씩 가지면 하나만 남긴다.
+    //      모양이 다르면 열린 문 > 환풍기·창문 벽 > 일반 벽 > 닫힌 문 순서로 남긴다.
+    //   2. 킷 벽은 높이가 10 m(바닥 아래 1 m 포함)라 9 m 간격으로 쌓으면 위아래 층 벽이 1 m 겹친다.
+    //      홀수 층 벽만 아주 조금 밀어 같은 면에 겹치지 않게 한다.
+    private static void ResolveOverlappingWalls(IEnumerable<GameObject> rooms)
+    {
+        var walls = rooms
+            .Select(room => room.transform.Find("Structure"))
+            .Where(structure => structure != null)
+            .SelectMany(structure => structure.Cast<Transform>())
+            .Where(t => t.gameObject.activeSelf && t.name.StartsWith("Wall"))
+            .ToList();
+
+        foreach (var group in walls.GroupBy(WallSlotKey))
+        {
+            foreach (var extra in group.OrderByDescending(WallPriority).Skip(1))
+            {
+                extra.gameObject.SetActive(false);
+            }
+        }
+
+        foreach (var wall in walls.Where(w => w.gameObject.activeSelf))
+        {
+            int level = Mathf.RoundToInt(wall.position.y / FloorHeight);
+            if (level % 2 == 1)
+            {
+                wall.position += WallAxis(wall) * StackedWallNudge;
+            }
+        }
+    }
+
+    // 벽 기준점은 한쪽 끝이라 180도 돌린 벽은 반대쪽 끝에 있다. 벽 한가운데(Tile/2)로 같은 자리를 판단한다.
+    private static (int, int, int, bool) WallSlotKey(Transform wall)
+    {
+        var center = wall.position + wall.rotation * new Vector3(0f, 0f, Tile / 2f);
+        return (
+            Mathf.RoundToInt(center.x * 10f),
+            Mathf.RoundToInt(wall.position.y * 10f),
+            Mathf.RoundToInt(center.z * 10f),
+            WallAxis(wall).x > 0.5f
+        );
+    }
+
+    // 벽 두께 방향을 월드 +X 또는 +Z로 맞춘다. 방 방향과 관계없이 같은 쪽으로 밀어야 겹침이 풀린다.
+    private static Vector3 WallAxis(Transform wall)
+    {
+        var normal = wall.rotation * Vector3.right;
+        return Mathf.Abs(normal.x) > Mathf.Abs(normal.z) ? Vector3.right : Vector3.forward;
+    }
+
+    private static int WallPriority(Transform wall)
+    {
+        if (wall.name.StartsWith("Wall DoorClosed"))
+        {
+            return 0;
+        }
+
+        if (wall.name.StartsWith("Wall Door"))
+        {
+            return 3;
+        }
+
+        if (wall.name.StartsWith("Wall Fan") || wall.name.StartsWith("Wall Window"))
+        {
+            return 2;
+        }
+
+        return 1;
     }
 
     // 괴물이 걸어 다닐 NavMesh를 생성된 맵의 충돌체로 굽는다.
@@ -1031,15 +1254,114 @@ public sealed class TempMapGenerator : MonoBehaviour
         root.gameObject.AddComponent<GeneratedNavMesh>().Instance = instance;
     }
 
-    // 선택된 스폰 지점을 눈에 보이게 표시하는 임시 물체. 충돌체는 지워서 걸어 다닐 때 안 막히게 한다.
-    // 파랑 상자 = 전화부스, 노랑 원기둥 = 미션, 초록 작은 상자 = 아이템, 빨강 캡슐 = 괴물
-    private static void Marker(
+    // 아이템 모델을 그 자리에 고정해 두고 외곽선으로 눈에 띄게 한다.
+    // 맵은 PC마다 따로 만들어지므로 굴러다니면 위치가 달라진다. 물리는 끄고 그 자리에 고정한다.
+    private static void PlaceItem(
+        GameObject prefab,
         string kind,
         Vector3 position,
         Transform parent,
-        Material baseMaterial
+        float scale,
+        Color outlineColor,
+        Material outline
     )
     {
+        var item = Object.Instantiate(prefab, position, Quaternion.identity, parent);
+        item.name = kind;
+        item.transform.localScale *= scale;
+        foreach (var body in item.GetComponentsInChildren<Rigidbody>())
+        {
+            body.isKinematic = true;
+        }
+
+        if (outline != null)
+        {
+            AddOutline(item, outline, outlineColor);
+        }
+    }
+
+    // 모델의 메시마다 외곽선용 복사본을 붙인다. 색은 아이템마다 달라서 PropertyBlock으로 넣는다.
+    private static void AddOutline(GameObject item, Material outline, Color color)
+    {
+        var block = new MaterialPropertyBlock();
+        block.SetColor("_Color", color);
+
+        // LOD가 있는 모델은 가까운 단계(LOD0)에만 붙인다. 모든 단계에 붙이면 선이 겹쳐 그려진다.
+        var farLods = new HashSet<Transform>();
+        foreach (var group in item.GetComponentsInChildren<LODGroup>())
+        {
+            foreach (var lod in group.GetLODs().Skip(1))
+            {
+                farLods.UnionWith(lod.renderers.Where(r => r != null).Select(r => r.transform));
+            }
+        }
+
+        foreach (var filter in item.GetComponentsInChildren<MeshFilter>())
+        {
+            if (
+                filter.sharedMesh == null
+                || filter.GetComponentsInParent<Transform>().Any(farLods.Contains)
+            )
+            {
+                continue;
+            }
+
+            var shell = new GameObject("Outline");
+            shell.transform.SetParent(filter.transform, false);
+            shell.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
+            var renderer = shell.AddComponent<MeshRenderer>();
+            renderer.sharedMaterials = Enumerable
+                .Repeat(outline, filter.sharedMesh.subMeshCount)
+                .ToArray();
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.SetPropertyBlock(block);
+        }
+    }
+
+    // 선택된 스폰 지점을 눈에 보이게 표시하는 임시 물체. 충돌체는 지워서 걸어 다닐 때 안 막히게 한다.
+    // 파랑 상자 = 전화부스, 노랑 원기둥 = 미션, 초록 작은 상자 = 아이템, 캔 = 회복 아이템, 괴물 자리는 모양 없음
+    private static void Marker(string kind, Vector3 position, Transform parent, RoomCatalog catalog)
+    {
+        // 괴물은 MonsterSpawner가 실제로 스폰하므로 모양 없이 위치만 남긴다. 이름으로 찾으니 이름은 그대로 둔다.
+        if (kind == "MonsterSpawnPoint")
+        {
+            var spot = new GameObject(kind).transform;
+            spot.SetParent(parent);
+            spot.position = position + Vector3.up * MonsterMarkerHeight;
+            return;
+        }
+
+        // 회복 아이템은 캔 모델을 그 자리에 둔다. 줍기는 플레이어팀이 이 이름(RecoveryItemSpawnPoint)으로 찾아 연결한다.
+        if (kind == RecoveryItemKind && catalog.RecoveryItem != null)
+        {
+            PlaceItem(
+                catalog.RecoveryItem,
+                kind,
+                position,
+                parent,
+                catalog.RecoveryScale,
+                new Color(1f, 0.7f, 0.45f),
+                catalog.ItemOutline
+            );
+            return;
+        }
+
+        // 배터리도 줍기는 플레이어팀이 이 이름(BatterySpawnPoint)으로 찾아 연결한다.
+        if (kind == BatteryKind && catalog.BatteryItem != null)
+        {
+            PlaceItem(
+                catalog.BatteryItem,
+                kind,
+                position,
+                parent,
+                catalog.BatteryScale,
+                new Color(0.45f, 0.85f, 1f),
+                catalog.ItemOutline
+            );
+            return;
+        }
+
+        var baseMaterial = catalog.MarkerMaterial;
         (PrimitiveType shape, Vector3 size, Color color) style = kind switch
         {
             "TelephoneSpawnPoint" => (
@@ -1051,11 +1373,6 @@ public sealed class TempMapGenerator : MonoBehaviour
                 PrimitiveType.Cylinder,
                 new Vector3(0.8f, 0.6f, 0.8f),
                 new Color(1f, 0.85f, 0.1f)
-            ),
-            "MonsterSpawnPoint" => (
-                PrimitiveType.Capsule,
-                new Vector3(1f, 1.3f, 1f),
-                new Color(1f, 0.15f, 0.1f)
             ),
             _ => (PrimitiveType.Cube, new Vector3(0.4f, 0.4f, 0.4f), new Color(0.2f, 1f, 0.3f)),
         };

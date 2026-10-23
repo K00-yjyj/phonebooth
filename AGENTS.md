@@ -23,6 +23,24 @@
 - Unity용 `.gitignore`를 적용하고 `Library`, `Temp`, `Logs`, `UserSettings`, 빌드 결과물은 제외한다.
 - 대용량 모델·PSD·음원은 추가 전 공유하고 Git LFS 사용 여부를 정한다.
 
+## 상호작용 입력과 안내
+
+- 새 상호작용을 추가하거나 수정하기 전에 `docs/development/interaction-actions.md`를 읽고 공통 경로로 구현한다. 입력만 만들거나 안내만 별도로 구현한 상태를 완료로 처리하지 않는다.
+- 기본 상호작용 키(기본 E)는 `IInteractable`로 구현하고 사용 가능 조건은 `CanInteract(player)`에서 제공한다. 필수 `Instruction`에 동작 이름의 한영 번역 키와 `Press`/`Hold`를 정의한다. HUD는 이 정보와 실제 설정 키로 안내 문장을 자동 생성한다. `Instruction`이 없는 새 구현은 컴파일되지 않으며, 기본 ‘상호작용’ 문구를 완성된 안내로 사용하지 않는다. 길게 누르는 기능은 같은 `Instruction.IsHeld`로 지속 입력을 확인한다. 전용 위치·시선 조건은 같은 GameObject의 `InteractionHint`로 지정한다.
+- 새 키 행동은 `Resources/ControlActions`의 `GameKeyAction`과 대상의 `KeyInteraction`을 함께 등록한다. `Action Entry`에는 동작 이름만, `Input Mode`에는 `Press`/`Hold`를 지정한다. 키와 누르기 설명은 HUD가 조합하므로 별도 완성 문장을 만들지 않는다. `On Pressed`에 시작 동작을, Hold이면 `On Held`에 지속 동작과 `On Released`에 종료 동작을 연결한다. 사용 가능 상태는 `SetAvailable(bool)`로 입력과 안내에 함께 제공한다. 이미 공통 입력이 처리하는 행동을 다른 `Update`에서 다시 실행하지 않는다.
+- 실제 입력과 안내는 같은 사용자 키 설정을 읽는다. 새 행동에 `Input.GetKeyDown(KeyCode.G)` 같은 고정 키 입력이나 `[G]` 같은 고정 키 안내를 추가하지 않는다. `Frontend` 한영 안내에는 `{key}`를 사용한다.
+- 거리·시야·벽 가림·대상 선택은 `InteractionTargeting`의 공통 판정을 사용한다. 기능 코드나 HUD에 별도 거리·시선 판정을 복제하지 않는다. 서버 권한·거리·상태 검증은 해당 기능에서 유지한다.
+- 검증에는 안내 대상과 실행 대상 일치, 키 변경 시 실제 입력·안내 동시 변경, 거리 이탈·벽·사용 불가 상태에서 두 경로 차단, 한영 문구를 포함한다.
+
+## 미션(기믹) 추가
+
+- 새 미션을 만들거나 수정하기 전에 `docs/development/missions.md`를 읽고 공통 경로로 구현한다.
+- `Mission`을 상속해 조작만 구현하고 성공은 서버에서 `Complete()`로 알린다. 배치·완료 집계·탈출 목표를 기능 코드에서 따로 만들지 않는다.
+- 프리팹을 `DefaultNetworkPrefabs`에 등록하고 `Data/Missions/MissionSettings.asset`의 `Missions` 목록에 추가해야 판마다 무작위 배치에 나온다. 씬에 직접 두지 않는다.
+- 수치(스테이지별 최대 미션 수·탈출 목표, 정보 교환형 시간 공식)는 `MissionSettings.asset`에서만 조정하고 코드에 고정하지 않는다.
+- 다른 위치가 필요한 미션은 `ExtraSpotCount`·`AcceptsExtraSpot`으로 자리를 요청하고, 정보 교환형 주기는 `InfoExchange.Period`를 쓴다.
+- 검증에는 로컬 호스트 배치(`[MissionDirector]` 로그), 성공·실패, 완료 집계를 포함한다.
+
 ## Jira
 
 - Epic·Story·Task만 사용한다. 버그 수정은 새 Task로 등록한다.

@@ -1,0 +1,19 @@
+fileFormatVersion: 2
+guid: 79fe1b1a3870d014795a6565e3b6cf4a
+timeCreated: 1449598520
+licenseType: Store
+MonoImporter:
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 108413
+  packageName: Mine Animations
+  packageVersion: 1.54
+  assetPath: Assets/IC Interactive/Common/Scripts/Car/CarDoor.cs
+  uploadId: 313479

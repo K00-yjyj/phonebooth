@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: bbe767d87ea1f0e4d80ddd3b29948baa
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 7400000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 342062
+  packageName: 'Modular Horror Kit: Industrial Edition'
+  packageVersion: 1.0
+  assetPath: Assets/MODULAR_HORROR_ASSET/Animations/DoorOpen.anim
+  uploadId: 811366

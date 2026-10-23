@@ -12,39 +12,87 @@ namespace FactoryEscape.Networking
     {
         private const string PlayerStartName = "PlayerStart";
 
-        // 로비 씬이 닫히면 LobbyRoster도 사라지므로, 게임 씬으로 넘어가기 직전에 서버가 자리를 받아 둔다.
-        private static readonly Dictionary<ulong, int> _lobbySeats = new Dictionary<ulong, int>();
+        // 로비 씬이 닫히면 LobbyRoster도 사라지므로, 서버가 자리와 닉네임을 함께 받아 둔다.
+        private static readonly Dictionary<ulong, LobbyMember> _lobbyMembers =
+            new Dictionary<ulong, LobbyMember>();
 
         [SerializeField]
         private NetworkObject _playerPrefab;
+
+        private static PlayerSpawner _current;
+
+        // 첫 스폰(전원 로드 완료)이 끝났는지. 그 뒤 들어온 사람은 늦은 참가자로 처리한다.
+        private bool _roundStarted;
+
+        // 게임 씬에서도 모든 화면이 같은 자리와 닉네임을 쓰도록 서버가 참가자 정보를 나눠 준다.
+        private NetworkList<LobbyMember> _seats;
 
         // 서버가 플레이어를 직접 배치하는 씬인지. 플레이어 컨트롤러가 스스로 시작 위치를 찾지 않게 한다.
         public static bool PlacesPlayers { get; private set; }
 
         public static void RememberSeats(NetworkList<LobbyMember> members)
         {
-            _lobbySeats.Clear();
+            _lobbyMembers.Clear();
             foreach (var member in members)
             {
-                _lobbySeats[member.ClientId] = member.Seat;
+                _lobbyMembers[member.ClientId] = member;
             }
+        }
+
+        // 스폰된 플레이어의 자리 번호(0부터). ESC 메뉴처럼 게임 씬에서 이름을 보여 줄 때 쓴다.
+        public static bool TryGetSeat(ulong clientId, out int seat)
+        {
+            var found = TryGetMember(clientId, out var member);
+            seat = member.Seat;
+            return found;
+        }
+
+        public static bool TryGetMember(ulong clientId, out LobbyMember member)
+        {
+            if (_current != null && _current.IsSpawned)
+            {
+                foreach (var candidate in _current._seats)
+                {
+                    if (candidate.ClientId == clientId)
+                    {
+                        member = candidate;
+                        return true;
+                    }
+                }
+            }
+
+            member = default;
+            return false;
+        }
+
+        private void Awake()
+        {
+            _seats = new NetworkList<LobbyMember>();
         }
 
         public override void OnNetworkSpawn()
         {
+            _current = this;
             PlacesPlayers = true;
             if (IsServer)
             {
                 NetworkManager.SceneManager.OnLoadEventCompleted += SpawnPlayers;
+                NetworkManager.SceneManager.OnSynchronizeComplete += SpawnLateJoiner;
             }
         }
 
         public override void OnNetworkDespawn()
         {
+            if (_current == this)
+            {
+                _current = null;
+            }
+
             PlacesPlayers = false;
             if (IsServer)
             {
                 NetworkManager.SceneManager.OnLoadEventCompleted -= SpawnPlayers;
+                NetworkManager.SceneManager.OnSynchronizeComplete -= SpawnLateJoiner;
             }
         }
 
@@ -78,10 +126,77 @@ namespace FactoryEscape.Networking
 
             foreach (var (clientId, seat) in AssignSeats(clientsCompleted))
             {
-                var spot = playerStart.transform.Find($"Spot_{seat + 1}");
-                var player = Instantiate(_playerPrefab, spot.position, spot.rotation);
+                var player = Instantiate(
+                    _playerPrefab,
+                    SpawnPosition(playerStart.transform, seat),
+                    playerStart.transform.rotation
+                );
                 player.SpawnAsPlayerObject(clientId, destroyWithScene: true);
+                _lobbyMembers.TryGetValue(clientId, out var member);
+                member.ClientId = clientId;
+                member.Seat = seat;
+                _seats.Add(member);
             }
+
+            _roundStarted = true;
+        }
+
+        // 게임이 시작된 뒤 들어온 사람(재접속 포함)은 맵을 받은 뒤 시작 엘리베이터에 시체로 스폰해 관전자로 만든다.
+        // 스폰하지 않으면 조작할 캐릭터도 관전 화면도 없이 갇힌다.
+        private void SpawnLateJoiner(ulong clientId)
+        {
+            if (
+                !_roundStarted
+                || !NetworkManager.ConnectedClients.TryGetValue(clientId, out var client)
+                || client.PlayerObject != null
+            )
+            {
+                return;
+            }
+
+            var playerStart = GameObject.Find(PlayerStartName);
+            if (playerStart == null)
+            {
+                return;
+            }
+
+            int seat = NextFreeSeat();
+            var player = Instantiate(
+                _playerPrefab,
+                SpawnPosition(playerStart.transform, seat),
+                playerStart.transform.rotation
+            );
+            player.SpawnAsPlayerObject(clientId, destroyWithScene: true);
+            _seats.Add(new LobbyMember { ClientId = clientId, Seat = seat });
+            player.GetComponent<FactoryEscape.Player.PlayerHealth>().KillOnLateJoin();
+            Debug.Log(
+                $"[PlayerSpawner] {clientId}번 클라이언트가 게임 중에 들어와 관전자로 넣었습니다."
+            );
+        }
+
+        private int NextFreeSeat()
+        {
+            int seat = 0;
+            foreach (var member in _seats)
+            {
+                seat = Mathf.Max(seat, member.Seat + 1);
+            }
+
+            return seat;
+        }
+
+        // 맵의 스폰 자리(Spot_1~4)는 엘리베이터 안 2x2다. 그보다 많은 인원은 두 열 사이(x 0)에 앞뒤로 세워
+        // 엘리베이터 밖으로 나가지 않게 한다. 스폰 자리 수는 PlayerStart의 자식 수다.
+        private static Vector3 SpawnPosition(Transform playerStart, int seat)
+        {
+            var spot = playerStart.Find($"Spot_{seat + 1}");
+            if (spot != null)
+            {
+                return spot.position;
+            }
+
+            int extra = seat - playerStart.childCount;
+            return playerStart.TransformPoint(new Vector3(0f, 0f, 1f - extra % 3));
         }
 
         // 로비 자리를 먼저 그대로 주고, 로비 자리가 없는 사람에게 남은 앞자리를 준다.
@@ -92,12 +207,12 @@ namespace FactoryEscape.Networking
             foreach (var clientId in clientIds)
             {
                 if (
-                    _lobbySeats.TryGetValue(clientId, out var seat)
-                    && seat < NetworkSession.MaxPlayers
-                    && taken.Add(seat)
+                    _lobbyMembers.TryGetValue(clientId, out var member)
+                    && member.Seat < NetworkSession.MaxPlayers
+                    && taken.Add(member.Seat)
                 )
                 {
-                    seats[clientId] = seat;
+                    seats[clientId] = member.Seat;
                 }
             }
 

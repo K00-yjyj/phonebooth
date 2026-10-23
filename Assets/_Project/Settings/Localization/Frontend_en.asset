@@ -368,6 +368,475 @@ MonoBehaviour:
     m_Localized: BATTERY LOW
     m_Metadata:
       m_Items: []
+  - m_Id: 7554860246826907
+    m_Localized: HEALTH
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8139052980188180
+    m_Localized: DEAD
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1319776194072576
+    m_Localized: Microphone input volume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1394272229855232
+    m_Localized: Crouch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1394272284381184
+    m_Localized: Crouch mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1394272284381185
+    m_Localized: Hold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1394272284381186
+    m_Localized: Toggle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1448854237306880
+    m_Localized: RESUME
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1448854342164480
+    m_Localized: ALL SETTINGS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1448854342164481
+    m_Localized: LEAVE ROOM
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1448854342164482
+    m_Localized: Leave the room?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1448854342164483
+    m_Localized: You can't rejoin this game after leaving.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1448854342164484
+    m_Localized: If the host leaves, the game ends for everyone.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1448854342164485
+    m_Localized: STAY
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696626114560
+    m_Localized: EXPLORATION MAP
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172693000
+    m_Localized: '[WHEEL] Floor
+
+      [TAB] Close PDA'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172692999
+    m_Localized: '{floor}01'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 1721017172692998
+    m_Localized: YOU
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172692997
+    m_Localized: LOCATING...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172692996
+    m_Localized: CORRIDOR
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172692995
+    m_Localized: VIEWING
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172692994
+    m_Localized: CURRENT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172692993
+    m_Localized: '{floor}F'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 1721017172692992
+    m_Localized: FLOORS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696693223439
+    m_Localized: "[WHEEL] Floor\n[{key}] Hang up \xB7 [TAB] Close"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 1721017126555648
+    m_Localized: 'LOCATION:'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696697417729
+    m_Localized: NO EXPLORED ROOMS ON THIS FLOOR
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696697417730
+    m_Localized: CONTROL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696697417731
+    m_Localized: MACHINE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696697417732
+    m_Localized: STORAGE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696697417733
+    m_Localized: STAIRS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696697417734
+    m_Localized: LIFT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1700463669612544
+    m_Localized: MAP REGISTERED & SYNCED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1700463724138496
+    m_Localized: EXPLORED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1700463724138497
+    m_Localized: SYNCED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1797563870810112
+    m_Localized: MAP REGISTERED / ALL BOOTHS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1797563908558848
+    m_Localized: REGISTER MAP
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1797563908558849
+    m_Localized: SYNC MAP
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1797563908558850
+    m_Localized: VISIT A BOOTH TO REGISTER OR SYNC MAPS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2147441339731968
+    m_Localized: '[{key}] PICK UP BATTERY'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2147441385869312
+    m_Localized: '[{key}] PICK UP CAN'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2147441385869313
+    m_Localized: '[{key}] GO TO FLOOR {floor}'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2147441385869314
+    m_Localized: '[{key}] CALL ELEVATOR'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2147441385869315
+    m_Localized: '[{key}] LIFT RECEIVER
+
+      AUTO REGISTER / SYNC MAP'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2147441385869316
+    m_Localized: '[{key}] HANG UP'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2147441385869317
+    m_Localized: '[{key}] ANSWER CALL
+
+      AUTO REGISTER / SYNC MAP'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2147441385869318
+    m_Localized: '[{key}] FLASHLIGHT ON/OFF'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2147441385869319
+    m_Localized: '[{key}] RELOAD BATTERY'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2147441385869320
+    m_Localized: '[{toggleKey}] FLASHLIGHT ON/OFF
+
+      [{reloadKey}] RELOAD BATTERY'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2233346427654144
+    m_Localized: FLASHLIGHT ON/OFF
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2233346477985792
+    m_Localized: RELOAD BATTERY
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2233346477985793
+    m_Localized: PDA MAP
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2233346477985794
+    m_Localized: '[{key}] PDA MAP'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2262894649217024
+    m_Localized: '[{toggleKey}] FLASHLIGHT ON/OFF
+
+      [{pdaKey}] OPEN/CLOSE PDA'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2262894733103104
+    m_Localized: '[{toggleKey}] FLASHLIGHT ON/OFF
+
+      [{pdaKey}] OPEN/CLOSE PDA
+
+      [{reloadKey}]
+      RELOAD BATTERY'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2425219641446400
+    m_Localized: '[{key}] {action}'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2425219708555264
+    m_Localized: HOLD [{key}] TO {action}
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2425219708555265
+    m_Localized: REPAIR
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2425219708555266
+    m_Localized: PICK UP BATTERY
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2425219708555267
+    m_Localized: PICK UP CAN
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2425219708555268
+    m_Localized: CALL ELEVATOR
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2425219708555269
+    m_Localized: GO TO FLOOR {floor}
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2425219708555270
+    m_Localized: 'LIFT RECEIVER
+
+      AUTO REGISTER / SYNC MAP'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2425219708555271
+    m_Localized: 'ANSWER CALL
+
+      AUTO REGISTER / SYNC MAP'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2425219708555272
+    m_Localized: FLASHLIGHT ON/OFF
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2425219708555273
+    m_Localized: RELOAD BATTERY
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2425219708555274
+    m_Localized: PDA MAP
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2417883982684160
+    m_Localized: '[{key}] RAISE PRESSURE'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2417884267896832
+    m_Localized: '[{key}] RELEASE PRESSURE'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2417884267896833
+    m_Localized: '[{key}] CONFIRM PRESSURE'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 8139052980188181
+    m_Localized: RAISE PRESSURE
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 8139052980188182
+    m_Localized: LOWER PRESSURE
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 8139052980188183
+    m_Localized: CONFIRM PRESSURE
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2442041621798912
+    m_Localized: PRESS BUTTON
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2432569261625344
+    m_Localized: Nickname
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2432569311956992
+    m_Localized: Apply
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441113948065792
+    m_Localized: Spectating
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441114010980352
+    m_Localized: Monster view
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441114010980353
+    m_Localized: '[{key}] Previous'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2441114015174656
+    m_Localized: '[{key}] Next'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2441114015174657
+    m_Localized: '[{key}] Monster view'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2441114015174658
+    m_Localized: 'Spectator: previous player'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441114015174659
+    m_Localized: 'Spectator: next player'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441114015174660
+    m_Localized: 'Spectator: monster view'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2453747195908096
+    m_Localized: Previous
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2453747258822656
+    m_Localized: Next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2453747258822657
+    m_Localized: Monster view
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2488340266180608
+    m_Localized: PRESS {floor}
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2488340379426816
+    m_Localized: CLEAR CODE
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2488340379426817
+    m_Localized: ENTER CODE
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2496467187359744
+    m_Localized: PICK UP PART
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2496467283828736
+    m_Localized: INSERT PART
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2496467283828737
+    m_Localized: START GENERATOR
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2503149363748864
+    m_Localized: CLOSE AND DEPART
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2503149447634944
+    m_Localized: OPEN DOOR
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2503149447634945
+    m_Localized: ESCAPED
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2503149447634946
+    m_Localized: LEFT BEHIND
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2503149447634947
+    m_Localized: DEAD
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2503149447634948
+    m_Localized: '{0} / {1} ESCAPED'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2522849548263424
+    m_Localized: COULD NOT JOIN. CHECK THE CODE.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -377,3 +846,53 @@ MonoBehaviour:
         m_Entries: 
         m_SharedEntries:
         - id: 1078094441680897
+        - id: 1698696693223439
+        - id: 1721017172692999
+        - id: 1721017172692993
+        - id: 2147441339731968
+        - id: 2147441385869312
+        - id: 2147441385869313
+        - id: 2147441385869314
+        - id: 2147441385869315
+        - id: 2147441385869316
+        - id: 2147441385869317
+        - id: 2233346477985794
+        - id: 2147441385869318
+        - id: 2147441385869319
+        - id: 2147441385869320
+        - id: 2262894649217024
+        - id: 2262894733103104
+        - id: 2425219641446400
+        - id: 2425219708555264
+        - id: 2425219708555265
+        - id: 2425219708555266
+        - id: 2425219708555267
+        - id: 2425219708555268
+        - id: 2425219708555269
+        - id: 2425219708555270
+        - id: 2425219708555271
+        - id: 2425219708555272
+        - id: 2425219708555273
+        - id: 2425219708555274
+        - id: 2417883982684160
+        - id: 2417884267896832
+        - id: 2417884267896833
+        - id: 8139052980188181
+        - id: 8139052980188182
+        - id: 8139052980188183
+        - id: 2442041621798912
+        - id: 2441114010980353
+        - id: 2441114015174656
+        - id: 2441114015174657
+        - id: 2488340266180608
+        - id: 2488340379426816
+        - id: 2488340379426817
+        - id: 2496467187359744
+        - id: 2496467283828736
+        - id: 2496467283828737
+        - id: 2503149363748864
+        - id: 2503149447634944
+        - id: 2503149447634945
+        - id: 2503149447634946
+        - id: 2503149447634947
+        - id: 2503149447634948

@@ -299,8 +299,408 @@ MonoBehaviour:
     m_Key: hudInteract
     m_Metadata:
       m_Items: []
+  - m_Id: 7554860246826907
+    m_Key: hudHealth
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8139052980188180
+    m_Key: hudDead
+    m_Metadata:
+      m_Items: []
   - m_Id: 1078094450069504
     m_Key: hudBatteryLow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1319776194072576
+    m_Key: microphoneVolume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1394272229855232
+    m_Key: crouch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1394272284381184
+    m_Key: crouchMode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1394272284381185
+    m_Key: crouchHold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1394272284381186
+    m_Key: crouchToggle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1448854237306880
+    m_Key: pauseResume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1448854342164480
+    m_Key: pauseSettings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1448854342164481
+    m_Key: pauseLeave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1448854342164482
+    m_Key: pauseLeaveTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1448854342164483
+    m_Key: pauseLeaveBody
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1448854342164484
+    m_Key: pauseLeaveHostBody
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1448854342164485
+    m_Key: pauseStay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696626114560
+    m_Key: pdaTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696693223439
+    m_Key: pdaReceiverHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696697417729
+    m_Key: pdaEmptyMap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696697417730
+    m_Key: pdaControlRoom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696697417731
+    m_Key: pdaMachineRoom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696697417732
+    m_Key: pdaWarehouse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696697417733
+    m_Key: pdaStairs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1698696697417734
+    m_Key: pdaElevator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1700463669612544
+    m_Key: pdaSyncComplete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1700463724138496
+    m_Key: pdaOwnLegend
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1700463724138497
+    m_Key: pdaSharedLegend
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017126555648
+    m_Key: pdaLocationCaption
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172692992
+    m_Key: pdaFloorSelect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172692993
+    m_Key: pdaFloorNumber
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172692994
+    m_Key: pdaCurrentFloor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172692995
+    m_Key: pdaViewingFloor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172692996
+    m_Key: pdaCorridor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172692997
+    m_Key: pdaLocating
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172692998
+    m_Key: pdaMyPosition
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172692999
+    m_Key: pdaBoothNumber
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1721017172693000
+    m_Key: pdaCloseHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1797563870810112
+    m_Key: pdaUploadComplete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1797563908558848
+    m_Key: pdaUpload
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1797563908558849
+    m_Key: pdaDownload
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1797563908558850
+    m_Key: pdaStationHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2147441339731968
+    m_Key: hudPickupBattery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2147441385869312
+    m_Key: hudPickupCan
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2147441385869313
+    m_Key: hudElevatorFloor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2147441385869314
+    m_Key: hudElevatorCall
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2147441385869315
+    m_Key: hudBoothSync
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2147441385869316
+    m_Key: hudBoothHangUp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2147441385869317
+    m_Key: hudBoothAnswer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2147441385869318
+    m_Key: hudFlashlightToggle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2147441385869319
+    m_Key: hudFlashlightReload
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2147441385869320
+    m_Key: hudFlashlightControls
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2233346427654144
+    m_Key: keyFlashlightToggle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2233346477985792
+    m_Key: keyFlashlightReload
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2233346477985793
+    m_Key: keyPdaToggle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2233346477985794
+    m_Key: hudPdaToggle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2262894649217024
+    m_Key: hudStartEquipment
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2262894733103104
+    m_Key: hudStartEquipmentControls
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2425219641446400
+    m_Key: hudInteractionPress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2425219708555264
+    m_Key: hudInteractionHold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2425219708555265
+    m_Key: interactionRepair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2425219708555266
+    m_Key: interactionPickupBattery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2425219708555267
+    m_Key: interactionPickupCan
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2425219708555268
+    m_Key: interactionElevatorCall
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2425219708555269
+    m_Key: interactionElevatorFloor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2425219708555270
+    m_Key: interactionBoothSync
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2425219708555271
+    m_Key: interactionBoothAnswer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2425219708555272
+    m_Key: interactionFlashlightToggle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2425219708555273
+    m_Key: interactionFlashlightReload
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2425219708555274
+    m_Key: interactionPdaToggle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2417883982684160
+    m_Key: hudValveRaise
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2417884267896832
+    m_Key: hudValveLower
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2417884267896833
+    m_Key: hudValveConfirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8139052980188181
+    m_Key: interactionValveRaise
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8139052980188182
+    m_Key: interactionValveLower
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8139052980188183
+    m_Key: interactionValveConfirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2442041621798912
+    m_Key: interactionGlassMazeButton
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2432569261625344
+    m_Key: lobbyNickname
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2432569311956992
+    m_Key: lobbyNicknameApply
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441113948065792
+    m_Key: spectatorTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441114010980352
+    m_Key: spectatorMonsterTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441114010980353
+    m_Key: spectatorPreviousHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441114015174656
+    m_Key: spectatorNextHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441114015174657
+    m_Key: spectatorMonsterHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441114015174658
+    m_Key: keySpectatorPrevious
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441114015174659
+    m_Key: keySpectatorNext
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441114015174660
+    m_Key: keySpectatorMonster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2453747195908096
+    m_Key: spectatorPreviousAction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2453747258822656
+    m_Key: spectatorNextAction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2453747258822657
+    m_Key: spectatorMonsterAction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2488340266180608
+    m_Key: interactionKeypadDigit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2488340379426816
+    m_Key: interactionKeypadClear
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2488340379426817
+    m_Key: interactionKeypadEnter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2496467187359744
+    m_Key: interactionPickupPart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2496467283828736
+    m_Key: interactionInsertPart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2496467283828737
+    m_Key: interactionStartGenerator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2503149363748864
+    m_Key: interactionElevatorDepart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2503149447634944
+    m_Key: interactionElevatorOpen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2503149447634945
+    m_Key: hudEscapeSuccess
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2503149447634946
+    m_Key: hudEscapeLeftBehind
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2503149447634947
+    m_Key: hudEscapeDead
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2503149447634948
+    m_Key: hudEscapeCount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2522849548263424
+    m_Key: menuJoinFailed
     m_Metadata:
       m_Items: []
   m_Metadata:

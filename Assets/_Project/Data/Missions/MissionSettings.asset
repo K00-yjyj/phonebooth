@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cbd5a8cb4482d0647b9e1bdfd74abc91, type: 3}
+  m_Name: MissionSettings
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Missions.MissionSettings
+  _difficulty: 2
+  _levels:
+  - MaxMissions: 6
+    EscapeTarget: 3
+  - MaxMissions: 7
+    EscapeTarget: 4
+  - MaxMissions: 8
+    EscapeTarget: 5
+  _missions:
+  - Prefab: {fileID: 2647906697178925652, guid: a33ac9c29c49411429f35fff6be97292, type: 3}
+    Weight: 1
+    MaxPerGame: 0
+    MinPlayers: 1
+  - Prefab: {fileID: 5782089681056517283, guid: d9693c7e23163b542a47a072f9305caf, type: 3}
+    Weight: 1
+    MaxPerGame: 2
+    MinPlayers: 1
+  - Prefab: {fileID: 5782089681056517283, guid: b9d8fae7abff14d4ead562c0575f884e, type: 3}
+    Weight: 1
+    MaxPerGame: 1
+    MinPlayers: 1
+  - Prefab: {fileID: 2647906697178925652, guid: 99f802d76d068754fb2e08755a925034, type: 3}
+    Weight: 1
+    MaxPerGame: 1
+    MinPlayers: 1
+  _repairHoldSeconds: 6
+  _machineNoiseInterval: 1.5
+  _timeLimitStartScale: 1
+  _timeLimitEndScale: 0.6
+  _infoCallSeconds: 20
+  _infoTravelSpeed: 3
+  _infoPlayerFactors:
+  - 0
+  - 1.5
+  - 1.2
+  - 1
+  - 0.9
+  _infoFailLockSeconds: 10

@@ -1,0 +1,129 @@
+using System;
+using System.Collections.Generic;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace FactoryEscape.Missions
+{
+    // 기본값은 docs/design/game-design.md의 미션 표다. 난이도와 수치는 이 에셋의 Inspector에서 조정한다.
+    // 새 미션은 Missions 목록에 프리팹을 추가하면 판마다 무작위 배치에 섞여 나온다(docs/development/missions.md).
+    [CreateAssetMenu(menuName = "FactoryEscape/Mission Settings", fileName = "MissionSettings")]
+    public sealed class MissionSettings : ScriptableObject
+    {
+        // 스테이지(난이도 단계) 하나. 밸런스는 이 두 숫자로 맞춘다.
+        [Serializable]
+        private sealed class Level
+        {
+            // 판마다 맵의 미션 자리에서 무작위로 골라 배치할 최대 미션 수. 자리가 모자라면 있는 만큼만 놓는다.
+            [Min(1)]
+            public int MaxMissions = 7;
+
+            // 이만큼 완료하면 탈출할 수 있다. 배치된 미션이 이보다 적은 판에서만 배치 수로 줄인다.
+            [Min(1)]
+            public int EscapeTarget = 4;
+        }
+
+        // 판마다 배치 후보가 되는 미션 하나.
+        [Serializable]
+        public sealed class Entry
+        {
+            // Mission을 상속한 컴포넌트가 붙은 네트워크 프리팹. DefaultNetworkPrefabs에도 등록해야 스폰된다.
+            public NetworkObject Prefab;
+
+            // 다른 미션과 비교한 뽑힐 확률. 0이면 나오지 않는다.
+            [Min(0f)]
+            public float Weight = 1f;
+
+            // 한 판에 나올 수 있는 최대 개수. 0이면 제한 없음.
+            [Min(0)]
+            public int MaxPerGame;
+
+            // 이 인원 이상일 때만 나온다(협동 미션은 2).
+            [Min(1)]
+            public int MinPlayers = 1;
+        }
+
+        // 지금 쓰는 스테이지. 1이 가장 쉽다. 단계는 Levels에 추가해 늘리고, 그보다 큰 값은 마지막 단계로 본다.
+        [SerializeField, Min(1)]
+        private int _difficulty = 2;
+
+        [SerializeField]
+        private Level[] _levels =
+        {
+            new Level { MaxMissions = 6, EscapeTarget = 3 },
+            new Level { MaxMissions = 7, EscapeTarget = 4 },
+            new Level { MaxMissions = 8, EscapeTarget = 5 },
+        };
+
+        [SerializeField]
+        private Entry[] _missions = Array.Empty<Entry>();
+
+        // 일반 수리: E를 누르고 있어야 하는 시간.
+        [SerializeField, Min(0.5f)]
+        private float _repairHoldSeconds = 6f;
+
+        [SerializeField, Min(0.1f)]
+        private float _machineNoiseInterval = 1.5f;
+
+        // 시간제한 미션의 유효 시간 배율. 수리가 진행될수록(완료/목표) 시작 배율에서 끝 배율로 줄어 촉박해진다.
+        [SerializeField, Min(0.1f)]
+        private float _timeLimitStartScale = 1f;
+
+        [SerializeField, Min(0.1f)]
+        private float _timeLimitEndScale = 0.6f;
+
+        // 정보 교환형(정보 위치와 실행 위치가 다른 층): 정보가 바뀌는 주기 = (이동 시간 + 통화 여유) × 인원 계수 × 시간제한 배율.
+        [SerializeField, Min(0f)]
+        private float _infoCallSeconds = 20f;
+
+        // 이동 시간 = NavMesh 경로 길이 ÷ 이 속도(m/s).
+        [SerializeField, Min(0.1f)]
+        private float _infoTravelSpeed = 3f;
+
+        // 인원 수별 계수. 인덱스가 인원 수라 0번은 쓰지 않는다.
+        [SerializeField]
+        private float[] _infoPlayerFactors = { 0f, 1.5f, 1.2f, 1f, 0.9f };
+
+        // 정보 교환형 실패(오입력) 시 조작이 막히는 시간. 경보 소음(NoiseType.Alarm)도 함께 난다.
+        [SerializeField, Min(0f)]
+        private float _infoFailLockSeconds = 10f;
+
+        public int Difficulty => _difficulty;
+        public int MaxMissions => CurrentLevel.MaxMissions;
+
+        // 계약서에 적는 목표. 실제 목표는 EscapeTarget(placed)다.
+        public int PlannedEscapeTarget =>
+            Mathf.Min(CurrentLevel.EscapeTarget, CurrentLevel.MaxMissions);
+        public IReadOnlyList<Entry> Missions => _missions;
+        public float RepairHoldSeconds => _repairHoldSeconds;
+        public float MachineNoiseInterval => _machineNoiseInterval;
+
+        private Level CurrentLevel => _levels[Mathf.Clamp(_difficulty, 1, _levels.Length) - 1];
+
+        // 이번 판의 탈출 목표. 맵 자리가 모자라 목표보다 적게 배치됐으면 배치 수만큼만 요구한다.
+        public int EscapeTarget(int placed)
+        {
+            return Mathf.Clamp(PlannedEscapeTarget, 0, Mathf.Max(placed, 0));
+        }
+
+        // completion은 완료/목표(0~1)다.
+        public float TimeLimitScale(float completion)
+        {
+            return Mathf.Lerp(_timeLimitStartScale, _timeLimitEndScale, Mathf.Clamp01(completion));
+        }
+
+        public float InfoFailLockSeconds => _infoFailLockSeconds;
+
+        // travelMeters는 1인이면 정보 → 실행 위치, 2인 이상이면 실행 위치 → 가장 가까운 전화부스 경로 길이다.
+        public float InfoPeriod(float travelMeters, int playerCount, float timeLimitScale)
+        {
+            float factor =
+                _infoPlayerFactors.Length > 0
+                    ? _infoPlayerFactors[Mathf.Clamp(playerCount, 0, _infoPlayerFactors.Length - 1)]
+                    : 1f;
+            return (travelMeters / _infoTravelSpeed + _infoCallSeconds)
+                * Mathf.Max(factor, 0.1f)
+                * timeLimitScale;
+        }
+    }
+}

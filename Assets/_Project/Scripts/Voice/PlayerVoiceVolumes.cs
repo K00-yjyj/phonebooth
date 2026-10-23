@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace FactoryEscape.Voice
 {
-    // 플레이어별 음성 볼륨(0~1). 로비에서 정하고 음성 기능이 재생할 때 곱한다. 이번 실행 동안만 유지한다.
+    // 플레이어별 음성 볼륨(0~1). 로비에서 정하고 음성 기능이 재생할 때 곱한다. 방에 있는 동안만 유지한다.
     public static class PlayerVoiceVolumes
     {
         private static readonly Dictionary<ulong, float> _volumes = new Dictionary<ulong, float>();
@@ -16,6 +16,12 @@ namespace FactoryEscape.Voice
         {
             _volumes.Clear();
             Changed = null;
+        }
+
+        // 방을 나가면 부른다. 다음 방에서 같은 클라이언트 ID를 받은 다른 사람에게 볼륨이 남지 않게 한다.
+        public static void Clear()
+        {
+            _volumes.Clear();
         }
 
         public static float Get(ulong clientId)

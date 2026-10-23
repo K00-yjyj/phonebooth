@@ -26,6 +26,11 @@ namespace FactoryEscape.UI
         [SerializeField, HideInInspector]
         private bool _textWasEnabled;
 
+        public void SetFontEntry(string entry)
+        {
+            _font.TableEntryReference = entry;
+        }
+
         private void OnEnable()
         {
             _text = GetComponent<TMP_Text>();

@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ae5922e4aad91f144ba8414528873108, type: 3}
+  m_Name: RoomCatalog_Horror
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.MapGeneration.RoomCatalog
+  _rooms:
+  - {fileID: 2145778395504911289, guid: 152dd56914c8a6c42bb91c6748ada49f, type: 3}
+  - {fileID: 6213388137102349436, guid: 30cc64b346c00a645a457de2274c66b4, type: 3}
+  - {fileID: 7095397493901263004, guid: a8faee06dd76fe543bb07545da9366f7, type: 3}
+  - {fileID: 6313248155805858148, guid: 1a66f273fbe61ae4491b711a00ce7983, type: 3}
+  - {fileID: 1161844853355931103, guid: fe8b600e7a94c414987c730e8c59031f, type: 3}
+  - {fileID: 1226252529920000877, guid: 477182f291bf3f8459f5bf9df0fc44b1, type: 3}
+  - {fileID: 9179698975029716921, guid: b9e7d3ac28fee18498430790bc96bebb, type: 3}
+  - {fileID: 5400030018547318422, guid: c34ec2b87ebc8cb46881d60a56b17be8, type: 3}
+  - {fileID: 6801270262361958814, guid: da40e3b073cf7f94a80e25874a5b33c1, type: 3}
+  - {fileID: 5059241356841351391, guid: b6fb52c31e8c2c2408fcaffb2a3b3639, type: 3}
+  - {fileID: 6633826130708310740, guid: b4f65aac545944246b42f30479ed898f, type: 3}
+  _roomRules:
+  - Room: {fileID: 6801270262361958814, guid: da40e3b073cf7f94a80e25874a5b33c1, type: 3}
+    Weight: 1
+    MinPerMap: 0
+    MaxPerMap: 1
+  - Room: {fileID: 5059241356841351391, guid: b6fb52c31e8c2c2408fcaffb2a3b3639, type: 3}
+    Weight: 1
+    MinPerMap: 0
+    MaxPerMap: 1
+  - Room: {fileID: 6633826130708310740, guid: b4f65aac545944246b42f30479ed898f, type: 3}
+    Weight: 1
+    MinPerMap: 1
+    MaxPerMap: 1
+  _minMissionSpots: 8
+  _closedDoorWall: {fileID: 8042440897023739962, guid: 76027e48b8ca6ff41873fbb7eb917e27, type: 3}
+  _plainWall: {fileID: 3605698273465608939, guid: e033fbe75907c534aa81dbc8abb51eb9, type: 3}
+  _markerMaterial: {fileID: 2100000, guid: 1e8f0df0a94a96b43be21e27786f2b68, type: 2}
+  _recoveryItem: {fileID: 2588616344386064687, guid: 091c40835fc7ae44ba18d6d34a022afa, type: 3}
+  _recoveryScale: 1.8
+  _batteryItem: {fileID: 7180474826093858418, guid: 305be5e0fdd8efe4ba012079676d5c7c, type: 3}
+  _batteryScale: 0.7
+  _itemOutline: {fileID: 2100000, guid: f7233af0721f92a4a8638667db0e11af, type: 2}

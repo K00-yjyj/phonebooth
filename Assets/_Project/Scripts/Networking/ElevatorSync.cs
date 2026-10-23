@@ -1,5 +1,9 @@
+using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using FactoryEscape.Escape;
+using FactoryEscape.Monster;
+using FactoryEscape.Player;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -10,6 +14,20 @@ namespace FactoryEscape.Networking
     // 플레이어 위치는 소유자가 정하므로 탑승자 순간 이동도 각 피어가 자기 플레이어에게 직접 한다.
     public class ElevatorSync : NetworkBehaviour
     {
+        // 닫기 버튼 뒤 출발까지(문 닫힘 약 1초 + 열기로 취소할 여유)와, 결과를 보여 주고 로비로 돌아가기까지.
+        private const float DepartureDelaySeconds = 3f;
+        private const float ResultSeconds = 7f;
+
+        // 층·호출 버튼을 누를 수 있는 거리. 칸 중심에서 가장 먼 버튼이 4 m, 상호작용 거리 2.75 m에 여유를 더했다.
+        private const float ButtonReach = 8f;
+
+        // 전원이 죽은 뒤 사망 시점 연출(2초)을 보고 결과로 넘어가기까지.
+        private const float AllDeadDelaySeconds = 3f;
+
+        private Coroutine _departure;
+        private bool _roundEnding;
+        private float _nextAllDeadCheck;
+
         public static ElevatorSync Instance { get; private set; }
 
         public override void OnNetworkSpawn()
@@ -31,10 +49,31 @@ namespace FactoryEscape.Networking
         }
 
         [Rpc(SendTo.Server)]
-        private void RequestFloorRpc(int shaftIndex, int floor)
+        private void RequestFloorRpc(int shaftIndex, int floor, RpcParams rpcParams = default)
         {
+            if (
+                !NetworkManager.ConnectedClients.TryGetValue(
+                    rpcParams.Receive.SenderClientId,
+                    out var client
+                )
+                || client.PlayerObject == null
+            )
+            {
+                return;
+            }
+
+            var target = client.PlayerObject.GetComponent<MonsterTarget>();
+            if (target != null && !target.IsAlive)
+            {
+                return;
+            }
+
             var shaft = ShaftAt(shaftIndex);
-            if (shaft == null || shaft.IsMoving)
+            if (
+                shaft == null
+                || shaft.IsMoving
+                || !shaft.IsNear(client.PlayerObject.transform.position, ButtonReach)
+            )
             {
                 return;
             }
@@ -50,6 +89,239 @@ namespace FactoryEscape.Networking
             {
                 shaft.Run(floor);
             }
+        }
+
+        // 시작 엘리베이터는 맵에 하나뿐이다. 전원이 나갔는지는 서버만 판단하고, 문은 모든 피어에서 함께 닫는다.
+        public void CloseEntryDoor()
+        {
+            if (IsServer)
+            {
+                CloseEntryDoorRpc();
+            }
+        }
+
+        [Rpc(SendTo.Everyone)]
+        private void CloseEntryDoorRpc()
+        {
+            var entry = FindAnyObjectByType<ElevatorEntrySequence>();
+            if (entry != null)
+            {
+                entry.CloseForGood();
+            }
+        }
+
+        // 탈출 목표를 채우면 MissionDirector(서버)가 부른다. 닫혀 있던 시작 엘리베이터 문을 모든 피어에서 다시 연다.
+        public void ReopenEntryDoor()
+        {
+            if (IsServer)
+            {
+                ReopenEntryDoorRpc();
+            }
+        }
+
+        [Rpc(SendTo.Everyone)]
+        private void ReopenEntryDoorRpc()
+        {
+            var entry = FindAnyObjectByType<ElevatorEntrySequence>();
+            if (entry != null)
+            {
+                entry.Reopen();
+            }
+        }
+
+        // 시작 엘리베이터 안 닫기 버튼. 안에 있는 산 사람만 누를 수 있고, 문이 닫힌 뒤 잠시 기다렸다 출발한다.
+        public void RequestDeparture()
+        {
+            RequestDepartureRpc();
+        }
+
+        // 출발 대기 중 열기 버튼. 닫힘을 취소하고 문을 다시 연다.
+        public void RequestCancelDeparture()
+        {
+            RequestCancelDepartureRpc();
+        }
+
+        [Rpc(SendTo.Server)]
+        private void RequestDepartureRpc(RpcParams rpcParams = default)
+        {
+            var entry = FindAnyObjectByType<ElevatorEntrySequence>();
+            if (
+                entry == null
+                || !entry.CanDepart
+                || !IsAliveInside(entry, rpcParams.Receive.SenderClientId)
+            )
+            {
+                return;
+            }
+
+            BeginDepartureRpc();
+            _departure = StartCoroutine(Departure(entry));
+        }
+
+        [Rpc(SendTo.Server)]
+        private void RequestCancelDepartureRpc(RpcParams rpcParams = default)
+        {
+            var entry = FindAnyObjectByType<ElevatorEntrySequence>();
+            if (
+                entry == null
+                || !entry.IsDeparting
+                || _departure == null
+                || !IsAliveInside(entry, rpcParams.Receive.SenderClientId)
+            )
+            {
+                return;
+            }
+
+            StopCoroutine(_departure);
+            _departure = null;
+            CancelDepartureRpc();
+        }
+
+        [Rpc(SendTo.Everyone)]
+        private void BeginDepartureRpc()
+        {
+            var entry = FindAnyObjectByType<ElevatorEntrySequence>();
+            if (entry != null)
+            {
+                entry.BeginDeparture();
+            }
+        }
+
+        [Rpc(SendTo.Everyone)]
+        private void CancelDepartureRpc()
+        {
+            var entry = FindAnyObjectByType<ElevatorEntrySequence>();
+            if (entry != null)
+            {
+                entry.CancelDeparture();
+            }
+        }
+
+        // 서버에서만 돈다. 대기가 끝난 순간 칸 안에 살아 있던 사람만 탈출로 친다.
+        private IEnumerator Departure(ElevatorEntrySequence entry)
+        {
+            yield return new WaitForSeconds(DepartureDelaySeconds);
+            _departure = null;
+            if (_roundEnding)
+            {
+                yield break;
+            }
+
+            _roundEnding = true;
+
+            var escaped = new List<ulong>();
+            foreach (var client in NetworkManager.ConnectedClientsList)
+            {
+                if (IsAliveInside(entry, client.ClientId))
+                {
+                    escaped.Add(client.ClientId);
+                }
+            }
+
+            DepartRpc(escaped.ToArray(), NetworkManager.ConnectedClientsIds.Count);
+            yield return new WaitForSeconds(ResultSeconds);
+            NetworkManager.SceneManager.LoadScene(
+                NetworkSession.LobbySceneName,
+                UnityEngine.SceneManagement.LoadSceneMode.Single
+            );
+        }
+
+        [Rpc(SendTo.Everyone)]
+        private void DepartRpc(ulong[] escaped, int total)
+        {
+            var entry = FindAnyObjectByType<ElevatorEntrySequence>();
+            if (entry != null)
+            {
+                entry.Depart();
+            }
+
+            var outcome = EscapeResultScreen.Outcome.LeftBehind;
+            var local = NetworkManager.LocalClient?.PlayerObject;
+            if (System.Array.IndexOf(escaped, NetworkManager.LocalClientId) >= 0)
+            {
+                outcome = EscapeResultScreen.Outcome.Escaped;
+            }
+            else if (
+                local != null
+                && local.TryGetComponent<PlayerHealth>(out var health)
+                && health.IsDead
+            )
+            {
+                outcome = EscapeResultScreen.Outcome.Dead;
+            }
+
+            EscapeResultScreen.Show(outcome, escaped.Length, total);
+        }
+
+        // 전원이 죽으면 판을 끝낸다. 출발 대기 중이면 출발 쪽이 결과를 낸다.
+        private void Update()
+        {
+            if (!IsServer || _roundEnding || _departure != null || Time.time < _nextAllDeadCheck)
+            {
+                return;
+            }
+
+            _nextAllDeadCheck = Time.time + 0.5f;
+            if (AllPlayersDead())
+            {
+                _roundEnding = true;
+                StartCoroutine(AllDead());
+            }
+        }
+
+        private bool AllPlayersDead()
+        {
+            int players = 0;
+            foreach (var client in NetworkManager.ConnectedClientsList)
+            {
+                if (client.PlayerObject == null)
+                {
+                    continue;
+                }
+
+                players++;
+                if (
+                    !client.PlayerObject.TryGetComponent<PlayerHealth>(out var health)
+                    || !health.IsDead
+                )
+                {
+                    return false;
+                }
+            }
+
+            return players > 0;
+        }
+
+        private IEnumerator AllDead()
+        {
+            yield return new WaitForSeconds(AllDeadDelaySeconds);
+            AllDeadRpc(NetworkManager.ConnectedClientsIds.Count);
+            yield return new WaitForSeconds(ResultSeconds);
+            NetworkManager.SceneManager.LoadScene(
+                NetworkSession.LobbySceneName,
+                UnityEngine.SceneManagement.LoadSceneMode.Single
+            );
+        }
+
+        [Rpc(SendTo.Everyone)]
+        private void AllDeadRpc(int total)
+        {
+            EscapeResultScreen.Show(EscapeResultScreen.Outcome.Dead, 0, total);
+        }
+
+        private bool IsAliveInside(ElevatorEntrySequence entry, ulong clientId)
+        {
+            if (
+                !NetworkManager.ConnectedClients.TryGetValue(clientId, out var client)
+                || client.PlayerObject == null
+            )
+            {
+                return false;
+            }
+
+            var player = client.PlayerObject;
+            bool dead = player.TryGetComponent<PlayerHealth>(out var health) && health.IsDead;
+            return !dead && entry.IsInside(player.transform.position);
         }
 
         // 모든 피어가 같은 맵을 만들므로 위치 순서로 같은 엘리베이터를 가리킬 수 있다.

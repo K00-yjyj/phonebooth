@@ -17,7 +17,10 @@ namespace FactoryEscape.Escape
         private sealed class Stop
         {
             public ElevatorDoor Door;
-            public BoxCollider BoardingArea; // 이 범위 안의 CharacterController를 함께 옮긴다
+
+            // 이 범위 안의 CharacterController를 함께 옮긴다. 범위 값(center·size)만 쓰므로 충돌체는 꺼 둔다.
+            // 켜 두면 플레이어의 E키 레이캐스트(트리거 포함)가 이 상자에 먼저 맞아 칸 안 버튼이 안 눌린다.
+            public BoxCollider BoardingArea;
             public Transform Interior; // 이동 중 흔들릴 소품
             public Light[] Lights; // 이동 중 깜빡일 조명
         }
@@ -35,6 +38,10 @@ namespace FactoryEscape.Escape
         private float _shakeAmount = 0.03f;
 
         private int _currentFloor;
+
+        // 서버는 자기 칸이 멈춘 뒤에 다음 이동을 보내지만, 도착이 조금 늦은 피어는 아직 이동 중일 수 있다.
+        // 그때 받은 이동을 버리면 그 피어만 층이 어긋나므로 도착한 뒤 순서대로 실행한다.
+        private readonly Queue<int> _pendingFloors = new Queue<int>();
 
         public int CurrentFloor => _currentFloor;
         public bool IsMoving { get; private set; }
@@ -66,8 +73,14 @@ namespace FactoryEscape.Escape
 
         internal void Run(int floor)
         {
-            if (IsMoving || floor < 0 || floor >= _stops.Length)
+            if (floor < 0 || floor >= _stops.Length)
             {
+                return;
+            }
+
+            if (IsMoving)
+            {
+                _pendingFloors.Enqueue(floor);
                 return;
             }
 
@@ -108,6 +121,28 @@ namespace FactoryEscape.Escape
             _currentFloor = targetFloor;
             to.Door.Open();
             IsMoving = false;
+            if (_pendingFloors.Count > 0)
+            {
+                Run(_pendingFloors.Dequeue());
+            }
+        }
+
+        // 버튼을 누를 수 있을 만큼 이 엘리베이터(어느 층 칸이든) 가까이 있는지. 서버가 요청자 위치를 확인할 때 쓴다.
+        public bool IsNear(Vector3 position, float distance)
+        {
+            foreach (var stop in _stops)
+            {
+                var area = stop.BoardingArea;
+                if (
+                    Vector3.Distance(area.transform.TransformPoint(area.center), position)
+                    <= distance
+                )
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // 플레이어 위치는 소유자가 정한다. 남의 캐릭터는 그 소유자 PC가 옮긴 결과를 받으므로 건드리지 않는다.

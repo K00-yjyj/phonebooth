@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: b616b0c67a5d27841b266852311a3347
+timeCreated: 1439906592
+licenseType: Store
+NativeFormatImporter:
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 108413
+  packageName: Mine Animations
+  packageVersion: 1.54
+  assetPath: Assets/IC Interactive/Common/AvatarMasks/UpperBody.mask
+  uploadId: 313479

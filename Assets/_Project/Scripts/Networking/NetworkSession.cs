@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using FactoryEscape.Voice;
 using Unity.Netcode;
 using Unity.Services.Authentication;
 using Unity.Services.Core;
@@ -12,7 +13,8 @@ namespace FactoryEscape.Networking
     // 메뉴 화면이 호출하는 방 생성·참가 진입점. 실패하면 SessionException 등의 예외를 그대로 던진다.
     public static class NetworkSession
     {
-        public const int MaxPlayers = 4;
+        // 방 정원. Bootstrap 씬의 Bootstrap 컴포넌트 Inspector 값으로 정한다(정식 4, 테스트 때 늘린다).
+        public static int MaxPlayers { get; set; } = 4;
         public const string LobbySceneName = "Lobby";
         public const string MenuSceneName = "opening";
         public const string GameSceneName = "Gameplay";
@@ -66,6 +68,7 @@ namespace FactoryEscape.Networking
                     manager.Shutdown();
                 }
 
+                PlayerVoiceVolumes.Clear();
                 SceneManager.LoadScene(MenuSceneName);
             }
         }

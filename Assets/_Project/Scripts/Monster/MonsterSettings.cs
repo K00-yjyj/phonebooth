@@ -23,12 +23,18 @@ namespace FactoryEscape.Monster
         [SerializeField]
         private float _patrolPause = 2f;
 
-        [Header("초반 조우: 등장 후 이 시간 동안 플레이어가 있는 방을 이 확률로 고른다")]
+        [Header(
+            "소음 기억: 들은 소리마다 가까운 방의 관심도를 올리고, 순찰 때 관심도 높은 방을 더 자주 고른다"
+        )]
         [SerializeField]
-        private float _earlyEncounterDuration = 180f;
+        private float _interestPerNoise = 1f;
 
-        [SerializeField, Range(0f, 1f)]
-        private float _earlyEncounterChance = 0.7f;
+        [SerializeField]
+        private float _maxInterest = 10f;
+
+        // 관심도가 초당 줄어드는 양. 방에 도착해 확인하면 바로 0이 된다.
+        [SerializeField]
+        private float _interestDecay = 0.1f;
 
         [Header("조사: 들은 소리 주변")]
         [SerializeField]
@@ -41,15 +47,31 @@ namespace FactoryEscape.Monster
         [SerializeField]
         private float _noiseReachDistance = 3f;
 
+        // 귀는 정확하지 않다. 괴물과 소리 사이 거리에 이 비율을 곱한 반경 안에서 조사 지점을 고른다.
+        // 먼 소리일수록 대충 그쪽을 더듬게 되어, 소리 한 번에 플레이어 앞까지 직진하지 않는다.
+        [SerializeField]
+        private float _hearingErrorRatio = 0.3f;
+
+        [SerializeField]
+        private float _maxHearingError = 6f;
+
         [Header("추격·수색: 마지막 목격 위치 주변")]
         [SerializeField]
         private float _chaseMemory = 2f;
+
+        // 놓친 뒤 마지막으로 보거나 들은 지점에서 이 거리 안의 소리는 쫓던 대상의 소리로 보고 추격 기억을 다시 센다.
+        [SerializeField]
+        private float _chaseNoiseDistance = 3f;
 
         [SerializeField]
         private float _searchRadius = 6f;
 
         [SerializeField]
         private float _searchDuration = 15f;
+
+        // 놓친 플레이어가 달리던 방향으로 이만큼 앞선 지점부터 수색한다. 서 있었거나 그 지점이 걸을 수 없으면 마지막 목격 위치.
+        [SerializeField]
+        private float _searchLeadDistance = 8f;
 
         [Header("공격: 추격 대상이 이 거리 안이면 한 대 치고 잠깐 멈춘다")]
         [SerializeField]
@@ -72,6 +94,41 @@ namespace FactoryEscape.Monster
         [SerializeField]
         private float _targetHeight = 1.5f;
 
+        [Header(
+            "알아채기: 시야 안에 머문 시간이 거리별 시간을 채우면 추격한다. 추격·수색 중에는 바로 반응한다"
+        )]
+        [SerializeField]
+        private float _noticeTimeNear = 0.2f;
+
+        // 시야 거리 끝에서 알아채는 데 걸리는 시간. 그 사이 거리는 선형 보간한다.
+        [SerializeField]
+        private float _noticeTimeFar = 2.5f;
+
+        // 놓친 뒤 수색 중에는 이미 경계 중이라 알아채는 시간을 이만큼 줄인다. 추격 중에는 바로 반응한다.
+        [SerializeField, Range(0f, 1f)]
+        private float _searchNoticeScale = 0.5f;
+
+        // 보이지 않는 동안 게이지가 초당 줄어드는 양.
+        [SerializeField]
+        private float _awarenessDecay = 0.5f;
+
+        // 알아채는 동안 멈춰 서서 플레이어 쪽으로 몸을 돌리는 속도 (도/초).
+        [SerializeField]
+        private float _stareTurnSpeed = 120f;
+
+        [Header(
+            "손전등: 켠 플레이어는 이 거리까지 보이고, 불빛이 괴물에 닿으면 시야 밖이어도 알아챈다"
+        )]
+        [SerializeField]
+        private float _litViewDistance = 30f;
+
+        // 기획서 손전등 값(거리 18 m, 각도 55°)과 같게 둔다. 손전등 수치가 바뀌면 함께 바꾼다.
+        [SerializeField]
+        private float _flashlightReach = 18f;
+
+        [SerializeField]
+        private float _flashlightAngle = 55f;
+
         [Header("층")]
         [SerializeField]
         private float _floorHeight = 9f;
@@ -85,20 +142,33 @@ namespace FactoryEscape.Monster
         public float ChaseSpeed => _chaseSpeed;
         public float SearchSpeed => _searchSpeed;
         public float PatrolPause => _patrolPause;
-        public float EarlyEncounterDuration => _earlyEncounterDuration;
-        public float EarlyEncounterChance => _earlyEncounterChance;
+        public float InterestPerNoise => _interestPerNoise;
+        public float MaxInterest => _maxInterest;
+        public float InterestDecay => _interestDecay;
         public float InvestigateRadius => _investigateRadius;
         public float InvestigateDuration => _investigateDuration;
         public float NoiseReachDistance => _noiseReachDistance;
+        public float HearingErrorRatio => _hearingErrorRatio;
+        public float MaxHearingError => _maxHearingError;
         public float ChaseMemory => _chaseMemory;
+        public float ChaseNoiseDistance => _chaseNoiseDistance;
         public float SearchRadius => _searchRadius;
         public float SearchDuration => _searchDuration;
+        public float SearchLeadDistance => _searchLeadDistance;
         public float AttackRange => _attackRange;
         public float AttackRecovery => _attackRecovery;
         public float ViewAngle => _viewAngle;
         public float ViewDistance => _viewDistance;
         public float EyeHeight => _eyeHeight;
         public float TargetHeight => _targetHeight;
+        public float NoticeTimeNear => _noticeTimeNear;
+        public float NoticeTimeFar => _noticeTimeFar;
+        public float SearchNoticeScale => _searchNoticeScale;
+        public float AwarenessDecay => _awarenessDecay;
+        public float StareTurnSpeed => _stareTurnSpeed;
+        public float LitViewDistance => _litViewDistance;
+        public float FlashlightReach => _flashlightReach;
+        public float FlashlightAngle => _flashlightAngle;
         public float VentTravelTime => _ventTravelTime;
 
         // 맵 생성이 층 번호를 제공하기 전까지 1층 바닥 y = 0 기준 높이로 층을 나눈다.

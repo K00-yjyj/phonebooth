@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c9e0ce7c33ec9ae4898d92975033394b, type: 3}
+  m_Name: PlayerBotSettings
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.Learning.PlayerBotSettings
+  _walkSpeed: 3
+  _runSpeed: 5.5
+  _walkNoiseDistance: 1.6
+  _runNoiseDistance: 2.2
+  _maximumStamina: 100
+  _staminaDrainPerSecond: 20
+  _staminaRecoveryPerSecond: 20
+  _minimumStaminaToResume: 30
+  _missionWeight: 4
+  _phoneWeight: 2
+  _batteryWeight: 1
+  _roomWeight: 2
+  _workSeconds: {x: 10, y: 40}
+  _lingerSeconds: {x: 3, y: 10}
+  _machineInterval: 1.5
+  _phoneRingInterval: 2
+  _phoneRings: 5
+  _sightDistance: 15
+  _sightAngle: 110
+  _nearSenseDistance: 6
+  _identifySecondsNear: 0.3
+  _identifySecondsFar: 2
+  _forgetPerSecond: 0.5
+  _approachSpeed: 0.5
+  _panicChancePerSecond: 0.6
+  _fleeSeconds: 8
+  _fleeStep: 12
+  _restSeconds: {x: 10, y: 20}
+  _talkSeconds: {x: 3, y: 8}
+  _talkGapSeconds: {x: 10, y: 30}
+  _caution: {x: 0.2, y: 0.9}
+  _noisiness: {x: 0.1, y: 0.8}
+  _talkativeness: {x: 0, y: 0.6}
+  _flashlightUse: {x: 0, y: 1}
+  _companionship: {x: 0, y: 0.5}

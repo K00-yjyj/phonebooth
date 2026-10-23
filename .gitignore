@@ -519,6 +519,8 @@ StyleCopReport.xml
 *_h.h
 *.ilk
 *.obj
+# Unity 3D 모델(.obj)은 Assets 안에 있으므로 다시 포함한다.
+!/[Aa]ssets/**/*.obj
 *.iobj
 *.pch
 *.ipdb
@@ -823,3 +825,7 @@ FodyWeavers.xsd
 
 # Team-owned tooling projects are not Unity-generated project files.
 !tools/unity-lint/UnityLint.csproj
+
+# ML-Agents가 에이전트 씬을 Play할 때마다 만드는 타이머 기록
+/[Aa]ssets/ML-Agents/
+/[Aa]ssets/ML-Agents.meta
