@@ -459,6 +459,70 @@ MonoBehaviour:
     m_Key: pdaStationHint
     m_Metadata:
       m_Items: []
+  - m_Id: 2147441339731968
+    m_Key: hudPickupBattery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2147441385869312
+    m_Key: hudPickupCan
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2147441385869313
+    m_Key: hudElevatorFloor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2147441385869314
+    m_Key: hudElevatorCall
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2147441385869315
+    m_Key: hudBoothSync
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2147441385869316
+    m_Key: hudBoothHangUp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2147441385869317
+    m_Key: hudBoothAnswer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2147441385869318
+    m_Key: hudFlashlightToggle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2147441385869319
+    m_Key: hudFlashlightReload
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2147441385869320
+    m_Key: hudFlashlightControls
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2233346427654144
+    m_Key: keyFlashlightToggle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2233346477985792
+    m_Key: keyFlashlightReload
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2233346477985793
+    m_Key: keyPdaToggle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2233346477985794
+    m_Key: hudPdaToggle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2262894649217024
+    m_Key: hudStartEquipment
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2262894733103104
+    m_Key: hudStartEquipmentControls
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

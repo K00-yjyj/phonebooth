@@ -1,0 +1,81 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace FactoryEscape.UI
+{
+    // Resources/ControlActions에 두면 설정 화면이 자동으로 키 변경 항목을 만든다.
+    [CreateAssetMenu(menuName = "Factory Escape/Key Action")]
+    public sealed class GameKeyAction : ScriptableObject
+    {
+        public const string FlashlightToggle = "flashlight.toggle";
+        public const string FlashlightReload = "flashlight.reload";
+        public const string PdaToggle = "pda.toggle";
+
+        [SerializeField, Tooltip("저장에 쓰는 고유 ID. 배포 후에는 바꾸지 않는다.")]
+        private string _id;
+
+        [SerializeField]
+        private KeyCode _defaultKey = KeyCode.G;
+
+        [SerializeField, Tooltip("Frontend 한영 테이블의 설정 항목 이름")]
+        private string _settingsEntry;
+
+        [SerializeField, Tooltip("Frontend 한영 Smart String 키. 안내에는 {key}를 사용한다.")]
+        private string _hintEntry = "hudInteract";
+
+        private static GameKeyAction[] _all;
+
+        public string Id => _id;
+        public KeyCode DefaultKey => _defaultKey;
+        public string SettingsEntry => _settingsEntry;
+        public string HintEntry => string.IsNullOrEmpty(_hintEntry) ? "hudInteract" : _hintEntry;
+
+        public static IReadOnlyList<GameKeyAction> All
+        {
+            get
+            {
+                if (_all == null)
+                {
+                    var actions = Resources.LoadAll<GameKeyAction>("ControlActions");
+                    Array.Sort(actions, (a, b) => string.CompareOrdinal(a.Id, b.Id));
+                    var unique = new List<GameKeyAction>();
+                    var ids = new HashSet<string>(StringComparer.Ordinal);
+                    foreach (var action in actions)
+                    {
+                        if (string.IsNullOrWhiteSpace(action.Id) || !ids.Add(action.Id))
+                        {
+                            Debug.LogError("Key Action ID must be nonempty and unique.", action);
+                            continue;
+                        }
+
+                        unique.Add(action);
+                    }
+
+                    _all = unique.ToArray();
+                }
+
+                return _all;
+            }
+        }
+
+        public static GameKeyAction Find(string id)
+        {
+            foreach (var action in All)
+            {
+                if (action.Id == id)
+                {
+                    return action;
+                }
+            }
+
+            return null;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetSession()
+        {
+            _all = null;
+        }
+    }
+}

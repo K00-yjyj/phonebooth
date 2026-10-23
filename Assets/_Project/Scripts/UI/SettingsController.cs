@@ -75,11 +75,15 @@ namespace FactoryEscape.UI
         private float _microphoneStartedAt;
         private string _microphoneMessage = "";
         private string _keyMessage = "";
+        private readonly List<GameKeyAction> _keyActions = new();
+        private readonly List<UnityEngine.UI.Button> _actionButtons = new();
+        private readonly List<TMP_Text> _actionLabels = new();
 
         private IEnumerator Start()
         {
             yield return LocalizationSettings.InitializationOperation;
             _draft = GameSettings.GetSaved();
+            BuildActionBindings();
             _devices = Microphone.devices;
             for (var i = 0; i < _sliders.Length; i++)
             {
@@ -189,8 +193,11 @@ namespace FactoryEscape.UI
             if (
                 !_ready
                 || index < 0
-                || index >= _keyButtons.Length
-                || !GameSettings.IsConfigurableAction((GameControlAction)index)
+                || index >= _keyButtons.Length + _keyActions.Count
+                || (
+                    index < _keyButtons.Length
+                    && !GameSettings.IsConfigurableAction((GameControlAction)index)
+                )
             )
             {
                 return;
@@ -277,6 +284,7 @@ namespace FactoryEscape.UI
             {
                 _draft.MouseSensitivity = defaults.MouseSensitivity;
                 _draft.Keys = defaults.Keys;
+                _draft.ActionKeys = defaults.ActionKeys;
                 _draft.ToggleCrouch = defaults.ToggleCrouch;
             }
             else if (_page == 1)
@@ -507,21 +515,25 @@ namespace FactoryEscape.UI
                 return false;
             }
 
-            for (var i = 0; i < _draft.Keys.Length; i++)
+            var action =
+                _waitingKey >= _keyButtons.Length
+                    ? _keyActions[_waitingKey - _keyButtons.Length]
+                    : null;
+            if (GameSettings.HasKeyConflict(_draft, key, _waitingKey, action))
             {
-                if (
-                    i != _waitingKey
-                    && GameSettings.IsConfigurableAction((GameControlAction)i)
-                    && _draft.Keys[i] == key
-                )
-                {
-                    _keyMessage = "keyConflict";
-                    Refresh();
-                    return false;
-                }
+                _keyMessage = "keyConflict";
+                Refresh();
+                return false;
             }
 
-            _draft.Keys[_waitingKey] = key;
+            if (action != null)
+            {
+                _draft.SetKey(action, key);
+            }
+            else
+            {
+                _draft.Keys[_waitingKey] = key;
+            }
             _waitingKey = -1;
             _keyMessage = "";
             GameSettings.Preview(_draft);
@@ -556,6 +568,15 @@ namespace FactoryEscape.UI
                     i == _waitingKey
                         ? Translate("pressKey")
                         : GameSettings.FormatKey(_draft.Keys[i]);
+            }
+
+            for (int i = 0; i < _keyActions.Count; i++)
+            {
+                _actionLabels[i].text = Translate(_keyActions[i].SettingsEntry);
+                _actionButtons[i].GetComponentInChildren<TMP_Text>().text =
+                    _waitingKey == _keyButtons.Length + i
+                        ? Translate("pressKey")
+                        : GameSettings.FormatKey(_draft.GetKey(_keyActions[i]));
             }
 
             _language.SetValueWithoutNotify(_draft.Language == "ko" ? 0 : 1);
@@ -604,6 +625,72 @@ namespace FactoryEscape.UI
         private static string Translate(string key)
         {
             return LocalizationSettings.StringDatabase.GetLocalizedString("Frontend", key);
+        }
+
+        private void BuildActionBindings()
+        {
+            var page = _pages[0].transform;
+            var labelTemplate = page.Find("interactLabel").GetComponent<TMP_Text>();
+            var buttonTemplate = _keyButtons[(int)GameControlAction.Interact];
+            var viewportObject = new GameObject(
+                "ActionBindings",
+                typeof(RectTransform),
+                typeof(UnityEngine.UI.Image),
+                typeof(UnityEngine.UI.RectMask2D),
+                typeof(UnityEngine.UI.ScrollRect)
+            );
+            var viewport = (RectTransform)viewportObject.transform;
+            viewport.SetParent(page, false);
+            viewport.sizeDelta = new Vector2(540f, 294f);
+            viewport.anchoredPosition = new Vector2(280f, -154.5f);
+            viewportObject.GetComponent<UnityEngine.UI.Image>().color = Color.clear;
+            var content = (RectTransform)new GameObject("Content", typeof(RectTransform)).transform;
+            content.SetParent(viewport, false);
+            content.anchorMin = new Vector2(0f, 1f);
+            content.anchorMax = new Vector2(1f, 1f);
+            content.pivot = new Vector2(0.5f, 1f);
+            content.anchoredPosition = Vector2.zero;
+            content.sizeDelta = new Vector2(0f, 49f * (1 + GameKeyAction.All.Count));
+            var scroll = viewportObject.GetComponent<UnityEngine.UI.ScrollRect>();
+            scroll.viewport = viewport;
+            scroll.content = content;
+            scroll.horizontal = false;
+            scroll.movementType = UnityEngine.UI.ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 35f;
+
+            labelTemplate.transform.SetParent(content, false);
+            buttonTemplate.transform.SetParent(content, false);
+            PlaceBinding(labelTemplate.rectTransform, -100f, 0);
+            PlaceBinding((RectTransform)buttonTemplate.transform, 190f, 0);
+            foreach (var action in GameKeyAction.All)
+            {
+                int index = _keyActions.Count;
+                var label = Instantiate(labelTemplate, content);
+                label.name = action.Id + "Label";
+                var localization =
+                    label.GetComponent<UnityEngine.Localization.Components.LocalizeStringEvent>();
+                if (localization != null)
+                {
+                    localization.enabled = false;
+                }
+
+                var button = Instantiate(buttonTemplate, content);
+                button.name = action.Id + "Key";
+                button.onClick = new UnityEngine.UI.Button.ButtonClickedEvent();
+                button.onClick.AddListener(() => BeginRebind(_keyButtons.Length + index));
+                PlaceBinding(label.rectTransform, -100f, index + 1);
+                PlaceBinding((RectTransform)button.transform, 190f, index + 1);
+                _keyActions.Add(action);
+                _actionLabels.Add(label);
+                _actionButtons.Add(button);
+            }
+        }
+
+        private static void PlaceBinding(RectTransform rect, float x, int row)
+        {
+            rect.anchorMin = new Vector2(0.5f, 1f);
+            rect.anchorMax = new Vector2(0.5f, 1f);
+            rect.anchoredPosition = new Vector2(x, -24.5f - 49f * row);
         }
     }
 }

@@ -39,6 +39,46 @@ namespace FactoryEscape.UI
             return Current.Keys[(int)action];
         }
 
+        public static KeyCode GetKey(GameKeyAction action)
+        {
+            return action != null ? Current.GetKey(action) : KeyCode.None;
+        }
+
+        public static KeyCode GetKey(string actionId)
+        {
+            return GetKey(GameKeyAction.Find(actionId));
+        }
+
+        public static bool HasKeyConflict(
+            GameSettingsData settings,
+            KeyCode key,
+            int legacyIndex = -1,
+            GameKeyAction action = null
+        )
+        {
+            for (int i = 0; i < settings.Keys.Length; i++)
+            {
+                if (
+                    i != legacyIndex
+                    && IsConfigurableAction((GameControlAction)i)
+                    && settings.Keys[i] == key
+                )
+                {
+                    return true;
+                }
+            }
+
+            foreach (var other in GameKeyAction.All)
+            {
+                if (other != action && settings.GetKey(other) == key)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public static bool IsConfigurableAction(GameControlAction action)
         {
             // Slot1-4 retain their saved indices but no longer represent gameplay actions.
