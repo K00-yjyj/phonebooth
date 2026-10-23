@@ -523,6 +523,10 @@ MonoBehaviour:
     m_Key: hudStartEquipmentControls
     m_Metadata:
       m_Items: []
+  - m_Id: 2427074398969856
+    m_Key: hudGlassMazeButton
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -11,6 +11,14 @@ namespace FactoryEscape.Missions
     // 게임 씬에 하나 둔다. 모든 피어가 맵을 만든 뒤 서버가 미션 자리(노란 원기둥)에 미션을 스폰하고, 완료 수를 집계해 목표 달성을 알린다.
     public sealed class MissionDirector : NetworkBehaviour
     {
+        // 전용 방에 딸린 미션. 맵 생성기가 그 방에 남긴 자리 표시(이름)마다 방과 같은 위치·방향으로 하나씩 스폰한다.
+        [Serializable]
+        private struct RoomMission
+        {
+            public string MarkerName;
+            public NetworkObject Prefab;
+        }
+
         [SerializeField]
         private MissionSettings _settings;
 
@@ -20,6 +28,9 @@ namespace FactoryEscape.Missions
         // 자리마다 순서대로 돌아가며 스폰한다. 지금은 일반 수리 하나다.
         [SerializeField]
         private NetworkObject[] _missionPrefabs;
+
+        [SerializeField]
+        private RoomMission[] _roomMissions;
 
         private readonly NetworkVariable<int> _completed = new NetworkVariable<int>();
         private readonly NetworkVariable<int> _target = new NetworkVariable<int>();
@@ -102,6 +113,17 @@ namespace FactoryEscape.Missions
                 return;
             }
 
+            int roomMissions = 0;
+            foreach (var roomMission in _roomMissions ?? Array.Empty<RoomMission>())
+            {
+                foreach (var marker in SpawnMarkers.Find(roomMission.MarkerName))
+                {
+                    Instantiate(roomMission.Prefab, marker.position, marker.rotation)
+                        .Spawn(destroyWithScene: true);
+                    roomMissions++;
+                }
+            }
+
             if (_missionPrefabs == null || _missionPrefabs.Length == 0)
             {
                 Debug.LogWarning("[MissionDirector] 미션 프리팹이 없어 미션을 만들지 않았습니다.");
@@ -124,10 +146,10 @@ namespace FactoryEscape.Missions
                     "[MissionDirector] 생성된 맵에 미션 자리가 없어 미션을 만들지 않았습니다."
                 );
             }
-            else if (index < _target.Value)
+            else if (index + roomMissions < _target.Value)
             {
                 Debug.LogWarning(
-                    $"[MissionDirector] 미션 자리 {index}개가 수리 목표 {_target.Value}보다 적습니다."
+                    $"[MissionDirector] 미션 자리 {index + roomMissions}개가 수리 목표 {_target.Value}보다 적습니다."
                 );
             }
         }

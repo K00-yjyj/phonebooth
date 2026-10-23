@@ -621,6 +621,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 313224911569813584
+  - m_Id: 2427074398969856
+    m_Localized: "[{key}] \uBC84\uD2BC \uB204\uB974\uAE30"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
   references:
     version: 2
     RefIds:
@@ -646,3 +651,4 @@ MonoBehaviour:
         - id: 2147441385869320
         - id: 2262894649217024
         - id: 2262894733103104
+        - id: 2427074398969856
