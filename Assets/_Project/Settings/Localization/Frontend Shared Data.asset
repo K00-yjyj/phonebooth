@@ -675,6 +675,30 @@ MonoBehaviour:
     m_Key: interactionStartGenerator
     m_Metadata:
       m_Items: []
+  - m_Id: 2503149363748864
+    m_Key: interactionElevatorDepart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2503149447634944
+    m_Key: interactionElevatorOpen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2503149447634945
+    m_Key: hudEscapeSuccess
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2503149447634946
+    m_Key: hudEscapeLeftBehind
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2503149447634947
+    m_Key: hudEscapeDead
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2503149447634948
+    m_Key: hudEscapeCount
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
