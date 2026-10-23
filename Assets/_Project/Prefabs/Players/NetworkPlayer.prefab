@@ -277,7 +277,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Player.FirstPersonPlayerController
   ShowTopMostFoldoutHeaderGroup: 1
   _walkSpeed: 3
-  _sprintSpeed: 5
+  _sprintSpeed: 5.5
   _gravity: -20
   _maximumStamina: 100
   _staminaDrainPerSecond: 20
@@ -298,6 +298,10 @@ MonoBehaviour:
   _playerCamera: {fileID: 8868643563830894579}
   _minimumPitch: -85
   _maximumPitch: 85
+  _spectatorDistance: 3
+  _spectatorFocusHeight: 1.6
+  _spectatorPitch: 20
+  _deathViewSeconds: 2
   _aimSyncInterval: 0.05
   _aimSyncThreshold: 0.5
   _interactionDistance: 2.5

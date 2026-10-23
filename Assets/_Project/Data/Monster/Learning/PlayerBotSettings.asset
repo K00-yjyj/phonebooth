@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: PlayerBotSettings
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.Learning.PlayerBotSettings
   _walkSpeed: 3
-  _runSpeed: 5
+  _runSpeed: 5.5
   _walkNoiseDistance: 1.6
   _runNoiseDistance: 2.2
   _maximumStamina: 100
