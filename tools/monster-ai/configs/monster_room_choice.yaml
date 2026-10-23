@@ -1,0 +1,25 @@
+# 괴물 순찰 방 선택 v1. 결정이 한 판(600초)에 20~40번뿐이라 스텝이 적다.
+# 파이프라인 확인용으로 짧게 돌린다. 본 학습은 게임 규칙이 정해진 뒤 max_steps를 늘린다.
+behaviors:
+  MonsterRoomChoice:
+    trainer_type: ppo
+    hyperparameters:
+      batch_size: 64
+      buffer_size: 1024
+      learning_rate: 3.0e-4
+      beta: 5.0e-3
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+      learning_rate_schedule: linear
+    network_settings:
+      normalize: false
+      hidden_units: 128
+      num_layers: 2
+    reward_signals:
+      extrinsic:
+        gamma: 0.99
+        strength: 1.0
+    max_steps: 20000
+    time_horizon: 32
+    summary_freq: 1000

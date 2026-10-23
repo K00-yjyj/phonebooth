@@ -10,6 +10,17 @@
 
 학습이 실패해도 게임이 멈추지 않도록 규칙 기반 대안([확률 지도](#대안-확률-지도))을 같은 자리에 끼울 수 있게 만든다.
 
+## v1 구현 (S15P31E107-285)
+
+파이프라인(학습 씬 → 서버 학습 → .onnx → 추론)을 끝까지 확인하는 최소 버전이다. 아래 초안과 다른 점만 적는다.
+
+- 연결: `MonsterBrain`이 `IPatrolRoomChooser`(`Scripts/Monster/IPatrolRoomChooser.cs`)가 붙어 있으면 등장 초반(`EarlyEncounterDuration` 180초) 뒤의 순찰 방을 그쪽에 맡긴다. 고르는 동안 제자리에서 기다리고, 그사이 상태가 바뀌면 결과를 버린다. `RoomPickMode` 스위치 대신 컴포넌트가 있는지로 정한다. `Monster.prefab`에는 없어서 게임 동작은 그대로다.
+- 학습 씬 괴물: `Prefabs/Monsters/Learning/MonsterTrainee.prefab`(`Monster.prefab` 변형 + `MonsterAgent` + Behavior Parameters `MonsterRoomChoice`).
+- 관측 43개: 후보 8칸(관심도 > 0인 방 중 높은 순 4 + 나머지 경로 짧은 순) × 경로 거리/120 m, 같은 층, 관심도/최대, 최근 60초 소음 횟수/10, 마지막 확인 뒤 시간/300초(없으면 1) + 공통 3개(등장 뒤 시간/600초, 생존자/4, 마지막 추격 뒤 시간/300초).
+- 보상: 추격 시작 +1.0, 결정 사이 시간 −0.002/초, 직전 3번 안에 고른 방 −0.2. 판이 시간으로 끝나면 `EpisodeInterrupted`, 전원 사망이면 `EndEpisode`.
+- `MonsterBrain`이 내는 이벤트: `NoiseHeard(방)`, `RoomChecked(방)`, `ChaseStarted`.
+- 설정: `tools/monster-ai/configs/monster_room_choice.yaml`(20000 스텝, 확인용).
+
 ## 전체 구조
 
 ```

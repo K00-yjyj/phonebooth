@@ -65,8 +65,17 @@ namespace FactoryEscape.Monster
         private float _stareTimeLeft;
         private Renderer[] _renderers;
 
+        // 붙어 있으면 등장 초반 뒤의 순찰 방은 이쪽이 고른다. 고르는 동안 괴물은 제자리에서 기다린다.
+        private IPatrolRoomChooser _roomChooser;
+        private bool _awaitingRoom;
+
         // 공격 연출(애니메이션·소리)을 붙이는 곳.
         public event System.Action AttackStarted;
+
+        // 학습 에이전트가 관측·보상에 쓴다. 소리가 난 방, 와서 확인한 방, 추격 시작.
+        public event System.Action<MonsterWaypoint> NoiseHeard;
+        public event System.Action<MonsterWaypoint> RoomChecked;
+        public event System.Action ChaseStarted;
 
         // 환풍구에 들어갈 때·나올 때. 클라이언트 동기화(MonsterVentSync)가 받는다.
         public event System.Action<MonsterVent> VentEntered;
@@ -76,6 +85,8 @@ namespace FactoryEscape.Monster
         public MonsterTarget Chased => _chased;
         public int Floor => _settings.FloorOf(transform.position);
         public bool IsInVent => _ventTravel == VentTravel.Inside;
+        public float AppearedTime => _appearedTime;
+        public MonsterSettings Settings => _settings;
 
         private void Awake()
         {
@@ -94,6 +105,7 @@ namespace FactoryEscape.Monster
             }
 
             _appearedTime = Time.time;
+            _roomChooser = GetComponent<IPatrolRoomChooser>();
             EnterPatrol();
         }
 
@@ -113,6 +125,7 @@ namespace FactoryEscape.Monster
                     room.Interest + _settings.InterestPerNoise,
                     _settings.MaxInterest
                 );
+                NoiseHeard?.Invoke(room);
             }
 
             if (State == MonsterState.Chase)
@@ -187,6 +200,7 @@ namespace FactoryEscape.Monster
                 _agent.speed = _settings.ChaseSpeed;
                 _stareTimeLeft = 0f;
                 _agent.isStopped = false;
+                ChaseStarted?.Invoke();
             }
         }
 
@@ -244,12 +258,12 @@ namespace FactoryEscape.Monster
         }
 
         // 방에 와서 확인했으면 그 방의 소리는 잊는다.
-        private static void ForgetRoom(Vector3 position)
+        private void ForgetRoom(MonsterWaypoint room)
         {
-            MonsterWaypoint room = NearestWaypoint(position);
             if (room != null)
             {
                 room.Interest = 0f;
+                RoomChecked?.Invoke(room);
             }
         }
 
@@ -293,6 +307,11 @@ namespace FactoryEscape.Monster
 
         private void UpdatePatrol()
         {
+            if (_awaitingRoom)
+            {
+                return;
+            }
+
             if (_patrolPauseLeft > 0f)
             {
                 _patrolPauseLeft -= Time.deltaTime;
@@ -307,20 +326,49 @@ namespace FactoryEscape.Monster
             if (HasArrived())
             {
                 _patrolPauseLeft = _settings.PatrolPause;
-                if (_patrolWaypoint != null)
-                {
-                    _patrolWaypoint.Interest = 0f;
-                }
+                ForgetRoom(_patrolWaypoint);
             }
         }
 
         private void MoveToNextWaypoint()
         {
             _patrolPauseLeft = 0f;
+            _awaitingRoom = false;
+            if (
+                _roomChooser != null
+                && Time.time - _appearedTime >= _settings.EarlyEncounterDuration
+            )
+            {
+                CollectPatrolRooms();
+                if (_candidates.Count > 0)
+                {
+                    _awaitingRoom = true;
+                    _agent.ResetPath();
+                    _roomChooser.Choose(_candidates, OnRoomChosen);
+                    return;
+                }
+            }
+
             _patrolWaypoint = PickPatrolWaypoint();
             if (_patrolWaypoint != null)
             {
                 MoveTo(_patrolWaypoint.Position);
+            }
+        }
+
+        // 고르는 사이에 소리를 듣거나 플레이어를 봐서 상태가 바뀌었으면 결과는 버린다.
+        private void OnRoomChosen(MonsterWaypoint room)
+        {
+            if (!_awaitingRoom || State != MonsterState.Patrol)
+            {
+                return;
+            }
+
+            _awaitingRoom = false;
+            _patrolWaypoint = room;
+            if (room != null)
+            {
+                MoveTo(room.Position);
             }
         }
 
@@ -340,20 +388,16 @@ namespace FactoryEscape.Monster
             }
 
             // 최근에 소리가 난 방일수록 자주 고른다. 가중치 = 1 + 관심도.
-            _candidates.Clear();
-            float totalWeight = 0f;
-            foreach (MonsterWaypoint waypoint in MonsterWaypoint.Active)
-            {
-                if (waypoint != _patrolWaypoint && CanPatrolTo(waypoint))
-                {
-                    _candidates.Add(waypoint);
-                    totalWeight += 1f + waypoint.Interest;
-                }
-            }
-
+            CollectPatrolRooms();
             if (_candidates.Count == 0)
             {
                 return null;
+            }
+
+            float totalWeight = 0f;
+            foreach (MonsterWaypoint waypoint in _candidates)
+            {
+                totalWeight += 1f + waypoint.Interest;
             }
 
             float pick = Random.value * totalWeight;
@@ -367,6 +411,18 @@ namespace FactoryEscape.Monster
             }
 
             return _candidates[_candidates.Count - 1];
+        }
+
+        private void CollectPatrolRooms()
+        {
+            _candidates.Clear();
+            foreach (MonsterWaypoint waypoint in MonsterWaypoint.Active)
+            {
+                if (waypoint != _patrolWaypoint && CanPatrolTo(waypoint))
+                {
+                    _candidates.Add(waypoint);
+                }
+            }
         }
 
         // 순찰은 계단을 쓰지 않으므로 다른 층 방은 양쪽 층에 환풍구가 있을 때만 고른다.
@@ -494,6 +550,7 @@ namespace FactoryEscape.Monster
 
         private void EnterSweep(MonsterState state, float speed)
         {
+            _awaitingRoom = false;
             State = state;
             _agent.speed = speed;
             _chased = null;
@@ -519,7 +576,7 @@ namespace FactoryEscape.Monster
                 if (HasArrived())
                 {
                     _reachedFocus = true;
-                    ForgetRoom(_focus);
+                    ForgetRoom(NearestWaypoint(_focus));
                     WanderAround(_focus, radius);
                 }
 

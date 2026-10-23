@@ -72,6 +72,19 @@ namespace FactoryEscape.Monster.Learning
 
         private void EndEpisode()
         {
+            // 괴물을 지우기 전에 학습 에피소드를 닫는다. 전원 사망은 끝, 시간 종료는 중간에 끊긴 것으로 알린다.
+            if (_monster != null && _monster.TryGetComponent(out MonsterAgent agent))
+            {
+                if (AllBotsDead())
+                {
+                    agent.EndEpisode();
+                }
+                else
+                {
+                    agent.EpisodeInterrupted();
+                }
+            }
+
             foreach (MonsterTarget bot in _bots)
             {
                 if (bot != null)
