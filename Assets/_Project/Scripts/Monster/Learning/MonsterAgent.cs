@@ -38,6 +38,13 @@ namespace FactoryEscape.Monster.Learning
         [SerializeField]
         private float _repeatPenalty = 0.2f;
 
+        // 등장 뒤 이 시간 안의 첫 추격에 한 번 더 준다. 위치 치트였던 초반 조우 규칙 대신 첫 조우를 유도한다.
+        [SerializeField]
+        private float _earlyChaseReward = 0.5f;
+
+        [SerializeField]
+        private float _earlyChaseWindow = 180f;
+
         private readonly MonsterWaypoint[] _slots = new MonsterWaypoint[Slots];
         private readonly float[] _pathLengths = new float[Slots];
         private readonly List<MonsterWaypoint> _sorted = new List<MonsterWaypoint>();
@@ -52,6 +59,7 @@ namespace FactoryEscape.Monster.Learning
         private Action<MonsterWaypoint> _chosen;
         private float _lastDecisionTime = -1f;
         private float _lastChaseTime = -1f;
+        private bool _hadEarlyChase;
 
         public override void Initialize()
         {
@@ -238,6 +246,12 @@ namespace FactoryEscape.Monster.Learning
         private void OnChaseStarted()
         {
             AddReward(_chaseReward);
+            if (!_hadEarlyChase && Time.time - _brain.AppearedTime <= _earlyChaseWindow)
+            {
+                _hadEarlyChase = true;
+                AddReward(_earlyChaseReward);
+            }
+
             _lastChaseTime = Time.time;
         }
 

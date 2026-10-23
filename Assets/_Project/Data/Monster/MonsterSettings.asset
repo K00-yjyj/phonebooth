@@ -17,8 +17,6 @@ MonoBehaviour:
   _chaseSpeed: 5
   _searchSpeed: 3
   _patrolPause: 2
-  _earlyEncounterDuration: 180
-  _earlyEncounterChance: 0.7
   _interestPerNoise: 1
   _maxInterest: 10
   _interestDecay: 0.1
@@ -40,6 +38,7 @@ MonoBehaviour:
   _targetHeight: 1.5
   _noticeTimeNear: 0.2
   _noticeTimeFar: 2.5
+  _searchNoticeScale: 0.5
   _awarenessDecay: 0.5
   _stareTurnSpeed: 120
   _litViewDistance: 30

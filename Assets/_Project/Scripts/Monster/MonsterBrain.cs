@@ -334,10 +334,7 @@ namespace FactoryEscape.Monster
         {
             _patrolPauseLeft = 0f;
             _awaitingRoom = false;
-            if (
-                _roomChooser != null
-                && Time.time - _appearedTime >= _settings.EarlyEncounterDuration
-            )
+            if (_roomChooser != null)
             {
                 CollectPatrolRooms();
                 if (_candidates.Count > 0)
@@ -374,19 +371,6 @@ namespace FactoryEscape.Monster
 
         private MonsterWaypoint PickPatrolWaypoint()
         {
-            // 등장 초반에는 플레이어가 있는 방을 자주 골라 첫 조우를 만든다. 누구에게 갈지는 고정하지 않는다.
-            if (
-                Time.time - _appearedTime < _settings.EarlyEncounterDuration
-                && Random.value < _settings.EarlyEncounterChance
-            )
-            {
-                MonsterWaypoint playerRoom = WaypointNearRandomTarget();
-                if (playerRoom != null && CanPatrolTo(playerRoom))
-                {
-                    return playerRoom;
-                }
-            }
-
             // 최근에 소리가 난 방일수록 자주 고른다. 가중치 = 1 + 관심도.
             CollectPatrolRooms();
             if (_candidates.Count == 0)
@@ -434,34 +418,6 @@ namespace FactoryEscape.Monster
                     NearestVent(transform.position, Floor) != null
                     && NearestVent(waypoint.Position, floor) != null
                 );
-        }
-
-        private MonsterWaypoint WaypointNearRandomTarget()
-        {
-            int aliveCount = 0;
-            foreach (MonsterTarget target in MonsterTarget.Active)
-            {
-                if (target.IsAlive)
-                {
-                    aliveCount++;
-                }
-            }
-
-            if (aliveCount == 0)
-            {
-                return null;
-            }
-
-            int pick = Random.Range(0, aliveCount);
-            foreach (MonsterTarget target in MonsterTarget.Active)
-            {
-                if (target.IsAlive && pick-- == 0)
-                {
-                    return NearestWaypoint(target.Position);
-                }
-            }
-
-            return null;
         }
 
         private static MonsterWaypoint NearestWaypoint(Vector3 position)
