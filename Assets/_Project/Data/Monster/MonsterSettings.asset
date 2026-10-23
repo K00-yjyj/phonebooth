@@ -19,20 +19,25 @@ MonoBehaviour:
   _patrolPause: 2
   _earlyEncounterDuration: 180
   _earlyEncounterChance: 0.7
+  _interestPerNoise: 1
+  _maxInterest: 10
+  _interestDecay: 0.1
   _investigateRadius: 6
   _investigateDuration: 6
   _noiseReachDistance: 3
+  _hearingErrorRatio: 0.3
+  _maxHearingError: 6
   _chaseMemory: 2
+  _chaseNoiseDistance: 3
   _searchRadius: 6
   _searchDuration: 15
+  _searchLeadDistance: 8
   _attackRange: 1.3
   _attackRecovery: 1
   _viewAngle: 110
   _viewDistance: 18
   _eyeHeight: 2.1
   _targetHeight: 1.5
-  _floorHeight: 9
-  _ventTravelTime: 6
   _noticeTimeNear: 0.2
   _noticeTimeFar: 2.5
   _awarenessDecay: 0.5
@@ -40,8 +45,5 @@ MonoBehaviour:
   _litViewDistance: 30
   _flashlightReach: 18
   _flashlightAngle: 55
-  _interestPerNoise: 1
-  _maxInterest: 10
-  _interestDecay: 0.1
-  _searchLeadDistance: 8
-  _chaseNoiseDistance: 3
+  _floorHeight: 9
+  _ventTravelTime: 6
