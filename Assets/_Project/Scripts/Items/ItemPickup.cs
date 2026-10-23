@@ -36,6 +36,9 @@ namespace FactoryEscape.Items
         // 종류는 따로 보내지 않는다. 피어마다 같은 자리 모델의 이름(맵 생성기가 붙임)으로 정한다.
         public ItemKind Kind => _kind;
 
+        public FactoryEscape.UI.InteractionInstruction Instruction =>
+            new(_kind == ItemKind.Battery ? "interactionPickupBattery" : "interactionPickupCan");
+
         public override void OnNetworkSpawn()
         {
             _visual = FindVisual();

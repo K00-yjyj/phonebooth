@@ -10,7 +10,7 @@ namespace FactoryEscape.UI
             SerializeField,
             Tooltip("Frontend 한영 테이블의 Smart String 키. {key}는 실제 상호작용 키로 바뀐다.")
         ]
-        private string _entryKey = "hudInteract";
+        private string _entryKey;
 
         [SerializeField, Tooltip("안내를 붙일 위치. 비어 있으면 감지한 충돌체 중앙을 사용한다.")]
         private Transform _anchor;
@@ -22,6 +22,8 @@ namespace FactoryEscape.UI
         private bool _requiresAim;
 
         public string EntryKey => string.IsNullOrEmpty(_entryKey) ? "hudInteract" : _entryKey;
+        public bool HasCustomEntry =>
+            !string.IsNullOrWhiteSpace(_entryKey) && _entryKey != "hudInteract";
         public bool RequiresAim => _requiresAim;
 
         public Vector3 GetWorldPosition(Collider target) =>

@@ -15,4 +15,5 @@ MonoBehaviour:
   _id: flashlight.reload
   _defaultKey: 114
   _settingsEntry: keyFlashlightReload
-  _hintEntry: hudFlashlightReload
+  _actionEntry: interactionFlashlightReload
+  _inputMode: 0

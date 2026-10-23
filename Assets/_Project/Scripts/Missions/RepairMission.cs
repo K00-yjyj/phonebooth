@@ -33,6 +33,9 @@ namespace FactoryEscape.Missions
         public float Progress => _progress.Value;
         public ulong Worker => _worker.Value;
 
+        public InteractionInstruction Instruction =>
+            new("interactionRepair", InteractionInputMode.Hold);
+
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();
@@ -133,7 +136,7 @@ namespace FactoryEscape.Missions
         // 작업자 본인 화면에서 E를 떼거나 시선이 벗어나면 멈춘다. 서버는 거리만 본다.
         private bool StillHolding()
         {
-            if (!Input.GetKey(GameSettings.GetKey(GameControlAction.Interact)))
+            if (!Instruction.IsHeld)
             {
                 return false;
             }
