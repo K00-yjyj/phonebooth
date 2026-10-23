@@ -95,6 +95,33 @@ namespace FactoryEscape.MapGeneration.Rooms.Editor
         private const string PipeMid = PipePrefabs + "/Medium/M_Pipe_L100_Yellow_01.prefab";
         private const string PipeShort = PipePrefabs + "/Medium/M_Pipe_L50_Yellow_03.prefab";
         private const string PipeStub = PipePrefabs + "/Medium/M_Pipe_L25_Yellow_04.prefab";
+
+        // 배관 이음쇠 치수. 슬리브는 주배관(지름 0.35)보다 굵어야 테두리가 보인다.
+        private const float SleeveLength = 0.24f;
+        private const float SleeveGirth = 1.2f;
+        private const float WallPlateGirth = 1.4f;
+
+        // SciFi 키트 벽은 두께 0.30 이고 피벗 평면이 그 가운데다.
+        // 그래서 방 안쪽 면은 명목 좌표(x 0, x 18, z 12)에서 0.15 안쪽에 있다.
+        // 배관은 벽 속까지 밀어 넣고, 디스크만 안쪽 면 바로 앞에 세워야 눈에 보인다.
+        private const float WallInnerInset = 0.15f;
+        private const float PlateHalfThickness = 0.05f;
+
+        // 천장 타일(Ceiling Closed)은 피벗 y 9 에서 두께 0.20 이라 아랫면이 y 8.8 이다.
+        // 방 높이가 9m 라 상단 배관(y 2.6~3.4)과 천장 사이가 5m 넘게 비어 있었다.
+        private const float CeilingUnderY = 8.8f;
+
+        // 90도 코너용 이음 토막. 두 관의 입구를 한꺼번에 삼킬 만큼 굵고 짧아야 한다.
+        private const float JointLength = 0.5f;
+        private const float JointGirth = 1.15f;
+
+        // 밸브 지선을 밸브 몸통 속까지 밀어 넣는 길이. 지선 입구가 밸브에 가려진다.
+        private const float ValveBranchLap = 0.15f;
+
+        // 지선은 밸브 몸통(폭 0.30)보다 얇아야 윗끝이 밸브에 완전히 가려진다.
+        // 기본 관 지름이 0.35 라 그대로 두면 지선 테두리가 밸브 밖으로 삐져나온다.
+        private const float ValveBranchGirth = 0.82f;
+
         private const string PipeElbow = PipePrefabs + "/Medium/M_Pipe_Corner90_Yellow_13.prefab";
         private const string PipeCap = PipePrefabs + "/Medium/M_Cap_Yellow_01.prefab";
         private const string SupportA = PipePrefabs + "/Medium/M_Support_01.prefab";
@@ -1016,34 +1043,53 @@ namespace FactoryEscape.MapGeneration.Rooms.Editor
                 "Pipe_ToWallE"
             );
 
-            PlaceCentered(
+            // 90도 코너는 엘보 대신 굵은 이음 토막으로 막는다. PlaceJoint 주석 참고.
+            PlaceJoint(
                 skid,
-                PipeElbow,
                 new Vector3(SkidMaxX - 0.4f, HeaderY, NorthZ),
-                0f,
-                materials
-            ).name = "Pipe_Elbow_01";
-            PlaceCentered(
+                Vector3.up,
+                Vector3.down,
+                materials,
+                "Pipe_Joint_NE_Low"
+            );
+            PlaceJoint(
                 skid,
-                PipeElbow,
                 new Vector3(SkidMaxX - 0.4f, 3.4f, NorthZ),
-                90f,
-                materials
-            ).name = "Pipe_Elbow_02";
-            PlaceCentered(
+                Vector3.up,
+                Vector3.up,
+                materials,
+                "Pipe_Joint_NE_Top"
+            );
+            PlaceJoint(
                 skid,
-                PipeCap,
+                new Vector3(SkidMinX + 0.4f, HeaderY, NorthZ),
+                Vector3.forward,
+                Vector3.forward,
+                materials,
+                "Pipe_Joint_NW"
+            );
+            // 캡 디스크의 면 법선은 로컬 Y 다. yaw 만 주면 디스크가 누운 채로 남아
+            // 관을 막지 못한다. 막으려는 관의 축을 넘겨 세운다. 둘 다 X 축 관이다.
+            // 헤더 서쪽 끝. 의도한 막음이므로 플랜지 지름으로 키워 종단임을 분명히 한다.
+            PlaceCapOn(
+                skid,
                 new Vector3(SkidMinX, HeaderY, SouthZ),
-                90f,
-                materials
-            ).name = "Pipe_Cap_01";
-            PlaceCentered(
+                Vector3.right,
+                WallPlateGirth,
+                materials,
+                "Pipe_Cap_01"
+            );
+            // 리턴관 서쪽 끝. 예전에는 여기서 막혀 공중에 끊겨 보였다.
+            // 지금은 BuildPipeFittings 가 서쪽 벽까지 이어 주므로, 이 디스크는 막음이 아니라
+            // 설비 구간과 벽 구간이 만나는 자리의 플랜지로 쓴다. 그래서 지름을 키운다.
+            PlaceCapOn(
                 skid,
-                PipeCap,
                 new Vector3(SkidMinX + 0.4f, TopY, NorthZ),
-                90f,
-                materials
-            ).name = "Pipe_Cap_02";
+                Vector3.right,
+                WallPlateGirth,
+                materials,
+                "Pipe_Cap_02"
+            );
 
             foreach (float x in new[] { 6.8f, 9.4f, 11.5f })
             {
@@ -1081,6 +1127,316 @@ namespace FactoryEscape.MapGeneration.Rooms.Editor
             ).name = "Support_HeaderN_02";
 
             BuildValves(skid, materials);
+            BuildPipeFittings(skid, materials);
+        }
+
+        // 끊겨 보이던 배관 끝단 13곳을 잇는다. 기존 62개 조각은 그대로 두고 덧붙이기만 한다.
+        //
+        // 설계 원칙 네 가지.
+        //  1. 바닥 높이 신규 조각은 모두 x 6~12, z 4~8 안이거나 그 경계선 위에 둔다.
+        //     기존 설비 밀폐 구역을 넘지 않으므로 NavMesh 가 더 깎이지 않는다.
+        //  2. 벽까지 가는 조각은 y 2.9 이상이다. agentHeight 2.0m 위라 통행을 막지 않는다.
+        //  3. 팩에 T 부품이 없다. 가지관이 주배관에 박힌 자리는 짧은 관(L25)을 굵게 눌러
+        //     용접 새들처럼 보이게 한다. 새 에셋을 추가하지 않으려는 선택이다.
+        //  4. 기존 조각을 지우거나 옮기지 않는다. 전부 추가뿐이다.
+        private static void BuildPipeFittings(
+            Transform skid,
+            Dictionary<string, Material> materials
+        )
+        {
+            const float HeaderY = 0.8f;
+            const float MidY = 1.9f;
+            const float SouthZ = 4.55f;
+            const float MidZ = 5.4f;
+            const float EastTopY = 3.1f;
+            const float WestTopY = 2.9f;
+            const float NorthTopY = 3.4f;
+            const float ReturnY = 2.6f;
+            const float NorthZ = 7.4f;
+            const float GaugeTopY = 1.6f;
+            const float WestX = SkidMinX + 0.4f;
+            const float EastX = SkidMaxX - 0.4f;
+
+            // W1. 동쪽 토출 라인.
+            // 헤더가 x 12 에서 그냥 끊기고 동쪽 천장관도 같은 x 에서 허공에 시작했다.
+            // 둘을 수직관으로 이으면 떠 있던 끝단 두 개가 한 번에 없어진다.
+            PlaceRun(
+                skid,
+                PipeMid,
+                new Vector3(SkidMaxX, HeaderY, SouthZ),
+                new Vector3(SkidMaxX, EastTopY, SouthZ),
+                materials,
+                "Pipe_RiserE"
+            );
+            PlaceJoint(
+                skid,
+                new Vector3(SkidMaxX, HeaderY, SouthZ),
+                Vector3.up,
+                Vector3.down,
+                materials,
+                "Pipe_Joint_SE_Low"
+            );
+            PlaceJoint(
+                skid,
+                new Vector3(SkidMaxX, EastTopY, SouthZ),
+                Vector3.up,
+                Vector3.up,
+                materials,
+                "Pipe_Joint_SE_Top"
+            );
+
+            // W2. 서쪽 수직 트렁크.
+            // 중간관과 서쪽 천장관이 양쪽 다 떠 있었다. x 6.4 에 세로 간선을 세워
+            // 바닥 루프 -> 중간관 -> 서쪽 천장관을 한 줄로 잇는다.
+            PlaceRun(
+                skid,
+                PipeMid,
+                new Vector3(WestX, HeaderY, MidZ),
+                new Vector3(WestX, WestTopY, MidZ),
+                materials,
+                "Pipe_RiserW"
+            );
+            PlaceJoint(
+                skid,
+                new Vector3(WestX, WestTopY, MidZ),
+                Vector3.up,
+                Vector3.up,
+                materials,
+                "Pipe_Joint_W_Top"
+            );
+            PlaceRun(
+                skid,
+                PipeShort,
+                new Vector3(WestX, WestTopY, MidZ),
+                new Vector3(SkidMinX, WestTopY, MidZ),
+                materials,
+                "Pipe_LinkTopW"
+            );
+            PlaceRun(
+                skid,
+                PipeShort,
+                new Vector3(WestX, MidY, MidZ),
+                new Vector3(SkidMinX + 0.8f, MidY, MidZ),
+                materials,
+                "Pipe_MidW"
+            );
+
+            // 중간관 동쪽 끝은 블라인드 플랜지로 막는다. 막다른 지선으로 읽힌다.
+            PlaceCapOn(
+                skid,
+                new Vector3(SkidMaxX, MidY, MidZ),
+                Vector3.right,
+                WallPlateGirth,
+                materials,
+                "Pipe_CapMidE"
+            );
+
+            // W3. T 분기 자리 새들 7곳.
+            for (int i = 0; i < _valveSpots.Length; i++)
+            {
+                Vector3 wheel = _valveSpots[i].Wheel;
+                PlaceSleeve(
+                    skid,
+                    new Vector3(wheel.x, HeaderY, wheel.z),
+                    Vector3.right,
+                    materials,
+                    $"Sleeve_Valve_{i + 1:00}"
+                );
+            }
+
+            PlaceSleeve(
+                skid,
+                new Vector3(WestX, HeaderY, SouthZ),
+                Vector3.right,
+                materials,
+                "Sleeve_LinkW"
+            );
+            PlaceSleeve(
+                skid,
+                new Vector3(EastX, HeaderY, SouthZ),
+                Vector3.right,
+                materials,
+                "Sleeve_LinkE"
+            );
+            PlaceSleeve(
+                skid,
+                new Vector3(WestX, HeaderY, MidZ),
+                Vector3.forward,
+                materials,
+                "Sleeve_RiserW_Base"
+            );
+            PlaceSleeve(
+                skid,
+                new Vector3(WestX, MidY, MidZ),
+                Vector3.up,
+                materials,
+                "Sleeve_RiserW_Mid"
+            );
+
+            // W4. 벽 관통 마감 3곳.
+            // 벽 앞 0.40~0.45m 에서 끊겨 있었다. 벽 안쪽 면까지 늘리고 디스크로 접합부를 가린다.
+            // 디스크 두께가 0.10 이라 중심을 0.06 에 둬야 벽 바깥으로 넘어가지 않는다.
+            PlaceRun(
+                skid,
+                PipeShort,
+                new Vector3(0.45f, WestTopY, MidZ),
+                new Vector3(0f, WestTopY, MidZ),
+                materials,
+                "Pipe_ToWallW_End"
+            );
+            PlaceCapOn(
+                skid,
+                new Vector3(WallInnerInset + PlateHalfThickness, WestTopY, MidZ),
+                Vector3.right,
+                WallPlateGirth,
+                materials,
+                "Pipe_WallPlate_W"
+            );
+            PlaceRun(
+                skid,
+                PipeShort,
+                new Vector3(RoomWidth - 0.45f, EastTopY, SouthZ),
+                new Vector3(RoomWidth, EastTopY, SouthZ),
+                materials,
+                "Pipe_ToWallE_End"
+            );
+            PlaceCapOn(
+                skid,
+                new Vector3(RoomWidth - WallInnerInset - PlateHalfThickness, EastTopY, SouthZ),
+                Vector3.right,
+                WallPlateGirth,
+                materials,
+                "Pipe_WallPlate_E"
+            );
+            PlaceRun(
+                skid,
+                PipeShort,
+                new Vector3(EastX, NorthTopY, RoomDepth - 0.4f),
+                new Vector3(EastX, NorthTopY, RoomDepth),
+                materials,
+                "Pipe_ToWallN_End"
+            );
+            PlaceCapOn(
+                skid,
+                new Vector3(EastX, NorthTopY, RoomDepth - WallInnerInset - PlateHalfThickness),
+                Vector3.forward,
+                WallPlateGirth,
+                materials,
+                "Pipe_WallPlate_N"
+            );
+
+            // W5. 상단 리턴관을 서쪽 벽까지 잇는다.
+            //
+            // 리턴관(y 2.6, z 7.4)은 방에서 가장 눈에 띄는 높은 가로관인데
+            // x 6.4 에서 캡으로 막혀 공중에 끊겨 보였다. 벽까지 이으면 설비가
+            // 건물 배관에 물려 있는 것처럼 읽힌다. 서벽 z 6~12 구간은 Wall Plain 이라
+            // 출입구와 겹치지 않고, y 2.6 은 agentHeight 2.0 위라 통행도 막지 않는다.
+            //
+            // 서벽 (0.30, 2.60, 8.40) 에 키트 벽배관(Wall Pipes A)이 같은 높이로 붙어 있어
+            // 두 배관이 한 계통처럼 보인다.
+            PlaceRun(
+                skid,
+                PipeLong,
+                new Vector3(SkidMinX + 0.4f, ReturnY, NorthZ),
+                new Vector3(0f, ReturnY, NorthZ),
+                materials,
+                "Pipe_ReturnW"
+            );
+            PlaceCapOn(
+                skid,
+                new Vector3(WallInnerInset + PlateHalfThickness, ReturnY, NorthZ),
+                Vector3.right,
+                WallPlateGirth,
+                materials,
+                "Pipe_WallPlate_RW"
+            );
+
+            // W6. 압력계 스템 윗끝 2곳을 중간관에 잇는다.
+            //
+            // 스템은 y 1.6 에서 끝나는데 압력계는 그보다 0.2m 앞(남쪽)에 달려 있다.
+            // 그래서 관 입구가 위로 뚫린 채 남아, 설비 앞쪽에서 보면 두 자리가
+            // 공중에서 뚝 끊긴 것처럼 보였다. 바운즈가 0.12 겹쳐 검증은 통과했지만
+            // 실제로는 압력계가 입구를 가려 주지 못한다.
+            //
+            // 스템을 중간관 높이(y 1.9)까지 올리고 엘보로 꺾어 중간관에 티로 문다.
+            // 압력계는 세로관 면에 붙은 계기로 읽히고, 열린 입구가 사라진다.
+            // 새 조각은 전부 설비 안(x 6~12, z 4.55~5.4)이라 통로와 NavMesh 에 영향이 없고,
+            // 압력계보다 북쪽(뒤)이라 미션 지점에서 보는 계기 시야도 가리지 않는다.
+            for (int i = 0; i < _gaugeSpots.Length; i++)
+            {
+                float gaugeX = _gaugeSpots[i].X;
+                PlaceRun(
+                    skid,
+                    PipeShort,
+                    new Vector3(gaugeX, GaugeTopY, SouthZ),
+                    new Vector3(gaugeX, MidY, SouthZ),
+                    materials,
+                    $"Pipe_GaugeRiser{i + 1:00}"
+                );
+                PlaceJoint(
+                    skid,
+                    new Vector3(gaugeX, MidY, SouthZ),
+                    Vector3.up,
+                    Vector3.up,
+                    materials,
+                    $"Pipe_Joint_Gauge_{i + 1:00}"
+                );
+                PlaceRun(
+                    skid,
+                    PipeMid,
+                    new Vector3(gaugeX, MidY, SouthZ),
+                    new Vector3(gaugeX, MidY, MidZ),
+                    materials,
+                    $"Pipe_GaugeLink{i + 1:00}"
+                );
+                PlaceSleeve(
+                    skid,
+                    new Vector3(gaugeX, MidY, MidZ),
+                    Vector3.right,
+                    materials,
+                    $"Sleeve_Gauge_{i + 1:00}"
+                );
+            }
+
+            // W7. 상단 좌·중·우 라인을 천장까지 올린다.
+            //
+            // 끝점은 전부 막혀 있었지만, 방 높이가 9m 인데 상단 배관이 y 2.6~3.4 라
+            // 머리 위로 5m 넘게 빈 공간이 남아 배관이 공중에 떠 있는 것처럼 보였다.
+            // 세 라인에서 각각 천장 아랫면까지 입상관을 올려 건물에 물린 것처럼 만든다.
+            //
+            // 전부 y 2.6 이상에서 시작해 바닥에 닿지 않으므로 NavMesh 와 통행에 영향이 없다.
+            // 좌·우는 링 통로 한가운데(x 3, x 15)를 지나지만 통로 폭 6m 를 2.8m 씩 남긴다.
+            BuildCeilingRiser(skid, new Vector3(3f, WestTopY, MidZ), materials, "L");
+            BuildCeilingRiser(skid, new Vector3(9f, ReturnY, NorthZ), materials, "C");
+            BuildCeilingRiser(skid, new Vector3(15f, EastTopY, SouthZ), materials, "R");
+        }
+
+        // 가로 배관에서 천장까지 올리는 입상관 한 벌.
+        // 분기 자리에는 새들, 천장 아랫면에는 마감 디스크를 둔다.
+        private static void BuildCeilingRiser(
+            Transform skid,
+            Vector3 tap,
+            Dictionary<string, Material> materials,
+            string tag
+        )
+        {
+            PlaceSleeve(skid, tap, Vector3.right, materials, $"Sleeve_CeilRiser_{tag}");
+            PlaceRun(
+                skid,
+                PipeLong,
+                tap,
+                new Vector3(tap.x, CeilingUnderY + 0.1f, tap.z),
+                materials,
+                $"Pipe_CeilRiser{tag}"
+            );
+            PlaceCapOn(
+                skid,
+                new Vector3(tap.x, CeilingUnderY - PlateHalfThickness, tap.z),
+                Vector3.up,
+                WallPlateGirth,
+                materials,
+                $"Pipe_CeilCap_{tag}"
+            );
         }
 
         // 밸브 휠 3개. 각각 헤더에서 갈라진 짧은 지선으로 이어져 끊겨 보이지 않게 한다.
@@ -1097,14 +1453,25 @@ namespace FactoryEscape.MapGeneration.Rooms.Editor
                 //
                 // 이름을 "ValveWheel_" 로 시작하면 PlaceRun 이 ValveWheel_01_Branch_01 처럼
                 // 만들어서 검증기가 이것까지 밸브 휠로 센다. 접두사를 다르게 둔다.
+                string branchName = $"ValveBranch_{i + 1:00}";
                 PlaceRun(
                     skid,
                     PipeShort,
                     new Vector3(wheel.x, HeaderY, wheel.z),
-                    new Vector3(wheel.x, wheel.y, wheel.z),
+                    new Vector3(wheel.x, wheel.y + ValveBranchLap, wheel.z),
                     materials,
-                    $"ValveBranch_{i + 1:00}"
+                    branchName
                 );
+                Transform branch = skid.Find($"{branchName}_01");
+                if (branch != null)
+                {
+                    Vector3 branchScale = branch.localScale;
+                    branch.localScale = new Vector3(
+                        branchScale.x * ValveBranchGirth,
+                        branchScale.y * ValveBranchGirth,
+                        branchScale.z
+                    );
+                }
 
                 GameObject go = PlaceCentered(skid, wheelPrefabs[i], wheel, 0f, materials);
                 go.name = name;
@@ -1475,6 +1842,98 @@ namespace FactoryEscape.MapGeneration.Rooms.Editor
             }
 
             return go;
+        }
+
+        // 가지관이 주배관 몸통에 그냥 박혀 보이던 자리에 용접 새들(슬리브)을 덧씌운다.
+        // 팩에 T 부품이 없어서, 짧은 관을 주배관보다 굵게 눌러 대신 쓴다.
+        private static void PlaceSleeve(
+            Transform skid,
+            Vector3 center,
+            Vector3 hostAxis,
+            Dictionary<string, Material> materials,
+            string name
+        )
+        {
+            Vector3 half = hostAxis.normalized * (SleeveLength * 0.5f);
+            PlaceRun(skid, PipeStub, center - half, center + half, materials, name);
+
+            Transform placed = skid.Find($"{name}_01");
+            if (placed == null)
+            {
+                Debug.LogWarning($"[ValveRoomMission] 슬리브를 만들지 못했습니다: {name}");
+                return;
+            }
+
+            placed.name = name;
+
+            // PlaceRun 이 관 축(로컬 Z)은 이미 맞췄다. 나머지 두 축만 굵혀 테두리를 만든다.
+            Vector3 scale = placed.localScale;
+            placed.localScale = new Vector3(scale.x * SleeveGirth, scale.y * SleeveGirth, scale.z);
+        }
+
+        // 캡 디스크의 면 법선은 로컬 Y 다. 막으려는 관의 축에 맞춰 세운다.
+        //
+        // 기존 Pipe_Cap_01/02 도 이 경로로 모았다. 예전에는 yaw 만 줘서 디스크가 누워 있었다.
+        // openSide 는 이 코너에서 이어지는 관이 없는 쪽이다.
+        // 이음 토막은 코너를 가운데 두고 양쪽으로 뻗어야 두 관의 입구를 다 덮는데,
+        // 관이 없는 쪽은 토막 자신의 입구가 드러나므로 그쪽만 디스크로 막는다.
+        private static void PlaceJoint(
+            Transform skid,
+            Vector3 corner,
+            Vector3 axis,
+            Vector3 openSide,
+            Dictionary<string, Material> materials,
+            string name
+        )
+        {
+            Vector3 half = axis.normalized * (JointLength * 0.5f);
+            PlaceRun(skid, PipeShort, corner - half, corner + half, materials, name);
+
+            Transform placed = skid.Find($"{name}_01");
+            if (placed == null)
+            {
+                Debug.LogWarning($"[ValveRoomMission] 코너 이음을 만들지 못했습니다: {name}");
+                return;
+            }
+
+            placed.name = name;
+            Vector3 scale = placed.localScale;
+            placed.localScale = new Vector3(scale.x * JointGirth, scale.y * JointGirth, scale.z);
+
+            Vector3 free = openSide.normalized * (JointLength * 0.5f);
+            PlaceCapOn(skid, corner + free, openSide, JointGirth + 0.15f, materials, $"{name}_Cap");
+        }
+
+        private static void PlaceCapOn(
+            Transform skid,
+            Vector3 center,
+            Vector3 pipeAxis,
+            float girth,
+            Dictionary<string, Material> materials,
+            string name
+        )
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PipeCap);
+            if (prefab == null)
+            {
+                Debug.LogWarning($"[ValveRoomMission] 캡 프리팹을 읽지 못했습니다: {PipeCap}");
+                return;
+            }
+
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, skid);
+            go.name = name;
+            go.transform.localRotation = Quaternion.FromToRotation(Vector3.up, pipeAxis.normalized);
+            go.transform.localScale = new Vector3(girth, 1f, girth);
+            ApplyMaterials(go, materials);
+
+            if (TryGetWorldBounds(go, out Bounds bounds))
+            {
+                go.transform.position += center - bounds.center;
+            }
+            else
+            {
+                go.transform.localPosition = center;
+            }
         }
 
         private static void PlaceRun(

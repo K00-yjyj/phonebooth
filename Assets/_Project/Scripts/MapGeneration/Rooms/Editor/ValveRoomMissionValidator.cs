@@ -25,6 +25,28 @@ namespace FactoryEscape.MapGeneration.Rooms.Editor
         private const float DoorAccessDistance = 1.2f;
         private const float SampleRadius = 1.5f;
 
+        // 배관 끝점 판정. 관 반지름이 0.175 라 그보다 조금 큰 값을 쓴다.
+        private const float PipeEndTolerance = 0.18f;
+        private const float RoomEdgeTolerance = 0.02f;
+
+        // SciFi 키트 벽은 두께 0.30, 피벗 평면이 그 가운데다. 방 안쪽 면은 0.15 안쪽.
+        private const float WallInnerInset = 0.15f;
+        private const float PlateTolerance = 0.03f;
+
+        // 관 입구 덮임 판정. 닿기만 한 것이 아니라 실제로 가려져야 하므로 아주 작게 둔다.
+        private const float MouthTolerance = 0.02f;
+
+        // 천장 타일 아랫면. 여기보다 위로 올라간 관은 천장을 뚫고 들어간 것으로 본다.
+        private const float CeilingUnderY = 8.8f;
+
+        // 입구는 점이 아니라 원판이다. 중심만 보면 테두리가 드러난 것을 놓친다.
+        //
+        // 반지름은 관 바깥(0.175)이 아니라 속구멍 쪽(0.12)을 쓴다.
+        // 까맣게 보이는 것은 관의 '속'이지 바깥 테두리가 아니다. 바깥에 맞추면
+        // 관보다 굵은 이음쇠를 끼운 자리마다 테두리가 드러났다고 잘못 잡는다.
+        private const int MouthSamples = 8;
+        private const float MouthRadius = 0.12f;
+
         private static readonly string[] _spawnKinds =
         {
             "MissionSpawnPoint",
@@ -516,6 +538,10 @@ namespace FactoryEscape.MapGeneration.Rooms.Editor
             }
 
             CheckPipeConnection(skid, report);
+            CheckPipeEndpoints(skid, report);
+            CheckPipeBounds(skid, report);
+            CheckWallPenetrations(skid, report);
+            CheckOpenPipeMouths(skid, report);
             CheckDeviceVisibility(instance, wheelNames, gaugeNames, report);
         }
 
@@ -611,6 +637,337 @@ namespace FactoryEscape.MapGeneration.Rooms.Editor
 
         // 밸브 휠과 압력계가 배관에 실제로 닿아 있는지. 지선이 짧거나 좌표가 어긋나면
         // 공중에 뜬 것처럼 보인다. 바운즈가 닿거나 아주 가까우면 이어진 것으로 본다.
+        // 배관 끝점이 다른 조각이나 벽에 닿는지 본다.
+        //
+        // 아래 CheckPipeConnection 은 밸브·압력계가 배관에 닿는지만 본다.
+        // 그래서 배관끼리 끊긴 자리는 잡지 못했다. 여기서는 직선관의 양 끝을 직접 구해
+        // 그 점이 다른 조각의 바운즈 안이거나 벽면인지 하나씩 따진다.
+        private static void CheckPipeEndpoints(Transform skid, ValveRoomReport report)
+        {
+            List<(string Name, Bounds Bounds, Vector3 Axis)> pieces = CollectPieces(skid);
+            if (pieces.Count == 0)
+            {
+                report.Skip("배관 끝점", "MissionSkid 아래에서 Renderer 를 찾지 못했습니다.");
+                return;
+            }
+
+            var open = new List<string>();
+            int checkedTips = 0;
+            foreach ((string name, Bounds bounds, Vector3 axis) in pieces)
+            {
+                if (!IsStraightPipe(name))
+                {
+                    continue;
+                }
+
+                foreach (Vector3 tip in EndPoints(bounds, axis))
+                {
+                    checkedTips++;
+                    if (TouchesWall(tip) || TouchesOther(tip, name, pieces))
+                    {
+                        continue;
+                    }
+
+                    open.Add($"{name} ({tip.x:0.00}, {tip.y:0.00}, {tip.z:0.00})");
+                }
+            }
+
+            if (open.Count == 0)
+            {
+                report.Pass(
+                    "배관 끝점",
+                    $"직선관 끝점 {checkedTips}개가 모두 조각 또는 벽에 맞닿음"
+                );
+                return;
+            }
+
+            report.Fail(
+                "배관 끝점",
+                $"열린 끝단 {open.Count}곳: {string.Join(", ", open.Take(8))}"
+            );
+        }
+
+        // 배관이 방 밖으로 삐져나가지 않는지 본다.
+        // 벽을 뚫고 나가면 문이 연결됐을 때 옆 방에서 그대로 보인다.
+        private static void CheckPipeBounds(Transform skid, ValveRoomReport report)
+        {
+            List<(string Name, Bounds Bounds, Vector3 Axis)> pieces = CollectPieces(skid);
+            if (pieces.Count == 0)
+            {
+                report.Skip("배관 방 범위", "MissionSkid 아래에서 Renderer 를 찾지 못했습니다.");
+                return;
+            }
+
+            var outside = new List<string>();
+            foreach ((string name, Bounds bounds, Vector3 axis) in pieces)
+            {
+                bool over =
+                    bounds.min.x < -RoomEdgeTolerance
+                    || bounds.max.x > RoomWidth + RoomEdgeTolerance
+                    || bounds.min.z < -RoomEdgeTolerance
+                    || bounds.max.z > RoomDepth + RoomEdgeTolerance;
+                if (over)
+                {
+                    outside.Add($"{name} {bounds.min:0.00}~{bounds.max:0.00}");
+                }
+            }
+
+            if (outside.Count == 0)
+            {
+                report.Pass("배관 방 범위", $"조각 {pieces.Count}개가 모두 18x12m 안");
+                return;
+            }
+
+            report.Fail("배관 방 범위", $"방 밖으로 나감: {string.Join(", ", outside.Take(6))}");
+        }
+
+        // 드러난 관 입구가 없는지 본다.
+        //
+        // 예전에는 끝점을 중심점 하나로만 봤다. 입구는 지름 0.35 의 원판이라
+        // 중심이 다른 조각에 걸쳐 있어도 테두리가 드러나면 까만 구멍으로 보인다.
+        // 실제로 엘보 방향이 틀어져 입구가 뚫려 있었는데 검증은 계속 통과했다.
+        //
+        // 그래서 입구마다 중심 1점 + 테두리 8점을 찍어, 한 점이라도 드러나면 실패로 본다.
+        // 벽 슬래브나 천장 슬래브 안으로 들어간 점은 가려진 것으로 센다.
+        private static void CheckOpenPipeMouths(Transform skid, ValveRoomReport report)
+        {
+            List<(string Name, Bounds Bounds, Vector3 Axis)> pieces = CollectPieces(skid);
+            if (pieces.Count == 0)
+            {
+                report.Skip("드러난 관 입구", "MissionSkid 아래에서 Renderer 를 찾지 못했습니다.");
+                return;
+            }
+
+            var open = new List<string>();
+            int looked = 0;
+            foreach ((string name, Bounds bounds, Vector3 axis) in pieces)
+            {
+                if (!IsStraightPipe(name))
+                {
+                    continue;
+                }
+
+                float half = Vector3.Scale(bounds.extents, axis).magnitude;
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    looked++;
+                    Vector3 mouth = bounds.center + (axis * half * side);
+                    if (RimCovered(mouth, axis, name, pieces))
+                    {
+                        continue;
+                    }
+
+                    open.Add($"{name} ({mouth.x:0.00}, {mouth.y:0.00}, {mouth.z:0.00})");
+                }
+            }
+
+            if (open.Count == 0)
+            {
+                report.Pass("드러난 관 입구", $"관 입구 {looked}개가 모두 가려짐");
+                return;
+            }
+
+            report.Fail("드러난 관 입구", $"{open.Count}곳: {string.Join(", ", open.Take(8))}");
+        }
+
+        // 입구 원판 위 9점이 모두 가려졌는지 본다.
+        private static bool RimCovered(
+            Vector3 center,
+            Vector3 axis,
+            string self,
+            List<(string Name, Bounds Bounds, Vector3 Axis)> pieces
+        )
+        {
+            Vector3 u = Vector3.Cross(axis, Vector3.up);
+            if (u.sqrMagnitude < 0.01f)
+            {
+                u = Vector3.Cross(axis, Vector3.forward);
+            }
+
+            u.Normalize();
+            Vector3 v = Vector3.Cross(axis, u);
+
+            for (int i = 0; i <= MouthSamples; i++)
+            {
+                Vector3 point = center;
+                if (i > 0)
+                {
+                    float angle = (2f * Mathf.PI * (i - 1)) / MouthSamples;
+                    point += ((u * Mathf.Cos(angle)) + (v * Mathf.Sin(angle))) * MouthRadius;
+                }
+
+                if (!InBuilding(point) && !Covered(point, self, pieces))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        // 벽 슬래브(두께 0.30) 또는 천장 슬래브 안쪽이면 가려진 것으로 본다.
+        private static bool InBuilding(Vector3 point)
+        {
+            return point.y >= CeilingUnderY
+                || point.x <= WallInnerInset
+                || point.x >= RoomWidth - WallInnerInset
+                || point.z <= WallInnerInset
+                || point.z >= RoomDepth - WallInnerInset;
+        }
+
+        private static bool Covered(
+            Vector3 point,
+            string self,
+            List<(string Name, Bounds Bounds, Vector3 Axis)> pieces
+        )
+        {
+            foreach ((string name, Bounds bounds, Vector3 axis) in pieces)
+            {
+                if (name == self)
+                {
+                    continue;
+                }
+
+                Bounds grown = bounds;
+                grown.Expand(MouthTolerance);
+                if (grown.Contains(point))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // 벽 관통 자리의 마감 디스크가 '보이는 위치'에 있는지 본다.
+        //
+        // 벽 안쪽 면이 명목 좌표(x 0, x 18, z 12)에서 0.15 안쪽이라,
+        // 디스크를 명목 좌표 가까이 두면 벽 속에 묻혀 아무것도 보이지 않는다.
+        // 검증기는 통과하는데 눈으로는 배관이 그냥 끊겨 보이는 상태가 된다.
+        private static void CheckWallPenetrations(Transform skid, ValveRoomReport report)
+        {
+            List<(string Name, Bounds Bounds, Vector3 Axis)> plates = CollectPieces(skid)
+                .Where(p => p.Name.Contains("WallPlate"))
+                .ToList();
+            if (plates.Count == 0)
+            {
+                report.Skip("벽 관통 마감", "WallPlate 조각을 찾지 못했습니다.");
+                return;
+            }
+
+            var buried = new List<string>();
+            foreach ((string name, Bounds bounds, Vector3 axis) in plates)
+            {
+                bool visible =
+                    bounds.min.x >= WallInnerInset - PlateTolerance
+                    && bounds.max.x <= RoomWidth - WallInnerInset + PlateTolerance
+                    && bounds.min.z >= WallInnerInset - PlateTolerance
+                    && bounds.max.z <= RoomDepth - WallInnerInset + PlateTolerance;
+                if (!visible)
+                {
+                    buried.Add($"{name} {bounds.center:0.00}");
+                }
+            }
+
+            if (buried.Count == 0)
+            {
+                report.Pass("벽 관통 마감", $"마감 디스크 {plates.Count}개가 모두 벽 안쪽 면 앞");
+                return;
+            }
+
+            report.Fail("벽 관통 마감", $"벽 속에 묻혀 안 보임: {string.Join(", ", buried)}");
+        }
+
+        private static List<(string Name, Bounds Bounds, Vector3 Axis)> CollectPieces(
+            Transform skid
+        )
+        {
+            var pieces = new List<(string Name, Bounds Bounds, Vector3 Axis)>();
+            foreach (Transform piece in skid)
+            {
+                if (TryPieceBounds(piece, out Bounds bounds))
+                {
+                    // 관 축은 바운즈가 아니라 트랜스폼에서 읽는다.
+                    // 길이가 지름보다 짧은 토막은 바운즈로 축을 고르면 옆으로 누운 관으로
+                    // 잘못 본다. 실제로 게이지 리저(길이 0.30, 지름 0.35)에서 오탐이 났다.
+                    pieces.Add((piece.name, bounds, piece.rotation * Vector3.forward));
+                }
+            }
+
+            return pieces;
+        }
+
+        private static bool TryPieceBounds(Transform piece, out Bounds bounds)
+        {
+            bounds = default;
+            var renderers = piece.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0)
+            {
+                return false;
+            }
+
+            bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+            {
+                bounds.Encapsulate(renderers[i].bounds);
+            }
+
+            return true;
+        }
+
+        // 엘보·캡·벽 디스크는 끝점을 따질 대상이 아니다. 이어 주는 쪽이다.
+        private static bool IsStraightPipe(string name)
+        {
+            bool pipeLike =
+                name.StartsWith("Pipe_")
+                || name.StartsWith("ValveBranch_")
+                || name.Contains("_Stem");
+            return pipeLike
+                && !name.Contains("Elbow")
+                && !name.Contains("Cap")
+                && !name.Contains("WallPlate");
+        }
+
+        // 관 축을 따라 양 끝을 돌려준다. 축은 트랜스폼에서 받은 값을 쓴다.
+        private static IEnumerable<Vector3> EndPoints(Bounds bounds, Vector3 axis)
+        {
+            float half = Vector3.Scale(bounds.extents, axis).magnitude;
+            yield return bounds.center - (axis * half);
+            yield return bounds.center + (axis * half);
+        }
+
+        // 벽 슬래브 또는 천장 슬래브 안으로 들어간 끝은 열린 것으로 보지 않는다.
+        private static bool TouchesWall(Vector3 tip)
+        {
+            return tip.y >= CeilingUnderY
+                || tip.x <= PipeEndTolerance
+                || tip.x >= RoomWidth - PipeEndTolerance
+                || tip.z <= PipeEndTolerance
+                || tip.z >= RoomDepth - PipeEndTolerance;
+        }
+
+        private static bool TouchesOther(
+            Vector3 tip,
+            string self,
+            List<(string Name, Bounds Bounds, Vector3 Axis)> pieces
+        )
+        {
+            foreach ((string name, Bounds bounds, Vector3 axis) in pieces)
+            {
+                if (name == self)
+                {
+                    continue;
+                }
+
+                if (bounds.SqrDistance(tip) <= PipeEndTolerance * PipeEndTolerance)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         private static void CheckPipeConnection(Transform skid, ValveRoomReport report)
         {
             var pipes = skid.GetComponentsInChildren<Renderer>(true)
