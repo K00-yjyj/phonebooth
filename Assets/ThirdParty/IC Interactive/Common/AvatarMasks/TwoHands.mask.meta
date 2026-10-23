@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: d261e2bfc49d9f74987b249587e06430
+timeCreated: 1453129568
+licenseType: Store
+NativeFormatImporter:
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 108413
+  packageName: Mine Animations
+  packageVersion: 1.54
+  assetPath: Assets/IC Interactive/Common/AvatarMasks/TwoHands.mask
+  uploadId: 313479

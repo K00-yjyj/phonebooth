@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: f0994c0692872fe418a0463a4316a1e8
+MonoImporter:
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 108413
+  packageName: Mine Animations
+  packageVersion: 1.54
+  assetPath: Assets/IC Interactive/Common/Scripts/CameraOrbitCenterInfo.cs
+  uploadId: 313479

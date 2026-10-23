@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: cb985a72d56e0ee46ba0d2d194aa29f4
+timeCreated: 1431432132
+licenseType: Store
+NativeFormatImporter:
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 108413
+  packageName: Mine Animations
+  packageVersion: 1.54
+  assetPath: Assets/IC Interactive/Common/Models/HumanMale/Materials/phong10.mat
+  uploadId: 313479

@@ -1,0 +1,19 @@
+fileFormatVersion: 2
+guid: c005a5e1549ca044bbfc929f46305c35
+timeCreated: 1514891453
+licenseType: Store
+MonoImporter:
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 108413
+  packageName: Mine Animations
+  packageVersion: 1.54
+  assetPath: Assets/IC Interactive/Common/Scripts/Items/ItemTwig.cs
+  uploadId: 313479

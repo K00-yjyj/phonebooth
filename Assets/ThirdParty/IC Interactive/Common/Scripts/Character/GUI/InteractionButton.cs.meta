@@ -1,0 +1,19 @@
+fileFormatVersion: 2
+guid: 337f319ac019a814e8762e61d5de1a5e
+timeCreated: 1553332902
+licenseType: Store
+MonoImporter:
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 108413
+  packageName: Mine Animations
+  packageVersion: 1.54
+  assetPath: Assets/IC Interactive/Common/Scripts/Character/GUI/InteractionButton.cs
+  uploadId: 313479

@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 557f0d6dc89ec554a938298a3d6d8f7e
+timeCreated: 1517210143
+licenseType: Store
+NativeFormatImporter:
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 108413
+  packageName: Mine Animations
+  packageVersion: 1.54
+  assetPath: Assets/IC Interactive/Common/AvatarMasks/Spine.mask
+  uploadId: 313479

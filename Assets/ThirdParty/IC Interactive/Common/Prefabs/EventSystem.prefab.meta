@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 1631d1918063c3a48817582718cb8cb7
+timeCreated: 1556436580
+licenseType: Store
+NativeFormatImporter:
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 108413
+  packageName: Mine Animations
+  packageVersion: 1.54
+  assetPath: Assets/IC Interactive/Common/Prefabs/EventSystem.prefab
+  uploadId: 313479

@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: ab3406fcb6021414682d18b21dddd270
+timeCreated: 1457365657
+licenseType: Store
+NativeFormatImporter:
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 108413
+  packageName: Mine Animations
+  packageVersion: 1.54
+  assetPath: Assets/IC Interactive/Common/Prefabs/Character.prefab
+  uploadId: 313479
