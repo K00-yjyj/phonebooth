@@ -5,6 +5,7 @@
 
 ## 맡은 영역
 
+- 미션·기믹: `Assets/_Project/Scripts/Missions/`, `Prefabs/Missions/`, `Data/Missions/`
 - 네트워크 전반(세션·동기화): `Assets/_Project/Scripts/Networking/`
 - 멀티 방 상세 구현: `Bootstrap`, `Lobby` 씬
 - 로비 화면 UI: `Assets/_Project/Scripts/UI/LobbyView.cs`, `LobbyPlayerRow`·`ContractStampSlot` 프리팹
@@ -14,6 +15,7 @@
 
 ## 한 일
 
+- S15P31E107-142 미션 프레임워크(서버 스폰·완료 집계·난이도 SO·시간제한 배율)와 일반 수리 미션(E 홀드), 스폰 표시 공용화, 스캔에 닿은 미션 장치 은은한 빛(ScanGlow), 바닥 아이템 크기 확대(배터리 0.7·캔 1.8배)
 - S15P31E107-257 전화부스 안 전화기를 Blender 모델(WallPhone)로 교체(머티리얼·텍스처 연결, 비콘 램프, 든 동안 수화기 숨김), 부스 안으로 들어갈 수 있게 충돌체·문 정리, 전화기 화면에 PDA 지도를 띄워 클릭으로 전화 걸기(부스 색: 파랑 가능·빨강 사용 중)
 - Jira Task 연결 대기: 사망 후 조작 차단·자기 몸 2초 수직 관전·생존자 3인칭 관전(A/D 전환·마우스 좌우 회전), 생존자/사망자 음성 분리와 기존 에셋·설정 변경 MR 준비. Jira MCP 재인증 오류로 티켓·스프린트 연결은 미완료.
 - S15P31E107-134 전화부스(스폰·수화기·벨·연결·통화 중 신호·자동 종료·소음), E키 상호작용 안내

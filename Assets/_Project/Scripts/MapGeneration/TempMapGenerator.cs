@@ -1263,7 +1263,7 @@ public sealed class TempMapGenerator : MonoBehaviour
                 kind,
                 position,
                 parent,
-                1f,
+                catalog.RecoveryScale,
                 new Color(1f, 0.7f, 0.45f),
                 catalog.ItemOutline
             );

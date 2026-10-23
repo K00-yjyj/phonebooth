@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FactoryEscape.Networking;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -10,13 +11,6 @@ namespace FactoryEscape.Telephone
     public class TelephoneSpawner : NetworkBehaviour
     {
         private const string SpawnMarkerName = "TelephoneSpawnPoint";
-
-        // 표시 상자는 바닥보다 떠 있으므로 아래로 쏴서 바닥을 찾는다.
-        private const float GroundSearchDistance = 4f;
-
-        // 부스 자리는 벽 앞이다. 이 거리 안의 가장 가까운 벽에 부스 뒤판(+Z)을 붙인다.
-        private const float WallSearchDistance = 3f;
-        private const float WallCheckHeight = 1f;
 
         [SerializeField]
         private NetworkObject _boothPrefab;
@@ -49,71 +43,21 @@ namespace FactoryEscape.Telephone
                 return;
             }
 
-            var markers = GameObject.Find("SpawnMarkers");
-            if (markers == null)
+            int count = 0;
+            foreach (var marker in SpawnMarkers.Find(SpawnMarkerName))
+            {
+                Vector3 position = SpawnMarkers.Ground(marker.position);
+                Instantiate(_boothPrefab, position, SpawnMarkers.FacingAwayFromWall(position))
+                    .Spawn(destroyWithScene: true);
+                count++;
+            }
+
+            if (count == 0)
             {
                 Debug.LogWarning(
                     "[TelephoneSpawner] 생성된 맵에 스폰 표시가 없어 전화부스를 만들지 않았습니다."
                 );
-                return;
             }
-
-            foreach (Transform marker in markers.transform)
-            {
-                if (marker.name != SpawnMarkerName)
-                {
-                    continue;
-                }
-
-                Vector3 position = Physics.Raycast(
-                    marker.position,
-                    Vector3.down,
-                    out var ground,
-                    GroundSearchDistance,
-                    ~0,
-                    QueryTriggerInteraction.Ignore
-                )
-                    ? ground.point
-                    : marker.position;
-                Instantiate(_boothPrefab, position, FacingAwayFromWall(position))
-                    .Spawn(destroyWithScene: true);
-            }
-        }
-
-        // 앞쪽(-Z)으로 플레이어가 다가와 수화기를 들 수 있게 한다.
-        private static Quaternion FacingAwayFromWall(Vector3 position)
-        {
-            Vector3 origin = position + Vector3.up * WallCheckHeight;
-            Vector3 wall = Vector3.forward;
-            float nearest = float.MaxValue;
-            foreach (
-                var direction in new[]
-                {
-                    Vector3.forward,
-                    Vector3.back,
-                    Vector3.left,
-                    Vector3.right,
-                }
-            )
-            {
-                if (
-                    Physics.Raycast(
-                        origin,
-                        direction,
-                        out var hit,
-                        WallSearchDistance,
-                        ~0,
-                        QueryTriggerInteraction.Ignore
-                    )
-                    && hit.distance < nearest
-                )
-                {
-                    nearest = hit.distance;
-                    wall = direction;
-                }
-            }
-
-            return Quaternion.LookRotation(wall);
         }
     }
 }

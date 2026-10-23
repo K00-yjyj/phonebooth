@@ -33,8 +33,9 @@ namespace FactoryEscape.Networking
         [SerializeField, Min(0)]
         private int _stampSlotCount = 4;
 
-        // 기획서의 보통 난이도 수리 목표. 인덱스가 인원 수다.
-        private static readonly int[] _repairTargets = { 0, 3, 4, 4, 5 };
+        // 계약서에 적는 수리 목표. 난이도·인원별 값은 이 에셋에서 조정한다.
+        [SerializeField]
+        private FactoryEscape.Missions.MissionSettings _missionSettings;
 
         public NetworkList<LobbyMember> Members { get; private set; }
 
@@ -44,8 +45,7 @@ namespace FactoryEscape.Networking
         // 서버에서만 발생한다. 전원 서명한 상태에서 방장이 작업 시작을 누르면 알린다.
         public event Action WorkStartRequested;
 
-        public int RepairTarget =>
-            _repairTargets[Mathf.Clamp(Members.Count, 0, _repairTargets.Length - 1)];
+        public int RepairTarget => _missionSettings.RepairTarget(Members.Count);
 
         public bool AllSigned
         {
