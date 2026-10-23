@@ -43,6 +43,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-263 ML-Agents 학습 파이프라인 연결 테스트(테스트 씬·에이전트·Linux 서버 빌드 메뉴·학습 설정, `tools/monster-ai/README.md`)
 - S15P31E107-265 괴물 방 선택 강화학습 설계 문서 (`docs/development/monster-learning.md`)
 - S15P31E107-266 괴물 학습 씬 오프라인 부트스트랩 구현 (`Scenes/Sandbox/MonsterTraining`, Linux 서버 빌드 메뉴)
+- S15P31E107-268 괴물 학습용 플레이어 봇 구현 (`Scripts/Monster/Learning/PlayerBot`)
 
 ## 작업 메모
 
