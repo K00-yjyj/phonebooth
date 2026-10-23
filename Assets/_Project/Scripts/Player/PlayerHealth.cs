@@ -100,6 +100,18 @@ namespace FactoryEscape.Player
             _isDead.OnValueChanged -= OnDeadChanged;
         }
 
+        // 서버에서 스폰 직후 부른다. 게임이 시작된 뒤 들어온 사람은 시작 엘리베이터에 시체로 두고 바로 관전하게 한다.
+        public void KillOnLateJoin()
+        {
+            if (!IsServer || IsDead)
+            {
+                return;
+            }
+
+            _hits.Value = _settings.HitsToDie;
+            _isDead.Value = true;
+        }
+
         // 자동 회복은 없다. 다친 상태는 사망할 때까지 남는다.
         private void TakeHit()
         {

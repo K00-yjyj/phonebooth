@@ -831,6 +831,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 313224911569813584
+  - m_Id: 2522849548263424
+    m_Localized: "\uCC38\uAC00\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4. \uCF54\uB4DC\uB97C
+      \uD655\uC778\uD558\uC138\uC694."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

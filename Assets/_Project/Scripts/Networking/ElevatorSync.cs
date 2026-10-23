@@ -21,7 +21,12 @@ namespace FactoryEscape.Networking
         // 층·호출 버튼을 누를 수 있는 거리. 칸 중심에서 가장 먼 버튼이 4 m, 상호작용 거리 2.75 m에 여유를 더했다.
         private const float ButtonReach = 8f;
 
+        // 전원이 죽은 뒤 사망 시점 연출(2초)을 보고 결과로 넘어가기까지.
+        private const float AllDeadDelaySeconds = 3f;
+
         private Coroutine _departure;
+        private bool _roundEnding;
+        private float _nextAllDeadCheck;
 
         public static ElevatorSync Instance { get; private set; }
 
@@ -197,6 +202,12 @@ namespace FactoryEscape.Networking
         {
             yield return new WaitForSeconds(DepartureDelaySeconds);
             _departure = null;
+            if (_roundEnding)
+            {
+                yield break;
+            }
+
+            _roundEnding = true;
 
             var escaped = new List<ulong>();
             foreach (var client in NetworkManager.ConnectedClientsList)
@@ -240,6 +251,62 @@ namespace FactoryEscape.Networking
             }
 
             EscapeResultScreen.Show(outcome, escaped.Length, total);
+        }
+
+        // 전원이 죽으면 판을 끝낸다. 출발 대기 중이면 출발 쪽이 결과를 낸다.
+        private void Update()
+        {
+            if (!IsServer || _roundEnding || _departure != null || Time.time < _nextAllDeadCheck)
+            {
+                return;
+            }
+
+            _nextAllDeadCheck = Time.time + 0.5f;
+            if (AllPlayersDead())
+            {
+                _roundEnding = true;
+                StartCoroutine(AllDead());
+            }
+        }
+
+        private bool AllPlayersDead()
+        {
+            int players = 0;
+            foreach (var client in NetworkManager.ConnectedClientsList)
+            {
+                if (client.PlayerObject == null)
+                {
+                    continue;
+                }
+
+                players++;
+                if (
+                    !client.PlayerObject.TryGetComponent<PlayerHealth>(out var health)
+                    || !health.IsDead
+                )
+                {
+                    return false;
+                }
+            }
+
+            return players > 0;
+        }
+
+        private IEnumerator AllDead()
+        {
+            yield return new WaitForSeconds(AllDeadDelaySeconds);
+            AllDeadRpc(NetworkManager.ConnectedClientsIds.Count);
+            yield return new WaitForSeconds(ResultSeconds);
+            NetworkManager.SceneManager.LoadScene(
+                NetworkSession.LobbySceneName,
+                UnityEngine.SceneManagement.LoadSceneMode.Single
+            );
+        }
+
+        [Rpc(SendTo.Everyone)]
+        private void AllDeadRpc(int total)
+        {
+            EscapeResultScreen.Show(EscapeResultScreen.Outcome.Dead, 0, total);
         }
 
         private bool IsAliveInside(ElevatorEntrySequence entry, ulong clientId)

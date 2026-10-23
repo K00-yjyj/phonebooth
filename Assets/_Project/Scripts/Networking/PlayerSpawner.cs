@@ -21,6 +21,9 @@ namespace FactoryEscape.Networking
 
         private static PlayerSpawner _current;
 
+        // 첫 스폰(전원 로드 완료)이 끝났는지. 그 뒤 들어온 사람은 늦은 참가자로 처리한다.
+        private bool _roundStarted;
+
         // 게임 씬에서도 모든 화면이 같은 자리와 닉네임을 쓰도록 서버가 참가자 정보를 나눠 준다.
         private NetworkList<LobbyMember> _seats;
 
@@ -74,6 +77,7 @@ namespace FactoryEscape.Networking
             if (IsServer)
             {
                 NetworkManager.SceneManager.OnLoadEventCompleted += SpawnPlayers;
+                NetworkManager.SceneManager.OnSynchronizeComplete += SpawnLateJoiner;
             }
         }
 
@@ -88,6 +92,7 @@ namespace FactoryEscape.Networking
             if (IsServer)
             {
                 NetworkManager.SceneManager.OnLoadEventCompleted -= SpawnPlayers;
+                NetworkManager.SceneManager.OnSynchronizeComplete -= SpawnLateJoiner;
             }
         }
 
@@ -132,6 +137,52 @@ namespace FactoryEscape.Networking
                 member.Seat = seat;
                 _seats.Add(member);
             }
+
+            _roundStarted = true;
+        }
+
+        // 게임이 시작된 뒤 들어온 사람(재접속 포함)은 맵을 받은 뒤 시작 엘리베이터에 시체로 스폰해 관전자로 만든다.
+        // 스폰하지 않으면 조작할 캐릭터도 관전 화면도 없이 갇힌다.
+        private void SpawnLateJoiner(ulong clientId)
+        {
+            if (
+                !_roundStarted
+                || !NetworkManager.ConnectedClients.TryGetValue(clientId, out var client)
+                || client.PlayerObject != null
+            )
+            {
+                return;
+            }
+
+            var playerStart = GameObject.Find(PlayerStartName);
+            if (playerStart == null)
+            {
+                return;
+            }
+
+            int seat = NextFreeSeat();
+            var player = Instantiate(
+                _playerPrefab,
+                SpawnPosition(playerStart.transform, seat),
+                playerStart.transform.rotation
+            );
+            player.SpawnAsPlayerObject(clientId, destroyWithScene: true);
+            _seats.Add(new LobbyMember { ClientId = clientId, Seat = seat });
+            player.GetComponent<FactoryEscape.Player.PlayerHealth>().KillOnLateJoin();
+            Debug.Log(
+                $"[PlayerSpawner] {clientId}번 클라이언트가 게임 중에 들어와 관전자로 넣었습니다."
+            );
+        }
+
+        private int NextFreeSeat()
+        {
+            int seat = 0;
+            foreach (var member in _seats)
+            {
+                seat = Mathf.Max(seat, member.Seat + 1);
+            }
+
+            return seat;
         }
 
         // 맵의 스폰 자리(Spot_1~4)는 엘리베이터 안 2x2다. 그보다 많은 인원은 두 열 사이(x 0)에 앞뒤로 세워
