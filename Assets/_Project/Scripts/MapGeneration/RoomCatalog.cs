@@ -24,6 +24,9 @@ namespace FactoryEscape.MapGeneration
         private GameObject _recoveryItem; // 정신력·스태미너 회복 아이템 자리에 둘 모델 (캔)
 
         [SerializeField]
+        private float _recoveryScale = 1f; // 회복 아이템 모델 크기 배율
+
+        [SerializeField]
         private GameObject _batteryItem; // 손전등 배터리 자리에 둘 모델
 
         [SerializeField]
@@ -37,6 +40,7 @@ namespace FactoryEscape.MapGeneration
         public GameObject PlainWall => _plainWall;
         public Material MarkerMaterial => _markerMaterial;
         public GameObject RecoveryItem => _recoveryItem;
+        public float RecoveryScale => _recoveryScale;
         public GameObject BatteryItem => _batteryItem;
         public float BatteryScale => _batteryScale;
         public Material ItemOutline => _itemOutline;

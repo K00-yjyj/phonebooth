@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using FactoryEscape.Audio;
 using FactoryEscape.Exploration;
 using FactoryEscape.Monster;
+using FactoryEscape.Networking;
 using FactoryEscape.Player;
 using FactoryEscape.Voice;
 using Unity.Netcode;
@@ -86,7 +87,7 @@ namespace FactoryEscape.Telephone
             }
             _all.Add(this);
             _lampBlock = new MaterialPropertyBlock();
-            HideSpawnMarker();
+            SpawnMarkers.Hide("TelephoneSpawnPoint", transform.position, MarkerSearchRadius);
         }
 
         public override void OnNetworkDespawn()
@@ -384,29 +385,6 @@ namespace FactoryEscape.Telephone
                 source.clip = clip;
                 source.loop = true;
                 source.Play();
-            }
-        }
-
-        // 맵 생성기가 놓은 임시 표시(파란 상자)를 이 부스로 대신한다.
-        private void HideSpawnMarker()
-        {
-            var markers = GameObject.Find("SpawnMarkers");
-            if (markers == null)
-            {
-                return;
-            }
-
-            foreach (Transform marker in markers.transform)
-            {
-                Vector3 offset = marker.position - transform.position;
-                if (
-                    marker.name == "TelephoneSpawnPoint"
-                    && new Vector2(offset.x, offset.z).sqrMagnitude
-                        <= MarkerSearchRadius * MarkerSearchRadius
-                )
-                {
-                    marker.gameObject.SetActive(false);
-                }
             }
         }
     }

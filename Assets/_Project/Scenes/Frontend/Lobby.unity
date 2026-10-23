@@ -812,6 +812,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Networking.LobbyRoster
   ShowTopMostFoldoutHeaderGroup: 1
+  _stampSlotCount: 4
+  _missionSettings: {fileID: 11400000, guid: 370ea19fb20100344af1574f37747f47, type: 2}
 --- !u!114 &727336571
 MonoBehaviour:
   m_ObjectHideFlags: 0
