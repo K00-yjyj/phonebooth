@@ -110,7 +110,8 @@ namespace FactoryEscape.Monster
         }
 
         // 들은 소리는 그 방의 관심도로 남긴다. 추격 중에는 소리보다 눈에 보이는 플레이어를 우선하되,
-        // 놓친 직후 쫓던 플레이어 쪽에서 나는 소리는 계속 쫓는 근거가 된다. 환풍구 안에서는 듣지도 않고 나올 때까지 계획을 바꾸지 않는다.
+        // 놓친 직후 마지막으로 보거나 들은 지점 근처에서 나는 소리는 계속 쫓는 근거가 되고, 그 소리 쪽으로 간다.
+        // 플레이어 실제 위치는 쓰지 않는다. 환풍구 안에서는 듣지도 않고 나올 때까지 계획을 바꾸지 않는다.
         public void HearNoise(Vector3 position)
         {
             if (IsInVent)
@@ -133,12 +134,12 @@ namespace FactoryEscape.Monster
                 if (
                     _chased != null
                     && Time.time > _lastSeenTime
-                    && (position - _chased.Position).sqrMagnitude
+                    && (position - _focus).sqrMagnitude
                         <= _settings.ChaseNoiseDistance * _settings.ChaseNoiseDistance
                 )
                 {
                     _lastSeenTime = Time.time;
-                    _focus = position;
+                    _focus = GuessNoisePosition(position);
                 }
 
                 return;
@@ -471,8 +472,8 @@ namespace FactoryEscape.Monster
                 return;
             }
 
-            // 시야에서 사라진 뒤 잠깐은 실제 위치를 계속 따라간다.
-            _agent.SetDestination(_chased.Position);
+            // 보이는 동안은 플레이어 위치, 놓친 뒤에는 마지막으로 보거나 들은 지점으로 간다.
+            _agent.SetDestination(_focus);
         }
 
         // 놓친 플레이어가 달리던 방향으로 앞선 지점부터 찾는다. 서 있었거나 그 지점이 걸을 수 없으면 마지막 목격 위치.

@@ -59,7 +59,7 @@ namespace FactoryEscape.Monster
         [SerializeField]
         private float _chaseMemory = 2f;
 
-        // 놓친 뒤 쫓던 플레이어에서 이 거리 안의 소리는 그 플레이어 소리로 보고 추격 기억을 다시 센다.
+        // 놓친 뒤 마지막으로 보거나 들은 지점에서 이 거리 안의 소리는 쫓던 대상의 소리로 보고 추격 기억을 다시 센다.
         [SerializeField]
         private float _chaseNoiseDistance = 3f;
 
