@@ -21,15 +21,21 @@ namespace FactoryEscape.UI
         [SerializeField, Tooltip("Frontend 한영 테이블의 설정 항목 이름")]
         private string _settingsEntry;
 
-        [SerializeField, Tooltip("Frontend 한영 Smart String 키. 안내에는 {key}를 사용한다.")]
-        private string _hintEntry = "hudInteract";
+        [
+            SerializeField,
+            Tooltip("필수: Frontend 한영 동작 이름 키. 키와 누르기 설명은 자동으로 붙는다.")
+        ]
+        private string _actionEntry;
+
+        [SerializeField]
+        private InteractionInputMode _inputMode;
 
         private static GameKeyAction[] _all;
 
         public string Id => _id;
         public KeyCode DefaultKey => _defaultKey;
         public string SettingsEntry => _settingsEntry;
-        public string HintEntry => string.IsNullOrEmpty(_hintEntry) ? "hudInteract" : _hintEntry;
+        public InteractionInstruction Instruction => new(_actionEntry, _inputMode);
 
         public static IReadOnlyList<GameKeyAction> All
         {
@@ -43,9 +49,16 @@ namespace FactoryEscape.UI
                     var ids = new HashSet<string>(StringComparer.Ordinal);
                     foreach (var action in actions)
                     {
-                        if (string.IsNullOrWhiteSpace(action.Id) || !ids.Add(action.Id))
+                        if (
+                            string.IsNullOrWhiteSpace(action.Id)
+                            || !action.Instruction.IsValid
+                            || !ids.Add(action.Id)
+                        )
                         {
-                            Debug.LogError("Key Action ID must be nonempty and unique.", action);
+                            Debug.LogError(
+                                "Key Action requires a unique ID and a localized action name.",
+                                action
+                            );
                             continue;
                         }
 

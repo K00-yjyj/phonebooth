@@ -14,6 +14,12 @@ namespace FactoryEscape.Escape
 
         public int Floor => _floor;
 
+        public FactoryEscape.UI.InteractionInstruction Instruction =>
+            new(
+                name == "CallButton" ? "interactionElevatorCall" : "interactionElevatorFloor",
+                floor: _floor + 1
+            );
+
         // 이동 중에는 RequestFloor가 어차피 무시하므로 상호작용 대상으로 잡지 않는다.
         public bool CanInteract(FirstPersonPlayerController player) =>
             player != null && !player.IsDead && !_shaft.IsMoving;

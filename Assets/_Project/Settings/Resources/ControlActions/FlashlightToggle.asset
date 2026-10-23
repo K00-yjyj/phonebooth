@@ -15,4 +15,5 @@ MonoBehaviour:
   _id: flashlight.toggle
   _defaultKey: 102
   _settingsEntry: keyFlashlightToggle
-  _hintEntry: hudFlashlightToggle
+  _actionEntry: interactionFlashlightToggle
+  _inputMode: 0

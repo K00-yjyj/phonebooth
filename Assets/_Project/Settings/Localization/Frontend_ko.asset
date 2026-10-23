@@ -621,6 +621,66 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 313224911569813584
+  - m_Id: 2425219641446400
+    m_Localized: '[{key}] {action}'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2425219708555264
+    m_Localized: "[{key}] \uAE38\uAC8C \uB20C\uB7EC {action}"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2425219708555265
+    m_Localized: "\uC218\uB9AC\uD558\uAE30"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2425219708555266
+    m_Localized: "\uBC30\uD130\uB9AC \uC90D\uAE30"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2425219708555267
+    m_Localized: "\uCE94 \uC90D\uAE30"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2425219708555268
+    m_Localized: "\uC5D8\uB9AC\uBCA0\uC774\uD130 \uD638\uCD9C"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2425219708555269
+    m_Localized: "{floor}\uCE35\uC73C\uB85C \uC774\uB3D9"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2425219708555270
+    m_Localized: "\uC218\uD654\uAE30 \uB4E4\uAE30\n\uC9C0\uB3C4 \uC790\uB3D9 \uB4F1\uB85D\xB7\uB3D9\uAE30\uD654"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2425219708555271
+    m_Localized: "\uC804\uD654 \uBC1B\uAE30\n\uC9C0\uB3C4 \uC790\uB3D9 \uB4F1\uB85D\xB7\uB3D9\uAE30\uD654"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2425219708555272
+    m_Localized: "\uC190\uC804\uB4F1 ON/OFF"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2425219708555273
+    m_Localized: "\uBC30\uD130\uB9AC \uAD50\uCCB4"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2425219708555274
+    m_Localized: "PDA \uC9C0\uB3C4"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
   - m_Id: 2417883982684160
     m_Localized: "[{key}] \uC555\uB825 \uC62C\uB9AC\uAE30"
     m_Metadata:
@@ -633,6 +693,21 @@ MonoBehaviour:
       - rid: 313224911569813584
   - m_Id: 2417884267896833
     m_Localized: "[{key}] \uC555\uB825 \uD655\uC815"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 8139052980188181
+    m_Localized: "\uc555\ub825 \uc62c\ub9ac\uae30"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 8139052980188182
+    m_Localized: "\uc555\ub825 \ub0b4\ub9ac\uae30"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 8139052980188183
+    m_Localized: "\uc555\ub825 \ud655\uc815"
     m_Metadata:
       m_Items:
       - rid: 313224911569813584
@@ -661,6 +736,21 @@ MonoBehaviour:
         - id: 2147441385869320
         - id: 2262894649217024
         - id: 2262894733103104
+        - id: 2425219641446400
+        - id: 2425219708555264
+        - id: 2425219708555265
+        - id: 2425219708555266
+        - id: 2425219708555267
+        - id: 2425219708555268
+        - id: 2425219708555269
+        - id: 2425219708555270
+        - id: 2425219708555271
+        - id: 2425219708555272
+        - id: 2425219708555273
+        - id: 2425219708555274
         - id: 2417883982684160
         - id: 2417884267896832
         - id: 2417884267896833
+        - id: 8139052980188181
+        - id: 8139052980188182
+        - id: 8139052980188183

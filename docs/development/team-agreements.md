@@ -75,11 +75,12 @@
 | `RecoveryItemSpawnPoint`, `BatterySpawnPoint` 오브젝트 | 맵 생성 → 플레이어 | `TempMapGenerator`가 `GeneratedMap/SpawnMarkers` 아래에 아이템 모델을 이 이름으로 둔다. 회복 아이템(캔)은 층마다 1개, 나머지 아이템 자리는 배터리다(합계 최대 8개). 모델은 물리를 끄고 그 자리에 고정되며 외곽선만 붙어 있다. 줍기는 `ItemPickup`이 이 이름으로 짝지어 처리한다(아래). 사용은 플레이어팀이 연결한다. 모델은 `RoomCatalog`의 `Recovery Item`·`Battery Item`이고 크기 배율은 `Recovery Scale`(1.8)·`Battery Scale`(0.7)이다. | S15P31E107-232 |
 | SciFi Warehouse Kit 경로 `Assets/ThirdParty/SciFiWarehouseKit` | 맵 팀 내부 | Git에 올리지 않고 각자 Asset Store에서 임포트해 이 경로로 옮기고 URP 머티리얼로 변환한다. `.gitignore`가 이 폴더를 제외한다. 모델 메시의 Read/Write는 `Editor/ThirdPartyMeshImport`가 임포트 때 자동으로 켠다(꺼져 있으면 NavMesh 굽기 오류로 Error Pause·릴레이 끊김이 생긴다). 임시 방 프리팹과 생성기의 닫힌 문 벽이 이 경로를 참조한다. | S15P31E107-201, S15P31E107-122 |
 
-### 상호작용 안내 자동 연동 (S15P31E107-259)
+### 상호작용 안내 자동 연동 (S15P31E107-259, S15P31E107-275)
 
-- `IInteractable`과 충돌체를 가진 새 물체는 기존 HUD에서 기본 상호작용 안내가 자동 표시된다. 기능 담당자는 `CanInteract`로 사용 가능 상태를 제공하며, 실제 입력 거리·설정 키는 플레이어 값을 따른다.
-- 전용 문구·위치·시선 조건은 같은 GameObject의 UI 컴포넌트 `InteractionHint`에서 `Entry Key`, `Anchor`, `Requires Aim`을 지정한다. 문구는 `Frontend` 한영 Smart String의 `{key}`를 쓰며, 동적 상태는 `SetEntry(string)`로 바꾼다. HUD의 물체별 분기 추가는 필요 없다.
-- 별도 키 행동은 `Resources/ControlActions`의 `GameKeyAction`(고유 ID·기본 키·한영 설정/안내 키)과 `KeyInteraction`(물체·시선·실행 함수·사용 가능 상태)을 사용한다. 설정 항목·저장·키 중복 검사·실제 입력·HUD가 같은 정의를 읽으며 새 HUD 분기나 enum 확장은 필요 없다. `SetAvailable`은 입력과 안내를 함께 막고, `SetHintVisible`은 안내만 숨긴다. 서버 검증은 연결된 기능이 유지한다. 사용법은 `docs/development/interaction-actions.md`를 따른다.
+- 밸브 기믹(S15P31E107-273) 통합: `ValveControl`의 압력 올리기/내리기는 Hold, 확정은 Press로 안내한다. `ValveMission`은 같은 정의로 지속 입력을 읽으며 기존 RPC를 유지한다. `ValveStation`은 기존 위치·시야 설정을 유지하고 `InteractionHint` 문구 덮어쓰기만 비워 자동 안내를 쓴다.
+- `IInteractable`은 동작 이름의 한영 번역 키와 `Press`/`Hold`를 제공하는 `Instruction`을 필수 구현한다. 누락하면 컴파일 오류가 나며, 비어 있는 정의는 입력·안내에서 제외한다. HUD는 해당 정의와 설정 키로 안내 문장을 자동 생성한다. 예: `수리하기 + Hold` → `[E] 길게 눌러 수리하기`, `문 열기 + Press` → `[E] 문 열기`. Hold 기능은 같은 `Instruction.IsHeld`로 지속 입력을 확인한다. 기능 담당자는 `CanInteract`로 사용 가능 상태를 제공하며 입력 거리·설정 키는 플레이어 값을 따른다.
+- 위치·시선 조건은 같은 GameObject의 `InteractionHint`에서 `Anchor`, `Requires Aim`을 지정한다. `Entry Key`가 비었거나 `hudInteract`이면 자동 안내를 쓴다. 특수 문장 덮어쓰기에만 `Frontend` 한영 Smart String 키를 지정하며 동적 변경은 `SetEntry(string)`로 한다. HUD의 물체별 분기 추가는 필요 없다.
+- 별도 키 행동은 `Resources/ControlActions`의 `GameKeyAction`(고유 ID·기본 키·설정 이름·동작 이름·Press/Hold)과 `KeyInteraction`을 사용한다. 예: 문 열기·기본 G·Press → `[G] 문 열기`. 이름이 없으면 오류를 표시하고 등록·입력·안내에서 제외한다. Press는 `On Pressed`, Hold는 시작·지속·종료 이벤트를 연결하며 키를 떼거나 거리·시야·벽·사용 가능 조건을 벗어나면 종료한다. 설정 항목·저장·키 중복 검사·실제 입력·HUD가 같은 정의를 읽으며 HUD 분기나 enum 확장은 필요 없다. `SetAvailable`은 입력과 안내를 함께 막고, `SetHintVisible`은 안내만 숨긴다. 서버 검증은 연결된 기능이 유지한다. 사용법은 `docs/development/interaction-actions.md`를 따른다.
 - 새 상호작용의 입력과 안내를 함께 구현하는 규칙은 루트 `AGENTS.md`에 명시한다. `CLAUDE.md`는 이를 가져오며, 팀원·AI 모두 별도 고정 키 입력·안내·거리 판정을 추가하지 않고 위 공통 경로를 사용한다. 이 지침과 공통 코드·에셋이 포함된 브랜치를 받아야 다른 작업 환경에도 적용된다.
 - `Flashlights`는 `flashlight.toggle`(기본 F), `flashlight.reload`(기본 R), `PdaController`는 `pda.toggle`(기본 Tab)을 `GameSettings.GetKey`로 읽는다. 장비 안내의 `{key}`·`{toggleKey}`·`{reloadKey}`도 같은 설정을 따른다. 기존 키 배열 인덱스를 유지하고 새 행동은 `ActionKeys`의 ID로 저장한다.
 

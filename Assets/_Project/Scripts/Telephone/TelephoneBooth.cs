@@ -123,6 +123,9 @@ namespace FactoryEscape.Telephone
             }
         }
 
+        public FactoryEscape.UI.InteractionInstruction Instruction =>
+            new(State == BoothState.Ringing ? "interactionBoothAnswer" : "interactionBoothSync");
+
         public bool CanInteract(FirstPersonPlayerController player)
         {
             return IsSpawned

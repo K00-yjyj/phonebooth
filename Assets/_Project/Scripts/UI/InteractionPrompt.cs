@@ -101,28 +101,20 @@ namespace FactoryEscape.UI
 
             var interactable = target.GetComponentInParent<IInteractable>();
             var hint = (interactable as Component)?.GetComponent<InteractionHint>();
-            string entry = "hudInteract";
-            int floor = 0;
-            if (hint != null)
-            {
-                entry = hint.EntryKey;
-            }
-            else if (interactable is ItemPickup item)
-            {
-                entry = item.Kind == ItemKind.Battery ? "hudPickupBattery" : "hudPickupCan";
-            }
-            else if (interactable is ElevatorButton button)
-            {
-                entry = button.name == "CallButton" ? "hudElevatorCall" : "hudElevatorFloor";
-                floor = button.Floor + 1;
-            }
-            else if (interactable is TelephoneBooth booth)
-            {
-                entry = booth.State == BoothState.Ringing ? "hudBoothAnswer" : "hudBoothSync";
-            }
-
             Vector3 position = hint != null ? hint.GetWorldPosition(target) : target.bounds.center;
-            _hud.ShowInteractionAt(position, _camera, entry, floor);
+            if (hint != null && hint.HasCustomEntry)
+            {
+                _hud.ShowInteractionAt(
+                    position,
+                    _camera,
+                    hint.EntryKey,
+                    interactable.Instruction.Floor
+                );
+            }
+            else
+            {
+                _hud.ShowInteractionAt(position, _camera, interactable.Instruction);
+            }
         }
 
         private void FindStartElevator()
