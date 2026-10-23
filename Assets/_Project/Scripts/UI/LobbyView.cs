@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using FactoryEscape.Networking;
 using TMPro;
+using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Localization;
@@ -10,7 +11,7 @@ using UnityEngine.UI;
 
 namespace FactoryEscape.UI
 {
-    // 로비 화면. 왼쪽은 참가 코드와 참가자별 음성 볼륨, 오른쪽은 계약서와 인원수만큼의 도장 칸이다.
+    // 로비 화면. 왼쪽은 참가 코드·닉네임·음성 볼륨, 오른쪽은 계약서와 인원수만큼의 도장 칸이다.
     public sealed class LobbyView : MonoBehaviour
     {
         [SerializeField]
@@ -166,11 +167,21 @@ namespace FactoryEscape.UI
         {
             if (index == _rows.Count)
             {
-                _rows.Add(Instantiate(_playerRowPrefab, _playerList));
+                var row = Instantiate(_playerRowPrefab, _playerList);
+                row.NicknameSubmitted += SetNickname;
+                _rows.Add(row);
             }
 
             _rows[index].gameObject.SetActive(true);
             _rows[index].Show(member.ClientId, name, isLocal);
+        }
+
+        private void SetNickname(string nickname)
+        {
+            if (_roster.IsSpawned)
+            {
+                _roster.SetNicknameRpc(new FixedString64Bytes(nickname));
+            }
         }
 
         private bool TryGetMemberAtSeat(int seat, out LobbyMember member)
@@ -188,10 +199,10 @@ namespace FactoryEscape.UI
             return false;
         }
 
-        // 클라이언트 ID는 재접속마다 커지므로 화면에는 자리 번호를 붙인다.
+        // 닉네임이 없으면 서버가 정한 자리 번호로 표시한다.
         private static string DescribePlayer(LobbyMember member)
         {
-            return PlayerNames.FromSeat(member.Seat);
+            return PlayerNames.FromMember(member);
         }
 
         private static string Translate(string key)

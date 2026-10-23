@@ -47,6 +47,11 @@ public InteractionInstruction Instruction =>
 | `flashlight.toggle` | F | `Flashlights.ReadInput` |
 | `flashlight.reload` | R | `Flashlights.ReadInput` |
 | `pda.toggle` | Tab | `PdaController.Update` |
+| `spectator.previous` | A | `FirstPersonPlayerController.UpdateSpectatorCamera` |
+| `spectator.next` | D | `FirstPersonPlayerController.UpdateSpectatorCamera` |
+| `spectator.monster` | F | `FirstPersonPlayerController.UpdateSpectatorCamera` |
+
+관전 세 행동은 `GameKeyAction.SpectatorOnly`가 켜진 사망자 전용 키다. 생존 중 조작과는 키가 겹쳐도 되며 관전 행동끼리의 중복은 계속 금지한다. 기존 저장 인덱스와 생존 키 중복 검사는 유지한다. 관전은 기존 카메라 입력 소비자에서 처리하며 월드 물체의 거리·시선·생존 판정을 쓰는 `KeyInteraction`에 중복 등록하지 않는다. 실제 입력은 `GameSettings.GetKey(행동 ID)`, 하단 안내는 같은 에셋의 `KeyBindingHint`를 읽는다. 괴물시점은 `Input.GetKey`로 누르는 동안만 유지하며 화면 문구에는 홀드를 붙이지 않는다. 환풍구·눈 위치의 벽 겹침에서는 기본 생존자 관전으로 복귀하며, 메뉴·포커스 상실 뒤에는 키를 놓고 다시 눌러야 재진입한다. (S15P31E107-277)
 
 예를 들어 F→G, R→H로 바꾸면 실제 장비 입력도 G/H를 읽고 안내도 `[G] 손전등 ON/OFF`, `[H] 배터리 교체`가 된다. 손전등 시작 엘베 안내·배터리 교체 안내의 표시 조건은 그대로 적용한다.
 

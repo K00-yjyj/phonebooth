@@ -17,6 +17,8 @@ namespace FactoryEscape.Monster
 
         public float Awareness => _awareness;
 
+        public Vector3 EyePosition => transform.position + Vector3.up * _settings.EyeHeight;
+
         private void Awake()
         {
             _brain = GetComponent<MonsterBrain>();

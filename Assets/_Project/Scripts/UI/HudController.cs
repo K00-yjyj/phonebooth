@@ -149,6 +149,10 @@ namespace FactoryEscape.UI
         private void UpdateDeathOpacity()
         {
             float opacity = _localHealth != null && _localHealth.IsDead ? _deadOpacity : 1f;
+            if (_localPlayer != null && _localPlayer.IsSpectating)
+            {
+                opacity = 0f;
+            }
             if (_statusGroup != null && _statusGroup.alpha != opacity)
             {
                 _statusGroup.alpha = opacity;
@@ -200,7 +204,9 @@ namespace FactoryEscape.UI
                 _flashlightBar.SetValueWithoutNotify(charge * _flashlightBar.maxValue);
             }
 
-            bool low = charge < flashlights.LowCharge;
+            bool low =
+                charge < flashlights.LowCharge
+                && (_localPlayer == null || !_localPlayer.IsSpectating);
             if (_alertText != null && _alertText.gameObject.activeSelf != low)
             {
                 _alertText.gameObject.SetActive(low);

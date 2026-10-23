@@ -179,6 +179,18 @@ namespace FactoryEscape.Player
         private Camera _spectatorCamera;
         private FirstPersonPlayerController _hiddenSpectatorModel;
         private readonly RaycastHit[] _spectatorHits = new RaycastHit[32];
+        private readonly Collider[] _monsterViewObstructions = new Collider[16];
+        private MonsterVentSync _spectatedMonster;
+        private MonsterVision _monsterVision;
+        private Renderer[] _monsterViewRenderers;
+        private bool[] _monsterRenderingWasOff;
+        private bool _monsterViewRequiresRelease;
+        private bool _hasFocus = true;
+        private Vector3 _viewBeforeMonsterPosition;
+        private Quaternion _viewBeforeMonsterRotation;
+
+        public bool IsSpectating => HasInputAuthority && IsDead && _spectatorCamera != null;
+        public bool IsSpectatingMonster { get; private set; }
 
         public bool IsDead => _monsterTarget != null && !_monsterTarget.IsAlive;
 
@@ -290,6 +302,7 @@ namespace FactoryEscape.Player
 
         public override void OnNetworkDespawn()
         {
+            StopMonsterSpectating();
             RestoreSpectatedModel();
             if (_spectatorCamera != null)
             {
@@ -387,6 +400,25 @@ namespace FactoryEscape.Player
             RestartPlayerStartSearch();
         }
 
+        private void OnApplicationFocus(bool focused)
+        {
+            _hasFocus = focused;
+            if (!focused)
+            {
+                _monsterViewRequiresRelease = true;
+                if (IsSpectating)
+                {
+                    UpdateSpectatorCamera();
+                }
+            }
+        }
+
+        private void OnDisable()
+        {
+            StopMonsterSpectating();
+            RestoreSpectatedModel();
+        }
+
         private void UpdateSpectatorCamera()
         {
             if (_playerCamera == null)
@@ -420,16 +452,47 @@ namespace FactoryEscape.Player
                 return;
             }
 
-            bool canLook = !InputBlocked && Cursor.lockState == CursorLockMode.Locked;
+            bool canLook = _hasFocus && !InputBlocked && Cursor.lockState == CursorLockMode.Locked;
+            UpdateSpectatorView(
+                canLook,
+                Input.GetKey(GameSettings.GetKey(GameKeyAction.SpectatorMonster)),
+                Input.GetKeyDown(GameSettings.GetKey(GameKeyAction.SpectatorPrevious)),
+                Input.GetKeyDown(GameSettings.GetKey(GameKeyAction.SpectatorNext)),
+                canLook ? Input.GetAxisRaw("Mouse X") * GameSettings.Current.MouseSensitivity : 0f
+            );
+        }
+
+        private void UpdateSpectatorView(
+            bool canLook,
+            bool monsterHeld,
+            bool previousPressed,
+            bool nextPressed,
+            float yawDelta
+        )
+        {
+            if (!canLook)
+            {
+                _monsterViewRequiresRelease = true;
+            }
+            else if (!monsterHeld)
+            {
+                _monsterViewRequiresRelease = false;
+            }
+            else if (!_monsterViewRequiresRelease && TryPositionMonsterCamera())
+            {
+                return;
+            }
+
+            StopMonsterSpectating();
             if (_spectatedPlayer == null || !_spectatedPlayer.IsSpawned || _spectatedPlayer.IsDead)
             {
                 SelectSpectatorTarget(forward: true);
             }
-            else if (canLook && Input.GetKeyDown(KeyCode.A))
+            else if (canLook && previousPressed)
             {
                 SelectSpectatorTarget(forward: false);
             }
-            else if (canLook && Input.GetKeyDown(KeyCode.D))
+            else if (canLook && nextPressed)
             {
                 SelectSpectatorTarget(forward: true);
             }
@@ -441,8 +504,7 @@ namespace FactoryEscape.Player
 
             if (canLook)
             {
-                _spectatorYaw +=
-                    Input.GetAxisRaw("Mouse X") * GameSettings.Current.MouseSensitivity;
+                _spectatorYaw += yawDelta;
             }
 
             var focus = _spectatedPlayer.transform.position + Vector3.up * _spectatorFocusHeight;
@@ -452,6 +514,116 @@ namespace FactoryEscape.Player
                 0f
             );
             PositionSpectatorCamera(_spectatedPlayer, focus, rotation);
+        }
+
+        private bool TryPositionMonsterCamera()
+        {
+            if (_spectatedMonster == null || !_spectatedMonster.IsSpawned)
+            {
+                StopMonsterSpectating();
+                _spectatedMonster = null;
+                _monsterVision = null;
+                var network = NetworkManager.Singleton;
+                if (network == null || network.SpawnManager == null)
+                {
+                    return false;
+                }
+
+                foreach (var spawned in network.SpawnManager.SpawnedObjectsList)
+                {
+                    if (spawned.TryGetComponent<MonsterVentSync>(out var monster))
+                    {
+                        _spectatedMonster = monster;
+                        _monsterVision = monster.GetComponent<MonsterVision>();
+                        break;
+                    }
+                }
+            }
+
+            // MonsterBrain.IsInVent는 서버 전용이다. 관전은 모든 피어에 동기화된 값만 읽는다.
+            if (
+                _spectatedMonster == null
+                || !_spectatedMonster.IsSpawned
+                || _spectatedMonster.IsInVent
+                || _monsterVision == null
+            )
+            {
+                return false;
+            }
+
+            var eye = _monsterVision.EyePosition;
+            int count = Physics.OverlapSphereNonAlloc(
+                eye,
+                0.12f,
+                _monsterViewObstructions,
+                ~0,
+                QueryTriggerInteraction.Ignore
+            );
+            // 버퍼가 가득 찼거나 눈 위치가 벽 안이면 생존자 관전으로 돌아간다.
+            if (count == _monsterViewObstructions.Length)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                var obstruction = _monsterViewObstructions[i];
+                if (
+                    obstruction.GetComponentInParent<MonsterVentSync>() != _spectatedMonster
+                    && obstruction.GetComponentInParent<FirstPersonPlayerController>() == null
+                )
+                {
+                    return false;
+                }
+            }
+
+            if (!IsSpectatingMonster)
+            {
+                _viewBeforeMonsterPosition = _spectatorCamera.transform.position;
+                _viewBeforeMonsterRotation = _spectatorCamera.transform.rotation;
+                RestoreSpectatedModel();
+                _monsterViewRenderers = _spectatedMonster.GetComponentsInChildren<Renderer>(true);
+                _monsterRenderingWasOff = new bool[_monsterViewRenderers.Length];
+                for (int i = 0; i < _monsterViewRenderers.Length; i++)
+                {
+                    _monsterRenderingWasOff[i] = _monsterViewRenderers[i].forceRenderingOff;
+                    _monsterViewRenderers[i].forceRenderingOff = true;
+                }
+            }
+
+            // 보간하지 않아 환풍구 순간이동 뒤에도 두 위치 사이로 카메라가 지나가지 않는다.
+            _spectatorCamera.transform.SetPositionAndRotation(
+                eye,
+                _spectatedMonster.transform.rotation
+            );
+            IsSpectatingMonster = true;
+            return true;
+        }
+
+        private void StopMonsterSpectating()
+        {
+            if (IsSpectatingMonster && _spectatorCamera != null)
+            {
+                _spectatorCamera.transform.SetPositionAndRotation(
+                    _viewBeforeMonsterPosition,
+                    _viewBeforeMonsterRotation
+                );
+            }
+
+            if (_monsterViewRenderers != null)
+            {
+                for (int i = 0; i < _monsterViewRenderers.Length; i++)
+                {
+                    if (_monsterViewRenderers[i] != null)
+                    {
+                        _monsterViewRenderers[i].forceRenderingOff = _monsterRenderingWasOff[i];
+                    }
+                }
+            }
+
+            _monsterViewRenderers = null;
+            _monsterRenderingWasOff = null;
+            IsSpectatingMonster = false;
         }
 
         private void PositionSpectatorCamera(

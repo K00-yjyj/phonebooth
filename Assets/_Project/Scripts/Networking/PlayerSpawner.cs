@@ -12,15 +12,16 @@ namespace FactoryEscape.Networking
     {
         private const string PlayerStartName = "PlayerStart";
 
-        // 로비 씬이 닫히면 LobbyRoster도 사라지므로, 게임 씬으로 넘어가기 직전에 서버가 자리를 받아 둔다.
-        private static readonly Dictionary<ulong, int> _lobbySeats = new Dictionary<ulong, int>();
+        // 로비 씬이 닫히면 LobbyRoster도 사라지므로, 서버가 자리와 닉네임을 함께 받아 둔다.
+        private static readonly Dictionary<ulong, LobbyMember> _lobbyMembers =
+            new Dictionary<ulong, LobbyMember>();
 
         [SerializeField]
         private NetworkObject _playerPrefab;
 
         private static PlayerSpawner _current;
 
-        // 게임 씬에서도 모든 화면이 같은 자리 번호("플레이어 N")를 쓰도록 서버가 정한 자리를 나눠 준다.
+        // 게임 씬에서도 모든 화면이 같은 자리와 닉네임을 쓰도록 서버가 참가자 정보를 나눠 준다.
         private NetworkList<LobbyMember> _seats;
 
         // 서버가 플레이어를 직접 배치하는 씬인지. 플레이어 컨트롤러가 스스로 시작 위치를 찾지 않게 한다.
@@ -28,29 +29,36 @@ namespace FactoryEscape.Networking
 
         public static void RememberSeats(NetworkList<LobbyMember> members)
         {
-            _lobbySeats.Clear();
+            _lobbyMembers.Clear();
             foreach (var member in members)
             {
-                _lobbySeats[member.ClientId] = member.Seat;
+                _lobbyMembers[member.ClientId] = member;
             }
         }
 
         // 스폰된 플레이어의 자리 번호(0부터). ESC 메뉴처럼 게임 씬에서 이름을 보여 줄 때 쓴다.
         public static bool TryGetSeat(ulong clientId, out int seat)
         {
+            var found = TryGetMember(clientId, out var member);
+            seat = member.Seat;
+            return found;
+        }
+
+        public static bool TryGetMember(ulong clientId, out LobbyMember member)
+        {
             if (_current != null && _current.IsSpawned)
             {
-                foreach (var member in _current._seats)
+                foreach (var candidate in _current._seats)
                 {
-                    if (member.ClientId == clientId)
+                    if (candidate.ClientId == clientId)
                     {
-                        seat = member.Seat;
+                        member = candidate;
                         return true;
                     }
                 }
             }
 
-            seat = 0;
+            member = default;
             return false;
         }
 
@@ -119,7 +127,10 @@ namespace FactoryEscape.Networking
                     playerStart.transform.rotation
                 );
                 player.SpawnAsPlayerObject(clientId, destroyWithScene: true);
-                _seats.Add(new LobbyMember { ClientId = clientId, Seat = seat });
+                _lobbyMembers.TryGetValue(clientId, out var member);
+                member.ClientId = clientId;
+                member.Seat = seat;
+                _seats.Add(member);
             }
         }
 
@@ -145,12 +156,12 @@ namespace FactoryEscape.Networking
             foreach (var clientId in clientIds)
             {
                 if (
-                    _lobbySeats.TryGetValue(clientId, out var seat)
-                    && seat < NetworkSession.MaxPlayers
-                    && taken.Add(seat)
+                    _lobbyMembers.TryGetValue(clientId, out var member)
+                    && member.Seat < NetworkSession.MaxPlayers
+                    && taken.Add(member.Seat)
                 )
                 {
-                    seats[clientId] = seat;
+                    seats[clientId] = member.Seat;
                 }
             }
 
