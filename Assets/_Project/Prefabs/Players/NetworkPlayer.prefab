@@ -319,7 +319,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e291f40bd2bc27f42b21bf65b9da5351, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.MonsterTarget
-  _flashlightAim: {fileID: 0}
+  _flashlightAim: {fileID: 1415398159992854982}
 --- !u!114 &7985390865879485422
 MonoBehaviour:
   m_ObjectHideFlags: 0

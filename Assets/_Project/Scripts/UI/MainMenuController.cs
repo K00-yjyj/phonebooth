@@ -22,6 +22,10 @@ namespace FactoryEscape.UI
         [SerializeField]
         private UnityEngine.UI.Button _languageButton;
 
+        // 참가 실패 안내. 잘못된 코드·꽉 찬 방·연결 실패를 구분하지 않고 한 문구로 알린다(원인은 Player.log).
+        [SerializeField]
+        private GameObject _joinError;
+
         private void OnEnable()
         {
             // 게임 중 연결이 끊겨 돌아왔을 때 잠긴 커서가 남아 있어도 메뉴를 누를 수 있게 푼다.
@@ -60,6 +64,7 @@ namespace FactoryEscape.UI
         public void OnJoinRoomClicked()
         {
             _joinCodePanel.SetActive(true);
+            _joinError.SetActive(false);
             _joinCodeInput.text = "";
             _joinCodeInput.ActivateInputField();
         }
@@ -72,6 +77,7 @@ namespace FactoryEscape.UI
                 return;
             }
 
+            _joinError.SetActive(false);
             Connect(() => NetworkSession.JoinGame(joinCode));
         }
 
@@ -112,6 +118,11 @@ namespace FactoryEscape.UI
                 Debug.LogException(exception, this);
                 // 성공하면 Lobby로 넘어갈 때까지 비활성 상태를 유지해야 중복 생성이 없어서 실패 시에만 되돌린다.
                 _menuGroup.interactable = true;
+                if (_joinCodePanel.activeSelf)
+                {
+                    _joinError.SetActive(true);
+                    _joinCodeInput.ActivateInputField();
+                }
             }
         }
     }

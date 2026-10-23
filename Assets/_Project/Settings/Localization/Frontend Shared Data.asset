@@ -699,6 +699,10 @@ MonoBehaviour:
     m_Key: hudEscapeCount
     m_Metadata:
       m_Items: []
+  - m_Id: 2522849548263424
+    m_Key: menuJoinFailed
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
