@@ -595,6 +595,10 @@ MonoBehaviour:
     m_Key: interactionValveConfirm
     m_Metadata:
       m_Items: []
+  - m_Id: 2442041621798912
+    m_Key: interactionGlassMazeButton
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

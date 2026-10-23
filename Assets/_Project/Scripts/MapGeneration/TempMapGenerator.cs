@@ -51,6 +51,9 @@ public sealed class TempMapGenerator : MonoBehaviour
     private const string BatteryKind = "BatterySpawnPoint"; // 손전등 배터리 자리
     private const int MaxItems = 8; // 회복 아이템 포함 아이템 자리 수
 
+    // 전용 방에 딸린 미션 자리. 고르지 않고 방마다 모두 남기며, MissionDirector가 방과 같은 방향으로 스폰한다.
+    private static readonly string[] _roomMissionKinds = { "GlassMazeSpawnPoint" };
+
     private const float MonsterMarkerHeight = 1.3f; // 예전 빨간 캡슐의 중심 높이. MonsterSpawner가 이 위치 근처에서 NavMesh를 찾는다.
 
     // 괴물이 플레이어 시작 위치 코앞에서 나타나지 않게 하는 최소 직선거리. 맵을 키우면 함께 늘린다.
@@ -1009,6 +1012,17 @@ public sealed class TempMapGenerator : MonoBehaviour
         foreach (var (kind, position) in chosen)
         {
             Marker(kind, position, markers, catalog);
+        }
+
+        // 방 미션은 방 배치에 맞춰 놓여야 하므로 위치와 함께 방 회전을 남긴다. 모양은 미션이 대신한다.
+        foreach (var room in rooms)
+        {
+            foreach (var spawn in room.Room.Spawns.Where(s => _roomMissionKinds.Contains(s.Kind)))
+            {
+                var marker = new GameObject(spawn.Kind).transform;
+                marker.SetParent(markers);
+                marker.SetPositionAndRotation(room.ToWorld(spawn.Position), room.Rotation);
+            }
         }
 
         // 괴물 순찰 지점. 방마다 찍어 둔 MonsterSpawnPoint 자리를 모두 쓴다(기획서 Monster Spawn Point).

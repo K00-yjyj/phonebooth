@@ -12,11 +12,22 @@ namespace FactoryEscape.Missions
     // MissionSettings 목록의 미션을 배치하고, 스테이지의 탈출 목표만큼 완료되면 탈출 가능(GoalReached)을 알린다.
     public sealed class MissionDirector : NetworkBehaviour
     {
+        // 전용 방에 딸린 미션. 맵 생성기가 그 방에 남긴 자리 표시(이름)마다 방과 같은 위치·방향으로 하나씩 스폰한다.
+        [Serializable]
+        private struct RoomMission
+        {
+            public string MarkerName;
+            public NetworkObject Prefab;
+        }
+
         [SerializeField]
         private MissionSettings _settings;
 
         [SerializeField]
         private MonsterSettings _monsterSettings;
+
+        [SerializeField]
+        private RoomMission[] _roomMissions;
 
         private readonly NetworkVariable<int> _completed = new NetworkVariable<int>();
         private readonly NetworkVariable<int> _target = new NetworkVariable<int>();
@@ -148,7 +159,9 @@ namespace FactoryEscape.Missions
             int spots = free.Count;
             int players = NetworkManager.ConnectedClientsIds.Count;
             var counts = new Dictionary<MissionSettings.Entry, int>();
-            int placed = 0;
+
+            // 방 전용 미션은 그 방이 나오면 항상 놓고, 스테이지의 최대 미션 수에 포함한다.
+            int placed = SpawnRoomMissions();
 
             // 섞인 순서대로 본체 자리를 정한다. 맞는 미션이 없던 자리는 다른 미션의 추가 자리로 쓸 수 있게 남긴다.
             foreach (var main in free.ToArray())
@@ -214,6 +227,22 @@ namespace FactoryEscape.Missions
                     $"[MissionDirector] 맵의 미션 자리가 모자라 탈출 목표를 {_settings.PlannedEscapeTarget}에서 {_target.Value}로 줄였습니다."
                 );
             }
+        }
+
+        private int SpawnRoomMissions()
+        {
+            int spawned = 0;
+            foreach (var roomMission in _roomMissions ?? Array.Empty<RoomMission>())
+            {
+                foreach (var marker in SpawnMarkers.Find(roomMission.MarkerName))
+                {
+                    Instantiate(roomMission.Prefab, marker.position, marker.rotation)
+                        .Spawn(destroyWithScene: true);
+                    spawned++;
+                }
+            }
+
+            return spawned;
         }
 
         // 프리팹이 비었거나 Mission이 없거나 네트워크 프리팹 목록에 없으면 스폰할 수 없으니 이유를 알리고 뺀다.

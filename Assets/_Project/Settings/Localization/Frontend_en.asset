@@ -713,6 +713,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 313224911569813585
+  - m_Id: 2442041621798912
+    m_Localized: "PRESS BUTTON"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
   references:
     version: 2
     RefIds:
@@ -756,3 +761,4 @@ MonoBehaviour:
         - id: 8139052980188181
         - id: 8139052980188182
         - id: 8139052980188183
+        - id: 2442041621798912
