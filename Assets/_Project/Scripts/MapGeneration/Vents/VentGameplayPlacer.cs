@@ -119,7 +119,8 @@ namespace FactoryEscape.MapGeneration.Vents
             Transform root = map == null ? null : map.transform;
 
             // 맵이 사라졌거나 새 맵으로 바뀌면 다시 배치할 수 있게 상태를 되돌린다.
-            if (_placedInto != null && _placedInto != root)
+            // Destroy된 옛 맵은 Unity의 == 비교에서 null로 보여 되돌리기를 건너뛰므로 참조로 비교한다.
+            if (!ReferenceEquals(_placedInto, null) && !ReferenceEquals(_placedInto, root))
             {
                 // 맵이 새로 만들어졌다. 다시 매 프레임 확인 모드로 돌아간다.
                 _placedInto = null;
