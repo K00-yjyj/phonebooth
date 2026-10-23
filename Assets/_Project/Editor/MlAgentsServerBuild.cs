@@ -8,11 +8,19 @@ internal static class MlAgentsServerBuild
 {
     private const string PipelineTestScene =
         "Assets/_Project/Scenes/Sandbox/MlAgentsPipelineTest.unity";
+    private const string MonsterTrainingScene =
+        "Assets/_Project/Scenes/Sandbox/MonsterTraining.unity";
 
     [MenuItem("Tools/Monster AI/Build PipelineTest Linux Server")]
     public static void BuildPipelineTest()
     {
         Build(PipelineTestScene, "PipelineTest");
+    }
+
+    [MenuItem("Tools/Monster AI/Build MonsterTraining Linux Server")]
+    public static void BuildMonsterTraining()
+    {
+        Build(MonsterTrainingScene, "MonsterTraining");
     }
 
     private static void Build(string scenePath, string name)
