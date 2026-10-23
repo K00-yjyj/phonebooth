@@ -170,3 +170,11 @@ Jira 번호 미정 항목은 Task가 생성되고 담당 범위가 확인되기 
 - 수행한 테스트와 결과: Custom Inspector 파일 포맷 검사 C# 1개 오류 0개, 프로젝트 전체 UnityLint C# 68개 오류 0개, Unity 6000.3.26f1 Editor 재컴파일 오류·경고 0개. PlayerControllerTest에서 Host 시작, `NetworkPlayer(Clone)` 생성 및 Inspector 설정값 최대 100·소모 20·회복 15·최소 재개 10 반영을 확인했다.
 - 미검증 사항 및 알려진 문제: 새 Custom Inspector의 실시간 값 표시, 스태미나 소모·회복·고갈·재개, 기존 기능 회귀 및 Host/Client 상태 동기화는 Play 모드에서 추가 검증이 필요함
 - 다음 작업: Custom Inspector를 보면서 PlayerControllerTest의 스태미나 동작과 Host/Client 동기화를 검증하고, 이후 HUD 담당자에게 `CurrentStamina`·`MaximumStamina`·`StaminaRatio` 연결 규격 전달
+
+### 2026-10-23, S15P31E107-272
+
+- 구현한 기능: 피격·사망·관전 전환, 물리 시체 유지, 플레이어 접촉 반응, E키 시체 운반과 운반 자세·속도 제한
+- 변경한 파일: 플레이어 컨트롤러·체력·래그돌, 플레이어 Animator, 피격·사망·운반 애니메이션, 손전등 사망 입력 차단
+- 수행한 테스트와 결과: UnityLint 오류 0개, Unity 컴파일 오류 0개, PlayerControllerTest Host/Client에서 피격·사망·관전·시체 표시 확인
+- 미검증 사항 및 알려진 문제: 최신 물리 충돌체 보정과 E키 운반 안정성은 MR 전 최종 수동 확인 필요
+- 다음 작업: 시체가 바닥에서 안정적으로 유지되고 E 운반 시 튕김 없이 가슴·골반이 팔 위치를 따라가는지 확인

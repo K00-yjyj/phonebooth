@@ -21,6 +21,10 @@ namespace FactoryEscape.Player
         private const byte CrouchWalkAnimation = 4;
         private const byte NeutralDirection = 4;
         private const int ObstructionBufferSize = 8;
+        private const int NearbyCorpseBufferSize = 64;
+        private const float NearbyCorpseInteractionRadius = 2.75f;
+        private const float CorpseCarrySpeedMultiplier = 0.7f;
+        private const float CorpseKickRadius = 0.65f;
         private const float WalkNoiseDistance = 1.6f;
         private const float RunNoiseDistance = 2.2f;
 
@@ -32,6 +36,13 @@ namespace FactoryEscape.Player
         private static readonly int _isCrouchingParameter = Animator.StringToHash("IsCrouching");
         private static readonly int _moveXParameter = Animator.StringToHash("MoveX");
         private static readonly int _moveYParameter = Animator.StringToHash("MoveY");
+        private static readonly int _hitReactionState = Animator.StringToHash("Hit Reaction");
+        private static readonly int _corpseCarryState = Animator.StringToHash("Corpse Drag");
+        private static readonly int _idleState = Animator.StringToHash("Idle");
+        private static readonly int _walkState = Animator.StringToHash("Walk");
+        private static readonly int _runState = Animator.StringToHash("Run");
+        private static readonly int _crouchingIdleState = Animator.StringToHash("Crouching Idle");
+        private static readonly int _crouchWalkState = Animator.StringToHash("Crouch Walk");
 
         [Header("Movement")]
         [SerializeField]
@@ -131,6 +142,7 @@ namespace FactoryEscape.Player
 
         private CharacterController _characterController;
         private readonly Collider[] _obstructionBuffer = new Collider[ObstructionBufferSize];
+        private readonly Collider[] _nearbyCorpseBuffer = new Collider[NearbyCorpseBufferSize];
         private readonly NetworkVariable<bool> _networkCrouching = new(
             false,
             NetworkVariableReadPermission.Everyone,
@@ -192,6 +204,12 @@ namespace FactoryEscape.Player
         private bool _hasFocus = true;
         private Vector3 _viewBeforeMonsterPosition;
         private Quaternion _viewBeforeMonsterRotation;
+        private PlayerHealth _health;
+        private bool _isCarryingCorpse;
+        private Transform _corpseCarryGrip;
+        private int _lastPresentedHits;
+        private float _hitReactionUntil;
+        private bool _hitReactionPlaying;
 
         public bool IsSpectating => HasInputAuthority && IsDead && _spectatorCamera != null;
         public bool IsSpectatingMonster { get; private set; }
@@ -230,6 +248,7 @@ namespace FactoryEscape.Player
             _localStamina = _maximumStamina;
             _characterController = GetComponent<CharacterController>();
             _monsterTarget = GetComponent<MonsterTarget>();
+            _health = GetComponent<PlayerHealth>();
             if (_playerCamera == null)
             {
                 _playerCamera = GetComponentInChildren<Camera>(true);
@@ -257,6 +276,15 @@ namespace FactoryEscape.Player
                     _leftFoot = _animator.GetBoneTransform(HumanBodyBones.LeftFoot);
                     _rightFoot = _animator.GetBoneTransform(HumanBodyBones.RightFoot);
                 }
+            }
+        }
+
+        private void OnEnable()
+        {
+            if (_health != null)
+            {
+                _lastPresentedHits = _health.Hits;
+                _health.Changed += OnHealthChanged;
             }
         }
 
@@ -419,6 +447,11 @@ namespace FactoryEscape.Player
 
         private void OnDisable()
         {
+            if (_health != null)
+            {
+                _health.Changed -= OnHealthChanged;
+            }
+
             StopMonsterSpectating();
             RestoreSpectatedModel();
         }
@@ -870,6 +903,13 @@ namespace FactoryEscape.Player
 
         public bool TryInteract()
         {
+            PlayerHealth nearbyCorpse = FindNearbyCorpse();
+            if (nearbyCorpse != null)
+            {
+                nearbyCorpse.Interact(this);
+                return true;
+            }
+
             var interactable = FindInteractable();
             if (interactable == null)
             {
@@ -878,6 +918,107 @@ namespace FactoryEscape.Player
 
             interactable.Interact(this);
             return true;
+        }
+
+        public void SetCorpseDragging(bool dragging, Transform grip = null)
+        {
+            _isCarryingCorpse = dragging;
+            _corpseCarryGrip = dragging ? grip : null;
+            if (_animator == null || IsDead)
+            {
+                return;
+            }
+
+            if (dragging)
+            {
+                _animator.CrossFade(_corpseCarryState, 0.12f);
+            }
+            else
+            {
+                _animator.CrossFade(GetLocomotionState(_localAnimation), 0.12f);
+                ApplyAnimation(_localAnimation);
+            }
+        }
+
+        private void OnAnimatorIK(int layerIndex)
+        {
+            if (_animator == null)
+            {
+                return;
+            }
+
+            float weight = _isCarryingCorpse && _corpseCarryGrip != null && !IsDead ? 1f : 0f;
+            _animator.SetIKPositionWeight(AvatarIKGoal.LeftHand, weight);
+            _animator.SetIKPositionWeight(AvatarIKGoal.RightHand, weight);
+            if (weight <= 0f)
+            {
+                return;
+            }
+
+            Vector3 center = _corpseCarryGrip.position;
+            Vector3 separation = transform.right * 0.11f;
+            _animator.SetIKPosition(AvatarIKGoal.LeftHand, center - separation);
+            _animator.SetIKPosition(AvatarIKGoal.RightHand, center + separation);
+        }
+
+        private PlayerHealth FindNearbyCorpse()
+        {
+            if (!HasInputAuthority || IsDead || InputBlocked)
+            {
+                return null;
+            }
+
+            int count = Physics.OverlapSphereNonAlloc(
+                transform.position + Vector3.up * 0.9f,
+                NearbyCorpseInteractionRadius,
+                _nearbyCorpseBuffer,
+                ~0,
+                QueryTriggerInteraction.Collide
+            );
+            PlayerHealth closest = null;
+            float closestDistance = float.PositiveInfinity;
+            for (int index = 0; index < count; index++)
+            {
+                Collider candidateCollider = _nearbyCorpseBuffer[index];
+                PlayerHealth candidate = candidateCollider.GetComponentInParent<PlayerHealth>();
+                if (candidate == null || !candidate.CanInteract(this))
+                {
+                    continue;
+                }
+
+                float distance = (
+                    candidateCollider.ClosestPoint(transform.position) - transform.position
+                ).sqrMagnitude;
+                if (distance < closestDistance)
+                {
+                    closest = candidate;
+                    closestDistance = distance;
+                }
+            }
+
+            return closest;
+        }
+
+        private void OnHealthChanged()
+        {
+            if (_health == null)
+            {
+                return;
+            }
+
+            if (_health.Hits > _lastPresentedHits && !_health.IsDead)
+            {
+                _hitReactionUntil = Time.time + 0.45f;
+                _hitReactionPlaying = true;
+                _animator?.CrossFade(_hitReactionState, 0.05f);
+            }
+
+            _lastPresentedHits = _health.Hits;
+            if (_health.IsDead)
+            {
+                _hitReactionPlaying = false;
+                SetCorpseDragging(false);
+            }
         }
 
         public IInteractable FindInteractable()
@@ -930,7 +1071,12 @@ namespace FactoryEscape.Player
                 !InputBlocked && Input.GetKey(GameSettings.GetKey(GameControlAction.Sprint));
             UpdateSprintExhaustion(sprintHeld);
             IsSprinting =
-                !IsCrouching && IsMoving && sprintHeld && !_sprintExhausted && CurrentStamina > 0f;
+                !_isCarryingCorpse
+                && !IsCrouching
+                && IsMoving
+                && sprintHeld
+                && !_sprintExhausted
+                && CurrentStamina > 0f;
             float speed = _walkSpeed;
             if (IsCrouching)
             {
@@ -940,6 +1086,12 @@ namespace FactoryEscape.Player
             {
                 speed = _sprintSpeed;
             }
+
+            if (_isCarryingCorpse)
+            {
+                speed *= CorpseCarrySpeedMultiplier;
+            }
+
             Vector3 horizontalVelocity =
                 (transform.right * input.x + transform.forward * input.y) * speed;
 
@@ -952,6 +1104,7 @@ namespace FactoryEscape.Player
             Vector3 velocity = horizontalVelocity + Vector3.up * _verticalVelocity;
             Vector3 beforeMove = transform.position;
             _characterController.Move(velocity * Time.deltaTime);
+            NudgeNearbyCorpses();
             Vector3 displacement = transform.position - beforeMove;
             Vector3 horizontalDisplacement = Vector3.ProjectOnPlane(displacement, Vector3.up);
             if (
@@ -964,6 +1117,26 @@ namespace FactoryEscape.Player
 
             UpdateStamina();
             UpdateMovementNoise(displacement);
+        }
+
+        private void NudgeNearbyCorpses()
+        {
+            int count = Physics.OverlapSphereNonAlloc(
+                transform.position + Vector3.up * 0.2f,
+                CorpseKickRadius,
+                _nearbyCorpseBuffer,
+                ~0,
+                QueryTriggerInteraction.Collide
+            );
+            for (int index = 0; index < count; index++)
+            {
+                PlayerRagdoll corpse = _nearbyCorpseBuffer[index]
+                    .GetComponentInParent<PlayerRagdoll>();
+                if (corpse != null && corpse.gameObject != gameObject)
+                {
+                    corpse.TryNudgeAside(transform.position, transform.right);
+                }
+            }
         }
 
         private void UpdateSprintExhaustion(bool sprintHeld)
@@ -1162,6 +1335,16 @@ namespace FactoryEscape.Player
 
         private void UpdateAnimationState()
         {
+            if (_hitReactionPlaying)
+            {
+                if (Time.time < _hitReactionUntil)
+                {
+                    return;
+                }
+
+                _hitReactionPlaying = false;
+            }
+
             byte nextAnimation = IdleAnimation;
             if (IsCrouching)
             {
@@ -1186,6 +1369,23 @@ namespace FactoryEscape.Player
             {
                 _networkAnimation.Value = nextAnimation;
             }
+
+            if (_isCarryingCorpse && _animator != null)
+            {
+                _animator.CrossFade(_corpseCarryState, 0.12f);
+            }
+        }
+
+        private static int GetLocomotionState(byte animation)
+        {
+            return animation switch
+            {
+                WalkAnimation => _walkState,
+                RunAnimation => _runState,
+                CrouchIdleAnimation => _crouchingIdleState,
+                CrouchWalkAnimation => _crouchWalkState,
+                _ => _idleState,
+            };
         }
 
         private void OnCrouchingChanged(bool previousValue, bool currentValue)
