@@ -14,7 +14,7 @@ namespace FactoryEscape.Monster.Learning
         private float _walkSpeed = 3f;
 
         [SerializeField]
-        private float _runSpeed = 5f;
+        private float _runSpeed = 5.5f;
 
         [SerializeField]
         private float _walkNoiseDistance = 1.6f;
