@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using FactoryEscape.Voice;
 using Unity.Netcode;
 using Unity.Services.Authentication;
 using Unity.Services.Core;
@@ -67,6 +68,7 @@ namespace FactoryEscape.Networking
                     manager.Shutdown();
                 }
 
+                PlayerVoiceVolumes.Clear();
                 SceneManager.LoadScene(MenuSceneName);
             }
         }

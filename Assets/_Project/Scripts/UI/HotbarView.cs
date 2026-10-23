@@ -48,6 +48,8 @@ namespace FactoryEscape.UI
 
         private void Awake()
         {
+            // 판마다 HUD가 새로 만들어지므로 이전 판에서 고른 칸이 남지 않게 첫 칸으로 되돌린다.
+            SelectedSlot = 0;
             float step = _slotTemplate.sizeDelta.x + SlotGap;
             Vector2 last = _slotTemplate.anchoredPosition;
             for (int i = 0; i < Inventories.SlotCount; i++)

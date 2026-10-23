@@ -18,6 +18,9 @@ namespace FactoryEscape.Networking
         private const float DepartureDelaySeconds = 3f;
         private const float ResultSeconds = 7f;
 
+        // 층·호출 버튼을 누를 수 있는 거리. 칸 중심에서 가장 먼 버튼이 4 m, 상호작용 거리 2.75 m에 여유를 더했다.
+        private const float ButtonReach = 8f;
+
         private Coroutine _departure;
 
         public static ElevatorSync Instance { get; private set; }
@@ -61,7 +64,11 @@ namespace FactoryEscape.Networking
             }
 
             var shaft = ShaftAt(shaftIndex);
-            if (shaft == null || shaft.IsMoving)
+            if (
+                shaft == null
+                || shaft.IsMoving
+                || !shaft.IsNear(client.PlayerObject.transform.position, ButtonReach)
+            )
             {
                 return;
             }

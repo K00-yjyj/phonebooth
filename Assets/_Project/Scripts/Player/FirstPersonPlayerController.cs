@@ -23,6 +23,9 @@ namespace FactoryEscape.Player
         private const int ObstructionBufferSize = 8;
         private const float WalkNoiseDistance = 1.6f;
         private const float RunNoiseDistance = 2.2f;
+
+        // 달리기(5 m/s)로도 2.2 m마다 약 0.44초 간격이라 이보다 잦은 소음 요청은 정상 이동이 아니다.
+        private const float MinMovementNoiseInterval = 0.25f;
         private const float MinimumHorizontalDisplacementSqr = 0.000001f;
         private static readonly int _isMovingParameter = Animator.StringToHash("IsMoving");
         private static readonly int _isSprintingParameter = Animator.StringToHash("IsSprinting");
@@ -159,6 +162,7 @@ namespace FactoryEscape.Player
         private Transform _rightFoot;
         private float _verticalVelocity;
         private float _distanceSinceNoise;
+        private float _lastMovementNoiseTime = float.NegativeInfinity;
         private bool _lastNoiseWasSprint;
         private float _pitch;
         private float _lastAimPitchSent;
@@ -1035,13 +1039,20 @@ namespace FactoryEscape.Player
             EmitMovementNoiseRpc(IsSprinting);
         }
 
-        [Rpc(SendTo.Server)]
+        // 자기 캐릭터 주인만 보낼 수 있고, 서버는 정상 걸음보다 잦은 요청을 버린다(다른 사람 위치에 가짜 소음 방지).
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         private void EmitMovementNoiseRpc(bool sprinting)
         {
-            if (IsDead || _monsterSettings == null)
+            if (
+                IsDead
+                || _monsterSettings == null
+                || Time.time - _lastMovementNoiseTime < MinMovementNoiseInterval
+            )
             {
                 return;
             }
+
+            _lastMovementNoiseTime = Time.time;
 
             Vector3 position = transform.position;
             NoiseEvents.Emit(

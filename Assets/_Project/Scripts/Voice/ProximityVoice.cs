@@ -152,32 +152,30 @@ namespace FactoryEscape.Voice
 
         // 생존자와 사망자 음성은 서버에서 양방향으로 분리한다(UniVoice 태그 라우팅).
         // 클라이언트가 보낸 음성 설정은 쓰지 않고 서버가 정한 값으로 덮는다.
+        // 호스트는 받는 쪽을 막지 않는다. 죽은 뒤에도 산 사람 음성을 받아야 괴물 청각(IsSpeaking)이 동작하고,
+        // 다른 채널 목소리는 ProximityVoiceOutput이 음량 0으로 막는다.
         private void ApplyChannel(ulong clientId)
         {
             var state = VoiceChannelState.Instance;
             bool dead = state != null && state.IsDead(clientId);
+            bool receivesAll = clientId == NetworkManager.ServerClientId;
             int id = (int)clientId;
             if (
                 _server.ClientVoiceSettings.TryGetValue(id, out var current)
                 && current.myTags.Contains(DeadTag) == dead
-                && current.mutedTags.Contains(DeadTag) != dead
                 && current.myTags.Contains(AliveTag) != dead
-                && current.mutedTags.Contains(AliveTag) == dead
+                && current.mutedTags.Contains(DeadTag) == (!dead && !receivesAll)
+                && current.mutedTags.Contains(AliveTag) == (dead && !receivesAll)
             )
             {
                 return;
             }
 
             var settings = new VoiceSettings();
-            if (dead)
+            settings.myTags.Add(dead ? DeadTag : AliveTag);
+            if (!receivesAll)
             {
-                settings.myTags.Add(DeadTag);
-                settings.mutedTags.Add(AliveTag);
-            }
-            else
-            {
-                settings.mutedTags.Add(DeadTag);
-                settings.myTags.Add(AliveTag);
+                settings.mutedTags.Add(dead ? AliveTag : DeadTag);
             }
 
             _server.ClientVoiceSettings[id] = settings;
