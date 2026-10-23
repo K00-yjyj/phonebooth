@@ -803,6 +803,36 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 313224911569813585
+  - m_Id: 2503149363748864
+    m_Localized: CLOSE AND DEPART
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2503149447634944
+    m_Localized: OPEN DOOR
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2503149447634945
+    m_Localized: ESCAPED
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2503149447634946
+    m_Localized: LEFT BEHIND
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2503149447634947
+    m_Localized: DEAD
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2503149447634948
+    m_Localized: '{0} / {1} ESCAPED'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
   references:
     version: 2
     RefIds:
@@ -856,3 +886,9 @@ MonoBehaviour:
         - id: 2496467187359744
         - id: 2496467283828736
         - id: 2496467283828737
+        - id: 2503149363748864
+        - id: 2503149447634944
+        - id: 2503149447634945
+        - id: 2503149447634946
+        - id: 2503149447634947
+        - id: 2503149447634948

@@ -13,7 +13,7 @@ namespace FactoryEscape.Escape
     // 시작·탈출 엘리베이터의 입장 연출. 어두운 화면에서 눈을 뜨고, 칸이 덜컹거리며 조명이 깜빡인 뒤 문이 열린다.
     // 모든 피어가 같은 시점(전원 로드 완료)에 각자 재생한다. 맵이 시드로 각자 만들어지므로 네트워크 오브젝트가 아니다.
     // 살아 있는 사람이 모두 칸에서 나가면 서버가 문을 닫으라고 알리고, 문은 닫힌 채로 남는다.
-    // 미션 달성 후 다시 여는 조건은 미션이 생기면 붙인다.
+    // 탈출 목표를 채우면 문이 다시 열리고, 안의 닫기 버튼으로 출발한다(ElevatorSync가 모든 피어에 같은 순서로 알린다).
     public sealed class ElevatorEntrySequence : MonoBehaviour
     {
         // 로딩 화면(31000)이 걷히면 바로 아래에 이 화면이 깔려 있어야 하므로 그보다 아래, HUD보다 위에 그린다.
@@ -62,6 +62,15 @@ namespace FactoryEscape.Escape
 
         private bool _played;
         private bool _closed;
+        private bool _reopened;
+        private bool _departing;
+        private bool _departed;
+
+        // 탈출 목표를 채워 문이 다시 열렸고 아직 출발하지 않았다. 닫기 버튼을 누를 수 있다.
+        public bool CanDepart => _reopened && !_departing && !_departed;
+
+        // 닫기 버튼을 눌러 출발 대기 중이다. 이때만 열기 버튼으로 취소할 수 있다.
+        public bool IsDeparting => _departing;
 
         private void Awake()
         {
@@ -116,7 +125,40 @@ namespace FactoryEscape.Escape
         internal void Reopen()
         {
             _closed = true;
+            _reopened = true;
             _door.Open();
+        }
+
+        internal void BeginDeparture()
+        {
+            _departing = true;
+            _door.Close();
+        }
+
+        internal void CancelDeparture()
+        {
+            _departing = false;
+            _door.Open();
+        }
+
+        // 출발이 확정됐다. 칸을 흔들어 움직이는 느낌을 준다.
+        internal void Depart()
+        {
+            _departing = false;
+            _departed = true;
+            _door.Close();
+            StartCoroutine(Shake());
+        }
+
+        // 탑승 범위 안인지. 탈출자 판정(서버)과 버튼 사용 조건이 같이 쓴다.
+        public bool IsInside(Vector3 position)
+        {
+            var halfSize = _boardingArea.size * 0.5f;
+            var local =
+                _boardingArea.transform.InverseTransformPoint(position) - _boardingArea.center;
+            return Mathf.Abs(local.x) < halfSize.x
+                && Mathf.Abs(local.y) < halfSize.y
+                && Mathf.Abs(local.z) < halfSize.z;
         }
 
         private void Play()
