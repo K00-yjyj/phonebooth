@@ -413,10 +413,10 @@ namespace FactoryEscape.Monster.Learning
             _voice.IsSpeaking = _onCall || Time.time < _talkEndsAt;
         }
 
-        // 맞으면 보이든 말든 도망친다. 두 번째 공격이면 PlayerHealth가 먼저 사망 처리하므로 Update에서 멈춘다.
+        // 맞으면 보이든 말든 도망친다. 두 번째 공격이면 PlayerHealth가 먼저 사망 처리하고 에이전트를 끄므로 도망치지 않는다.
         private void OnAttacked()
         {
-            if (_state != State.Dead && FindMonster())
+            if (!_health.IsDead && FindMonster())
             {
                 StartFlee(_monster.transform);
             }
@@ -622,19 +622,10 @@ namespace FactoryEscape.Monster.Learning
             _stateEndsAt = Time.time + Roll(_settings.RestSeconds);
         }
 
-        // MonsterTarget.IsAlive는 PlayerHealth가 끈다. 봇은 멈추고 소리를 끊기만 한다.
-        // 에이전트를 그대로 두면 괴물 길찾기가 시체를 피하려다 그 자리에서 비빈다.
-        // 대신 NavMesh에 구멍을 내는 장애물로 바꿔, 괴물과 다른 봇이 시체를 통과하지 않고 돌아가게 한다.
+        // MonsterTarget.IsAlive 끄기와 시체 장애물은 PlayerHealth가 한다. 봇은 소리만 끊는다.
         private void Die()
         {
             _state = State.Dead;
-            _agent.enabled = false;
-            NavMeshObstacle body = gameObject.AddComponent<NavMeshObstacle>();
-            body.shape = NavMeshObstacleShape.Capsule;
-            body.center = Vector3.up * (_agent.height * 0.5f);
-            body.radius = _agent.radius;
-            body.height = _agent.height;
-            body.carving = true;
             _onCall = false;
             _talkEndsAt = 0f;
             _voice.IsSpeaking = false;
