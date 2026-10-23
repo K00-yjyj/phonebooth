@@ -23,13 +23,6 @@ namespace FactoryEscape.Monster
         [SerializeField]
         private float _patrolPause = 2f;
 
-        [Header("초반 조우: 등장 후 이 시간 동안 플레이어가 있는 방을 이 확률로 고른다")]
-        [SerializeField]
-        private float _earlyEncounterDuration = 180f;
-
-        [SerializeField, Range(0f, 1f)]
-        private float _earlyEncounterChance = 0.7f;
-
         [Header(
             "소음 기억: 들은 소리마다 가까운 방의 관심도를 올리고, 순찰 때 관심도 높은 방을 더 자주 고른다"
         )]
@@ -111,6 +104,10 @@ namespace FactoryEscape.Monster
         [SerializeField]
         private float _noticeTimeFar = 2.5f;
 
+        // 놓친 뒤 수색 중에는 이미 경계 중이라 알아채는 시간을 이만큼 줄인다. 추격 중에는 바로 반응한다.
+        [SerializeField, Range(0f, 1f)]
+        private float _searchNoticeScale = 0.5f;
+
         // 보이지 않는 동안 게이지가 초당 줄어드는 양.
         [SerializeField]
         private float _awarenessDecay = 0.5f;
@@ -145,8 +142,6 @@ namespace FactoryEscape.Monster
         public float ChaseSpeed => _chaseSpeed;
         public float SearchSpeed => _searchSpeed;
         public float PatrolPause => _patrolPause;
-        public float EarlyEncounterDuration => _earlyEncounterDuration;
-        public float EarlyEncounterChance => _earlyEncounterChance;
         public float InterestPerNoise => _interestPerNoise;
         public float MaxInterest => _maxInterest;
         public float InterestDecay => _interestDecay;
@@ -168,6 +163,7 @@ namespace FactoryEscape.Monster
         public float TargetHeight => _targetHeight;
         public float NoticeTimeNear => _noticeTimeNear;
         public float NoticeTimeFar => _noticeTimeFar;
+        public float SearchNoticeScale => _searchNoticeScale;
         public float AwarenessDecay => _awarenessDecay;
         public float StareTurnSpeed => _stareTurnSpeed;
         public float LitViewDistance => _litViewDistance;

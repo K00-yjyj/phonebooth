@@ -14,10 +14,10 @@
 
 파이프라인(학습 씬 → 서버 학습 → .onnx → 추론)을 끝까지 확인하는 최소 버전이다. 아래 초안과 다른 점만 적는다.
 
-- 연결: `MonsterBrain`이 `IPatrolRoomChooser`(`Scripts/Monster/IPatrolRoomChooser.cs`)가 붙어 있으면 등장 초반(`EarlyEncounterDuration` 180초) 뒤의 순찰 방을 그쪽에 맡긴다. 고르는 동안 제자리에서 기다리고, 그사이 상태가 바뀌면 결과를 버린다. `RoomPickMode` 스위치 대신 컴포넌트가 있는지로 정한다. `Monster.prefab`에는 없어서 게임 동작은 그대로다.
+- 연결: `MonsterBrain`이 `IPatrolRoomChooser`(`Scripts/Monster/IPatrolRoomChooser.cs`)가 붙어 있으면 순찰 방을 그쪽에 맡긴다. 처음엔 등장 180초 뒤부터였으나, 판 96%가 그 전에 봇 전원 사망으로 끝나 결정이 거의 없어서 초반 조우 규칙과 함께 없앴다(S15P31E107-293). 등장 직후부터 고른다. 고르는 동안 제자리에서 기다리고, 그사이 상태가 바뀌면 결과를 버린다. `RoomPickMode` 스위치 대신 컴포넌트가 있는지로 정한다. `Monster.prefab`에는 없어서 게임 동작은 그대로다.
 - 학습 씬 괴물: `Prefabs/Monsters/Learning/MonsterTrainee.prefab`(`Monster.prefab` 변형 + `MonsterAgent` + Behavior Parameters `MonsterRoomChoice`).
 - 관측 43개: 후보 8칸(관심도 > 0인 방 중 높은 순 4 + 나머지 경로 짧은 순) × 경로 거리/120 m, 같은 층, 관심도/최대, 최근 60초 소음 횟수/10, 마지막 확인 뒤 시간/300초(없으면 1) + 공통 3개(등장 뒤 시간/600초, 생존자/4, 마지막 추격 뒤 시간/300초).
-- 보상: 추격 시작 +1.0, 결정 사이 시간 −0.002/초, 직전 3번 안에 고른 방 −0.2. 판이 시간으로 끝나면 `EpisodeInterrupted`, 전원 사망이면 `EndEpisode`.
+- 보상: 추격 시작 +1.0, 등장 180초 안 첫 추격 +0.5(한 번), 결정 사이 시간 −0.002/초, 직전 3번 안에 고른 방 −0.2. 판이 시간으로 끝나면 `EpisodeInterrupted`, 전원 사망이면 `EndEpisode`.
 - `MonsterBrain`이 내는 이벤트: `NoiseHeard(방)`, `RoomChecked(방)`, `ChaseStarted`.
 - 설정: `tools/monster-ai/configs/monster_room_choice.yaml`(20000 스텝, 확인용).
 
