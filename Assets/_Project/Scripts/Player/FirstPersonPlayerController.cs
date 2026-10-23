@@ -197,6 +197,9 @@ namespace FactoryEscape.Player
 
         public Transform FlashlightAimTransform => _cameraPivot;
 
+        public float InteractionDistance =>
+            _interactionDistance + InteractionTargeting.ReachAllowance;
+
         private bool HasInputAuthority => !IsSpawned || IsOwner;
 
         // ESC 메뉴처럼 화면이 마우스·키보드를 쓰는 동안 켠다. 내 캐릭터는 시점·이동·상호작용을 멈추고 중력만 받는다.
@@ -701,8 +704,13 @@ namespace FactoryEscape.Player
             return true;
         }
 
-        // 지금 바라보는 상호작용 대상. 없으면 null이다. 화면의 E 안내와 E키가 같은 판정을 쓴다.
         public IInteractable FindInteractable()
+        {
+            var target = FindInteractionCollider();
+            return target != null ? target.GetComponentInParent<IInteractable>() : null;
+        }
+
+        public Collider FindInteractionCollider()
         {
             if (
                 !HasInputAuthority
@@ -710,28 +718,13 @@ namespace FactoryEscape.Player
                 || InputBlocked
                 || Cursor.lockState != CursorLockMode.Locked
                 || _playerCamera == null
+                || !_playerCamera.isActiveAndEnabled
             )
             {
                 return null;
             }
 
-            Transform view = _playerCamera.transform;
-            if (
-                !Physics.Raycast(
-                    view.position,
-                    view.forward,
-                    out RaycastHit hit,
-                    _interactionDistance,
-                    ~0,
-                    QueryTriggerInteraction.Collide
-                )
-            )
-            {
-                return null;
-            }
-
-            var interactable = hit.collider.GetComponentInParent<IInteractable>();
-            return interactable != null && interactable.CanInteract(this) ? interactable : null;
+            return InteractionTargeting.FindTarget(this, _playerCamera);
         }
 
         private void UpdateMovement()

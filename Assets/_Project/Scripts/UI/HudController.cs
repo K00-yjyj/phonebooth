@@ -3,6 +3,7 @@ using FactoryEscape.Player;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Localization.Components;
+using UnityEngine.Localization.SmartFormat.PersistentVariables;
 
 namespace FactoryEscape.UI
 {
@@ -26,6 +27,10 @@ namespace FactoryEscape.UI
 
         [SerializeField]
         private TMPro.TMP_Text _alertText;
+
+        [Header("Interaction Prompt")]
+        [SerializeField]
+        private Vector2 _interactionOffset = new Vector2(0f, 36f);
 
         [Header("Death Appearance")]
         [SerializeField]
@@ -58,10 +63,25 @@ namespace FactoryEscape.UI
 
         private const string HealthEntryKey = "hudHealth";
         private const string DeadEntryKey = "hudDead";
+        private const float InteractionFontSize = 38f;
+        private const float InteractionOutlineWidth = 0.08f;
 
         private LocalizeStringEvent _interactionLocalization;
         private LocalizeStringEvent _alertLocalization;
         private LocalizeStringEvent _healthLocalization;
+        private Canvas _canvas;
+        private RectTransform _interactionParent;
+        private readonly IntVariable _interactionFloor = new IntVariable();
+        private TMPro.TMP_Text _equipmentPrompt;
+        private LocalizeStringEvent _equipmentLocalization;
+        private readonly StringVariable _toggleKey = new StringVariable();
+        private readonly StringVariable _reloadKey = new StringVariable();
+        private readonly StringVariable _pdaKey = new StringVariable();
+        private readonly System.Collections.Generic.List<TMPro.TMP_Text> _actionPrompts = new();
+        private readonly System.Collections.Generic.Dictionary<
+            TMPro.TMP_Text,
+            UnityEngine.UI.Image
+        > _promptBackdrops = new();
         private FirstPersonPlayerController _localPlayer;
         private PlayerHealth _localHealth;
         private bool _deadShown;
@@ -70,7 +90,14 @@ namespace FactoryEscape.UI
         {
             if (_interactionPrompt != null)
             {
+                _interactionPrompt.fontSize = InteractionFontSize;
                 _interactionLocalization = _interactionPrompt.GetComponent<LocalizeStringEvent>();
+                _canvas = _interactionPrompt.GetComponentInParent<Canvas>();
+                _interactionParent = _interactionPrompt.rectTransform.parent as RectTransform;
+                if (_interactionLocalization != null)
+                {
+                    _interactionLocalization.StringReference.Add("floor", _interactionFloor);
+                }
             }
 
             if (_alertText != null)
@@ -203,7 +230,7 @@ namespace FactoryEscape.UI
                     _interactionLocalization.RefreshString();
                 }
 
-                _interactionPrompt.gameObject.SetActive(_showInteraction);
+                SetPromptVisible(_interactionPrompt, _showInteraction);
             }
 
             if (_alertText != null)
@@ -218,13 +245,199 @@ namespace FactoryEscape.UI
             }
         }
 
-        // 바라보는 대상이 있을 때만 "[E] 상호작용"을 띄운다. InteractionPrompt가 매 프레임 부른다.
+        public void ShowInteractionAt(
+            Vector3 worldPosition,
+            Camera viewCamera,
+            string entryKey = "hudInteract",
+            int floor = 0
+        )
+        {
+            _interactionFloor.Value = floor;
+            SetPromptEntry(_interactionLocalization, entryKey);
+            PositionPrompt(_interactionPrompt, worldPosition, viewCamera);
+        }
+
+        public void ShowEquipmentAt(
+            Vector3 worldPosition,
+            Camera viewCamera,
+            string entryKey,
+            GameKeyAction action
+        )
+        {
+            if (_equipmentPrompt == null && _interactionPrompt != null)
+            {
+                _equipmentPrompt = Instantiate(_interactionPrompt, _interactionParent);
+                _equipmentPrompt.name = "EquipmentPrompt";
+                _equipmentLocalization = _equipmentPrompt.GetComponent<LocalizeStringEvent>();
+                _equipmentLocalization.StringReference.Add("toggleKey", _toggleKey);
+                _equipmentLocalization.StringReference.Add("reloadKey", _reloadKey);
+                _equipmentLocalization.StringReference.Add("pdaKey", _pdaKey);
+            }
+
+            _toggleKey.Value = GameSettings.FormatKey(
+                GameSettings.GetKey(GameKeyAction.FlashlightToggle)
+            );
+            _reloadKey.Value = GameSettings.FormatKey(
+                GameSettings.GetKey(GameKeyAction.FlashlightReload)
+            );
+            _pdaKey.Value = GameSettings.FormatKey(GameSettings.GetKey(GameKeyAction.PdaToggle));
+            if (_equipmentPrompt != null)
+            {
+                _equipmentPrompt.GetComponent<KeyBindingHint>().SetAction(action);
+            }
+
+            SetPromptEntry(_equipmentLocalization, entryKey);
+            PositionPrompt(_equipmentPrompt, worldPosition, viewCamera);
+        }
+
+        public void ShowActionAt(int index, KeyInteraction interaction, Camera viewCamera)
+        {
+            if (_interactionPrompt == null)
+            {
+                return;
+            }
+
+            if (index == _actionPrompts.Count)
+            {
+                var label = Instantiate(_interactionPrompt, _interactionParent);
+                label.name = "KeyActionPrompt";
+                _actionPrompts.Add(label);
+            }
+
+            var prompt = _actionPrompts[index];
+            prompt.GetComponent<KeyBindingHint>().SetAction(interaction.Action);
+            SetPromptEntry(
+                prompt.GetComponent<LocalizeStringEvent>(),
+                interaction.Action.HintEntry
+            );
+            PositionPrompt(prompt, interaction.WorldPosition, viewCamera);
+        }
+
+        public void HideActionHintsFrom(int index)
+        {
+            for (int i = index; i < _actionPrompts.Count; i++)
+            {
+                SetPromptVisible(_actionPrompts[i], false);
+            }
+        }
+
+        private static void SetPromptEntry(LocalizeStringEvent localization, string entryKey)
+        {
+            if (
+                localization != null
+                && localization.StringReference.TableEntryReference.Key != entryKey
+            )
+            {
+                localization.StringReference.TableEntryReference = entryKey;
+                localization.RefreshString();
+            }
+        }
+
+        private void PositionPrompt(TMPro.TMP_Text label, Vector3 worldPosition, Camera viewCamera)
+        {
+            if (label == null || _canvas == null || _interactionParent == null)
+            {
+                return;
+            }
+
+            Vector3 screen = viewCamera.WorldToScreenPoint(worldPosition);
+            Camera canvasCamera =
+                _canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : _canvas.worldCamera;
+            if (
+                !RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    _interactionParent,
+                    screen,
+                    canvasCamera,
+                    out Vector2 point
+                )
+            )
+            {
+                SetPromptVisible(label, false);
+                return;
+            }
+
+            SetPromptVisible(label, true);
+            if (
+                label.fontSharedMaterial != null
+                && label.fontSharedMaterial.HasProperty(TMPro.ShaderUtilities.ID_OutlineWidth)
+                && !Mathf.Approximately(label.outlineWidth, InteractionOutlineWidth)
+            )
+            {
+                // 현재 언어의 폰트 재질을 사용해 이전 언어의 아틀라스가 재사용되지 않게 한다.
+                var material = label.fontMaterial;
+                material.SetColor(TMPro.ShaderUtilities.ID_OutlineColor, Color.black);
+                material.SetFloat(TMPro.ShaderUtilities.ID_OutlineWidth, InteractionOutlineWidth);
+                label.UpdateMeshPadding();
+                label.havePropertiesChanged = true;
+            }
+
+            Rect bounds = _interactionParent.rect;
+            float halfWidth = Mathf.Min(label.preferredWidth * 0.5f + 12f, bounds.width * 0.5f);
+            float height = Mathf.Min(label.preferredHeight + 12f, bounds.height);
+            label.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+            point += _interactionOffset;
+            point.x = Mathf.Clamp(point.x, bounds.xMin + halfWidth, bounds.xMax - halfWidth);
+            point.y = Mathf.Clamp(point.y, bounds.yMin, bounds.yMax - height);
+            label.rectTransform.localPosition = new Vector3(point.x, point.y, 0f);
+            if (label.havePropertiesChanged)
+            {
+                label.ForceMeshUpdate();
+            }
+
+            if (!_promptBackdrops.TryGetValue(label, out var backdrop))
+            {
+                var backdropObject = new GameObject(
+                    label.name + "Backdrop",
+                    typeof(RectTransform),
+                    typeof(UnityEngine.UI.Image)
+                );
+                backdropObject.transform.SetParent(_interactionParent, false);
+                backdropObject.transform.SetSiblingIndex(label.transform.GetSiblingIndex());
+                backdrop = backdropObject.GetComponent<UnityEngine.UI.Image>();
+                backdrop.color = new Color(0f, 0f, 0f, 0.45f);
+                backdrop.raycastTarget = false;
+                _promptBackdrops.Add(label, backdrop);
+            }
+
+            var backdropRect = backdrop.rectTransform;
+            backdropRect.anchorMin = label.rectTransform.anchorMin;
+            backdropRect.anchorMax = label.rectTransform.anchorMax;
+            backdropRect.pivot = new Vector2(0.5f, 0.5f);
+            Bounds textBounds = label.textBounds;
+            backdropRect.sizeDelta = new Vector2(
+                Mathf.Min(textBounds.size.x + 24f, bounds.width),
+                Mathf.Min(textBounds.size.y + 12f, bounds.height)
+            );
+            backdropRect.position = label.rectTransform.TransformPoint(textBounds.center);
+            backdrop.gameObject.SetActive(true);
+        }
+
+        private void SetPromptVisible(TMPro.TMP_Text label, bool visible)
+        {
+            if (label == null)
+            {
+                return;
+            }
+
+            if (label.gameObject.activeSelf != visible)
+            {
+                label.gameObject.SetActive(visible);
+            }
+
+            if (_promptBackdrops.TryGetValue(label, out var backdrop))
+            {
+                backdrop.gameObject.SetActive(visible);
+            }
+        }
+
+        public void SetEquipmentVisible(bool visible)
+        {
+            SetPromptVisible(_equipmentPrompt, visible);
+        }
+
         public void SetInteractionVisible(bool visible)
         {
-            if (_interactionPrompt != null && _interactionPrompt.gameObject.activeSelf != visible)
-            {
-                _interactionPrompt.gameObject.SetActive(visible);
-            }
+            SetPromptVisible(_interactionPrompt, visible);
         }
     }
 }

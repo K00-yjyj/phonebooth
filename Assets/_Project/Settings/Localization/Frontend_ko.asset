@@ -541,6 +541,86 @@ MonoBehaviour:
       \uB3D9\uAE30\uD654\uD558\uC138\uC694"
     m_Metadata:
       m_Items: []
+  - m_Id: 2147441339731968
+    m_Localized: "[{key}] \uBC30\uD130\uB9AC \uC90D\uAE30"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2147441385869312
+    m_Localized: "[{key}] \uCE94 \uC90D\uAE30"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2147441385869313
+    m_Localized: "[{key}] {floor}\uCE35\uC73C\uB85C \uC774\uB3D9"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2147441385869314
+    m_Localized: "[{key}] \uC5D8\uB9AC\uBCA0\uC774\uD130 \uD638\uCD9C"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2147441385869315
+    m_Localized: "[{key}] \uC218\uD654\uAE30 \uB4E4\uAE30\n\uC9C0\uB3C4 \uC790\uB3D9
+      \uB4F1\uB85D\xB7\uB3D9\uAE30\uD654"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2147441385869316
+    m_Localized: "[{key}] \uC218\uD654\uAE30 \uB0B4\uB824\uB193\uAE30"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2147441385869317
+    m_Localized: "[{key}] \uC804\uD654 \uBC1B\uAE30\n\uC9C0\uB3C4 \uC790\uB3D9 \uB4F1\uB85D\xB7\uB3D9\uAE30\uD654"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2147441385869318
+    m_Localized: "[{key}] \uC190\uC804\uB4F1 ON/OFF"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2147441385869319
+    m_Localized: "[{key}] \uBC30\uD130\uB9AC \uAD50\uCCB4"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2147441385869320
+    m_Localized: "[{toggleKey}] \uC190\uC804\uB4F1 ON/OFF\n[{reloadKey}] \uBC30\uD130\uB9AC
+      \uAD50\uCCB4"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2233346427654144
+    m_Localized: "\uC190\uC804\uB4F1 ON/OFF"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2233346477985792
+    m_Localized: "\uBC30\uD130\uB9AC \uAD50\uCCB4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2233346477985793
+    m_Localized: "PDA \uC9C0\uB3C4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2233346477985794
+    m_Localized: "[{key}] PDA \uC9C0\uB3C4"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2262894649217024
+    m_Localized: "[{toggleKey}] \uC190\uC804\uB4F1 ON/OFF\n[{pdaKey}] PDA \uC5F4\uAE30/\uB2EB\uAE30"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2262894733103104
+    m_Localized: "[{toggleKey}] \uC190\uC804\uB4F1 ON/OFF\n[{pdaKey}] PDA \uC5F4\uAE30/\uB2EB\uAE30\n[{reloadKey}]
+      \uBC30\uD130\uB9AC \uAD50\uCCB4"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
   references:
     version: 2
     RefIds:
@@ -553,3 +633,16 @@ MonoBehaviour:
         - id: 1698696693223439
         - id: 1721017172692999
         - id: 1721017172692993
+        - id: 2147441339731968
+        - id: 2147441385869312
+        - id: 2147441385869313
+        - id: 2147441385869314
+        - id: 2147441385869315
+        - id: 2147441385869316
+        - id: 2147441385869317
+        - id: 2233346477985794
+        - id: 2147441385869318
+        - id: 2147441385869319
+        - id: 2147441385869320
+        - id: 2262894649217024
+        - id: 2262894733103104

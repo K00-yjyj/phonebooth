@@ -108,7 +108,7 @@ namespace FactoryEscape.UI
             if (
                 !altHeld
                 && (_pause == null || !_pause.CapturesInput)
-                && Input.GetKeyDown(KeyCode.Tab)
+                && Input.GetKeyDown(GameSettings.GetKey(GameKeyAction.PdaToggle))
             )
             {
                 if (IsOpen)

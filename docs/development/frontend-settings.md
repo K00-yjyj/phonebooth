@@ -118,3 +118,7 @@ S15P31E107-202 MR 준비 시 최신 develop(e0357a1)을 기준으로 다시 통�
 MR 생성 직전 추가된 develop(7971aa8)의 URP 17.3.0·캐릭터 변경도 반영했다. Package Manager로 Localization 1.5.13과 URP 의존성을 함께 해석했다. URP_PC에서 시작화면·설정 표시, 참가 창, 화면 왕복과 저장값 복원을 다시 확인했고 Play 경고·오류는 0개였다. URP 반영 후 Addressables 콘텐츠 빌드도 성공(9.45초)했다.
 
 검증 화면 캡처: `outputs/review/frontend-settings/`.
+
+## 새 키 행동 자동 등록 (S15P31E107-259)
+
+조작 탭은 기존 7개 키와 `Resources/ControlActions`의 `GameKeyAction` 항목을 함께 제공한다. 손전등 켜기/끄기(기본 F), 배터리 교체(기본 R), PDA 지도(기본 Tab)를 연결했으며, 새 행동도 같은 규격의 에셋을 추가하면 항목이 자동 생성된다. 기존 저장 키 배열의 인덱스는 유지하고 새 행동은 고유 ID로 저장한다. 기존/새 키 사이의 중복 검사, 미리보기·적용·취소·조작 탭 초기화에 함께 포함한다. [기능 담당자용 연결 방법과 검증 범위](interaction-actions.md)를 따른다.

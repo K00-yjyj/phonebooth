@@ -19,6 +19,13 @@ namespace FactoryEscape.UI
     }
 
     [Serializable]
+    public struct ActionKeyBinding
+    {
+        public string Id;
+        public KeyCode Key;
+    }
+
+    [Serializable]
     public sealed class GameSettingsData
     {
         public string Language = "en";
@@ -46,12 +53,52 @@ namespace FactoryEscape.UI
             KeyCode.Alpha4,
             KeyCode.LeftControl,
         };
+        public ActionKeyBinding[] ActionKeys = Array.Empty<ActionKeyBinding>();
 
         public GameSettingsData Copy()
         {
             var copy = (GameSettingsData)MemberwiseClone();
             copy.Keys = (KeyCode[])Keys.Clone();
+            copy.ActionKeys = (ActionKeyBinding[])ActionKeys.Clone();
             return copy;
+        }
+
+        public KeyCode GetKey(GameKeyAction action)
+        {
+            foreach (var binding in ActionKeys)
+            {
+                if (binding.Id == action.Id)
+                {
+                    return binding.Key;
+                }
+            }
+
+            return action.DefaultKey;
+        }
+
+        public void SetKey(GameKeyAction action, KeyCode key)
+        {
+            if (GetKey(action) == key)
+            {
+                return;
+            }
+
+            int index = Array.FindIndex(ActionKeys, binding => binding.Id == action.Id);
+            if (index >= 0)
+            {
+                ActionKeys[index].Key = key;
+            }
+            else
+            {
+                Array.Resize(ref ActionKeys, ActionKeys.Length + 1);
+                ActionKeys[ActionKeys.Length - 1] = new ActionKeyBinding
+                {
+                    Id = action.Id,
+                    Key = key,
+                };
+            }
+
+            Array.Sort(ActionKeys, (a, b) => string.CompareOrdinal(a.Id, b.Id));
         }
 
         public void Validate()
@@ -77,6 +124,23 @@ namespace FactoryEscape.UI
             }
 
             var defaults = new GameSettingsData();
+            ActionKeys ??= Array.Empty<ActionKeyBinding>();
+            for (int i = ActionKeys.Length - 1; i >= 0; i--)
+            {
+                var binding = ActionKeys[i];
+                if (
+                    string.IsNullOrEmpty(binding.Id)
+                    || !Enum.IsDefined(typeof(KeyCode), binding.Key)
+                    || binding.Key == KeyCode.None
+                    || binding.Key >= KeyCode.Mouse0
+                )
+                {
+                    var valid = new System.Collections.Generic.List<ActionKeyBinding>(ActionKeys);
+                    valid.RemoveAt(i);
+                    ActionKeys = valid.ToArray();
+                }
+            }
+
             if (Keys == null || Keys.Length != defaults.Keys.Length)
             {
                 if (Keys != null)

@@ -54,7 +54,8 @@ namespace FactoryEscape.Telephone
         private void Update()
         {
             bool holding = IsHeldByLocalPlayer();
-            if (holding && !_focused)
+            bool justOpened = holding && !_focused;
+            if (justOpened)
             {
                 BeginFocus();
             }
@@ -89,7 +90,8 @@ namespace FactoryEscape.Telephone
                 UpdateMap();
             }
 
-            if (Input.GetKeyDown(GameSettings.GetKey(GameControlAction.Interact)))
+            // 수화기를 든 E 입력이 화면을 연 같은 프레임에 내려놓기로 다시 처리되지 않게 한다.
+            if (!justOpened && Input.GetKeyDown(GameSettings.GetKey(GameControlAction.Interact)))
             {
                 _booth.Interact(_player);
             }

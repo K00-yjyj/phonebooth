@@ -13,10 +13,6 @@ namespace FactoryEscape.Items
     // 각 피어는 모든 플레이어의 카메라에 손전등 모델(FlashlightModel)을 달아 다른 사람 불빛도 보이게 한다.
     public sealed class Flashlights : NetworkBehaviour
     {
-        // 키 설정에 손전등 항목이 생기기 전까지 고정 키를 쓴다.
-        private const KeyCode ToggleKey = KeyCode.F;
-        private const KeyCode ReloadKey = KeyCode.R;
-
         // 플레이어 오브젝트를 다시 찾는 간격(초). 접속·퇴장 때만 바뀐다.
         private const float PlayerScanInterval = 1f;
 
@@ -116,12 +112,16 @@ namespace FactoryEscape.Items
             }
 
             ulong me = NetworkManager.LocalClientId;
-            if (Input.GetKeyDown(ToggleKey))
+            if (Input.GetKeyDown(GameSettings.GetKey(GameKeyAction.FlashlightToggle)))
             {
                 ToggleRpc();
             }
 
-            if (Input.GetKeyDown(ReloadKey) && GetCharge(me) < 1f && HasBattery(me))
+            if (
+                Input.GetKeyDown(GameSettings.GetKey(GameKeyAction.FlashlightReload))
+                && GetCharge(me) < 1f
+                && HasBattery(me)
+            )
             {
                 ReloadRpc(HotbarView.SelectedSlot);
             }

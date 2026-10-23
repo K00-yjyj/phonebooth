@@ -12,6 +12,8 @@ namespace FactoryEscape.Escape
         [SerializeField]
         private int _floor; // 0 = 1층. 호출 버튼은 버튼이 붙은 층
 
+        public int Floor => _floor;
+
         // 이동 중에는 RequestFloor가 어차피 무시하므로 상호작용 대상으로 잡지 않는다.
         public bool CanInteract(FirstPersonPlayerController player) =>
             player != null && !player.IsDead && !_shaft.IsMoving;

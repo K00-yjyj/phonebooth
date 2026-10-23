@@ -529,6 +529,96 @@ MonoBehaviour:
     m_Localized: VISIT A BOOTH TO REGISTER OR SYNC MAPS
     m_Metadata:
       m_Items: []
+  - m_Id: 2147441339731968
+    m_Localized: '[{key}] PICK UP BATTERY'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2147441385869312
+    m_Localized: '[{key}] PICK UP CAN'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2147441385869313
+    m_Localized: '[{key}] GO TO FLOOR {floor}'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2147441385869314
+    m_Localized: '[{key}] CALL ELEVATOR'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2147441385869315
+    m_Localized: '[{key}] LIFT RECEIVER
+
+      AUTO REGISTER / SYNC MAP'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2147441385869316
+    m_Localized: '[{key}] HANG UP'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2147441385869317
+    m_Localized: '[{key}] ANSWER CALL
+
+      AUTO REGISTER / SYNC MAP'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2147441385869318
+    m_Localized: '[{key}] FLASHLIGHT ON/OFF'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2147441385869319
+    m_Localized: '[{key}] RELOAD BATTERY'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2147441385869320
+    m_Localized: '[{toggleKey}] FLASHLIGHT ON/OFF
+
+      [{reloadKey}] RELOAD BATTERY'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2233346427654144
+    m_Localized: FLASHLIGHT ON/OFF
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2233346477985792
+    m_Localized: RELOAD BATTERY
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2233346477985793
+    m_Localized: PDA MAP
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2233346477985794
+    m_Localized: '[{key}] PDA MAP'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2262894649217024
+    m_Localized: '[{toggleKey}] FLASHLIGHT ON/OFF
+
+      [{pdaKey}] OPEN/CLOSE PDA'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2262894733103104
+    m_Localized: '[{toggleKey}] FLASHLIGHT ON/OFF
+
+      [{pdaKey}] OPEN/CLOSE PDA
+
+      [{reloadKey}]
+      RELOAD BATTERY'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
   references:
     version: 2
     RefIds:
@@ -541,3 +631,16 @@ MonoBehaviour:
         - id: 1698696693223439
         - id: 1721017172692999
         - id: 1721017172692993
+        - id: 2147441339731968
+        - id: 2147441385869312
+        - id: 2147441385869313
+        - id: 2147441385869314
+        - id: 2147441385869315
+        - id: 2147441385869316
+        - id: 2147441385869317
+        - id: 2233346477985794
+        - id: 2147441385869318
+        - id: 2147441385869319
+        - id: 2147441385869320
+        - id: 2262894649217024
+        - id: 2262894733103104

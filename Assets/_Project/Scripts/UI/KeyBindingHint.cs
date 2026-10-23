@@ -11,6 +11,9 @@ namespace FactoryEscape.UI
         [SerializeField]
         private GameControlAction _action = GameControlAction.Interact;
 
+        [SerializeField]
+        private GameKeyAction _keyAction;
+
         private LocalizeStringEvent _localization;
 
         private void Awake()
@@ -31,13 +34,31 @@ namespace FactoryEscape.UI
 
         private void RefreshKey()
         {
+            if (_localization == null)
+            {
+                _localization = GetComponent<LocalizeStringEvent>();
+            }
+
             if (
                 _localization.StringReference.TryGetValue("key", out var variable)
                 && variable is StringVariable key
             )
             {
-                key.Value = GameSettings.FormatKey(GameSettings.GetKey(_action));
+                key.Value = GameSettings.FormatKey(
+                    _keyAction != null
+                        ? GameSettings.GetKey(_keyAction)
+                        : GameSettings.GetKey(_action)
+                );
                 _localization.RefreshString();
+            }
+        }
+
+        public void SetAction(GameKeyAction action)
+        {
+            if (_keyAction != action)
+            {
+                _keyAction = action;
+                RefreshKey();
             }
         }
     }
