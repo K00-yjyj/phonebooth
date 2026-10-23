@@ -78,7 +78,11 @@ namespace FactoryEscape.Voice
 
             // 세션이 피어 출력을 먼저 만든 뒤에 붙도록 세션 생성 뒤에 구독한다.
             _client.OnPeerJoined += AttachProximity;
-            _client.OnPeerLeft += peerId => _outputs.Remove(peerId);
+            _client.OnPeerLeft += peerId =>
+            {
+                _outputs.Remove(peerId);
+                _lastVoiceTimes.Remove((ulong)peerId);
+            };
             _client.OnReceivedPeerAudioFrame += OnPeerFrame;
 
             var network = NetworkManager.Singleton;
@@ -134,11 +138,16 @@ namespace FactoryEscape.Voice
                 var emitter = client.PlayerObject.GetComponent<VoiceNoiseEmitter>();
                 if (emitter != null)
                 {
-                    emitter.IsSpeaking =
-                        _lastVoiceTimes.TryGetValue(client.ClientId, out var last)
-                        && Time.time - last < SpeakingHoldSeconds;
+                    emitter.IsSpeaking = IsSpeaking(client.ClientId);
                 }
             }
+        }
+
+        // 수신한 음성 프레임과 로컬 VAD 통과 프레임을 함께 읽어 UI도 실제 발화 상태를 쓴다.
+        public bool IsSpeaking(ulong clientId)
+        {
+            return _lastVoiceTimes.TryGetValue(clientId, out var last)
+                && Time.time - last < SpeakingHoldSeconds;
         }
 
         // 생존자와 사망자 음성은 서버에서 양방향으로 분리한다(UniVoice 태그 라우팅).

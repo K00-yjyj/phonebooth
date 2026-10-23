@@ -1,6 +1,9 @@
+using System;
+using FactoryEscape.Networking;
 using FactoryEscape.Voice;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Localization.Settings;
 using UnityEngine.UI;
 
 namespace FactoryEscape.UI
@@ -39,7 +42,17 @@ namespace FactoryEscape.UI
         [SerializeField]
         private Slider _voiceVolume;
 
+        [SerializeField]
+        private TMP_InputField _nickname;
+
+        [SerializeField]
+        private Button _applyNickname;
+
+        public event Action<string> NicknameSubmitted;
+
         private ulong _clientId;
+        private bool _isLocal;
+        private string _playerName;
 
         // 음소거를 풀 때 돌아갈 볼륨.
         private float _volumeBeforeMute = 1f;
@@ -48,27 +61,70 @@ namespace FactoryEscape.UI
         {
             _voiceVolume.onValueChanged.AddListener(SetVolume);
             _muteButton.onClick.AddListener(ToggleMute);
+            _nickname.characterLimit = LobbyRoster.MaxNicknameLength;
+            _nickname.onValueChanged.AddListener(OnNicknameEdited);
+            _nickname.onSubmit.AddListener(SubmitNickname);
+            _applyNickname.onClick.AddListener(() => SubmitNickname(_nickname.text));
         }
 
         public void Show(ulong clientId, string playerName, bool isLocal)
         {
+            if (clientId != _clientId || isLocal != _isLocal || _nickname.text == _playerName)
+            {
+                _nickname.SetTextWithoutNotify(playerName);
+            }
+
             if (clientId != _clientId)
             {
                 _clientId = clientId;
                 _volumeBeforeMute = 1f;
             }
 
+            _isLocal = isLocal;
+            _playerName = playerName;
             _name.text = playerName;
             _name.fontStyle = isLocal ? FontStyles.Bold : FontStyles.Normal;
             _background.color = isLocal ? _localBackground : _otherBackground;
             _localMark.SetActive(isLocal);
 
-            // 내 목소리는 내가 듣지 않으므로 볼륨 조절을 숨긴다.
+            // 내 줄은 닉네임을 수정하고, 다른 참가자의 줄은 듣기 볼륨을 조절한다.
             _muteButton.gameObject.SetActive(!isLocal);
             _voiceVolume.gameObject.SetActive(!isLocal);
+            _nickname.gameObject.SetActive(isLocal);
+            _applyNickname.gameObject.SetActive(isLocal);
+            _nickname.placeholder.GetComponent<TMP_Text>().text = Translate("lobbyNickname");
+            _applyNickname.GetComponentInChildren<TMP_Text>().text = Translate(
+                "lobbyNicknameApply"
+            );
+            OnNicknameEdited(_nickname.text);
             var volume = PlayerVoiceVolumes.Get(clientId);
             _voiceVolume.SetValueWithoutNotify(volume);
             RefreshMuteIcon(volume);
+        }
+
+        private void OnNicknameEdited(string nickname)
+        {
+            var value = nickname.Trim();
+            _applyNickname.interactable =
+                _isLocal && LobbyRoster.IsValidNickname(value) && value != _playerName;
+        }
+
+        private void SubmitNickname(string nickname)
+        {
+            OnNicknameEdited(nickname);
+            if (!_applyNickname.interactable)
+            {
+                return;
+            }
+
+            var value = nickname.Trim();
+            _nickname.SetTextWithoutNotify(value);
+            NicknameSubmitted?.Invoke(value);
+        }
+
+        private static string Translate(string key)
+        {
+            return LocalizationSettings.StringDatabase.GetLocalizedString("Frontend", key);
         }
 
         private void ToggleMute()

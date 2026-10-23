@@ -11,6 +11,9 @@ namespace FactoryEscape.UI
         public const string FlashlightToggle = "flashlight.toggle";
         public const string FlashlightReload = "flashlight.reload";
         public const string PdaToggle = "pda.toggle";
+        public const string SpectatorPrevious = "spectator.previous";
+        public const string SpectatorNext = "spectator.next";
+        public const string SpectatorMonster = "spectator.monster";
 
         [SerializeField, Tooltip("저장에 쓰는 고유 ID. 배포 후에는 바꾸지 않는다.")]
         private string _id;
@@ -30,11 +33,15 @@ namespace FactoryEscape.UI
         [SerializeField]
         private InteractionInputMode _inputMode;
 
+        [SerializeField, Tooltip("사망자 관전 전용 키는 생존 중 조작과 같은 키를 쓸 수 있다.")]
+        private bool _spectatorOnly;
+
         private static GameKeyAction[] _all;
 
         public string Id => _id;
         public KeyCode DefaultKey => _defaultKey;
         public string SettingsEntry => _settingsEntry;
+        public bool SpectatorOnly => _spectatorOnly;
         public InteractionInstruction Instruction => new(_actionEntry, _inputMode);
 
         public static IReadOnlyList<GameKeyAction> All

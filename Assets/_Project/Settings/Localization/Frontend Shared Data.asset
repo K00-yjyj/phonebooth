@@ -599,6 +599,58 @@ MonoBehaviour:
     m_Key: interactionGlassMazeButton
     m_Metadata:
       m_Items: []
+  - m_Id: 2432569261625344
+    m_Key: lobbyNickname
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2432569311956992
+    m_Key: lobbyNicknameApply
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441113948065792
+    m_Key: spectatorTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441114010980352
+    m_Key: spectatorMonsterTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441114010980353
+    m_Key: spectatorPreviousHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441114015174656
+    m_Key: spectatorNextHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441114015174657
+    m_Key: spectatorMonsterHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441114015174658
+    m_Key: keySpectatorPrevious
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441114015174659
+    m_Key: keySpectatorNext
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441114015174660
+    m_Key: keySpectatorMonster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2453747195908096
+    m_Key: spectatorPreviousAction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2453747258822656
+    m_Key: spectatorNextAction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2453747258822657
+    m_Key: spectatorMonsterAction
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

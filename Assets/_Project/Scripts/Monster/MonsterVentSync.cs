@@ -17,6 +17,8 @@ namespace FactoryEscape.Monster
         private MonsterBrain _brain;
         private NetworkTransform _networkTransform;
 
+        public bool IsInVent => _inVent.Value;
+
         private void Awake()
         {
             _brain = GetComponent<MonsterBrain>();

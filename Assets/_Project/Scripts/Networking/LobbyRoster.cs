@@ -1,4 +1,5 @@
 using System;
+using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -8,6 +9,7 @@ namespace FactoryEscape.Networking
     {
         public ulong ClientId;
         public bool Signed;
+        public FixedString64Bytes Nickname;
 
         // 계약서 도장 칸 번호(0부터). 나간 사람 자리는 다음에 들어온 사람이 채운다.
         public int Seat;
@@ -18,17 +20,23 @@ namespace FactoryEscape.Networking
             serializer.SerializeValue(ref ClientId);
             serializer.SerializeValue(ref Signed);
             serializer.SerializeValue(ref Seat);
+            serializer.SerializeValue(ref Nickname);
         }
 
         public bool Equals(LobbyMember other)
         {
-            return ClientId == other.ClientId && Signed == other.Signed && Seat == other.Seat;
+            return ClientId == other.ClientId
+                && Signed == other.Signed
+                && Seat == other.Seat
+                && Nickname.Equals(other.Nickname);
         }
     }
 
     // 로비 참가자와 계약서 서명 상태. 접속 목록은 서버만 알기 때문에 서버가 갱신해 모두에게 동기화한다.
     public class LobbyRoster : NetworkBehaviour
     {
+        public const int MaxNicknameLength = 16;
+
         // 로비 계약서의 도장 자리 수. 이보다 큰 자리 번호는 자동 서명된다.
         [SerializeField, Min(0)]
         private int _stampSlotCount = 4;
@@ -109,6 +117,39 @@ namespace FactoryEscape.Networking
         {
             var index = IndexOf(clientId);
             return index >= 0 && Members[index].Signed;
+        }
+
+        public static bool IsValidNickname(string nickname)
+        {
+            if (string.IsNullOrWhiteSpace(nickname) || nickname.Length > MaxNicknameLength)
+            {
+                return false;
+            }
+
+            foreach (var character in nickname)
+            {
+                if (char.IsControl(character) || character == '<' || character == '>')
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        [Rpc(SendTo.Server)]
+        public void SetNicknameRpc(FixedString64Bytes nickname, RpcParams rpcParams = default)
+        {
+            var value = nickname.ToString().Trim();
+            var index = IndexOf(rpcParams.Receive.SenderClientId);
+            if (index < 0 || !IsValidNickname(value))
+            {
+                return;
+            }
+
+            var member = Members[index];
+            member.Nickname = new FixedString64Bytes(value);
+            Members[index] = member;
         }
 
         [Rpc(SendTo.Server)]

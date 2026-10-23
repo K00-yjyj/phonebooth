@@ -56,10 +56,12 @@ namespace FactoryEscape.UI
             GameKeyAction action = null
         )
         {
+            var spectatorOnly = action != null && action.SpectatorOnly;
             for (int i = 0; i < settings.Keys.Length; i++)
             {
                 if (
-                    i != legacyIndex
+                    !spectatorOnly
+                    && i != legacyIndex
                     && IsConfigurableAction((GameControlAction)i)
                     && settings.Keys[i] == key
                 )
@@ -70,7 +72,11 @@ namespace FactoryEscape.UI
 
             foreach (var other in GameKeyAction.All)
             {
-                if (other != action && settings.GetKey(other) == key)
+                if (
+                    other != action
+                    && other.SpectatorOnly == spectatorOnly
+                    && settings.GetKey(other) == key
+                )
                 {
                     return true;
                 }

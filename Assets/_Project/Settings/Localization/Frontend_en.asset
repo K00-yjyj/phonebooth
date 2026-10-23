@@ -699,25 +699,80 @@ MonoBehaviour:
       m_Items:
       - rid: 313224911569813585
   - m_Id: 8139052980188181
-    m_Localized: "RAISE PRESSURE"
+    m_Localized: RAISE PRESSURE
     m_Metadata:
       m_Items:
       - rid: 313224911569813585
   - m_Id: 8139052980188182
-    m_Localized: "LOWER PRESSURE"
+    m_Localized: LOWER PRESSURE
     m_Metadata:
       m_Items:
       - rid: 313224911569813585
   - m_Id: 8139052980188183
-    m_Localized: "CONFIRM PRESSURE"
+    m_Localized: CONFIRM PRESSURE
     m_Metadata:
       m_Items:
       - rid: 313224911569813585
   - m_Id: 2442041621798912
-    m_Localized: "PRESS BUTTON"
+    m_Localized: PRESS BUTTON
     m_Metadata:
       m_Items:
       - rid: 313224911569813585
+  - m_Id: 2432569261625344
+    m_Localized: Nickname
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2432569311956992
+    m_Localized: Apply
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441113948065792
+    m_Localized: Spectating
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441114010980352
+    m_Localized: Monster view
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441114010980353
+    m_Localized: '[{key}] Previous'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2441114015174656
+    m_Localized: '[{key}] Next'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2441114015174657
+    m_Localized: '[{key}] Monster view'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2441114015174658
+    m_Localized: 'Spectator: previous player'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441114015174659
+    m_Localized: 'Spectator: next player'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441114015174660
+    m_Localized: 'Spectator: monster view'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2453747195908096
+    m_Localized: Previous
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2453747258822656
+    m_Localized: Next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2453747258822657
+    m_Localized: Monster view
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -762,3 +817,6 @@ MonoBehaviour:
         - id: 8139052980188182
         - id: 8139052980188183
         - id: 2442041621798912
+        - id: 2441114010980353
+        - id: 2441114015174656
+        - id: 2441114015174657

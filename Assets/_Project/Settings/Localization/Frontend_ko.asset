@@ -697,17 +697,17 @@ MonoBehaviour:
       m_Items:
       - rid: 313224911569813584
   - m_Id: 8139052980188181
-    m_Localized: "\uc555\ub825 \uc62c\ub9ac\uae30"
+    m_Localized: "\uC555\uB825 \uC62C\uB9AC\uAE30"
     m_Metadata:
       m_Items:
       - rid: 313224911569813584
   - m_Id: 8139052980188182
-    m_Localized: "\uc555\ub825 \ub0b4\ub9ac\uae30"
+    m_Localized: "\uC555\uB825 \uB0B4\uB9AC\uAE30"
     m_Metadata:
       m_Items:
       - rid: 313224911569813584
   - m_Id: 8139052980188183
-    m_Localized: "\uc555\ub825 \ud655\uc815"
+    m_Localized: "\uC555\uB825 \uD655\uC815"
     m_Metadata:
       m_Items:
       - rid: 313224911569813584
@@ -716,6 +716,61 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 313224911569813584
+  - m_Id: 2432569261625344
+    m_Localized: "\uB2C9\uB124\uC784"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2432569311956992
+    m_Localized: "\uBCC0\uACBD"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441113948065792
+    m_Localized: "\uAD00\uC804 \uC911"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441114010980352
+    m_Localized: "\uAD34\uBB3C\uC2DC\uC810"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441114010980353
+    m_Localized: "[{key}] \uC774\uC804"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2441114015174656
+    m_Localized: "[{key}] \uB2E4\uC74C"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2441114015174657
+    m_Localized: "[{key}] \uAD34\uBB3C\uC2DC\uC810"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2441114015174658
+    m_Localized: "\uAD00\uC804: \uC774\uC804 \uB300\uC0C1"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441114015174659
+    m_Localized: "\uAD00\uC804: \uB2E4\uC74C \uB300\uC0C1"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2441114015174660
+    m_Localized: "\uAD00\uC804: \uAD34\uBB3C\uC2DC\uC810"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2453747195908096
+    m_Localized: "\uC774\uC804"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2453747258822656
+    m_Localized: "\uB2E4\uC74C"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2453747258822657
+    m_Localized: "\uAD34\uBB3C\uC2DC\uC810"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -760,3 +815,6 @@ MonoBehaviour:
         - id: 8139052980188182
         - id: 8139052980188183
         - id: 2442041621798912
+        - id: 2441114010980353
+        - id: 2441114015174656
+        - id: 2441114015174657
