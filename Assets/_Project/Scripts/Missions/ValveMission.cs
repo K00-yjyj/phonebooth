@@ -47,6 +47,7 @@ namespace FactoryEscape.Missions
         private readonly NetworkVariable<sbyte> _direction = new NetworkVariable<sbyte>();
 
         private float _nextNoise;
+        private bool _stopSent;
 
         public int Target => _target.Value;
         public float Pressure => _pressure.Value;
@@ -100,7 +101,7 @@ namespace FactoryEscape.Missions
             }
 
             _worker.Value = sender;
-            _direction.Value = direction;
+            _direction.Value = (sbyte)System.Math.Sign(direction);
             _nextNoise = Time.time;
         }
 
@@ -142,8 +143,14 @@ namespace FactoryEscape.Missions
                 UpdateServer();
             }
 
-            if (_worker.Value == NetworkManager.LocalClientId && !StillHolding())
+            // 서버의 작업자 해제가 돌아오기 전까지 매 프레임 다시 보내지 않게 한 번만 보낸다.
+            if (_worker.Value != NetworkManager.LocalClientId)
             {
+                _stopSent = false;
+            }
+            else if (!_stopSent && !StillHolding())
+            {
+                _stopSent = true;
                 StopAdjustRpc();
             }
 

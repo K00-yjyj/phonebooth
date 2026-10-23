@@ -101,15 +101,21 @@ namespace FactoryEscape.Missions
             }
 
             _completed.Value++;
-            if (_completed.Value >= _target.Value)
-            {
-                _escapeUnlocked.Value = true;
-            }
+            UnlockIfGoalReached();
 
             Debug.Log(
                 $"[MissionDirector] {mission.name} 완료 ({_completed.Value}/{_target.Value})"
                     + (GoalReached ? " 탈출 가능" : "")
             );
+        }
+
+        // 목표는 배치가 끝나야 정해진다. 그 전(목표 0)에 완료가 보고돼도 탈출을 열지 않는다.
+        private void UnlockIfGoalReached()
+        {
+            if (_target.Value > 0 && _completed.Value >= _target.Value)
+            {
+                _escapeUnlocked.Value = true;
+            }
         }
 
         private void OnCompletedChanged(int previous, int current)
@@ -211,6 +217,9 @@ namespace FactoryEscape.Missions
 
             _placed.Value = placed;
             _target.Value = _settings.EscapeTarget(placed);
+
+            // 스폰 중에 바로 완료된 미션(정보 단말기·부품 자리를 못 찾은 경우)은 목표가 정해진 지금 반영한다.
+            UnlockIfGoalReached();
             if (placed == 0)
             {
                 Debug.LogError(

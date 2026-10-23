@@ -29,6 +29,7 @@ namespace FactoryEscape.Missions
 
         private MaterialPropertyBlock _lampBlock;
         private float _nextNoise;
+        private bool _stopSent;
 
         public float Progress => _progress.Value;
         public ulong Worker => _worker.Value;
@@ -94,8 +95,14 @@ namespace FactoryEscape.Missions
                 UpdateServer();
             }
 
-            if (_worker.Value == NetworkManager.LocalClientId && !StillHolding())
+            // 서버의 작업자 해제가 돌아오기 전까지 매 프레임 다시 보내지 않게 한 번만 보낸다.
+            if (_worker.Value != NetworkManager.LocalClientId)
             {
+                _stopSent = false;
+            }
+            else if (!_stopSent && !StillHolding())
+            {
+                _stopSent = true;
                 StopWorkRpc();
             }
 
