@@ -45,6 +45,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-266 괴물 학습 씬 오프라인 부트스트랩 구현 (`Scenes/Sandbox/MonsterTraining`, Linux 서버 빌드 메뉴)
 - S15P31E107-268 괴물 학습용 플레이어 봇 구현 (`Scripts/Monster/Learning/PlayerBot`)
 - S15P31E107-276 플레이어 달리기 속도를 기획서 값 5.5 m/s로 조정 (`NetworkPlayer.prefab`, 윤지 님 영역, 사전 공유)
+- S15P31E107-278 플레이어 시체를 괴물 길찾기 장애물로 처리 (`PlayerHealth`)
 
 ## 작업 메모
 

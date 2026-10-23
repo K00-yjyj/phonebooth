@@ -2,6 +2,7 @@ using System;
 using FactoryEscape.Monster;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace FactoryEscape.Player
 {
@@ -45,6 +46,7 @@ namespace FactoryEscape.Player
             if (_isDead.Value)
             {
                 _target.IsAlive = false;
+                BecomeCorpse();
             }
         }
 
@@ -89,9 +91,44 @@ namespace FactoryEscape.Player
             if (dead)
             {
                 _target.IsAlive = false;
+                BecomeCorpse();
             }
 
             Changed?.Invoke();
+        }
+
+        // 괴물은 NavMesh로 움직여 콜라이더를 무시하므로, 시체 자리에 NavMesh 구멍을 내 통과하지 않고 돌아가게 한다.
+        // 학습 봇처럼 NavMeshAgent가 있으면 먼저 끈다. 켜 둔 에이전트는 괴물이 피하려다 그 자리에서 비비게 만든다.
+        private void BecomeCorpse()
+        {
+            if (TryGetComponent(out NavMeshObstacle _))
+            {
+                return;
+            }
+
+            float radius = 0.35f;
+            float height = 1.8f;
+            Vector3 center = Vector3.up * (height * 0.5f);
+            if (TryGetComponent(out NavMeshAgent agent))
+            {
+                radius = agent.radius;
+                height = agent.height;
+                center = Vector3.up * (height * 0.5f);
+                agent.enabled = false;
+            }
+            else if (TryGetComponent(out CharacterController body))
+            {
+                radius = body.radius;
+                height = body.height;
+                center = body.center;
+            }
+
+            NavMeshObstacle obstacle = gameObject.AddComponent<NavMeshObstacle>();
+            obstacle.shape = NavMeshObstacleShape.Capsule;
+            obstacle.center = center;
+            obstacle.radius = radius;
+            obstacle.height = height;
+            obstacle.carving = true;
         }
     }
 }
