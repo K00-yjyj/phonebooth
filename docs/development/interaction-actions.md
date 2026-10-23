@@ -17,7 +17,7 @@ public InteractionInstruction Instruction =>
 
 한 번 누르는 행동은 `new("interactionDoorOpen")`처럼 동작 이름만 지정한다. `interactionDoorOpen`의 한국어가 `문 열기`이면 `[E] 문 열기`가 생성된다. 상태가 바뀌면 `Instruction`에서 다른 동작 이름을 반환할 수 있다. 층 번호가 필요한 동작은 `floor` 인수와 번역의 `{floor}`를 사용한다.
 
-밸브 조작부 `ValveControl`도 이 정의를 사용한다. 압력 올리기·내리기는 Hold, 압력 확정은 Press다. `ValveMission`의 지속 입력은 선택된 조작부의 `Instruction.IsHeld`를 읽는다. `ValveStation`의 기존 안내 컴포넌트는 위치·시야 설정을 유지하고 문구 덮어쓰기를 비워 자동 문장을 사용한다.
+밸브 조작부 `ValveControl`도 이 정의를 사용한다. 압력 올리기·내리기는 Hold, 압력 확정은 Press다. `ValveMission`의 지속 입력은 선택된 조작부의 `Instruction.IsHeld`를 읽는다. `ValveStation`의 기존 안내 컴포넌트는 위치·시야 설정을 유지하고 문구 덮어쓰기를 비워 자동 문장을 사용한다. 보안 코드 키패드 버튼 `KeypadButton`은 `interactionKeypadDigit`·`interactionKeypadClear`·`interactionKeypadEnter`(모두 Press)를 쓰고, 숫자 버튼은 숫자를 `floor` 인수로 넘겨 `[E] 5 누르기`처럼 표시하며, 버튼이 작고 붙어 있어 `InteractionHint`의 `Requires Aim`을 켠다.
 
 `CanInteract(player)`는 실제 사용 가능 조건이다. 위치·시선 조건은 같은 GameObject의 `InteractionHint`에서 `Anchor`, `Requires Aim`으로 지정한다. `Entry Key`가 비었거나 기존 기본값 `hudInteract`이면 자동 안내를 유지한다. 별도의 특수 문장으로 덮어쓸 때만 한영 Smart String 키를 지정하며, 동적 변경은 `SetEntry(string)`로 한다. 임의의 입력 코드에서 동작 의미를 추론하는 기능은 아니다.
 

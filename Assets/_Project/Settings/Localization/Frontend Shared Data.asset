@@ -651,6 +651,18 @@ MonoBehaviour:
     m_Key: spectatorMonsterAction
     m_Metadata:
       m_Items: []
+  - m_Id: 2488340266180608
+    m_Key: interactionKeypadDigit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2488340379426816
+    m_Key: interactionKeypadClear
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2488340379426817
+    m_Key: interactionKeypadEnter
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

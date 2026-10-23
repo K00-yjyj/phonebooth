@@ -773,6 +773,21 @@ MonoBehaviour:
     m_Localized: Monster view
     m_Metadata:
       m_Items: []
+  - m_Id: 2488340266180608
+    m_Localized: PRESS {floor}
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2488340379426816
+    m_Localized: CLEAR CODE
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2488340379426817
+    m_Localized: ENTER CODE
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
   references:
     version: 2
     RefIds:
@@ -820,3 +835,6 @@ MonoBehaviour:
         - id: 2441114010980353
         - id: 2441114015174656
         - id: 2441114015174657
+        - id: 2488340266180608
+        - id: 2488340379426816
+        - id: 2488340379426817
