@@ -24,6 +24,9 @@ namespace FactoryEscape.UI
 
         private void OnEnable()
         {
+            // 게임 중 연결이 끊겨 돌아왔을 때 잠긴 커서가 남아 있어도 메뉴를 누를 수 있게 푼다.
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
             GameSettings.Changed += RefreshLanguageButton;
             RefreshLanguageButton();
         }

@@ -97,6 +97,17 @@ namespace FactoryEscape.UI
 
         private void OnDestroy()
         {
+            // 마이크 슬라이더는 메뉴를 닫을 때 저장하는 방식이라, 판이 끝나 메뉴째 사라질 때도 저장한다.
+            // 초안은 메뉴를 열 때 복사한 값이라 다른 설정은 덮지 않게 마이크 값만 합친다.
+            if (_draft != null)
+            {
+                var saved = GameSettings.GetSaved();
+                if (!Mathf.Approximately(saved.MicrophoneVolume, _draft.MicrophoneVolume))
+                {
+                    saved.MicrophoneVolume = _draft.MicrophoneVolume;
+                    GameSettings.Save(saved);
+                }
+            }
             LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneUnloaded -= OnSceneUnloaded;

@@ -108,6 +108,12 @@ namespace FactoryEscape.UI
         {
             LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
             StopMicrophone();
+
+            // 적용하지 않은 미리보기가 판 종료·연결 끊김으로 화면째 닫혀도 남지 않게 저장값으로 되돌린다.
+            if (_ready && GameSettings.HasUnsavedChanges(GameSettings.Current))
+            {
+                GameSettings.Preview(GameSettings.GetSaved());
+            }
         }
 
         private void Update()

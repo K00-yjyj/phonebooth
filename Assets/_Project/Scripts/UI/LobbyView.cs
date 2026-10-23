@@ -54,6 +54,9 @@ namespace FactoryEscape.UI
 
         private void Start()
         {
+            // 게임 씬에서 잠근 커서가 남아 있어도 로비 버튼을 누를 수 있게 푼다.
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
             _roster.Changed += Refresh;
             LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
             _copyButton.onClick.AddListener(CopyJoinCode);
