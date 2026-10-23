@@ -30,10 +30,10 @@ namespace FactoryEscape.Monster.Learning
         private float _staminaDrainPerSecond = 20f;
 
         [SerializeField]
-        private float _staminaRecoveryPerSecond = 15f;
+        private float _staminaRecoveryPerSecond = 20f;
 
         [SerializeField]
-        private float _minimumStaminaToResume = 10f;
+        private float _minimumStaminaToResume = 30f;
 
         [Header("목표 고르기 가중치")]
         [SerializeField]
