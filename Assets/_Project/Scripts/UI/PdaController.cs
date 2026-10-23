@@ -224,8 +224,10 @@ namespace FactoryEscape.UI
 
             if (_pause == null || !_pause.CapturesInput)
             {
-                Cursor.lockState = _previousCursorLock;
-                Cursor.visible = _previousCursorVisible;
+                // 판이 끝나 내 캐릭터가 사라진 뒤 닫히면 로비·메뉴 버튼을 눌러야 하므로 잠그지 않고 풀어 둔다.
+                bool inGame = _player != null && _player.IsSpawned;
+                Cursor.lockState = inGame ? _previousCursorLock : CursorLockMode.None;
+                Cursor.visible = inGame ? _previousCursorVisible : true;
             }
         }
 

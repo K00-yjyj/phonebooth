@@ -193,6 +193,9 @@ namespace FactoryEscape.Player
         private float _spectatorYaw;
         private float _deathViewEndsAt;
         private Camera _spectatorCamera;
+
+        // 전화기 화면 확대 같은 일시 효과를 관전 카메라가 이어받지 않도록 처음 시야각을 기억한다.
+        private float _defaultFieldOfView = 60f;
         private FirstPersonPlayerController _hiddenSpectatorModel;
         private readonly RaycastHit[] _spectatorHits = new RaycastHit[32];
         private readonly Collider[] _monsterViewObstructions = new Collider[16];
@@ -257,6 +260,11 @@ namespace FactoryEscape.Player
             if (_cameraPivot == null && _playerCamera != null)
             {
                 _cameraPivot = _playerCamera.transform;
+            }
+
+            if (_playerCamera != null)
+            {
+                _defaultFieldOfView = _playerCamera.fieldOfView;
             }
 
             if (_characterModel != null)
@@ -473,6 +481,7 @@ namespace FactoryEscape.Player
                 );
                 _spectatorCamera = cameraObject.AddComponent<Camera>();
                 _spectatorCamera.CopyFrom(_playerCamera);
+                _spectatorCamera.fieldOfView = _defaultFieldOfView;
                 _spectatorCamera.nearClipPlane = Mathf.Min(_playerCamera.nearClipPlane, 0.1f);
                 cameraObject.tag = "MainCamera";
                 SetLocalViewEnabled(false);

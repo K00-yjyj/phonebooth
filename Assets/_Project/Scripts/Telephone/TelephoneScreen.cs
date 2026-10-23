@@ -47,6 +47,7 @@ namespace FactoryEscape.Telephone
         private Camera _camera;
         private bool _focused;
         private Vector3 _restLocalPosition;
+        private Quaternion _restLocalRotation;
         private float _restFieldOfView;
         private float _focusAmount;
         private float _nextRefresh;
@@ -125,7 +126,8 @@ namespace FactoryEscape.Telephone
                 _camera = playerObject.GetComponentInChildren<Camera>();
             }
 
-            return _player != null && _camera != null;
+            // 죽으면 서버가 수화기를 내려놓기 전에 바로 화면에서 빠진다. 관전 화면이 확대를 이어받지 않게 한다.
+            return _player != null && _camera != null && !_player.IsDead;
         }
 
         private void BeginFocus()
@@ -156,6 +158,7 @@ namespace FactoryEscape.Telephone
             }
 
             _restLocalPosition = _camera.transform.localPosition;
+            _restLocalRotation = _camera.transform.localRotation;
             _restFieldOfView = _camera.fieldOfView;
             _focusAmount = 0f;
             _focused = true;
@@ -169,7 +172,8 @@ namespace FactoryEscape.Telephone
                 _view.gameObject.SetActive(false);
             }
 
-            // 높이는 플레이어 조작이 관리하므로 옆·앞뒤만 되돌린다. 시선은 커서가 잠기면 조작이 다시 잡는다.
+            // 높이는 플레이어 조작이 관리하므로 옆·앞뒤만 되돌린다.
+            // 시선 조작은 부모(ViewPivot)만 돌리므로 카메라 자체 회전도 꼭 되돌려야 한다. 남으면 정면이 기울어진 채로 굳는다.
             if (_camera != null)
             {
                 Vector3 local = _camera.transform.localPosition;
@@ -178,14 +182,17 @@ namespace FactoryEscape.Telephone
                     local.y,
                     _restLocalPosition.z
                 );
+                _camera.transform.localRotation = _restLocalRotation;
                 _camera.fieldOfView = _restFieldOfView;
             }
 
             if (_pause == null || !_pause.CapturesInput)
             {
+                // 판이 끝나 내 캐릭터가 사라진 뒤 닫히면 로비·메뉴 버튼을 눌러야 하므로 잠그지 않는다.
+                bool inGame = _player != null && _player.IsSpawned;
                 FirstPersonPlayerController.InputBlocked = false;
-                Cursor.lockState = CursorLockMode.Locked;
-                Cursor.visible = false;
+                Cursor.lockState = inGame ? CursorLockMode.Locked : CursorLockMode.None;
+                Cursor.visible = !inGame;
             }
         }
 
@@ -201,8 +208,10 @@ namespace FactoryEscape.Telephone
             local.x = Mathf.Lerp(_restLocalPosition.x, target.x, _focusAmount);
             local.z = Mathf.Lerp(_restLocalPosition.z, target.z, _focusAmount);
             camera.localPosition = local;
+            // 매 프레임 쌓지 않고 원래 시선에서 화면 쪽으로 섞는다.
+            Quaternion rest = camera.parent.rotation * _restLocalRotation;
             Quaternion look = Quaternion.LookRotation(_screen.position - camera.position);
-            camera.rotation = Quaternion.Slerp(camera.rotation, look, _focusAmount);
+            camera.rotation = Quaternion.Slerp(rest, look, _focusAmount);
             _camera.fieldOfView = Mathf.Lerp(_restFieldOfView, FocusFieldOfView, _focusAmount);
         }
 
