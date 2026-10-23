@@ -16,12 +16,32 @@ namespace FactoryEscape.Exploration
             NetworkVariableReadPermission.Owner,
             NetworkVariableWritePermission.Server
         );
+        private readonly NetworkVariable<bool> _pdaRaised = new NetworkVariable<bool>(
+            false,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server
+        );
         private PdaMapSource _map;
         private MonsterTarget _target;
         private float _nextVisit;
 
         public int SyncCount => _syncCount.Value;
         public int KnownRoomCount => _knownRooms.Count;
+        public bool IsPdaRaised => _pdaRaised.Value;
+
+        public void SetPdaRaised(bool raised)
+        {
+            if (IsSpawned && IsOwner)
+            {
+                SetPdaRaisedRpc(raised);
+            }
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void SetPdaRaisedRpc(bool raised)
+        {
+            _pdaRaised.Value = raised && (_target == null || _target.IsAlive);
+        }
 
         private void Awake()
         {
@@ -48,10 +68,12 @@ namespace FactoryEscape.Exploration
             }
 
             _nextVisit = Time.unscaledTime + 0.2f;
-            if (_target == null || _target.IsAlive)
+            if (_target != null && !_target.IsAlive)
             {
-                RecordCurrentRoom();
+                _pdaRaised.Value = false;
+                return;
             }
+            RecordCurrentRoom();
         }
 
         // Only the server's validated physical receiver interaction exchanges maps.
