@@ -786,6 +786,21 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 313224911569813584
+  - m_Id: 2496467187359744
+    m_Localized: "\uBD80\uD488 \uC90D\uAE30"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2496467283828736
+    m_Localized: "\uBD80\uD488 \uB07C\uC6B0\uAE30"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 2496467283828737
+    m_Localized: "\uBC1C\uC804\uAE30 \uC2DC\uB3D9"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
   references:
     version: 2
     RefIds:
@@ -836,3 +851,6 @@ MonoBehaviour:
         - id: 2488340266180608
         - id: 2488340379426816
         - id: 2488340379426817
+        - id: 2496467187359744
+        - id: 2496467283828736
+        - id: 2496467283828737

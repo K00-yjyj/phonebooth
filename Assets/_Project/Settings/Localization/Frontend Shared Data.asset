@@ -663,6 +663,18 @@ MonoBehaviour:
     m_Key: interactionKeypadEnter
     m_Metadata:
       m_Items: []
+  - m_Id: 2496467187359744
+    m_Key: interactionPickupPart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2496467283828736
+    m_Key: interactionInsertPart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2496467283828737
+    m_Key: interactionStartGenerator
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

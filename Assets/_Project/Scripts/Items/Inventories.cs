@@ -4,7 +4,7 @@ using Unity.Netcode;
 namespace FactoryEscape.Items
 {
     // 플레이어마다 아이템 4칸을 서버가 관리하고 모든 피어에 동기화한다. 게임 씬에 하나 둔다.
-    // PDA·손전등은 기본 장비라 칸을 차지하지 않고, 칸에는 주운 배터리·회복 캔만 들어간다.
+    // PDA·손전등은 기본 장비라 칸을 차지하지 않고, 칸에는 주운 배터리·회복 캔·발전기 부품이 들어간다.
     // 칸 내용은 서버만 바꾸고, 화면(HotbarView)은 자기 클라이언트 ID의 줄을 읽는다.
     public sealed class Inventories : NetworkBehaviour
     {

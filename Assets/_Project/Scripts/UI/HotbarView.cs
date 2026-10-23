@@ -43,6 +43,7 @@ namespace FactoryEscape.UI
             public Image[] Border;
             public GameObject Battery;
             public GameObject Recovery;
+            public GameObject Part;
         }
 
         private void Awake()
@@ -89,6 +90,7 @@ namespace FactoryEscape.UI
 
                 _slots[i].Battery.SetActive(has && kind == ItemKind.Battery);
                 _slots[i].Recovery.SetActive(has && kind == ItemKind.Recovery);
+                _slots[i].Part.SetActive(has && kind == ItemKind.GeneratorPart);
                 ApplySelection(_slots[i], i == SelectedSlot);
             }
         }
@@ -139,6 +141,7 @@ namespace FactoryEscape.UI
 
             slot.Battery = CreateBatteryIcon(root);
             slot.Recovery = CreateRecoveryIcon(root);
+            slot.Part = CreatePartIcon(root);
             return slot;
         }
 
@@ -200,6 +203,22 @@ namespace FactoryEscape.UI
                 new Vector2(32f, 18f),
                 new Color(0.62f, 0.2f, 0.16f)
             );
+            return icon.gameObject;
+        }
+
+        // 발전기 부품. 회색 톱니바퀴 판에 주황 축.
+        private static GameObject CreatePartIcon(RectTransform parent)
+        {
+            var icon = CreateRect("GeneratorPart", parent);
+            icon.sizeDelta = new Vector2(48f, 48f);
+            icon.anchoredPosition = new Vector2(4f, -4f);
+            var metal = new Color(0.55f, 0.56f, 0.58f);
+            AddBox(icon, "Plate", Vector2.zero, new Vector2(34f, 34f), metal);
+            AddBox(icon, "ToothTop", new Vector2(0f, 20f), new Vector2(12f, 8f), metal);
+            AddBox(icon, "ToothBottom", new Vector2(0f, -20f), new Vector2(12f, 8f), metal);
+            AddBox(icon, "ToothLeft", new Vector2(-20f, 0f), new Vector2(8f, 12f), metal);
+            AddBox(icon, "ToothRight", new Vector2(20f, 0f), new Vector2(8f, 12f), metal);
+            AddBox(icon, "Axle", Vector2.zero, new Vector2(12f, 12f), _accentColor);
             return icon.gameObject;
         }
 
