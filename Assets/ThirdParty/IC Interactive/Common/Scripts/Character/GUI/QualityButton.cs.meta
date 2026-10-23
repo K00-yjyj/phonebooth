@@ -1,0 +1,19 @@
+fileFormatVersion: 2
+guid: 116493c09995198439792d63a4fe7193
+timeCreated: 1556387049
+licenseType: Store
+MonoImporter:
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 108413
+  packageName: Mine Animations
+  packageVersion: 1.54
+  assetPath: Assets/IC Interactive/Common/Scripts/Character/GUI/QualityButton.cs
+  uploadId: 313479

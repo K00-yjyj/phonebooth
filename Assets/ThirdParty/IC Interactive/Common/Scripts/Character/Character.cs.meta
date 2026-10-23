@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 54f08e69f1e386a46a603ef034a0db56
+MonoImporter:
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 108413
+  packageName: Mine Animations
+  packageVersion: 1.54
+  assetPath: Assets/IC Interactive/Common/Scripts/Character/Character.cs
+  uploadId: 313479

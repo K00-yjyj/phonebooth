@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 6ce8d4d6cf2cf984f8eb39bdab74c531
+MonoImporter:
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 108413
+  packageName: Mine Animations
+  packageVersion: 1.54
+  assetPath: Assets/IC Interactive/Common/Scripts/Interaction/InteractiveObject.cs
+  uploadId: 313479

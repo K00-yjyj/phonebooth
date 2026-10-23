@@ -1,5 +1,5 @@
 {
-  "excludedPaths": [],
+  "excludedPaths": ["Assets/ThirdParty/"],
   "disabledRules": [],
   "preprocessorSymbolSets": [[], ["UNITY_EDITOR"]]
 }

@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 9fc42edbc32050f4c8be76d42462f669
+timeCreated: 1517141270
+licenseType: Store
+NativeFormatImporter:
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 108413
+  packageName: Mine Animations
+  packageVersion: 1.54
+  assetPath: Assets/IC Interactive/Common/temp/Materials/phong10.mat
+  uploadId: 313479

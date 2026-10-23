@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 254373a063807254eaaefb55e5db90b0
+timeCreated: 1439048353
+licenseType: Store
+NativeFormatImporter:
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 108413
+  packageName: Mine Animations
+  packageVersion: 1.54
+  assetPath: Assets/IC Interactive/Common/AvatarMasks/RightArmAndHead.mask
+  uploadId: 313479

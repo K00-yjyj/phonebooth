@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: bd1af286c35326243a6ded39a21f4b3d
+MonoImporter:
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 108413
+  packageName: Mine Animations
+  packageVersion: 1.54
+  assetPath: Assets/IC Interactive/Common/Scripts/Character/GUI/CGUI.cs
+  uploadId: 313479
