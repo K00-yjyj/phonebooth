@@ -281,8 +281,8 @@ MonoBehaviour:
   _gravity: -20
   _maximumStamina: 100
   _staminaDrainPerSecond: 20
-  _staminaRecoveryPerSecond: 15
-  _minimumStaminaToResume: 10
+  _staminaRecoveryPerSecond: 20
+  _minimumStaminaToResume: 30
   _monsterSettings: {fileID: 11400000, guid: be475c2ae917fa24c8259fd2468acea7, type: 2}
   _crouchKey: 306
   _crouchSpeed: 1.5
