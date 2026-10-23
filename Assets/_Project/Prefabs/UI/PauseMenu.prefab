@@ -2709,7 +2709,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f9f13b4168b9fc949ad7f07ee1dee437, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.UI.PdaController
-  _viewPrefab: {fileID: 5154757514843493029, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+  _viewPrefab: {fileID: 1865576134294269965, guid: af9a16dce492e1b4fba62268b2773877, type: 3}
   _handheldPrefab: {fileID: 2424178602166845310, guid: 0195644fe5ef0f242a9bc5906bff34c2, type: 3}
   _mapSource: {fileID: 3731231111243393276}
 --- !u!1 &7535208899124184909

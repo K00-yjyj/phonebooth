@@ -68,54 +68,19 @@ namespace FactoryEscape.UI
 
             foreach (var room in _source.Rooms)
             {
-                if (room.Floor != _floor)
+                if (room.Floor != _floor || !room.Explored)
                 {
                     continue;
                 }
 
                 Vector2 min = Project(room.Area.min);
                 Vector2 max = Project(room.Area.max);
-                if (!room.Explored)
-                {
-                    var unknown = new Color(0.22f, 0.42f, 0.3f, 0.65f);
-                    Box(
-                        mesh,
-                        Rect.MinMaxRect(min.x, min.y, max.x, max.y),
-                        new Color(0.008f, 0.035f, 0.02f, 0.9f)
-                    );
-                    Line(mesh, min, new Vector2(max.x, min.y), unknown, 1.5f);
-                    Line(mesh, new Vector2(max.x, min.y), max, unknown, 1.5f);
-                    Line(mesh, max, new Vector2(min.x, max.y), unknown, 1.5f);
-                    Line(mesh, new Vector2(min.x, max.y), min, unknown, 1.5f);
-                    continue;
-                }
                 Color roomColor = room.Shared ? _amber : _green;
                 Box(
                     mesh,
                     Rect.MinMaxRect(min.x, min.y, max.x, max.y),
                     new Color(0.04f, 0.22f, 0.12f, 0.65f)
                 );
-                var grid = new Color(0.18f, 0.48f, 0.29f, 0.16f);
-                for (float x = room.Area.xMin + 6f; x < room.Area.xMax; x += 6f)
-                {
-                    Line(
-                        mesh,
-                        Project(new Vector2(x, room.Area.yMin)),
-                        Project(new Vector2(x, room.Area.yMax)),
-                        grid,
-                        0.8f
-                    );
-                }
-                for (float y = room.Area.yMin + 6f; y < room.Area.yMax; y += 6f)
-                {
-                    Line(
-                        mesh,
-                        Project(new Vector2(room.Area.xMin, y)),
-                        Project(new Vector2(room.Area.xMax, y)),
-                        grid,
-                        0.8f
-                    );
-                }
                 Line(mesh, min, new Vector2(max.x, min.y), roomColor, 2f);
                 Line(mesh, new Vector2(max.x, min.y), max, roomColor, 2f);
                 Line(mesh, max, new Vector2(min.x, max.y), roomColor, 2f);
@@ -330,11 +295,6 @@ namespace FactoryEscape.UI
             bool first = true;
             foreach (var room in _source.Rooms)
             {
-                if (room.Floor != _floor)
-                {
-                    continue;
-                }
-
                 _world = first
                     ? room.Area
                     : Rect.MinMaxRect(

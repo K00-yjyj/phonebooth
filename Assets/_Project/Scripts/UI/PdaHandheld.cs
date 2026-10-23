@@ -11,12 +11,20 @@ namespace FactoryEscape.UI
         [SerializeField]
         private Transform _grip;
 
+        [SerializeField]
+        private Material _remoteScreenMaterial;
+
+        [SerializeField]
+        private Vector2 _screenSize = new Vector2(0.2948f, 0.3752f);
+
         private Camera _camera;
         private bool _raised;
         private float _amount;
 
         public Transform ScreenMount => _screenMount;
         public Transform Grip => _grip;
+        public Material RemoteScreenMaterial => _remoteScreenMaterial;
+        public Vector2 ScreenSize => _screenSize;
         public bool IsHidden => !_raised && _amount <= 0f;
 
         public void Bind(Camera camera)
@@ -47,13 +55,21 @@ namespace FactoryEscape.UI
             }
 
             float extent = Mathf.Tan(_camera.fieldOfView * Mathf.Deg2Rad * 0.5f);
-            float distance = Mathf.Max(0.35f, 0.51f / (2f * extent * _camera.aspect * 0.9f));
-            distance = Mathf.Max(distance, 0.35f / (2f * extent * 0.82f));
+            float distance = Mathf.Max(
+                0.357f / (2f * extent * _camera.aspect * 0.44f),
+                0.49f / (2f * extent * 0.82f)
+            );
+            distance = Mathf.Max(distance, _camera.nearClipPlane + 0.1f);
             float blend = Mathf.SmoothStep(0f, 1f, _amount);
-            transform.localPosition = new Vector3(0.02f, -(1f - blend) * 0.48f, distance);
+            // Leave room below the raised PDA for the centered inventory slots.
+            transform.localPosition = new Vector3(
+                -extent * _camera.aspect * distance * 0.5f,
+                2f * extent * distance * 0.075f - 0.01f - (1f - blend) * 0.65f,
+                distance
+            );
             transform.localRotation = Quaternion.Slerp(
                 Quaternion.Euler(40f, -12f, -12f),
-                Quaternion.Euler(3f, -4f, -1f),
+                Quaternion.Euler(0f, -5f, 2f),
                 blend
             );
         }

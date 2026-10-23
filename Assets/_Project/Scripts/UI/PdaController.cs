@@ -28,6 +28,7 @@ namespace FactoryEscape.UI
         private PauseMenu _pause;
         private PdaView _view;
         private PdaHandheld _handheld;
+        private PdaRemoteEquipment _remoteEquipment;
         private Camera _playerCamera;
         private Camera _overlayCamera;
         private int _cameraMask;
@@ -196,6 +197,10 @@ namespace FactoryEscape.UI
             Refresh();
             if (!_preview)
             {
+                if (_exploration != null)
+                {
+                    _exploration.SetPdaRaised(true);
+                }
                 ScanPulse.Fire(_playerCamera.transform.position, _playerCamera.transform.forward);
             }
         }
@@ -208,6 +213,10 @@ namespace FactoryEscape.UI
             }
 
             _opened = false;
+            if (!_preview && _exploration != null)
+            {
+                _exploration.SetPdaRaised(false);
+            }
             if (_handheld != null)
             {
                 _handheld.SetRaised(false);
@@ -296,6 +305,12 @@ namespace FactoryEscape.UI
                 return;
             }
 
+            if (!_preview && _remoteEquipment == null)
+            {
+                _remoteEquipment = gameObject.AddComponent<PdaRemoteEquipment>();
+                _remoteEquipment.Bind(_handheldPrefab);
+            }
+
             var overlayRoot = new GameObject("PdaCamera", typeof(Camera));
             overlayRoot.transform.SetParent(camera.transform, false);
             _overlayCamera = overlayRoot.GetComponent<Camera>();
@@ -311,7 +326,10 @@ namespace FactoryEscape.UI
             _view = Instantiate(_viewPrefab, _handheld.ScreenMount);
             _view.transform.localPosition = Vector3.zero;
             _view.transform.localRotation = Quaternion.identity;
-            _view.transform.localScale = Vector3.one * 0.0003f;
+            Vector2 canvasSize = _view.GetComponent<RectTransform>().rect.size;
+            Vector2 screenSize = _handheld.ScreenSize;
+            float scale = screenSize.y / canvasSize.y;
+            _view.transform.localScale = new Vector3(screenSize.x / canvasSize.x, scale, scale);
             _view.Canvas.worldCamera = _overlayCamera;
             _view.gameObject.SetActive(false);
             _handheld.gameObject.SetActive(false);
