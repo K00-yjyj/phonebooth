@@ -1,0 +1,61 @@
+# 미션(기믹) 추가와 배치
+
+작업: S15P31E107-273(공통 배치·탈출 목표), S15P31E107-269(밸브·압력 조절).
+
+새 기믹은 아래 공통 경로로만 만든다. 그러면 판마다 무작위 배치, 완료 집계, 탈출 목표, 스캔 발견 빛이 따로 연결하지 않아도 함께 동작한다.
+
+## 판마다 일어나는 일
+
+1. 맵 생성기가 방마다 있는 미션 자리(`MissionSpawnPoint`) 후보를 모두 `GeneratedMap/SpawnMarkers`에 둔다.
+2. 서버의 `MissionDirector`가 자리를 섞고, 현재 스테이지의 **최대 미션 수**만큼 미션을 놓는다. 자리마다 `MissionSettings`의 미션 목록에서 가중치로 종류를 고른다(인원 조건·판당 최대 개수·추가 자리 조건을 만족하는 것만).
+3. 탈출 목표는 스테이지의 **탈출 목표 개수**다. 맵 자리가 모자라 목표보다 적게 놓인 판에서만 놓인 수로 줄인다(경고 로그).
+4. 완료 수가 목표에 닿으면 모든 피어에서 `MissionDirector.EscapeUnlocked`가 한 번 발생하고, 서버가 닫혀 있던 시작 엘리베이터 문을 다시 연다.
+
+맵 시드 20개 기준 미션 자리는 2~10개(평균 7.3개)다. 자리가 더 필요하면 방 프리팹의 `Points` 아래에 `MissionSpawnPoint_02`처럼 추가한다(맵 담당 확인 후).
+
+## 밸런스 조정
+
+`Assets/_Project/Data/Missions/MissionSettings.asset` 하나에서 고친다.
+
+| 항목 | 뜻 | 기본값 |
+| --- | --- | --- |
+| `Difficulty` | 지금 쓰는 스테이지(1이 가장 쉬움) | 2 |
+| `Levels[n].MaxMissions` | 판마다 놓을 최대 미션 수 | 6 / 7 / 8 |
+| `Levels[n].EscapeTarget` | 탈출에 필요한 완료 수(로비 계약서에도 표시) | 3 / 4 / 5 |
+| `Missions` | 배치 후보 미션 목록(프리팹·가중치·판당 최대·최소 인원) | 일반 수리 1, 밸브 1(판당 2) |
+| `Info*` | 정보 교환형 공통: 통화 여유 20초, 이동 속도 3 m/s, 인원 계수 1.5/1.2/1.0/0.9, 실패 잠김 10초 | 기획서 값 |
+
+## 새 미션 만들기
+
+1. `Assets/_Project/Scripts/Missions/`에 `Mission`을 상속한 컴포넌트를 만든다. 조작만 구현하고, 성공하면 **서버에서** `Complete()`를 부른다. 판정·상태는 서버가 정하고 `NetworkVariable`로 동기화한다.
+2. 조작은 `IInteractable`(E)로 받는다. 여러 조작부가 있으면 조작부마다 충돌체와 `IInteractable` 컴포넌트를 붙이고(예: `ValveControl`), 전용 안내는 같은 오브젝트의 `InteractionHint`에 Frontend 한영 키를 넣는다. 공통 규칙은 [상호작용 문서](interaction-actions.md)를 따른다.
+3. 거리 판정은 `IsPlayerInRange`, 소음은 서버에서 `NoiseEvents.Emit`을 쓴다.
+4. 프리팹을 `Assets/_Project/Prefabs/Missions/`에 만든다. 루트에 `NetworkObject`와 미션 컴포넌트를 둔다. 뒤판(+Z)이 벽을 보고 앞(-Z)에서 조작하게 만든다(`SpawnMarkers.FacingAwayFromWall`).
+5. 스캔에 닿으면 빛나게 하려면 루트에 `ScanGlow`를 붙이고 `Glow Meshes`에 겉모양 메시, `Glow Material`에 `Art/Materials/ScanGlow`를 넣는다.
+6. 프리팹을 `Assets/_Project/Settings/Networking/DefaultNetworkPrefabs.asset`에 등록한다. 빠지면 `MissionDirector`가 오류 로그를 남기고 목록에서 뺀다.
+7. `MissionSettings.asset`의 `Missions`에 항목을 추가한다(`Weight`, `MaxPerGame`, `MinPlayers`). 협동 미션은 `MinPlayers` 2.
+8. 로컬 호스트로 플레이해 배치·성공·실패·완료 집계를 확인한다. 콘솔의 `[MissionDirector]` 로그에 배치 수와 목표가 나온다.
+
+### 다른 위치가 필요한 미션
+
+정보 단말기처럼 본체와 떨어진 자리가 필요하면 두 가지를 재정의한다. 서버는 조건을 만족하는 자리가 있을 때만 그 미션을 고른다.
+
+```csharp
+public override int ExtraSpotCount => 1;
+
+public override bool AcceptsExtraSpot(Vector3 main, Vector3 candidate)
+{
+    var director = MissionDirector.Instance;
+    return director.FloorOf(main) != director.FloorOf(candidate);
+}
+```
+
+받은 자리는 서버의 `OnNetworkSpawn`에서 `ExtraSpots`로 읽어 부품 프리팹을 스폰한다. 부품도 `DefaultNetworkPrefabs`에 등록한다. 정보가 바뀌는 주기는 `InfoExchange.Period(info, action, players)`로 기획서 공식을 그대로 쓴다.
+
+## 밸브·압력 조절 (`ValveStation`, `ValveTerminal`)
+
+- 정보 단말기는 밸브와 **다른 층**에 놓인다. 목표 압력(20~90, 직전 값과 15 이상 차이)과 다음 변경까지 남은 시간 막대를 보여 준다. 완료되면 `OK`.
+- 밸브 쪽: 바퀴에서 E를 누르고 있으면 압력이 초당 12 오르고, 배출 레버는 내린다. 손을 떼거나 시선이 벗어나면 멈춘다. 돌리는 동안 1.5초마다 기계 소음(15 m).
+- 확정 버튼: 목표와 3 이내면 완료, 아니면 경보 소음(30 m)과 10초 잠김(램프 빨강 깜빡임).
+- 밸브 쪽은 목표 숫자를 모른다. 목표가 바뀌면 딸깍 소리와 램프 노랑 깜빡임만 준다.
+- 수치(범위·속도·허용 오차)는 `ValveStation` 프리팹의 `ValveMission` Inspector에서 고친다.

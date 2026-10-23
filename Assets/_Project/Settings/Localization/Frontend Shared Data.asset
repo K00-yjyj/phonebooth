@@ -523,6 +523,18 @@ MonoBehaviour:
     m_Key: hudStartEquipmentControls
     m_Metadata:
       m_Items: []
+  - m_Id: 2417883982684160
+    m_Key: hudValveRaise
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2417884267896832
+    m_Key: hudValveLower
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2417884267896833
+    m_Key: hudValveConfirm
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

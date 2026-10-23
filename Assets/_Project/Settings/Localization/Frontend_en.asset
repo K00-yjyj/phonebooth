@@ -619,6 +619,21 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 313224911569813585
+  - m_Id: 2417883982684160
+    m_Localized: '[{key}] RAISE PRESSURE'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2417884267896832
+    m_Localized: '[{key}] RELEASE PRESSURE'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2417884267896833
+    m_Localized: '[{key}] CONFIRM PRESSURE'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
   references:
     version: 2
     RefIds:
@@ -644,3 +659,6 @@ MonoBehaviour:
         - id: 2147441385869320
         - id: 2262894649217024
         - id: 2262894733103104
+        - id: 2417883982684160
+        - id: 2417884267896832
+        - id: 2417884267896833

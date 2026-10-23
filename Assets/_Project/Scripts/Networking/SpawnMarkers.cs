@@ -91,6 +91,14 @@ namespace FactoryEscape.Networking
             return Quaternion.LookRotation(wall);
         }
 
+        public static void HideAll(string kind)
+        {
+            foreach (var marker in Find(kind))
+            {
+                marker.gameObject.SetActive(false);
+            }
+        }
+
         // 스폰한 물체가 표시 도형을 대신하므로 그 자리의 표시만 끈다. 모든 피어가 각자 맵을 만들어 각자 숨겨야 한다.
         public static void Hide(string kind, Vector3 position, float radius)
         {
