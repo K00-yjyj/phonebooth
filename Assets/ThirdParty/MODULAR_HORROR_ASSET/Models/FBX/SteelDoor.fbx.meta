@@ -1,7 +1,14 @@
 fileFormatVersion: 2
 guid: 9509b7c7109c53f4eb1aaf25ee83a11b
+AssetOrigin:
+  serializedVersion: 1
+  productId: 342062
+  packageName: 'Modular Horror Kit: Industrial Edition'
+  packageVersion: 1.0
+  assetPath: Assets/MODULAR_HORROR_ASSET/Models/FBX/SteelDoor.fbx
+  uploadId: 811366
 ModelImporter:
-  serializedVersion: 24200
+  serializedVersion: 24300
   internalIDToNameTable: []
   externalObjects: {}
   materials:
@@ -9,6 +16,7 @@ ModelImporter:
     materialName: 0
     materialSearch: 1
     materialLocation: 1
+    searchTexturesGlobally: 1
   animations:
     legacyGenerateAnimations: 4
     bakeSimulation: 0
@@ -30,7 +38,7 @@ ModelImporter:
     extraExposedTransformPaths: []
     extraUserProperties: []
     clipAnimations: []
-    isReadable: 0
+    isReadable: 1
   meshes:
     lODScreenPercentages: []
     globalScale: 1
@@ -108,10 +116,3 @@ ModelImporter:
   userData: 
   assetBundleName: 
   assetBundleVariant: 
-AssetOrigin:
-  serializedVersion: 1
-  productId: 342062
-  packageName: 'Modular Horror Kit: Industrial Edition'
-  packageVersion: 1.0
-  assetPath: Assets/MODULAR_HORROR_ASSET/Models/FBX/SteelDoor.fbx
-  uploadId: 811366

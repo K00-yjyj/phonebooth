@@ -53,6 +53,7 @@ public sealed class TempMapGenerator : MonoBehaviour
 
     // 전용 방에 딸린 미션 자리. 고르지 않고 방마다 모두 남기며, MissionDirector가 방과 같은 방향으로 스폰한다.
     private static readonly string[] _roomMissionKinds = { "GlassMazeSpawnPoint" };
+    private const string MissionSpotKind = "MissionSpawnPoint";
 
     private const float MonsterMarkerHeight = 1.3f; // 예전 빨간 캡슐의 중심 높이. MonsterSpawner가 이 위치 근처에서 NavMesh를 찾는다.
 
@@ -81,6 +82,9 @@ public sealed class TempMapGenerator : MonoBehaviour
         public int Width; // 가로 칸 수 (1칸 = 6m)
         public int Depth; // 세로 칸 수
         public int Levels; // 차지하는 층 수. 계단실만 2
+        public float Weight = 1f; // 일반 방끼리 뽑힐 확률 (RoomCatalog.RoomRules)
+        public int MinPerMap;
+        public int MaxPerMap; // 0이면 제한 없음
         public List<Door> Doors = new List<Door>();
         public List<(string Kind, Vector3 Position, int Level)> Spawns =
             new List<(string, Vector3, int)>();
@@ -177,7 +181,16 @@ public sealed class TempMapGenerator : MonoBehaviour
         for (int attempt = 0; attempt < MaxAttempts; attempt++)
         {
             var random = new System.Random(seed + attempt);
-            if (TryLayout(templates, random, out var rooms, out var doors, out var report))
+            if (
+                TryLayout(
+                    templates,
+                    catalog.MinMissionSpots,
+                    random,
+                    out var rooms,
+                    out var doors,
+                    out var report
+                )
+            )
             {
                 Build(catalog, rooms, doors, random, bakeNavMesh, out var spawnReport);
                 Debug.Log(
@@ -199,6 +212,13 @@ public sealed class TempMapGenerator : MonoBehaviour
         foreach (var prefab in catalog.Rooms.Where(r => r != null))
         {
             var template = new Template { Prefab = prefab };
+            var rule = catalog.RoomRules.FirstOrDefault(r => r != null && r.Room == prefab);
+            if (rule != null)
+            {
+                template.Weight = rule.Weight;
+                template.MinPerMap = rule.MinPerMap;
+                template.MaxPerMap = rule.MaxPerMap;
+            }
 
             // 1층 높이(y≈0)의 바닥 타일 중 가장 먼 것을 보고 방 크기를 정한다.
             var structure = prefab.transform.Find("Structure");
@@ -258,6 +278,7 @@ public sealed class TempMapGenerator : MonoBehaviour
     // 배치만 계산한다. 규칙을 못 지키면 false를 돌려주고, 호출한 쪽이 다음 시드로 다시 시도한다.
     private static bool TryLayout(
         List<Template> templates,
+        int minMissionSpots,
         System.Random random,
         out List<Placement> rooms,
         out List<OpenDoor> doors,
@@ -265,6 +286,7 @@ public sealed class TempMapGenerator : MonoBehaviour
     )
     {
         rooms = new List<Placement>();
+        var layout = rooms; // out 매개변수는 람다 안에서 쓸 수 없어 같은 목록을 지역 변수로 둔다
         doors = new List<OpenDoor>();
         var occupied = new HashSet<(int, int, int)>(); // 이미 방이 차지한 (층, x칸, z칸)
         // 위층 엘리베이터 문 앞 칸. 방은 못 놓고, 층을 다 키운 뒤 통로로 잇는 데만 쓴다.
@@ -337,7 +359,15 @@ public sealed class TempMapGenerator : MonoBehaviour
                 }
                 else
                 {
-                    pool = Shuffle(normal, random);
+                    // 가중치대로 섞되 최대 개수에 닿은 방은 빼고, 최소 개수를 못 채운 방을 먼저 시도한다.
+                    pool = WeightedShuffle(
+                            normal.Where(t =>
+                                t.MaxPerMap == 0 || PlacedCount(layout, t) < t.MaxPerMap
+                            ),
+                            random
+                        )
+                        .OrderByDescending(t => PlacedCount(layout, t) < t.MinPerMap)
+                        .ToList();
                     // 문이 1개뿐인 방만 붙으면 금방 막다른 길이 되므로, 열린 문이 적을 땐 복도를 먼저 시도한다.
                     if (open.Count <= 3)
                     {
@@ -426,6 +456,25 @@ public sealed class TempMapGenerator : MonoBehaviour
 
         // 엘리베이터의 층 문이 하나라도 막히면 그 층에서 내릴 수 없으므로 다시 생성한다.
         if (placedShaft != null && doors.Any(d => d.Owner == placedShaft && !d.Connected))
+        {
+            report = null;
+            return false;
+        }
+
+        // 꼭 나와야 하는 방(RoomCatalog.RoomRules의 MinPerMap)을 못 넣었으면 다시 생성한다.
+        if (normal.Any(t => PlacedCount(layout, t) < t.MinPerMap))
+        {
+            report = null;
+            return false;
+        }
+
+        // 미션 자리(일반 + 방 전용)가 모자라면 MissionDirector가 미션을 덜 놓고 탈출 목표도 줄어든다. 다시 생성한다.
+        int missionSpots = rooms.Sum(r =>
+            r.Room.Spawns.Count(s =>
+                s.Kind == MissionSpotKind || _roomMissionKinds.Contains(s.Kind)
+            )
+        );
+        if (missionSpots < minMissionSpots)
         {
             report = null;
             return false;
@@ -857,6 +906,22 @@ public sealed class TempMapGenerator : MonoBehaviour
 
     private static List<T> Shuffle<T>(List<T> source, System.Random random) =>
         source.OrderBy(_ => random.Next()).ToList();
+
+    // 가중치가 클수록 앞에 올 확률이 높게 섞는다. 가중치 0인 방은 뺀다.
+    // 지수 분포 키(-ln(u) / w)로 정렬하면 가중치에 비례해 첫 자리를 차지한다.
+    private static IEnumerable<Template> WeightedShuffle(
+        IEnumerable<Template> source,
+        System.Random random
+    ) =>
+        source
+            .Where(t => t.Weight > 0f)
+            .Select(t => (Template: t, Key: -System.Math.Log(1.0 - random.NextDouble()) / t.Weight))
+            .ToList()
+            .OrderBy(p => p.Key)
+            .Select(p => p.Template);
+
+    private static int PlacedCount(List<Placement> rooms, Template template) =>
+        rooms.Count(r => r.Room == template);
 
     // 계산된 배치를 실제 씬에 만든다.
     private static void Build(

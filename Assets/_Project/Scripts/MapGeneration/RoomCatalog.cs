@@ -8,8 +8,35 @@ namespace FactoryEscape.MapGeneration
     [CreateAssetMenu(fileName = "RoomCatalog", menuName = "FactoryEscape/Map/Room Catalog")]
     public sealed class RoomCatalog : ScriptableObject
     {
+        // 일반 방(시작·계단·엘리베이터·복도·통로 조각 외)의 등장 규칙. 목록에 없는 방은 가중치 1, 제한 없음이다.
+        [System.Serializable]
+        public sealed class RoomRule
+        {
+            public GameObject Room;
+
+            // 다른 일반 방과 비교한 뽑힐 확률. 0이면 나오지 않는다.
+            [Min(0f)]
+            public float Weight = 1f;
+
+            // 한 맵에 이만큼은 꼭 나온다. 못 넣은 배치는 버리고 다음 시도로 다시 만든다.
+            [Min(0)]
+            public int MinPerMap;
+
+            // 한 맵에 나올 수 있는 최대 개수. 0이면 제한 없음.
+            [Min(0)]
+            public int MaxPerMap;
+        }
+
         [SerializeField]
         private GameObject[] _rooms;
+
+        [SerializeField]
+        private RoomRule[] _roomRules = System.Array.Empty<RoomRule>();
+
+        // 맵 전체 미션 자리(일반 + 방 전용)가 이보다 적으면 그 배치를 버리고 다시 만든다. 0이면 검사하지 않는다.
+        // MissionSettings의 가장 높은 스테이지 최대 미션 수 이상으로 둔다.
+        [SerializeField, Min(0)]
+        private int _minMissionSpots;
 
         [SerializeField]
         private GameObject _closedDoorWall; // 연결되지 않은 문을 막는 벽
@@ -36,6 +63,8 @@ namespace FactoryEscape.MapGeneration
         private Material _itemOutline; // 아이템 둘레에 그리는 외곽선
 
         public IReadOnlyList<GameObject> Rooms => _rooms;
+        public IReadOnlyList<RoomRule> RoomRules => _roomRules;
+        public int MinMissionSpots => _minMissionSpots;
         public GameObject ClosedDoorWall => _closedDoorWall;
         public GameObject PlainWall => _plainWall;
         public Material MarkerMaterial => _markerMaterial;
