@@ -54,6 +54,14 @@ namespace FactoryEscape.Monster
         [SerializeField]
         private float _noiseReachDistance = 3f;
 
+        // 귀는 정확하지 않다. 괴물과 소리 사이 거리에 이 비율을 곱한 반경 안에서 조사 지점을 고른다.
+        // 먼 소리일수록 대충 그쪽을 더듬게 되어, 소리 한 번에 플레이어 앞까지 직진하지 않는다.
+        [SerializeField]
+        private float _hearingErrorRatio = 0.3f;
+
+        [SerializeField]
+        private float _maxHearingError = 6f;
+
         [Header("추격·수색: 마지막 목격 위치 주변")]
         [SerializeField]
         private float _chaseMemory = 2f;
@@ -145,6 +153,8 @@ namespace FactoryEscape.Monster
         public float InvestigateRadius => _investigateRadius;
         public float InvestigateDuration => _investigateDuration;
         public float NoiseReachDistance => _noiseReachDistance;
+        public float HearingErrorRatio => _hearingErrorRatio;
+        public float MaxHearingError => _maxHearingError;
         public float ChaseMemory => _chaseMemory;
         public float ChaseNoiseDistance => _chaseNoiseDistance;
         public float SearchRadius => _searchRadius;

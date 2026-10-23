@@ -132,11 +132,17 @@ namespace FactoryEscape.Monster
             }
 
             // 벽 쪽 전화부스처럼 걸을 수 없는 위치의 소리는 가장 가까운 걸을 수 있는 지점을 조사한다.
-            // 근처에도 없으면 갈 수 없는 소리로 보고 무시한다.
+            // 짐작한 지점 근처가 막혀 있으면 실제 소리 위치로, 거기도 없으면 갈 수 없는 소리로 보고 무시한다.
             if (
                 !NavMesh.SamplePosition(
-                    position,
+                    GuessNoisePosition(position),
                     out NavMeshHit reachable,
+                    _settings.NoiseReachDistance,
+                    NavMesh.AllAreas
+                )
+                && !NavMesh.SamplePosition(
+                    position,
+                    out reachable,
                     _settings.NoiseReachDistance,
                     NavMesh.AllAreas
                 )
@@ -147,6 +153,16 @@ namespace FactoryEscape.Monster
 
             _focus = reachable.position;
             EnterSweep(MonsterState.Investigate, _settings.InvestigateSpeed);
+        }
+
+        private Vector3 GuessNoisePosition(Vector3 position)
+        {
+            float error = Mathf.Min(
+                Vector3.Distance(transform.position, position) * _settings.HearingErrorRatio,
+                _settings.MaxHearingError
+            );
+            Vector2 offset = Random.insideUnitCircle * error;
+            return position + new Vector3(offset.x, 0f, offset.y);
         }
 
         // 시각 감지가 플레이어를 보고 있는 동안 매 프레임 호출한다.
