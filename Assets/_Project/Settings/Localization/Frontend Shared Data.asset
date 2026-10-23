@@ -523,6 +523,54 @@ MonoBehaviour:
     m_Key: hudStartEquipmentControls
     m_Metadata:
       m_Items: []
+  - m_Id: 2425219641446400
+    m_Key: hudInteractionPress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2425219708555264
+    m_Key: hudInteractionHold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2425219708555265
+    m_Key: interactionRepair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2425219708555266
+    m_Key: interactionPickupBattery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2425219708555267
+    m_Key: interactionPickupCan
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2425219708555268
+    m_Key: interactionElevatorCall
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2425219708555269
+    m_Key: interactionElevatorFloor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2425219708555270
+    m_Key: interactionBoothSync
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2425219708555271
+    m_Key: interactionBoothAnswer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2425219708555272
+    m_Key: interactionFlashlightToggle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2425219708555273
+    m_Key: interactionFlashlightReload
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2425219708555274
+    m_Key: interactionPdaToggle
+    m_Metadata:
+      m_Items: []
   - m_Id: 2417883982684160
     m_Key: hudValveRaise
     m_Metadata:
@@ -535,8 +583,20 @@ MonoBehaviour:
     m_Key: hudValveConfirm
     m_Metadata:
       m_Items: []
-  - m_Id: 2440093162070016
-    m_Key: hudGlassMazeButton
+  - m_Id: 8139052980188181
+    m_Key: interactionValveRaise
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8139052980188182
+    m_Key: interactionValveLower
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8139052980188183
+    m_Key: interactionValveConfirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2442041621798912
+    m_Key: interactionGlassMazeButton
     m_Metadata:
       m_Items: []
   m_Metadata:

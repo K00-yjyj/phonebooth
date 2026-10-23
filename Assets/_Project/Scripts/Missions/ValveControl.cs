@@ -1,4 +1,5 @@
 using FactoryEscape.Player;
+using FactoryEscape.UI;
 using UnityEngine;
 
 namespace FactoryEscape.Missions
@@ -14,6 +15,21 @@ namespace FactoryEscape.Missions
 
         public ValveMission Mission => _mission;
         public ValveMission.Action Kind => _kind;
+
+        public InteractionInstruction Instruction =>
+            _kind switch
+            {
+                ValveMission.Action.Raise => new(
+                    "interactionValveRaise",
+                    InteractionInputMode.Hold
+                ),
+                ValveMission.Action.Lower => new(
+                    "interactionValveLower",
+                    InteractionInputMode.Hold
+                ),
+                ValveMission.Action.Confirm => new("interactionValveConfirm"),
+                _ => default,
+            };
 
         public bool CanInteract(FirstPersonPlayerController player)
         {

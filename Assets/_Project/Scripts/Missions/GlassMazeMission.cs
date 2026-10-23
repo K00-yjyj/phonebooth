@@ -1,6 +1,7 @@
 using FactoryEscape.Audio;
 using FactoryEscape.Monster;
 using FactoryEscape.Player;
+using FactoryEscape.UI;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -93,6 +94,8 @@ namespace FactoryEscape.Missions
             RenderPipelineManager.beginCameraRendering -= ShowFloorPathFor;
             base.OnNetworkDespawn();
         }
+
+        public InteractionInstruction Instruction => new("interactionGlassMazeButton");
 
         public bool CanInteract(FirstPersonPlayerController player)
         {

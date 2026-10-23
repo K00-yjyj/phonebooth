@@ -619,6 +619,70 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 313224911569813585
+  - m_Id: 2425219641446400
+    m_Localized: '[{key}] {action}'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2425219708555264
+    m_Localized: HOLD [{key}] TO {action}
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2425219708555265
+    m_Localized: REPAIR
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2425219708555266
+    m_Localized: PICK UP BATTERY
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2425219708555267
+    m_Localized: PICK UP CAN
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2425219708555268
+    m_Localized: CALL ELEVATOR
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2425219708555269
+    m_Localized: GO TO FLOOR {floor}
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2425219708555270
+    m_Localized: 'LIFT RECEIVER
+
+      AUTO REGISTER / SYNC MAP'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2425219708555271
+    m_Localized: 'ANSWER CALL
+
+      AUTO REGISTER / SYNC MAP'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2425219708555272
+    m_Localized: FLASHLIGHT ON/OFF
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2425219708555273
+    m_Localized: RELOAD BATTERY
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2425219708555274
+    m_Localized: PDA MAP
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
   - m_Id: 2417883982684160
     m_Localized: '[{key}] RAISE PRESSURE'
     m_Metadata:
@@ -634,8 +698,23 @@ MonoBehaviour:
     m_Metadata:
       m_Items:
       - rid: 313224911569813585
-  - m_Id: 2440093162070016
-    m_Localized: '[{key}] PRESS BUTTON'
+  - m_Id: 8139052980188181
+    m_Localized: "RAISE PRESSURE"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 8139052980188182
+    m_Localized: "LOWER PRESSURE"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 8139052980188183
+    m_Localized: "CONFIRM PRESSURE"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 2442041621798912
+    m_Localized: "PRESS BUTTON"
     m_Metadata:
       m_Items:
       - rid: 313224911569813585
@@ -664,7 +743,22 @@ MonoBehaviour:
         - id: 2147441385869320
         - id: 2262894649217024
         - id: 2262894733103104
+        - id: 2425219641446400
+        - id: 2425219708555264
+        - id: 2425219708555265
+        - id: 2425219708555266
+        - id: 2425219708555267
+        - id: 2425219708555268
+        - id: 2425219708555269
+        - id: 2425219708555270
+        - id: 2425219708555271
+        - id: 2425219708555272
+        - id: 2425219708555273
+        - id: 2425219708555274
         - id: 2417883982684160
         - id: 2417884267896832
         - id: 2417884267896833
-        - id: 2440093162070016
+        - id: 8139052980188181
+        - id: 8139052980188182
+        - id: 8139052980188183
+        - id: 2442041621798912

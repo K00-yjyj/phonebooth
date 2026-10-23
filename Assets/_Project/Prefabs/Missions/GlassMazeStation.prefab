@@ -3760,7 +3760,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2629423825a7e404d8ca49e89730cbdf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.UI.InteractionHint
-  _entryKey: hudGlassMazeButton
+  _entryKey: 
   _anchor: {fileID: 2001238234004898687}
   _requiresAim: 0
 --- !u!82 &634754928804634007

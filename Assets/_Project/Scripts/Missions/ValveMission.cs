@@ -1,6 +1,5 @@
 using FactoryEscape.Audio;
 using FactoryEscape.Player;
-using FactoryEscape.UI;
 using TMPro;
 using Unity.Netcode;
 using UnityEngine;
@@ -301,11 +300,6 @@ namespace FactoryEscape.Missions
         // 작업자 본인 화면에서 E를 떼거나 시선이 같은 조작부를 벗어나면 멈춘다. 서버는 거리만 본다.
         private bool StillHolding()
         {
-            if (!Input.GetKey(GameSettings.GetKey(GameControlAction.Interact)))
-            {
-                return false;
-            }
-
             var playerObject = NetworkManager.LocalClient?.PlayerObject;
             var player =
                 playerObject != null
@@ -314,6 +308,7 @@ namespace FactoryEscape.Missions
             return player != null
                 && player.FindInteractable() is ValveControl control
                 && control.Mission == this
+                && control.Instruction.IsHeld
                 && control.Kind == (_direction.Value > 0 ? Action.Raise : Action.Lower);
         }
 

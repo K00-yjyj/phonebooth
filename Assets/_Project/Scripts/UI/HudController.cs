@@ -72,6 +72,10 @@ namespace FactoryEscape.UI
         private Canvas _canvas;
         private RectTransform _interactionParent;
         private readonly IntVariable _interactionFloor = new IntVariable();
+        private readonly System.Collections.Generic.Dictionary<
+            LocalizeStringEvent,
+            UnityEngine.Localization.LocalizedString
+        > _promptActionNames = new();
         private TMPro.TMP_Text _equipmentPrompt;
         private LocalizeStringEvent _equipmentLocalization;
         private readonly StringVariable _toggleKey = new StringVariable();
@@ -257,6 +261,48 @@ namespace FactoryEscape.UI
             PositionPrompt(_interactionPrompt, worldPosition, viewCamera);
         }
 
+        public void ShowInteractionAt(
+            Vector3 worldPosition,
+            Camera viewCamera,
+            InteractionInstruction instruction
+        )
+        {
+            if (!instruction.IsValid)
+            {
+                SetInteractionVisible(false);
+                return;
+            }
+
+            SetInstruction(_interactionLocalization, instruction);
+            PositionPrompt(_interactionPrompt, worldPosition, viewCamera);
+        }
+
+        private void SetInstruction(
+            LocalizeStringEvent localization,
+            InteractionInstruction instruction
+        )
+        {
+            if (localization == null || !instruction.IsValid)
+            {
+                return;
+            }
+
+            if (!_promptActionNames.TryGetValue(localization, out var action))
+            {
+                action = new UnityEngine.Localization.LocalizedString(
+                    "Frontend",
+                    instruction.ActionEntry
+                );
+                action.Add("floor", new IntVariable());
+                _promptActionNames.Add(localization, action);
+                localization.StringReference["action"] = action;
+            }
+
+            ((IntVariable)action["floor"]).Value = instruction.Floor;
+            action.TableEntryReference = instruction.ActionEntry;
+            SetPromptEntry(localization, instruction.TemplateEntry);
+        }
+
         public void ShowEquipmentAt(
             Vector3 worldPosition,
             Camera viewCamera,
@@ -306,9 +352,9 @@ namespace FactoryEscape.UI
 
             var prompt = _actionPrompts[index];
             prompt.GetComponent<KeyBindingHint>().SetAction(interaction.Action);
-            SetPromptEntry(
+            SetInstruction(
                 prompt.GetComponent<LocalizeStringEvent>(),
-                interaction.Action.HintEntry
+                interaction.Action.Instruction
             );
             PositionPrompt(prompt, interaction.WorldPosition, viewCamera);
         }

@@ -50,6 +50,7 @@ namespace FactoryEscape.Player
                 var interactable = target.GetComponentInParent<IInteractable>();
                 if (
                     interactable == null
+                    || !interactable.Instruction.IsValid
                     || (interactable is Behaviour behaviour && !behaviour.isActiveAndEnabled)
                     || !interactable.CanInteract(player)
                     || IsCurrentFloorButton(interactable as ElevatorButton, player)

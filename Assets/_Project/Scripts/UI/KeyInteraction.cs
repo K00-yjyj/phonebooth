@@ -34,6 +34,15 @@ namespace FactoryEscape.UI
         [SerializeField]
         private UnityEvent _onPressed = new UnityEvent();
 
+        [SerializeField, Tooltip("Hold 동안 매 프레임 실행. 게이지 증가 등 지속 동작을 연결한다.")]
+        private UnityEvent _onHeld = new UnityEvent();
+
+        [SerializeField, Tooltip("Hold를 떼거나 거리·시야·사용 조건을 벗어나면 한 번 실행한다.")]
+        private UnityEvent _onReleased = new UnityEvent();
+
+        private bool _holding;
+        private int _lastHeldFrame = -1;
+
         private static readonly List<KeyInteraction> _active = new List<KeyInteraction>();
         private static readonly HashSet<GameKeyAction> _handled = new HashSet<GameKeyAction>();
         private static int _handledFrame = -1;
@@ -67,6 +76,7 @@ namespace FactoryEscape.UI
         private void OnDisable()
         {
             _active.Remove(this);
+            EndHold();
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -80,7 +90,7 @@ namespace FactoryEscape.UI
         private void Update()
         {
             var key = GameSettings.GetKey(_action);
-            if (_action == null || !Input.GetKeyDown(key))
+            if (_action == null || (!_holding && !Input.GetKeyDown(key)))
             {
                 return;
             }
@@ -92,7 +102,24 @@ namespace FactoryEscape.UI
                     ? playerObject.GetComponent<FirstPersonPlayerController>()
                     : null;
             var view = player != null ? player.GetComponentInChildren<Camera>() : null;
+            if (_holding)
+            {
+                UpdateHold(Input.GetKey(key), player, view);
+                return;
+            }
+
             TryExecute(_action, key, player, view);
+        }
+
+        private void UpdateHold(bool held, FirstPersonPlayerController player, Camera view)
+        {
+            if (!held || FindTarget(_action, player, view) != this)
+            {
+                EndHold();
+                return;
+            }
+
+            ContinueHold();
         }
 
         private static bool TryExecute(
@@ -125,13 +152,45 @@ namespace FactoryEscape.UI
             }
 
             _handled.Add(action);
+            target._holding = action.Instruction.InputMode == InteractionInputMode.Hold;
             target._onPressed.Invoke();
+            if (target != null && target._holding)
+            {
+                target.ContinueHold();
+            }
+
             return true;
+        }
+
+        private void ContinueHold()
+        {
+            if (_lastHeldFrame == Time.frameCount)
+            {
+                return;
+            }
+
+            _lastHeldFrame = Time.frameCount;
+            _onHeld.Invoke();
+        }
+
+        private void EndHold()
+        {
+            if (!_holding)
+            {
+                return;
+            }
+
+            _holding = false;
+            _onReleased.Invoke();
         }
 
         public void SetAvailable(bool available)
         {
             _available = available;
+            if (!available)
+            {
+                EndHold();
+            }
         }
 
         // 첫 안내를 마친 뒤 숨겨도 행동 자체는 계속 쓸 수 있다.
@@ -148,6 +207,7 @@ namespace FactoryEscape.UI
         {
             if (
                 action == null
+                || !action.Instruction.IsValid
                 || player == null
                 || player.IsDead
                 || view == null

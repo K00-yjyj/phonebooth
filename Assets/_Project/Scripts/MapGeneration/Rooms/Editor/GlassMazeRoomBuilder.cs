@@ -137,10 +137,12 @@ namespace FactoryEscape.MapGeneration.Rooms.Editor
             glass.SetFloat("_Smoothness", 0.95f);
             glass.SetFloat("_Surface", 1f);
             glass.SetFloat("_Blend", 0f);
-            glass.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            // URP가 임포트 때 맞추는 값(반사광 보존 = 미리 곱한 알파)과 같게 둬야 다시 만들어도 파일이 바뀌지 않는다.
+            glass.SetFloat("_SrcBlend", (float)BlendMode.One);
             glass.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
             glass.SetFloat("_ZWrite", 0f);
             glass.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            glass.EnableKeyword("_ALPHAPREMULTIPLY_ON");
             glass.SetOverrideTag("RenderType", "Transparent");
             glass.renderQueue = (int)RenderQueue.Transparent;
         }
@@ -482,8 +484,8 @@ namespace FactoryEscape.MapGeneration.Rooms.Editor
             SetArray(serialized.FindProperty("_alarmLights"), alarms);
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
+            // 문구는 미션의 Instruction으로 자동 생성되므로 안내 위치만 버튼에 맞춘다.
             var hintSerialized = new SerializedObject(hint);
-            hintSerialized.FindProperty("_entryKey").stringValue = "hudGlassMazeButton";
             hintSerialized.FindProperty("_anchor").objectReferenceValue = button.transform;
             hintSerialized.ApplyModifiedPropertiesWithoutUndo();
             return root;

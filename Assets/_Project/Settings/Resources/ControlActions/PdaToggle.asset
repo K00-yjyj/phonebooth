@@ -15,4 +15,5 @@ MonoBehaviour:
   _id: pda.toggle
   _defaultKey: 9
   _settingsEntry: keyPdaToggle
-  _hintEntry: hudPdaToggle
+  _actionEntry: interactionPdaToggle
+  _inputMode: 0
