@@ -289,6 +289,14 @@ MonoBehaviour:
   _handset: {fileID: 2200871474462607484}
   _bell: {fileID: 6806244915119258490}
   _earpiece: {fileID: 910637668492469763}
+  _bellClip: {fileID: 8300000, guid: 4375c8f958300314398c79aff1f2df4c, type: 3}
+  _outgoingHumClip: {fileID: 8300000, guid: d932f694bdbf9284e875164b27fa4f4e, type: 3}
+  _ringbackClip: {fileID: 8300000, guid: 10f0fb1c256b12742a65e888fd2ce080, type: 3}
+  _handsetUpClip: {fileID: 8300000, guid: 3691c37eb61f7234f918a6b21c1e46e7, type: 3}
+  _handsetDownClip: {fileID: 8300000, guid: 3ee33b78476492e4fb6d2b21ed957066, type: 3}
+  _callConnectClip: {fileID: 8300000, guid: 6cb072c287724f04cb93e599c2826a36, type: 3}
+  _callDisconnectClip: {fileID: 8300000, guid: 3b38b59bf17b4094681ae67f758f3894, type: 3}
+  _missedCallClip: {fileID: 8300000, guid: 93f253aec5edf034aafbb776c6f6f69c, type: 3}
 --- !u!65 &6018847408243599386
 BoxCollider:
   m_ObjectHideFlags: 0
