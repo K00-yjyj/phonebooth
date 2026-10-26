@@ -270,6 +270,7 @@ GameObject:
   - component: {fileID: 763262059529107928}
   - component: {fileID: 5262651659556087142}
   - component: {fileID: 5203997348275011616}
+  - component: {fileID: 3050000000000000001}
   m_Layer: 0
   m_Name: NetworkPlayer
   m_TagString: Untagged
@@ -512,6 +513,28 @@ MonoBehaviour:
   _chaseFadeInSeconds: 5
   _chaseFadeOutSeconds: 3
   _exploreFadeSeconds: 3
+--- !u!114 &3050000000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7450218996588036775}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7197efb4b92e49f89a50e51297b09342, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Audio.PlayerSfx
+  _deathClip: {fileID: 8300000, guid: 56b03179ed1c44989c8376950d59703d, type: 3}
+  _monsterEncounterClip: {fileID: 8300000, guid: 92debd05662443faa727a758d9742b2a, type: 3}
+  _exhaustedBreathClip: {fileID: 8300000, guid: 4ea003eaedfa4dbc924a7a2635064250, type: 3}
+  _recoveryBreathClip: {fileID: 8300000, guid: 7818e0b7a3c84483b7d96b79b8d68120, type: 3}
+  _flashlightToggleClip: {fileID: 8300000, guid: 3be1be8d7af344ddbc76d12c28e53e96, type: 3}
+  _flashlightLowClip: {fileID: 8300000, guid: b24c10977e0440d5aca898ca3cb751fe, type: 3}
+  _flashlightEmptyClip: {fileID: 8300000, guid: c35ca79682a94108841406cc0e14bb0d, type: 3}
+  _batteryReplaceClip: {fileID: 8300000, guid: 105c3a12b2e74677afd325cefe3f06be, type: 3}
+  _itemPickupClip: {fileID: 8300000, guid: be1c3c1acd384a3bb3d85b1ddb132563, type: 3}
+  _itemDropClip: {fileID: 8300000, guid: 7076cdc6102946a4b57547d90a2c4490, type: 3}
 --- !u!1 &8014602438281085965
 GameObject:
   m_ObjectHideFlags: 0

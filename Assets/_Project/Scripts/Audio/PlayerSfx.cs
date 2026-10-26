@@ -1,0 +1,352 @@
+using FactoryEscape.Items;
+using FactoryEscape.Monster;
+using FactoryEscape.Player;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace FactoryEscape.Audio
+{
+    [RequireComponent(typeof(NetworkObject))]
+    [RequireComponent(typeof(FirstPersonPlayerController))]
+    [RequireComponent(typeof(PlayerHealth))]
+    public sealed class PlayerSfx : MonoBehaviour
+    {
+        private const float EmptyChargeThreshold = 0.001f;
+        private const float ReloadChargeIncrease = 0.5f;
+        private const float InventoryLossDelay = 0.2f;
+        private const float ExhaustedBreathSeconds = 1.5f;
+
+        [Header("Player State")]
+        [SerializeField]
+        private AudioClip _deathClip;
+
+        [SerializeField]
+        private AudioClip _monsterEncounterClip;
+
+        [SerializeField]
+        private AudioClip _exhaustedBreathClip;
+
+        [SerializeField]
+        private AudioClip _recoveryBreathClip;
+
+        [Header("Flashlight")]
+        [SerializeField]
+        private AudioClip _flashlightToggleClip;
+
+        [SerializeField]
+        private AudioClip _flashlightLowClip;
+
+        [SerializeField]
+        private AudioClip _flashlightEmptyClip;
+
+        [SerializeField]
+        private AudioClip _batteryReplaceClip;
+
+        [Header("Items")]
+        [SerializeField]
+        private AudioClip _itemPickupClip;
+
+        [SerializeField]
+        private AudioClip _itemDropClip;
+
+        private NetworkObject _networkObject;
+        private FirstPersonPlayerController _controller;
+        private PlayerHealth _health;
+        private Inventories _inventories;
+        private AudioSource _worldSource;
+        private AudioSource _localSource;
+        private AudioSource _breathingSource;
+
+        private bool _wasDead;
+        private bool _wasChased;
+        private bool _flashlightInitialized;
+        private bool _lastFlashlightOn;
+        private float _lastFlashlightCharge;
+        private bool _lowChargePlayed;
+        private bool _inventoryInitialized;
+        private int _lastInventoryCount;
+        private bool _inventoryLossPending;
+        private float _inventoryLossAt;
+        private bool _recoveringFromExhaustion;
+        private float _exhaustedAt;
+
+        private void Awake()
+        {
+            _networkObject = GetComponent<NetworkObject>();
+            _controller = GetComponent<FirstPersonPlayerController>();
+            _health = GetComponent<PlayerHealth>();
+            _wasDead = _health.IsDead;
+
+            _worldSource = CreateSource("PlayerSfxWorld", 1f);
+            _localSource = CreateSource("PlayerSfxLocal", 0f);
+            _breathingSource = CreateSource("PlayerSfxBreathing", 1f);
+        }
+
+        private void OnEnable()
+        {
+            _health.Changed += OnHealthChanged;
+        }
+
+        private void OnDisable()
+        {
+            _health.Changed -= OnHealthChanged;
+            BindInventories(null);
+        }
+
+        private void Update()
+        {
+            if (!_networkObject.IsSpawned)
+            {
+                return;
+            }
+
+            BindInventories(Inventories.Instance);
+            UpdateFlashlight();
+            UpdateBreathing();
+            FinishPendingInventoryLoss();
+
+            if (_networkObject.IsOwner)
+            {
+                UpdateMonsterEncounter();
+            }
+        }
+
+        private AudioSource CreateSource(string objectName, float spatialBlend)
+        {
+            var sourceObject = new GameObject(objectName);
+            sourceObject.transform.SetParent(transform, false);
+
+            var source = sourceObject.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.spatialBlend = spatialBlend;
+            source.rolloffMode = AudioRolloffMode.Linear;
+            source.minDistance = 1f;
+            source.maxDistance = 18f;
+            sourceObject.AddComponent<AudioVolumeBinding>();
+            return source;
+        }
+
+        private void OnHealthChanged()
+        {
+            bool dead = _health.IsDead;
+            if (dead && !_wasDead)
+            {
+                PlayOneShot(_worldSource, _deathClip);
+                StopBreathing();
+            }
+
+            _wasDead = dead;
+        }
+
+        private void UpdateMonsterEncounter()
+        {
+            bool chased = MonsterChaseSync.IsChasing(_networkObject.OwnerClientId);
+            if (chased && !_wasChased)
+            {
+                PlayOneShot(_localSource, _monsterEncounterClip);
+            }
+
+            _wasChased = chased;
+        }
+
+        private void UpdateFlashlight()
+        {
+            Flashlights flashlights = Flashlights.Instance;
+            if (flashlights == null)
+            {
+                _flashlightInitialized = false;
+                return;
+            }
+
+            ulong clientId = _networkObject.OwnerClientId;
+            bool isOn = flashlights.IsOn(clientId);
+            float charge = flashlights.GetCharge(clientId);
+            if (!_flashlightInitialized)
+            {
+                _flashlightInitialized = true;
+                _lastFlashlightOn = isOn;
+                _lastFlashlightCharge = charge;
+                _lowChargePlayed = charge <= flashlights.LowCharge;
+                return;
+            }
+
+            bool becameEmpty =
+                _lastFlashlightCharge > EmptyChargeThreshold && charge <= EmptyChargeThreshold;
+            bool replacedBattery = charge - _lastFlashlightCharge >= ReloadChargeIncrease;
+            if (becameEmpty)
+            {
+                PlayOneShot(_worldSource, _flashlightEmptyClip);
+            }
+            else if (isOn != _lastFlashlightOn)
+            {
+                PlayOneShot(_worldSource, _flashlightToggleClip);
+            }
+
+            if (replacedBattery)
+            {
+                PlayOneShot(_worldSource, _batteryReplaceClip);
+                _inventoryLossPending = false;
+                _lowChargePlayed = false;
+            }
+
+            if (isOn && !_lowChargePlayed && charge <= flashlights.LowCharge)
+            {
+                PlayOneShot(_worldSource, _flashlightLowClip);
+                _lowChargePlayed = true;
+            }
+            else if (charge > flashlights.LowCharge + 0.05f)
+            {
+                _lowChargePlayed = false;
+            }
+
+            _lastFlashlightOn = isOn;
+            _lastFlashlightCharge = charge;
+        }
+
+        private void BindInventories(Inventories inventories)
+        {
+            if (_inventories == inventories)
+            {
+                return;
+            }
+
+            if (_inventories != null)
+            {
+                _inventories.Changed -= OnInventoryChanged;
+            }
+
+            _inventories = inventories;
+            _inventoryInitialized = false;
+            if (_inventories != null)
+            {
+                _inventories.Changed += OnInventoryChanged;
+                RecordInventoryCount();
+            }
+        }
+
+        private void OnInventoryChanged()
+        {
+            int count = CountInventoryItems();
+            if (!_inventoryInitialized)
+            {
+                _lastInventoryCount = count;
+                _inventoryInitialized = true;
+                return;
+            }
+
+            if (count > _lastInventoryCount)
+            {
+                PlayOneShot(_worldSource, _itemPickupClip);
+            }
+            else if (count < _lastInventoryCount)
+            {
+                _inventoryLossPending = true;
+                _inventoryLossAt = Time.unscaledTime;
+            }
+
+            _lastInventoryCount = count;
+        }
+
+        private void RecordInventoryCount()
+        {
+            _lastInventoryCount = CountInventoryItems();
+            _inventoryInitialized = true;
+        }
+
+        private int CountInventoryItems()
+        {
+            if (_inventories == null)
+            {
+                return 0;
+            }
+
+            int count = 0;
+            for (int slot = 0; slot < Inventories.SlotCount; slot++)
+            {
+                if (_inventories.TryGetSlot(_networkObject.OwnerClientId, slot, out _))
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
+        private void FinishPendingInventoryLoss()
+        {
+            if (!_inventoryLossPending || Time.unscaledTime - _inventoryLossAt < InventoryLossDelay)
+            {
+                return;
+            }
+
+            _inventoryLossPending = false;
+            PlayOneShot(_worldSource, _itemDropClip);
+        }
+
+        private void UpdateBreathing()
+        {
+            if (_controller.IsDead)
+            {
+                StopBreathing();
+                return;
+            }
+
+            float staminaRatio = _controller.StaminaRatio;
+            if (!_recoveringFromExhaustion && staminaRatio <= EmptyChargeThreshold)
+            {
+                _recoveringFromExhaustion = true;
+                _exhaustedAt = Time.unscaledTime;
+                PlayLoop(_breathingSource, _exhaustedBreathClip);
+                return;
+            }
+
+            if (!_recoveringFromExhaustion)
+            {
+                return;
+            }
+
+            if (_controller.IsSprinting || staminaRatio >= 0.999f)
+            {
+                StopBreathing();
+                return;
+            }
+
+            if (
+                staminaRatio > EmptyChargeThreshold
+                && Time.unscaledTime - _exhaustedAt >= ExhaustedBreathSeconds
+                && _breathingSource.clip != _recoveryBreathClip
+            )
+            {
+                PlayLoop(_breathingSource, _recoveryBreathClip);
+            }
+        }
+
+        private void StopBreathing()
+        {
+            _recoveringFromExhaustion = false;
+            _breathingSource.Stop();
+            _breathingSource.clip = null;
+        }
+
+        private static void PlayOneShot(AudioSource source, AudioClip clip)
+        {
+            if (source != null && clip != null)
+            {
+                source.PlayOneShot(clip);
+            }
+        }
+
+        private static void PlayLoop(AudioSource source, AudioClip clip)
+        {
+            if (source == null || clip == null)
+            {
+                return;
+            }
+
+            source.Stop();
+            source.clip = clip;
+            source.loop = true;
+            source.Play();
+        }
+    }
+}
