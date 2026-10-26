@@ -130,6 +130,15 @@ namespace FactoryEscape.Player
 
         private void OnHitsChanged(int previous, int current)
         {
+            if (current > previous && _settings.HitSound != null)
+            {
+                AudioSource.PlayClipAtPoint(
+                    _settings.HitSound,
+                    transform.position + Vector3.up,
+                    GameSettings.Current.EffectsVolume
+                );
+            }
+
             Changed?.Invoke();
         }
 

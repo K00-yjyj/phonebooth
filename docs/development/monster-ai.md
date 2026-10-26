@@ -15,6 +15,7 @@
 | `Scripts/UI/DamageVignette.cs` | 임시: 1번 맞은 동안 화면 가장자리를 붉게 표시 |
 | `Scripts/Monster/MonsterVentSync.cs` | 서버의 `MonsterBrain`이 환풍구에 드나들면 숨김 여부(NetworkVariable)와 환풍구 위치(RPC)를 클라이언트에 보내 괴물을 숨기고 환풍구 연출을 재생한다. 나올 때 `NetworkTransform.Teleport`로 순간 이동한다 |
 | `Scripts/Monster/MonsterAnimator.cs` | 실제 이동 속도(위치 변화)를 Animator `Speed`로, 공격을 `Attack` 트리거로 넘긴다 |
+| `Scripts/Monster/MonsterSounds.cs` | `Breath` AudioSource의 숨소리 루프 음량을 Animator `Speed`에 비례해 올리고(서 있을 때 0.3, 추격 1.0), 환풍구 안에서는 0으로 줄인다. 효과음 설정 음량을 직접 곱한다 |
 | `Prefabs/Monsters/Monster.prefab` | 괴물 프리팹. 캐릭터 프리팹의 배리언트에 AI 컴포넌트와 괴물 Animator를 붙였다 |
 | `Art/Animations/Monster/Monster.controller` | 서 있기·걷기·달리기를 `Speed`로 섞고 `Attack`으로 공격 동작 재생 |
 | `Scripts/Monster/MonsterTarget.cs` | 괴물이 노리는 플레이어 표시. 손전등 켜짐(`IsFlashlightOn`)과 비추는 방향(`Flashlight Aim`, 비면 정면)은 손전등 기능이 서버에서 채운다 |

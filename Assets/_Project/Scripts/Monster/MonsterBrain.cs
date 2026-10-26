@@ -86,6 +86,9 @@ namespace FactoryEscape.Monster
         public MonsterTarget Chased => _chased;
         public int Floor => _settings.FloorOf(transform.position);
         public bool IsInVent => _ventTravel == VentTravel.Inside;
+
+        // 환풍구 안에서는 모델을 숨긴다. 소리 같은 연출도 이 값을 따른다.
+        public bool IsVisible { get; private set; } = true;
         public float AppearedTime => _appearedTime;
         public MonsterSettings Settings => _settings;
 
@@ -658,6 +661,7 @@ namespace FactoryEscape.Monster
         // 클라이언트에서는 MonsterVentSync가 서버 값을 받아 부른다.
         public void SetVisible(bool visible)
         {
+            IsVisible = visible;
             foreach (Renderer part in _renderers)
             {
                 part.enabled = visible;
