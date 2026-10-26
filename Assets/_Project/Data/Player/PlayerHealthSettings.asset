@@ -13,3 +13,4 @@ MonoBehaviour:
   m_Name: PlayerHealthSettings
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Player.PlayerHealthSettings
   _hitsToDie: 2
+  _hitSound: {fileID: 8300000, guid: ccefc7f617519b8438fef275cd07fbcb, type: 3}
