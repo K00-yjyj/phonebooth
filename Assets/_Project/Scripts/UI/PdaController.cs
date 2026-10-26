@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FactoryEscape.Audio;
 using FactoryEscape.Exploration;
 using FactoryEscape.Monster;
 using FactoryEscape.Player;
@@ -20,6 +21,15 @@ namespace FactoryEscape.UI
         [SerializeField]
         private PdaMapSource _mapSource;
 
+        [SerializeField]
+        private AudioClip _openClip;
+
+        [SerializeField]
+        private AudioClip _closeClip;
+
+        [SerializeField]
+        private AudioClip _mapSyncClip;
+
         private readonly List<PdaBoothMarker> _markers = new List<PdaBoothMarker>();
         private FirstPersonPlayerController _player;
         private PlayerExploration _exploration;
@@ -40,6 +50,8 @@ namespace FactoryEscape.UI
         private Vector3 _previewForward = new Vector3(-1f, 0f, 1f);
         private int _lastSyncCount;
         private bool _opened;
+        private bool _destroying;
+        private AudioSource _sfx;
 
         public bool IsOpen => _opened;
         public PdaView View => _view;
@@ -50,6 +62,12 @@ namespace FactoryEscape.UI
         private void Awake()
         {
             _pause = GetComponentInParent<PauseMenu>();
+            var audioObject = new GameObject("PdaAudio");
+            audioObject.transform.SetParent(transform, false);
+            _sfx = audioObject.AddComponent<AudioSource>();
+            _sfx.playOnAwake = false;
+            _sfx.spatialBlend = 0f;
+            audioObject.AddComponent<AudioVolumeBinding>();
         }
 
         private void Update()
@@ -94,6 +112,7 @@ namespace FactoryEscape.UI
                 {
                     _lastSyncCount = _exploration.SyncCount;
                     _view.ShowMapSync();
+                    PlayOneShot(_mapSyncClip);
                 }
                 _held = null;
                 foreach (var booth in TelephoneBooth.All)
@@ -154,6 +173,7 @@ namespace FactoryEscape.UI
 
         private void OnDestroy()
         {
+            _destroying = true;
             Close();
             HideDevice();
             if (_view != null)
@@ -192,6 +212,10 @@ namespace FactoryEscape.UI
             _view.gameObject.SetActive(true);
             LockCursor();
             _opened = true;
+            if (!_preview)
+            {
+                PlayOneShot(_openClip);
+            }
             var position = _preview ? _previewPosition : _player.transform.position;
             _view.SelectFloor(Mathf.FloorToInt((position.y + 0.5f) / 9f));
             Refresh();
@@ -213,6 +237,10 @@ namespace FactoryEscape.UI
             }
 
             _opened = false;
+            if (!_preview && !_destroying)
+            {
+                PlayOneShot(_closeClip);
+            }
             if (!_preview && _exploration != null)
             {
                 _exploration.SetPdaRaised(false);
@@ -228,6 +256,14 @@ namespace FactoryEscape.UI
                 bool inGame = _player != null && _player.IsSpawned;
                 Cursor.lockState = inGame ? _previousCursorLock : CursorLockMode.None;
                 Cursor.visible = inGame ? _previousCursorVisible : true;
+            }
+        }
+
+        private void PlayOneShot(AudioClip clip)
+        {
+            if (_sfx != null && clip != null)
+            {
+                _sfx.PlayOneShot(clip);
             }
         }
 

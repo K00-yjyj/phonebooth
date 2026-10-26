@@ -4124,6 +4124,9 @@ MonoBehaviour:
   _viewPrefab: {fileID: 1865576134294269965, guid: af9a16dce492e1b4fba62268b2773877, type: 3}
   _handheldPrefab: {fileID: 2424178602166845310, guid: 0195644fe5ef0f242a9bc5906bff34c2, type: 3}
   _mapSource: {fileID: 3731231111243393276}
+  _openClip: {fileID: 8300000, guid: 38f1df2a7dc734d4286d06f88351a3ee, type: 3}
+  _closeClip: {fileID: 8300000, guid: 9a73b9934278e0544bae04ae3a48d88a, type: 3}
+  _mapSyncClip: {fileID: 8300000, guid: 45f0f99a4b3399742baaedd5a04aa177, type: 3}
 --- !u!1 &7535208899124184909
 GameObject:
   m_ObjectHideFlags: 0
