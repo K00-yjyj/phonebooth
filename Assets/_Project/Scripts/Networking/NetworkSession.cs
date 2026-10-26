@@ -32,6 +32,8 @@ namespace FactoryEscape.Networking
             _session = session;
             JoinCode = session.Code;
 
+            PlayerSpawner.ClearRememberedMembers();
+
             NetworkManager.Singleton.SceneManager.LoadScene(LobbySceneName, LoadSceneMode.Single);
         }
 
@@ -63,6 +65,7 @@ namespace FactoryEscape.Networking
             }
             finally
             {
+                PlayerSpawner.ClearRememberedMembers();
                 if (manager.IsListening)
                 {
                     manager.Shutdown();

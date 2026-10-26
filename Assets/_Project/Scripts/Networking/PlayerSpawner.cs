@@ -39,6 +39,16 @@ namespace FactoryEscape.Networking
             }
         }
 
+        internal static bool TryGetRememberedMember(ulong clientId, out LobbyMember member)
+        {
+            return _lobbyMembers.TryGetValue(clientId, out member);
+        }
+
+        internal static void ClearRememberedMembers()
+        {
+            _lobbyMembers.Clear();
+        }
+
         // 스폰된 플레이어의 자리 번호(0부터). ESC 메뉴처럼 게임 씬에서 이름을 보여 줄 때 쓴다.
         public static bool TryGetSeat(ulong clientId, out int seat)
         {

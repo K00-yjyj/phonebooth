@@ -28,15 +28,31 @@ namespace FactoryEscape.Networking
         private bool _roundEnding;
         private float _nextAllDeadCheck;
 
+        [SerializeField]
+        private EscapeResultScreen _resultScreenPrefab;
+
+        private EscapeResultScreen _resultScreen;
+        private readonly NetworkVariable<double> _departureAt = new NetworkVariable<double>();
+
+        public double DepartureAt => _departureAt.Value;
+
         public static ElevatorSync Instance { get; private set; }
 
         public override void OnNetworkSpawn()
         {
             Instance = this;
+            _resultScreen = Instantiate(_resultScreenPrefab);
+            _resultScreen.Initialize(this);
         }
 
         public override void OnNetworkDespawn()
         {
+            StopAllCoroutines();
+            if (_resultScreen != null)
+            {
+                Destroy(_resultScreen.gameObject);
+            }
+
             if (Instance == this)
             {
                 Instance = null;
@@ -146,7 +162,8 @@ namespace FactoryEscape.Networking
         {
             var entry = FindAnyObjectByType<ElevatorEntrySequence>();
             if (
-                entry == null
+                _roundEnding
+                || entry == null
                 || !entry.CanDepart
                 || !IsAliveInside(entry, rpcParams.Receive.SenderClientId)
             )
@@ -154,6 +171,7 @@ namespace FactoryEscape.Networking
                 return;
             }
 
+            _departureAt.Value = NetworkManager.ServerTime.Time + DepartureDelaySeconds;
             BeginDepartureRpc();
             _departure = StartCoroutine(Departure(entry));
         }
@@ -163,7 +181,8 @@ namespace FactoryEscape.Networking
         {
             var entry = FindAnyObjectByType<ElevatorEntrySequence>();
             if (
-                entry == null
+                _roundEnding
+                || entry == null
                 || !entry.IsDeparting
                 || _departure == null
                 || !IsAliveInside(entry, rpcParams.Receive.SenderClientId)
@@ -174,6 +193,7 @@ namespace FactoryEscape.Networking
 
             StopCoroutine(_departure);
             _departure = null;
+            _departureAt.Value = 0d;
             CancelDepartureRpc();
         }
 
@@ -218,7 +238,7 @@ namespace FactoryEscape.Networking
                 }
             }
 
-            DepartRpc(escaped.ToArray(), NetworkManager.ConnectedClientsIds.Count);
+            ShowResults(escaped.ToArray(), true);
             yield return new WaitForSeconds(ResultSeconds);
             NetworkManager.SceneManager.LoadScene(
                 NetworkSession.LobbySceneName,
@@ -226,31 +246,57 @@ namespace FactoryEscape.Networking
             );
         }
 
-        [Rpc(SendTo.Everyone)]
-        private void DepartRpc(ulong[] escaped, int total)
+        private void ShowResults(ulong[] escaped, bool departed)
         {
-            var entry = FindAnyObjectByType<ElevatorEntrySequence>();
-            if (entry != null)
+            _departureAt.Value = 0d;
+            var results = new List<RoundPlayerResult>();
+            foreach (var client in NetworkManager.ConnectedClientsList)
             {
-                entry.Depart();
+                var player = client.PlayerObject;
+                if (player == null)
+                {
+                    continue;
+                }
+
+                if (!PlayerSpawner.TryGetMember(client.ClientId, out var member))
+                {
+                    member = new LobbyMember { ClientId = client.ClientId, Seat = results.Count };
+                }
+
+                var outcome = EscapeResultScreen.Outcome.LeftBehind;
+                if (System.Array.IndexOf(escaped, client.ClientId) >= 0)
+                {
+                    outcome = EscapeResultScreen.Outcome.Escaped;
+                }
+                else if (player.TryGetComponent<PlayerHealth>(out var health) && health.IsDead)
+                {
+                    outcome = EscapeResultScreen.Outcome.Dead;
+                }
+
+                results.Add(new RoundPlayerResult { Member = member, Outcome = outcome });
             }
 
-            var outcome = EscapeResultScreen.Outcome.LeftBehind;
-            var local = NetworkManager.LocalClient?.PlayerObject;
-            if (System.Array.IndexOf(escaped, NetworkManager.LocalClientId) >= 0)
+            results.Sort((first, second) => first.Member.Seat.CompareTo(second.Member.Seat));
+            ShowResultsRpc(
+                results.ToArray(),
+                NetworkManager.ServerTime.Time + ResultSeconds,
+                departed
+            );
+        }
+
+        [Rpc(SendTo.Everyone)]
+        private void ShowResultsRpc(RoundPlayerResult[] results, double returnAt, bool departed)
+        {
+            if (departed)
             {
-                outcome = EscapeResultScreen.Outcome.Escaped;
-            }
-            else if (
-                local != null
-                && local.TryGetComponent<PlayerHealth>(out var health)
-                && health.IsDead
-            )
-            {
-                outcome = EscapeResultScreen.Outcome.Dead;
+                var entry = FindAnyObjectByType<ElevatorEntrySequence>();
+                if (entry != null)
+                {
+                    entry.Depart();
+                }
             }
 
-            EscapeResultScreen.Show(outcome, escaped.Length, total);
+            _resultScreen.Show(results, returnAt);
         }
 
         // 전원이 죽으면 판을 끝낸다. 출발 대기 중이면 출발 쪽이 결과를 낸다.
@@ -295,18 +341,12 @@ namespace FactoryEscape.Networking
         private IEnumerator AllDead()
         {
             yield return new WaitForSeconds(AllDeadDelaySeconds);
-            AllDeadRpc(NetworkManager.ConnectedClientsIds.Count);
+            ShowResults(System.Array.Empty<ulong>(), false);
             yield return new WaitForSeconds(ResultSeconds);
             NetworkManager.SceneManager.LoadScene(
                 NetworkSession.LobbySceneName,
                 UnityEngine.SceneManagement.LoadSceneMode.Single
             );
-        }
-
-        [Rpc(SendTo.Everyone)]
-        private void AllDeadRpc(int total)
-        {
-            EscapeResultScreen.Show(EscapeResultScreen.Outcome.Dead, 0, total);
         }
 
         private bool IsAliveInside(ElevatorEntrySequence entry, ulong clientId)

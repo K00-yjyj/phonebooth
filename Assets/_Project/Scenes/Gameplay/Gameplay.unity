@@ -484,6 +484,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Networking.ElevatorSync
   ShowTopMostFoldoutHeaderGroup: 1
+  _resultScreenPrefab: {fileID: 230836411371698317, guid: 46c9be67ddf35e54ea5a7fe219ad81e2, type: 3}
 --- !u!1 &708918388
 GameObject:
   m_ObjectHideFlags: 0

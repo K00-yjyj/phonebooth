@@ -703,6 +703,34 @@ MonoBehaviour:
     m_Key: menuJoinFailed
     m_Metadata:
       m_Items: []
+  - m_Id: 2537484273258496
+    m_Key: roundReport
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2537484369727488
+    m_Key: roundEscaped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2537484369727489
+    m_Key: roundDead
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2537484369727490
+    m_Key: roundLeftBehind
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2537484373921792
+    m_Key: roundReturn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3501622491287552
+    m_Key: escapeAvailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3501622579367936
+    m_Key: escapeClosing
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
