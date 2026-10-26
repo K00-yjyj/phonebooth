@@ -6,19 +6,18 @@ using UnityEngine;
 
 namespace FactoryEscape.Telephone
 {
-    // 수화기를 든 사람에게 전화기 본체 화면(WP_Screen)에 PDA 지도를 띄운다.
+    // 수화기를 든 사람에게 전화기 본체 화면에 PDA 지도를 띄운다.
     // 카메라를 화면 앞으로 당기고 커서를 풀어, 지도의 부스를 클릭하면 그 부스로 전화를 건다. E로 수화기를 내려놓는다.
     public sealed class TelephoneScreen : MonoBehaviour
     {
-        // PdaDevice 캔버스의 가로 픽셀 수. 화면 유리 너비에 맞춰 축소한다.
-        private const float CanvasWidth = 1400f;
-
         // 캔버스가 화면 유리와 겹쳐 깜빡이지 않게 띄우는 거리.
         private const float ScreenGap = 0.002f;
         private const float ViewDistance = 0.42f;
 
-        // 화면 유리가 18 cm라 시야를 좁혀 지도를 크게 보여 준다.
-        private const float FocusFieldOfView = 22f;
+        // 확대 화면은 위 상태 HUD와 아래 인벤토리 사이에 둔다.
+        private const float FocusHeight = 0.64f;
+        private const float FocusWidth = 0.88f;
+        private const float FocusCenterY = 0.49f;
         private const float FocusSeconds = 0.25f;
         private const float FloorHeight = 9f;
 
@@ -49,6 +48,8 @@ namespace FactoryEscape.Telephone
         private Vector3 _restLocalPosition;
         private Quaternion _restLocalRotation;
         private float _restFieldOfView;
+        private float _restAspect;
+        private Bounds _screenBounds;
         private float _focusAmount;
         private float _nextRefresh;
 
@@ -76,7 +77,6 @@ namespace FactoryEscape.Telephone
                 _pda.Close();
             }
 
-            MoveCamera();
             if (_pause != null && _pause.CapturesInput)
             {
                 return;
@@ -98,6 +98,14 @@ namespace FactoryEscape.Telephone
             }
         }
 
+        private void LateUpdate()
+        {
+            if (_focused)
+            {
+                MoveCamera();
+            }
+        }
+
         private void OnDisable()
         {
             if (_focused)
@@ -109,7 +117,7 @@ namespace FactoryEscape.Telephone
         private bool IsHeldByLocalPlayer()
         {
             var network = NetworkManager.Singleton;
-            if (network == null || !_booth.IsSpawned || _booth.Holder != network.LocalClientId)
+            if (network == null || !_booth.IsSpawned)
             {
                 return false;
             }
@@ -124,14 +132,22 @@ namespace FactoryEscape.Telephone
             {
                 _player = playerObject.GetComponent<FirstPersonPlayerController>();
                 _camera = playerObject.GetComponentInChildren<Camera>();
+                if (_camera != null && !_camera.TryGetComponent<TelephoneCameraClipping>(out _))
+                {
+                    _camera.gameObject.AddComponent<TelephoneCameraClipping>();
+                }
             }
 
             // 죽으면 서버가 수화기를 내려놓기 전에 바로 화면에서 빠진다. 관전 화면이 확대를 이어받지 않게 한다.
-            return _player != null && _camera != null && !_player.IsDead;
+            return _booth.Holder == network.LocalClientId
+                && _player != null
+                && _camera != null
+                && !_player.IsDead;
         }
 
         private void BeginFocus()
         {
+            _screenBounds = _screen.GetComponent<MeshFilter>().sharedMesh.bounds;
             if (_mapSource == null)
             {
                 _mapSource = FindFirstObjectByType<PdaMapSource>();
@@ -142,10 +158,20 @@ namespace FactoryEscape.Telephone
             if (_view == null && _mapSource != null && _viewPrefab != null)
             {
                 _view = Instantiate(_viewPrefab, _screen);
-                _view.transform.localPosition = new Vector3(0f, 0f, ScreenGap);
+                Bounds screenBounds = _screenBounds;
+                _view.transform.localPosition = new Vector3(
+                    screenBounds.center.x,
+                    screenBounds.center.y,
+                    screenBounds.max.z + ScreenGap
+                );
                 _view.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-                float width = _screen.GetComponent<MeshFilter>().sharedMesh.bounds.size.x;
-                _view.transform.localScale = Vector3.one * (width / CanvasWidth);
+                var canvasRect = (RectTransform)_view.transform;
+                // 확대용 가로 지도를 유리에 맞춘 뒤, 아래 카메라 투영에서 글자 비율을 복원한다.
+                _view.transform.localScale = new Vector3(
+                    screenBounds.size.x / canvasRect.rect.width,
+                    screenBounds.size.y / canvasRect.rect.height,
+                    ScreenGap
+                );
                 SetLayer(_view.transform, gameObject.layer);
             }
 
@@ -160,6 +186,7 @@ namespace FactoryEscape.Telephone
             _restLocalPosition = _camera.transform.localPosition;
             _restLocalRotation = _camera.transform.localRotation;
             _restFieldOfView = _camera.fieldOfView;
+            _restAspect = _camera.aspect;
             _focusAmount = 0f;
             _focused = true;
         }
@@ -172,18 +199,13 @@ namespace FactoryEscape.Telephone
                 _view.gameObject.SetActive(false);
             }
 
-            // 높이는 플레이어 조작이 관리하므로 옆·앞뒤만 되돌린다.
-            // 시선 조작은 부모(ViewPivot)만 돌리므로 카메라 자체 회전도 꼭 되돌려야 한다. 남으면 정면이 기울어진 채로 굳는다.
+            // 정면 확대에서 바꾼 높이·회전·투영을 모두 되돌린다. 플레이어 시선은 부모가 관리한다.
             if (_camera != null)
             {
-                Vector3 local = _camera.transform.localPosition;
-                _camera.transform.localPosition = new Vector3(
-                    _restLocalPosition.x,
-                    local.y,
-                    _restLocalPosition.z
-                );
+                _camera.transform.localPosition = _restLocalPosition;
                 _camera.transform.localRotation = _restLocalRotation;
                 _camera.fieldOfView = _restFieldOfView;
+                _camera.ResetAspect();
             }
 
             if (_pause == null || !_pause.CapturesInput)
@@ -201,18 +223,29 @@ namespace FactoryEscape.Telephone
         {
             _focusAmount = Mathf.MoveTowards(_focusAmount, 1f, Time.deltaTime / FocusSeconds);
             Transform camera = _camera.transform;
+            Vector3 size = Vector3.Scale(_screenBounds.size, _screen.lossyScale);
+            Rect canvas = ((RectTransform)_viewPrefab.transform).rect;
+            float displayAspect = canvas.width / canvas.height;
+            float pixelAspect = (float)_camera.pixelWidth / _camera.pixelHeight;
+            float height = Mathf.Min(FocusHeight, FocusWidth * pixelAspect / displayAspect);
+            float visibleHeight = size.y / height;
+            Vector3 center = _screen.TransformPoint(_screenBounds.center);
             Vector3 target = camera.parent.InverseTransformPoint(
-                _screen.position + _screen.forward * ViewDistance
+                center
+                    + _screen.forward * ViewDistance
+                    + _screen.up * ((0.5f - FocusCenterY) * visibleHeight)
             );
-            Vector3 local = camera.localPosition;
-            local.x = Mathf.Lerp(_restLocalPosition.x, target.x, _focusAmount);
-            local.z = Mathf.Lerp(_restLocalPosition.z, target.z, _focusAmount);
-            camera.localPosition = local;
+            camera.localPosition = Vector3.Lerp(_restLocalPosition, target, _focusAmount);
             // 매 프레임 쌓지 않고 원래 시선에서 화면 쪽으로 섞는다.
             Quaternion rest = camera.parent.rotation * _restLocalRotation;
-            Quaternion look = Quaternion.LookRotation(_screen.position - camera.position);
+            Quaternion look = Quaternion.LookRotation(-_screen.forward, _screen.up);
             camera.rotation = Quaternion.Slerp(rest, look, _focusAmount);
-            _camera.fieldOfView = Mathf.Lerp(_restFieldOfView, FocusFieldOfView, _focusAmount);
+            float fieldOfView =
+                2f * Mathf.Atan(visibleHeight / (2f * ViewDistance)) * Mathf.Rad2Deg;
+            _camera.fieldOfView = Mathf.Lerp(_restFieldOfView, fieldOfView, _focusAmount);
+            // 로컬 확대 중에만 가로 투영을 맞춰 본체 메시와 상대 플레이어의 화면은 유지한다.
+            float aspect = size.x / size.y * pixelAspect / displayAspect;
+            _camera.aspect = Mathf.Lerp(_restAspect, aspect, _focusAmount);
         }
 
         private void UpdateMap()

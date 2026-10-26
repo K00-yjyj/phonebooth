@@ -47,8 +47,10 @@ namespace FactoryEscape.Telephone
             foreach (var marker in SpawnMarkers.Find(SpawnMarkerName))
             {
                 Vector3 position = SpawnMarkers.Ground(marker.position);
-                Instantiate(_boothPrefab, position, SpawnMarkers.FacingAwayFromWall(position))
-                    .Spawn(destroyWithScene: true);
+                // The shared placement faces +Z into the wall; this booth's door is on +Z.
+                Quaternion rotation =
+                    SpawnMarkers.FacingAwayFromWall(position) * Quaternion.Euler(0f, 180f, 0f);
+                Instantiate(_boothPrefab, position, rotation).Spawn(destroyWithScene: true);
                 count++;
             }
 

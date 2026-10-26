@@ -731,6 +731,14 @@ MonoBehaviour:
     m_Key: escapeClosing
     m_Metadata:
       m_Items: []
+  - m_Id: 3529409478463488
+    m_Key: interactionBoothDoorOpen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3529409528795136
+    m_Key: interactionBoothDoorClose
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -20,6 +20,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/Gameplay/Gameplay.unity
     guid: 8fd46f536466a004ab2eb41354cd1280
+  - enabled: 1
+    path: Assets/_Project/Scenes/Sandbox/PhoneBoothTest.unity
+    guid: e68a6da83f7c84e4f92f2345efa55e13
   m_configObjects:
     com.unity.addressableassets: {fileID: 11400000, guid: 24366061fb4a2474db5a7e6ff9249d0b, type: 2}
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
