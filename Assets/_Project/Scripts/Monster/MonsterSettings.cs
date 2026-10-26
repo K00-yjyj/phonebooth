@@ -73,9 +73,15 @@ namespace FactoryEscape.Monster
         [SerializeField]
         private float _searchLeadDistance = 8f;
 
-        [Header("공격: 추격 대상이 이 거리 안이면 한 대 치고 잠깐 멈춘다")]
+        [Header(
+            "공격: 추격 대상이 이 거리 안이면 멈춰 서서 휘두르고, 타격 순간에도 안에 있으면 한 대 친 뒤 잠깐 멈춘다"
+        )]
         [SerializeField]
         private float _attackRange = 1.3f;
+
+        // 휘두르기 시작부터 타격 판정까지. Monster.controller의 Attack 배속과 맞춘다. 이 사이 범위 밖으로 나가면 맞지 않는다.
+        [SerializeField]
+        private float _attackWindup = 0.5f;
 
         [SerializeField]
         private float _attackRecovery = 1f;
@@ -156,6 +162,7 @@ namespace FactoryEscape.Monster
         public float SearchDuration => _searchDuration;
         public float SearchLeadDistance => _searchLeadDistance;
         public float AttackRange => _attackRange;
+        public float AttackWindup => _attackWindup;
         public float AttackRecovery => _attackRecovery;
         public float ViewAngle => _viewAngle;
         public float ViewDistance => _viewDistance;

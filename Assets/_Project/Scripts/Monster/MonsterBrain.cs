@@ -58,6 +58,7 @@ namespace FactoryEscape.Monster
         private MonsterVent _exitVent;
         private Vector3 _afterVent;
         private float _ventTimeLeft;
+        private float _attackWindupLeft;
         private float _attackPauseLeft;
 
         // 알아채는 중에는 멈춰 서서 그쪽을 본다. 보고가 끊기면 잠시 뒤 하던 이동을 이어 간다.
@@ -200,6 +201,8 @@ namespace FactoryEscape.Monster
                 State = MonsterState.Chase;
                 _agent.speed = _settings.ChaseSpeed;
                 _stareTimeLeft = 0f;
+                _attackWindupLeft = 0f;
+                _attackPauseLeft = 0f;
                 _agent.isStopped = false;
                 ChaseStarted?.Invoke();
             }
@@ -440,7 +443,24 @@ namespace FactoryEscape.Monster
 
         private void UpdateChase()
         {
-            // 한 대 친 뒤 잠깐 멈춰 플레이어가 도망칠 틈을 준다. 없으면 붙은 채로 바로 두 번째 타격이 들어간다.
+            // 휘두르는 동안 멈춰 선다. 타격 순간에 범위 밖이면 헛치고, 안이면 맞는다.
+            if (_attackWindupLeft > 0f)
+            {
+                _attackWindupLeft -= Time.deltaTime;
+                if (_attackWindupLeft > 0f)
+                {
+                    return;
+                }
+
+                if (_chased != null && _chased.IsAlive && IsInAttackRange(_chased))
+                {
+                    _chased.ReceiveAttack();
+                }
+
+                _attackPauseLeft = _settings.AttackRecovery;
+            }
+
+            // 휘두른 뒤 잠깐 멈춰 플레이어가 도망칠 틈을 준다. 없으면 붙은 채로 바로 두 번째 타격이 들어간다.
             if (_attackPauseLeft > 0f)
             {
                 _attackPauseLeft -= Time.deltaTime;
@@ -465,9 +485,8 @@ namespace FactoryEscape.Monster
 
             if (IsInAttackRange(_chased))
             {
-                _chased.ReceiveAttack();
                 AttackStarted?.Invoke();
-                _attackPauseLeft = _settings.AttackRecovery;
+                _attackWindupLeft = _settings.AttackWindup;
                 _agent.isStopped = true;
                 return;
             }
