@@ -26,9 +26,6 @@ namespace FactoryEscape.Telephone
     {
         public const ulong NoClient = ulong.MaxValue;
 
-        // 기획서 부스 사용 거리. 벗어나면 수화기가 자동으로 내려간다.
-        private const float UseDistance = 3.5f;
-        private const float UseHeight = 2f;
         private const float RingSeconds = 30f;
         private const float RingNoiseInterval = 2f;
         private const float BusySeconds = 3f;
@@ -45,12 +42,22 @@ namespace FactoryEscape.Telephone
         [SerializeField]
         private MonsterSettings _monsterSettings;
 
+        // 부스 로컬 좌표의 내부 공간. 플레이어 발 위치가 문턱 안에 들어와야 사용할 수 있다.
+        [SerializeField]
+        private Bounds _useBounds = new Bounds(
+            new Vector3(0f, 1.2f, 0.0455f),
+            new Vector3(0.96f, 2.16f, 0.88f)
+        );
+
         [SerializeField]
         private Renderer _lamp;
 
         // 걸려 있는 수화기 모델. 누가 들고 있으면 숨긴다.
         [SerializeField]
         private GameObject _handset;
+
+        [SerializeField]
+        private TelephoneReceiver _receiverPresentation;
 
         // 벨: 부스 위치에서 3D로 울린다.
         [SerializeField]
@@ -166,12 +173,15 @@ namespace FactoryEscape.Telephone
             return IsSpawned
                 && player != null
                 && !player.IsDead
-                && (_holder.Value == NoClient || _holder.Value == player.OwnerClientId);
+                && (
+                    _holder.Value == player.OwnerClientId
+                    || (_holder.Value == NoClient && IsInside(player.transform.position))
+                );
         }
 
         public void Interact(FirstPersonPlayerController player)
         {
-            if (player == null || player.IsDead)
+            if (!CanInteract(player))
             {
                 return;
             }
@@ -249,6 +259,11 @@ namespace FactoryEscape.Telephone
 
         private void Update()
         {
+            if (!IsSpawned)
+            {
+                return;
+            }
+
             if (IsServer)
             {
                 UpdateServer();
@@ -367,9 +382,12 @@ namespace FactoryEscape.Telephone
                 return false;
             }
 
-            Vector3 offset = player.transform.position - transform.position;
-            return new Vector2(offset.x, offset.z).sqrMagnitude <= UseDistance * UseDistance
-                && Mathf.Abs(offset.y) <= UseHeight;
+            return IsInside(player.transform.position);
+        }
+
+        private bool IsInside(Vector3 position)
+        {
+            return _useBounds.Contains(transform.InverseTransformPoint(position));
         }
 
         private void UpdatePresentation()
@@ -389,7 +407,10 @@ namespace FactoryEscape.Telephone
             _lampBlock.SetColor("_BaseColor", lamp);
             _lampBlock.SetColor("_EmissionColor", lamp);
             _lamp.SetPropertyBlock(_lampBlock);
-            _handset.SetActive(_holder.Value == NoClient);
+            if (_receiverPresentation == null)
+            {
+                _handset.SetActive(_holder.Value == NoClient);
+            }
 
             PlayLoop(_bell, state == BoothState.Ringing ? _bellClip ?? PhoneTones.Bell : null);
             bool holdingHere = _holder.Value == NetworkManager.LocalClientId;

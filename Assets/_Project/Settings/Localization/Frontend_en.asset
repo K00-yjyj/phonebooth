@@ -867,6 +867,14 @@ MonoBehaviour:
     m_Localized: Escape doors open. Head to the elevator.
     m_Metadata:
       m_Items: []
+  - m_Id: 3529409478463488
+    m_Localized: OPEN BOOTH DOOR
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3529409528795136
+    m_Localized: CLOSE BOOTH DOOR
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

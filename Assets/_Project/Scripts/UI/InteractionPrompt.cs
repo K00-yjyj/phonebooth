@@ -71,7 +71,7 @@ namespace FactoryEscape.UI
                     _hud.SetEquipmentVisible(false);
                     _hud.HideActionHintsFrom(0);
                     _hud.ShowInteractionAt(
-                        booth.GetComponent<Collider>().bounds.center,
+                        _camera.ViewportToWorldPoint(new Vector3(0.16f, 0.035f, 1f)),
                         _camera,
                         "hudBoothHangUp"
                     );
