@@ -110,7 +110,18 @@ namespace FactoryEscape.Escape
             }
 
             float duration = Mathf.Abs(targetFloor - _currentFloor) * _secondsPerFloor;
+            var fromAudio = from.Door.Audio;
+            if (fromAudio != null)
+            {
+                fromAudio.StartRide();
+            }
+
             yield return Shake(from, duration);
+
+            if (fromAudio != null)
+            {
+                fromAudio.StopRide();
+            }
 
             var offset = to.BoardingArea.transform.position - from.BoardingArea.transform.position;
             foreach (var rider in FindRiders(from.BoardingArea))
@@ -119,6 +130,11 @@ namespace FactoryEscape.Escape
             }
 
             _currentFloor = targetFloor;
+            if (to.Door.Audio != null)
+            {
+                to.Door.Audio.PlayArrival();
+            }
+
             to.Door.Open();
             IsMoving = false;
             if (_pendingFloors.Count > 0)

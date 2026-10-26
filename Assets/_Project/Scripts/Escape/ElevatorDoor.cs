@@ -1,3 +1,4 @@
+using FactoryEscape.Audio;
 using UnityEngine;
 
 namespace FactoryEscape.Escape
@@ -18,6 +19,9 @@ namespace FactoryEscape.Escape
         [SerializeField]
         private float _speed = 1f;
 
+        [SerializeField]
+        private ElevatorAudio _audio;
+
         private Vector3 _leftOpenPosition;
         private Vector3 _rightOpenPosition;
         private float _openAmount = 1f; // 1 = 완전히 열림, 0 = 완전히 닫힘
@@ -25,6 +29,9 @@ namespace FactoryEscape.Escape
 
         public bool IsOpen => _openAmount >= 1f;
         public bool IsClosed => _openAmount <= 0f;
+
+        // 칸의 운행 소리도 문과 같은 자리에서 낸다. 없으면 null.
+        public ElevatorAudio Audio => _audio;
 
         private void Awake()
         {
@@ -53,12 +60,22 @@ namespace FactoryEscape.Escape
         [ContextMenu("Open")]
         public void Open()
         {
+            if (_targetAmount != 1f && _audio != null)
+            {
+                _audio.PlayDoorOpen();
+            }
+
             _targetAmount = 1f;
         }
 
         [ContextMenu("Close")]
         public void Close()
         {
+            if (_targetAmount != 0f && _audio != null)
+            {
+                _audio.PlayDoorClose();
+            }
+
             _targetAmount = 0f;
         }
 

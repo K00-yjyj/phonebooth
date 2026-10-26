@@ -147,6 +147,11 @@ namespace FactoryEscape.Escape
             _departing = false;
             _departed = true;
             _door.Close();
+            if (_door.Audio != null)
+            {
+                _door.Audio.StartRide();
+            }
+
             StartCoroutine(Shake());
         }
 
@@ -179,6 +184,12 @@ namespace FactoryEscape.Escape
 
             yield return new WaitForSeconds(_darkSeconds);
 
+            var audio = _door.Audio;
+            if (audio != null)
+            {
+                audio.StartRide();
+            }
+
             var shake = StartCoroutine(Shake());
             for (float elapsed = 0f; elapsed < _eyeOpenSeconds; elapsed += Time.deltaTime)
             {
@@ -188,6 +199,11 @@ namespace FactoryEscape.Escape
 
             eyes.Destroy();
             yield return shake;
+            if (audio != null)
+            {
+                audio.StopRide();
+                audio.PlayArrival();
+            }
             yield return new WaitForSeconds(_doorDelay);
 
             // 늦게 연출을 시작한 클라이언트에 닫기 신호가 먼저 왔으면 다시 열지 않는다.
