@@ -837,6 +837,36 @@ MonoBehaviour:
     m_Localized: COULD NOT JOIN. CHECK THE CODE.
     m_Metadata:
       m_Items: []
+  - m_Id: 2537484273258496
+    m_Localized: SHIFT ENDED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2537484369727488
+    m_Localized: ESCAPED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2537484369727489
+    m_Localized: DEAD
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2537484369727490
+    m_Localized: LEFT BEHIND
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2537484373921792
+    m_Localized: Returning to the lobby in {0}s
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 3501622579367936
+    m_Localized: Escape doors closing ({0}s)
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 3501622491287552
+    m_Localized: Escape doors open. Head to the elevator.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -896,3 +926,5 @@ MonoBehaviour:
         - id: 2503149447634946
         - id: 2503149447634947
         - id: 2503149447634948
+        - id: 2537484373921792
+        - id: 3501622579367936

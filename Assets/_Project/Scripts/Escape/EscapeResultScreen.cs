@@ -1,14 +1,18 @@
 using System.Collections;
+using System.Collections.Generic;
+using FactoryEscape.Missions;
+using FactoryEscape.Networking;
+using FactoryEscape.Player;
 using FactoryEscape.UI;
 using TMPro;
+using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
-using UnityEngine.UI;
 
 namespace FactoryEscape.Escape
 {
-    // 엘리베이터가 출발하면 모든 화면에 띄우는 간단한 결과. 잠깐 흔들림을 보여 준 뒤 어둡게 덮고 내 결과와 탈출 인원을 쓴다.
-    // 정식 결과 화면(S15P31E107-161)이 생기면 그쪽으로 바꾼다. 씬이 바뀌면(로비 복귀) 함께 사라진다.
+    // Gameplay의 각 피어에 하나씩 만들고, 서버가 확정해 보낸 결과만 표시한다.
     public sealed class EscapeResultScreen : MonoBehaviour
     {
         public enum Outcome
@@ -18,64 +22,201 @@ namespace FactoryEscape.Escape
             Dead,
         }
 
-        // 엘리베이터 입장 연출(30000)보다 위, 로딩 화면(31000)보다 아래에 그린다.
-        private const int SortingOrder = 30500;
-        private const float DelaySeconds = 1.5f;
-        private const float FadeSeconds = 1.5f;
+        [SerializeField]
+        private CanvasGroup _result;
 
-        private CanvasGroup _group;
+        [SerializeField]
+        private TMP_Text _returnTime;
 
-        public static void Show(Outcome outcome, int escaped, int total)
+        [SerializeField]
+        private Transform _players;
+
+        [SerializeField]
+        private RoundResultPlayerRow _rowPrefab;
+
+        [SerializeField]
+        private GameObject _warning;
+
+        [SerializeField]
+        private TMP_Text _warningText;
+
+        private readonly List<RoundResultPlayerRow> _rows = new List<RoundResultPlayerRow>();
+        private ElevatorSync _elevator;
+        private ElevatorEntrySequence _entry;
+        private RoundPlayerResult[] _results;
+        private double _returnAt;
+        private int _lastReturnSecond = -1;
+        private int _lastWarningSecond = int.MinValue;
+        private bool _showing;
+
+        public static bool IsShowing { get; private set; }
+
+        private void Awake()
         {
-            var root = new GameObject(
-                "EscapeResult",
-                typeof(RectTransform),
-                typeof(Canvas),
-                typeof(CanvasGroup)
-            );
-            var canvas = root.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = SortingOrder;
-            var screen = root.AddComponent<EscapeResultScreen>();
-            screen._group = root.GetComponent<CanvasGroup>();
-            screen._group.alpha = 0f;
+            _result.gameObject.SetActive(false);
+            _warning.SetActive(false);
+            LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
+        }
 
-            var background = new GameObject(
-                "Background",
-                typeof(RectTransform),
-                typeof(Image)
-            ).GetComponent<Image>();
-            background.transform.SetParent(root.transform, false);
-            background.color = Color.black;
-            Stretch(background.rectTransform);
-
-            string title = outcome switch
+        private void OnDestroy()
+        {
+            LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
+            if (_showing)
             {
-                Outcome.Escaped => "hudEscapeSuccess",
-                Outcome.Dead => "hudEscapeDead",
-                _ => "hudEscapeLeftBehind",
-            };
-            CreateText(root.transform, Translate(title), 72f, new Vector2(0f, 40f));
-            CreateText(
-                root.transform,
-                Translate("hudEscapeCount", escaped, total),
-                36f,
-                new Vector2(0f, -50f)
-            );
-            screen.StartCoroutine(screen.FadeIn());
+                IsShowing = false;
+                FirstPersonPlayerController.InputBlocked = false;
+            }
+        }
+
+        public void Initialize(ElevatorSync elevator)
+        {
+            _elevator = elevator;
+        }
+
+        public void Show(RoundPlayerResult[] results, double returnAt)
+        {
+            if (_showing)
+            {
+                return;
+            }
+
+            _results = results;
+            _returnAt = returnAt;
+            _showing = true;
+            IsShowing = true;
+            _warning.SetActive(false);
+            _result.gameObject.SetActive(true);
+            _result.alpha = 0f;
+            _result.blocksRaycasts = true;
+            FirstPersonPlayerController.InputBlocked = true;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            RefreshResults();
+            StartCoroutine(FadeIn());
+        }
+
+        private void Update()
+        {
+            if (_showing)
+            {
+                int remaining = Mathf.Max(0, Mathf.CeilToInt((float)(_returnAt - NetworkTime)));
+                if (remaining != _lastReturnSecond)
+                {
+                    _lastReturnSecond = remaining;
+                    _returnTime.text = Translate("roundReturn", remaining);
+                }
+
+                return;
+            }
+
+            RefreshWarning();
+        }
+
+        private void OnLocaleChanged(Locale locale)
+        {
+            _lastReturnSecond = -1;
+            _lastWarningSecond = int.MinValue;
+            if (_showing)
+            {
+                RefreshResults();
+            }
+        }
+
+        private void RefreshResults()
+        {
+            foreach (var row in _rows)
+            {
+                Destroy(row.gameObject);
+            }
+
+            _rows.Clear();
+            foreach (var result in _results)
+            {
+                var row = Instantiate(_rowPrefab, _players);
+                row.Show(result);
+                _rows.Add(row);
+            }
+        }
+
+        private void RefreshWarning()
+        {
+            var network = NetworkManager.Singleton;
+            var player =
+                network != null && network.IsListening ? network.LocalClient?.PlayerObject : null;
+            if (
+                _elevator == null
+                || player == null
+                || !player.TryGetComponent<PlayerHealth>(out var health)
+                || health.IsDead
+                || MissionDirector.Instance == null
+                || !MissionDirector.Instance.GoalReached
+            )
+            {
+                _warning.SetActive(false);
+                return;
+            }
+
+            if (_entry == null)
+            {
+                _entry = FindFirstObjectByType<ElevatorEntrySequence>();
+            }
+
+            if (_entry == null || _entry.IsInside(player.transform.position))
+            {
+                _warning.SetActive(false);
+                return;
+            }
+
+            _warning.SetActive(true);
+            int remaining =
+                _elevator.DepartureAt > 0d
+                    ? Mathf.Max(0, Mathf.CeilToInt((float)(_elevator.DepartureAt - NetworkTime)))
+                    : -1;
+            if (remaining == _lastWarningSecond)
+            {
+                return;
+            }
+
+            _lastWarningSecond = remaining;
+            _warningText.text =
+                remaining < 0
+                    ? Translate("escapeAvailable")
+                    : Translate("escapeClosing", remaining);
         }
 
         private IEnumerator FadeIn()
         {
-            yield return new WaitForSeconds(DelaySeconds);
-            for (float elapsed = 0f; elapsed < FadeSeconds; elapsed += Time.deltaTime)
+            const float FadeSeconds = 0.4f;
+            for (float elapsed = 0f; elapsed < FadeSeconds; elapsed += Time.unscaledDeltaTime)
             {
-                _group.alpha = elapsed / FadeSeconds;
+                _result.alpha = elapsed / FadeSeconds;
                 yield return null;
             }
 
-            _group.alpha = 1f;
+            _result.alpha = 1f;
         }
+
+        public static string OutcomeEntry(Outcome outcome)
+        {
+            return outcome switch
+            {
+                Outcome.Escaped => "roundEscaped",
+                Outcome.Dead => "roundDead",
+                _ => "roundLeftBehind",
+            };
+        }
+
+        public static Color OutcomeColor(Outcome outcome)
+        {
+            return outcome switch
+            {
+                Outcome.Escaped => new Color(0.81f, 0.79f, 0.75f),
+                Outcome.Dead => new Color(0.79f, 0.54f, 0.46f),
+                _ => new Color(0.69f, 0.60f, 0.49f),
+            };
+        }
+
+        private static double NetworkTime => NetworkManager.Singleton.ServerTime.Time;
 
         private static string Translate(string entry, params object[] arguments)
         {
@@ -84,32 +225,6 @@ namespace FactoryEscape.Escape
                 entry,
                 arguments
             );
-        }
-
-        private static void CreateText(Transform parent, string text, float size, Vector2 position)
-        {
-            var label = new GameObject(
-                "Text",
-                typeof(RectTransform),
-                typeof(TextMeshProUGUI)
-            ).GetComponent<TextMeshProUGUI>();
-            label.transform.SetParent(parent, false);
-            label.gameObject.AddComponent<LocalizedFontBinding>();
-            label.text = text;
-            label.fontSize = size;
-            label.alignment = TextAlignmentOptions.Center;
-            label.color = new Color(0.9f, 0.88f, 0.82f);
-            label.raycastTarget = false;
-            label.rectTransform.sizeDelta = new Vector2(1600f, size * 1.6f);
-            label.rectTransform.anchoredPosition = position;
-        }
-
-        private static void Stretch(RectTransform rect)
-        {
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
         }
     }
 }

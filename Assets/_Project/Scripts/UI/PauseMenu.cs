@@ -116,6 +116,11 @@ namespace FactoryEscape.UI
 
         private void Update()
         {
+            if (FactoryEscape.Escape.EscapeResultScreen.IsShowing)
+            {
+                return;
+            }
+
             // 설정 씬이 열려 있으면 ESC는 설정 화면(키 변경 취소 등)이 쓴다.
             if (!_settingsOpen && Input.GetKeyDown(KeyCode.Escape))
             {
