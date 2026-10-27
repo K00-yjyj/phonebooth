@@ -67,6 +67,19 @@ namespace FactoryEscape.Player
         [SerializeField]
         private float _minimumStaminaToResume = 10f;
 
+        // 탈진할 때마다 최대치가 깎여 쫓길수록 결국 잡히게 한다. 달리지 않고 버틴 뒤에만 천천히 돌아온다.
+        [SerializeField]
+        private float _exhaustionCapPenalty = 0.1f;
+
+        [SerializeField]
+        private float _minimumStaminaCap = 0.5f;
+
+        [SerializeField]
+        private float _capRecoveryDelay = 30f;
+
+        [SerializeField]
+        private float _capRecoveryPerSecond = 0.01f;
+
         [Header("Movement Noise")]
         [SerializeField]
         private MonsterSettings _monsterSettings;
@@ -187,6 +200,8 @@ namespace FactoryEscape.Player
         private float _localStamina;
         private bool _sprintExhausted;
         private bool _sprintReleasedAfterExhaustion;
+        private float _staminaCap = 1f;
+        private float _lastSprintTime = float.NegativeInfinity;
         private MonsterTarget _monsterTarget;
         private bool _deathApplied;
         private FirstPersonPlayerController _spectatedPlayer;
@@ -227,7 +242,8 @@ namespace FactoryEscape.Player
 
         public float CurrentStamina => IsSpawned ? _networkStamina.Value : _localStamina;
 
-        public float MaximumStamina => _maximumStamina;
+        // 탈진 페널티가 반영된 현재 최대치. 막대 비율은 원래 최대치 기준이라 깎인 만큼 끝까지 차지 않는다.
+        public float MaximumStamina => _maximumStamina * _staminaCap;
 
         public float StaminaRatio =>
             _maximumStamina > 0f ? Mathf.Clamp01(CurrentStamina / _maximumStamina) : 0f;
@@ -248,6 +264,8 @@ namespace FactoryEscape.Player
             _staminaDrainPerSecond = Mathf.Max(0f, _staminaDrainPerSecond);
             _staminaRecoveryPerSecond = Mathf.Max(0f, _staminaRecoveryPerSecond);
             _minimumStaminaToResume = Mathf.Clamp(_minimumStaminaToResume, 0f, _maximumStamina);
+            _exhaustionCapPenalty = Mathf.Clamp01(_exhaustionCapPenalty);
+            _minimumStaminaCap = Mathf.Clamp01(_minimumStaminaCap);
             _localStamina = _maximumStamina;
             _characterController = GetComponent<CharacterController>();
             _monsterTarget = GetComponent<MonsterTarget>();
@@ -1170,10 +1188,19 @@ namespace FactoryEscape.Player
 
         private void UpdateStamina()
         {
+            if (IsSprinting)
+            {
+                _lastSprintTime = Time.time;
+            }
+            else if (Time.time - _lastSprintTime >= _capRecoveryDelay)
+            {
+                _staminaCap = Mathf.Min(1f, _staminaCap + _capRecoveryPerSecond * Time.deltaTime);
+            }
+
             float change = IsSprinting
                 ? -_staminaDrainPerSecond * Time.deltaTime
                 : _staminaRecoveryPerSecond * Time.deltaTime;
-            float nextStamina = Mathf.Clamp(CurrentStamina + change, 0f, _maximumStamina);
+            float nextStamina = Mathf.Clamp(CurrentStamina + change, 0f, MaximumStamina);
             SetCurrentStamina(nextStamina);
 
             if (!IsSprinting || nextStamina > 0f)
@@ -1184,6 +1211,7 @@ namespace FactoryEscape.Player
             IsSprinting = false;
             _sprintExhausted = true;
             _sprintReleasedAfterExhaustion = false;
+            _staminaCap = Mathf.Max(_minimumStaminaCap, _staminaCap - _exhaustionCapPenalty);
         }
 
         private void SetCurrentStamina(float stamina)
