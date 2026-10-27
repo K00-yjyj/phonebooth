@@ -875,6 +875,15 @@ MonoBehaviour:
     m_Localized: CLOSE BOOTH DOOR
     m_Metadata:
       m_Items: []
+  - m_Id: 3890963117969408
+    m_Localized: Spectating {playerName}
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 3890963189272576
+    m_Localized: DEAD
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -936,3 +945,4 @@ MonoBehaviour:
         - id: 2503149447634948
         - id: 2537484373921792
         - id: 3501622579367936
+        - id: 3890963117969408

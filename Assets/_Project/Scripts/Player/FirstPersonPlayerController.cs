@@ -216,6 +216,16 @@ namespace FactoryEscape.Player
 
         public bool IsSpectating => HasInputAuthority && IsDead && _spectatorCamera != null;
         public bool IsSpectatingMonster { get; private set; }
+        public Camera SpectatorCamera => IsSpectating ? _spectatorCamera : null;
+        public FirstPersonPlayerController SpectatedPlayer =>
+            IsSpectating
+            && !IsSpectatingMonster
+            && Time.unscaledTime >= _deathViewEndsAt
+            && _spectatedPlayer != null
+            && _spectatedPlayer.IsSpawned
+            && !_spectatedPlayer.IsDead
+                ? _spectatedPlayer
+                : null;
 
         public bool IsDead => _monsterTarget != null && !_monsterTarget.IsAlive;
 

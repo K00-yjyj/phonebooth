@@ -875,6 +875,15 @@ MonoBehaviour:
     m_Localized: "\uC804\uD654\uBD80\uC2A4 \uBB38 \uB2EB\uAE30"
     m_Metadata:
       m_Items: []
+  - m_Id: 3890963117969408
+    m_Localized: "{playerName} \uAD00\uC804 \uC911"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 3890963189272576
+    m_Localized: "\uC0AC\uB9DD"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -936,3 +945,4 @@ MonoBehaviour:
         - id: 2503149447634948
         - id: 2537484373921792
         - id: 3501622579367936
+        - id: 3890963117969408

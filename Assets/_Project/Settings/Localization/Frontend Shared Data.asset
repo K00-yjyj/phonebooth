@@ -739,6 +739,14 @@ MonoBehaviour:
     m_Key: interactionBoothDoorClose
     m_Metadata:
       m_Items: []
+  - m_Id: 3890963117969408
+    m_Key: spectatorPlayerTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3890963189272576
+    m_Key: spectatorDeadTitle
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
