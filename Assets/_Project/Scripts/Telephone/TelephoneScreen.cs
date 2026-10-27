@@ -32,6 +32,19 @@ namespace FactoryEscape.Telephone
         [SerializeField]
         private PdaView _viewPrefab;
 
+        [SerializeField]
+        private TelephoneMemoView _memoPrefab;
+
+        private TelephoneMemoView _memo;
+
+        public void ShowServiceNote(int code, int side, int floor)
+        {
+            if (_focused && IsHeldByLocalPlayer() && _memo != null)
+            {
+                _memo.ShowNote(code, side, floor);
+            }
+        }
+
         // 지도를 띄울 화면 유리. 앞면이 +Z다.
         [SerializeField]
         private Transform _screen;
@@ -173,6 +186,11 @@ namespace FactoryEscape.Telephone
                     ScreenGap
                 );
                 SetLayer(_view.transform, gameObject.layer);
+                if (_memoPrefab != null)
+                {
+                    _memo = Instantiate(_memoPrefab, _view.transform);
+                    SetLayer(_memo.transform, gameObject.layer);
+                }
             }
 
             if (_view != null)
@@ -181,6 +199,10 @@ namespace FactoryEscape.Telephone
                 _view.gameObject.SetActive(true);
                 _view.SelectFloor(FloorOf(_player.transform.position));
                 _nextRefresh = 0f;
+                if (_memo != null)
+                {
+                    _memo.OpenPhone(_booth, _camera);
+                }
             }
 
             _restLocalPosition = _camera.transform.localPosition;
@@ -194,6 +216,10 @@ namespace FactoryEscape.Telephone
         private void EndFocus()
         {
             _focused = false;
+            if (_memo != null)
+            {
+                _memo.ClosePhone();
+            }
             if (_view != null)
             {
                 _view.gameObject.SetActive(false);
@@ -250,6 +276,10 @@ namespace FactoryEscape.Telephone
 
         private void UpdateMap()
         {
+            if (_memo != null && _memo.HandleInput())
+            {
+                return;
+            }
             if (Time.unscaledTime >= _nextRefresh)
             {
                 _nextRefresh = Time.unscaledTime + RefreshInterval;
