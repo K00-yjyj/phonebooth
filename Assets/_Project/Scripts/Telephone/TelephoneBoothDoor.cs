@@ -16,9 +16,19 @@ namespace FactoryEscape.Telephone
         [SerializeField]
         private float _degreesPerSecond = 110f;
 
+        [SerializeField]
+        private AudioSource _doorAudio;
+
+        [SerializeField]
+        private AudioClip _openClip;
+
+        [SerializeField]
+        private AudioClip _closeClip;
+
         private readonly NetworkVariable<bool> _open = new NetworkVariable<bool>();
         private Quaternion _closedRotation;
         private Quaternion _openedRotation;
+        private bool _closeSoundPending;
 
         public bool IsOpen => _open.Value;
         public InteractionInstruction Instruction =>
@@ -33,6 +43,26 @@ namespace FactoryEscape.Telephone
         public override void OnNetworkSpawn()
         {
             transform.localRotation = IsOpen ? _openedRotation : _closedRotation;
+            _closeSoundPending = false;
+            _open.OnValueChanged += OnDoorStateChanged;
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            _open.OnValueChanged -= OnDoorStateChanged;
+            _closeSoundPending = false;
+            _doorAudio.Stop();
+        }
+
+        private void OnDoorStateChanged(bool previous, bool opened)
+        {
+            _doorAudio.Stop();
+            _closeSoundPending = !opened;
+            if (opened)
+            {
+                _doorAudio.clip = _openClip;
+                _doorAudio.Play();
+            }
         }
 
         private void Update()
@@ -47,6 +77,25 @@ namespace FactoryEscape.Telephone
                 IsOpen ? _openedRotation : _closedRotation,
                 _degreesPerSecond * Time.deltaTime
             );
+
+            // The latch sounds at contact, not when the closing swing starts.
+            if (
+                _closeSoundPending
+                && Quaternion.Angle(transform.localRotation, _closedRotation) < 0.1f
+            )
+            {
+                _closeSoundPending = false;
+                _doorAudio.clip = _closeClip;
+                _doorAudio.Play();
+            }
+            else if (
+                IsOpen
+                && _doorAudio.isPlaying
+                && Quaternion.Angle(transform.localRotation, _openedRotation) < 0.1f
+            )
+            {
+                _doorAudio.Stop();
+            }
         }
 
         public bool CanInteract(FirstPersonPlayerController player) =>
