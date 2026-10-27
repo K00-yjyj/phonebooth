@@ -928,6 +928,14 @@ MonoBehaviour:
     m_Localized: Shush dance
     m_Metadata:
       m_Items: []
+  - m_Id: 3970359992455168
+    m_Localized: Use item
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3970360063758336
+    m_Localized: DRINK COLA
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

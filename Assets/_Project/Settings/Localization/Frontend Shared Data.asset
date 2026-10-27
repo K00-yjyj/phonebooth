@@ -791,6 +791,14 @@ MonoBehaviour:
     m_Key: emoteShush
     m_Metadata:
       m_Items: []
+  - m_Id: 3970359992455168
+    m_Key: keyItemUse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3970360063758336
+    m_Key: interactionDrinkCan
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

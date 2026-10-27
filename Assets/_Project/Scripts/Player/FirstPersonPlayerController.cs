@@ -468,7 +468,10 @@ namespace FactoryEscape.Player
                 UpdateAnimationState();
                 if (!IsEmoting && Input.GetKeyDown(GameSettings.GetKey(GameControlAction.Interact)))
                 {
-                    TryInteract();
+                    if (!TryInteract())
+                    {
+                        KeyInteraction.TryExecuteInteractionKey(this, _playerCamera);
+                    }
                 }
             }
 
@@ -1132,6 +1135,11 @@ namespace FactoryEscape.Player
         {
             var target = FindInteractionCollider();
             return target != null ? target.GetComponentInParent<IInteractable>() : null;
+        }
+
+        public bool HasInteractionTarget()
+        {
+            return FindNearbyCorpse() != null || FindInteractionCollider() != null;
         }
 
         public Collider FindInteractionCollider()

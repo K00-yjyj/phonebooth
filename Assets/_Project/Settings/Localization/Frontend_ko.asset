@@ -928,6 +928,14 @@ MonoBehaviour:
     m_Localized: "\uC27F \uB304\uC2A4"
     m_Metadata:
       m_Items: []
+  - m_Id: 3970359992455168
+    m_Localized: "\uC544\uC774\uD15C \uC0AC\uC6A9"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3970360063758336
+    m_Localized: "\uCF5C\uB77C \uB9C8\uC2DC\uAE30"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

@@ -63,6 +63,9 @@ namespace FactoryEscape.Audio
         [SerializeField]
         private AudioClip _itemDropClip;
 
+        [SerializeField]
+        private AudioClip _recoveryCanClip;
+
         // 발소리. 여러 개를 넣으면 걸을 때마다 무작위로 골라 같은 소리가 반복되지 않는다.
         [SerializeField]
         private AudioClip[] _footstepClips;
@@ -84,6 +87,7 @@ namespace FactoryEscape.Audio
         private bool _inventoryInitialized;
         private int _lastInventoryCount;
         private bool _inventoryLossPending;
+        private bool _recoveryInventoryPending;
         private float _inventoryLossAt;
         private bool _recoveringFromExhaustion;
         private float _exhaustedAt;
@@ -107,11 +111,13 @@ namespace FactoryEscape.Audio
         private void OnEnable()
         {
             _health.Changed += OnHealthChanged;
+            _health.Recovered += OnRecovered;
         }
 
         private void OnDisable()
         {
             _health.Changed -= OnHealthChanged;
+            _health.Recovered -= OnRecovered;
             BindInventories(null);
         }
 
@@ -243,6 +249,14 @@ namespace FactoryEscape.Audio
             _wasChased = chased;
         }
 
+        private void OnRecovered()
+        {
+            // 체력과 인벤토리는 서로 다른 NetworkObject라 도착 순서가 바뀔 수 있다.
+            _recoveryInventoryPending = !_inventoryLossPending;
+            _inventoryLossPending = false;
+            PlayOneShot(_worldSource, _recoveryCanClip);
+        }
+
         private void UpdateFlashlight()
         {
             Flashlights flashlights = Flashlights.Instance;
@@ -334,8 +348,15 @@ namespace FactoryEscape.Audio
             }
             else if (count < _lastInventoryCount)
             {
-                _inventoryLossPending = true;
-                _inventoryLossAt = Time.unscaledTime;
+                if (_recoveryInventoryPending)
+                {
+                    _recoveryInventoryPending = false;
+                }
+                else
+                {
+                    _inventoryLossPending = true;
+                    _inventoryLossAt = Time.unscaledTime;
+                }
             }
 
             _lastInventoryCount = count;

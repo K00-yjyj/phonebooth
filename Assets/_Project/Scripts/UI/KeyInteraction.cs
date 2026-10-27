@@ -90,6 +90,12 @@ namespace FactoryEscape.UI
         private void Update()
         {
             var key = GameSettings.GetKey(_action);
+            // 기본 상호작용 키를 공유하면 플레이어가 월드 동작 뒤에 한 번만 전달한다.
+            if (!_holding && key == GameSettings.GetKey(GameControlAction.Interact))
+            {
+                return;
+            }
+
             if (_action == null || (!_holding && !Input.GetKeyDown(key)))
             {
                 return;
@@ -120,6 +126,20 @@ namespace FactoryEscape.UI
             }
 
             ContinueHold();
+        }
+
+        public static bool TryExecuteInteractionKey(FirstPersonPlayerController player, Camera view)
+        {
+            var key = GameSettings.GetKey(GameControlAction.Interact);
+            foreach (var interaction in _active)
+            {
+                if (TryExecute(interaction.Action, key, player, view))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static bool TryExecute(
@@ -220,6 +240,14 @@ namespace FactoryEscape.UI
             }
 
             var aimed = InteractionTargeting.FindAimedCollider(player, view);
+            if (
+                GameSettings.GetKey(action) == GameSettings.GetKey(GameControlAction.Interact)
+                && player.HasInteractionTarget()
+            )
+            {
+                return null;
+            }
+
             KeyInteraction nearest = null;
             float bestScore = float.PositiveInfinity;
             foreach (var interaction in _active)
