@@ -483,10 +483,13 @@ namespace FactoryEscape.Player
             }
 
             // 공중제비처럼 두 발이 뜨는 감정 표현도 있으므로 시작 전 높이를 유지한다.
+            // 시체(래그돌)는 Animator를 끄고 물리가 뼈를 움직이므로 높이를 맞추면 몸 전체가 바닥 밑으로 끌려간다.
             if (
                 _characterModel == null
                 || _leftFoot == null
                 || _rightFoot == null
+                || _animator == null
+                || !_animator.enabled
                 || _emotes != null && _emotes.HoldsPose
             )
             {
