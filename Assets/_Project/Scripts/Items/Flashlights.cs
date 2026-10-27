@@ -33,6 +33,7 @@ namespace FactoryEscape.Items
         private Vector3 _holdOffset = new Vector3(0.2f, -0.2f, 0.55f);
 
         private readonly Dictionary<ulong, FlashlightModel> _models = new();
+        private readonly Dictionary<ulong, FirstPersonPlayerController> _holders = new();
         private readonly List<ulong> _missing = new();
         private NetworkList<FlashlightRow> _rows;
         private float _nextPlayerScan;
@@ -67,6 +68,7 @@ namespace FactoryEscape.Items
             }
 
             _models.Clear();
+            _holders.Clear();
         }
 
         public bool IsOn(ulong clientId)
@@ -225,9 +227,20 @@ namespace FactoryEscape.Items
             {
                 if (pair.Value != null)
                 {
-                    pair.Value.Apply(IsOn(pair.Key), GetCharge(pair.Key), _lowCharge);
+                    pair.Value.Apply(IsRaised(pair.Key), GetCharge(pair.Key), _lowCharge);
                 }
             }
+        }
+
+        // 다른 플레이어가 감정 표현을 하는 동안은 손이 몸·방독면을 지나가므로 손전등을 넣어 둔다. 켜짐 상태(괴물 감지)는 그대로다.
+        private bool IsRaised(ulong clientId)
+        {
+            return IsOn(clientId)
+                && !(
+                    _holders.TryGetValue(clientId, out var holder)
+                    && holder != null
+                    && holder.IsEmoting
+                );
         }
 
         // 새로 들어온 플레이어 카메라에 모델을 달고, 나간 플레이어 모델은 지운다.
@@ -245,6 +258,7 @@ namespace FactoryEscape.Items
             foreach (ulong clientId in _missing)
             {
                 _models.Remove(clientId);
+                _holders.Remove(clientId);
             }
 
             foreach (var spawned in NetworkManager.SpawnManager.SpawnedObjectsList)
@@ -266,6 +280,8 @@ namespace FactoryEscape.Items
                 if (!spawned.IsOwner)
                 {
                     HoldInRightHand(spawned, model, view.transform);
+                    _holders[spawned.OwnerClientId] =
+                        spawned.GetComponent<FirstPersonPlayerController>();
                 }
 
                 _models.Add(spawned.OwnerClientId, model);

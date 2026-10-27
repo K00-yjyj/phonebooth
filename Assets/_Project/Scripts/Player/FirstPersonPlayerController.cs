@@ -181,6 +181,11 @@ namespace FactoryEscape.Player
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server
         );
+        private readonly NetworkVariable<byte> _networkEmote = new(
+            PlayerEmotes.None,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Owner
+        );
         private Coroutine _moveToPlayerStartRoutine;
         private Renderer[] _characterRenderers;
         private Transform _leftFoot;
@@ -231,6 +236,7 @@ namespace FactoryEscape.Player
         private int _lastPresentedHits;
         private float _hitReactionUntil;
         private bool _hitReactionPlaying;
+        private PlayerEmotes _emotes;
 
         public bool IsSpectating => HasInputAuthority && IsDead && _spectatorCamera != null;
         public bool IsSpectatingMonster { get; private set; }
@@ -266,7 +272,13 @@ namespace FactoryEscape.Player
         public float InteractionDistance =>
             _interactionDistance + InteractionTargeting.ReachAllowance;
 
-        private bool HasInputAuthority => !IsSpawned || IsOwner;
+        public bool HasInputAuthority => !IsSpawned || IsOwner;
+
+        // 감정 표현 중에는 마우스가 3인칭 카메라를 돌리고, 시점·상호작용은 멈춘다.
+        public bool IsEmoting => _emotes != null && _emotes.IsPlaying;
+
+        public bool CanEmote =>
+            !IsDead && !InputBlocked && !IsCrouching && !_isCarryingCorpse && !_hitReactionPlaying;
 
         // ESC 메뉴처럼 화면이 마우스·키보드를 쓰는 동안 켠다. 내 캐릭터는 시점·이동·상호작용을 멈추고 중력만 받는다.
         public static bool InputBlocked { get; set; }
@@ -323,6 +335,8 @@ namespace FactoryEscape.Player
                     }
 
                     _animator.gameObject.AddComponent<PdaHoldPose>().Bind(transform);
+                    _emotes = gameObject.AddComponent<PlayerEmotes>();
+                    _emotes.Bind(this, _animator, _playerCamera);
                 }
             }
         }
@@ -352,9 +366,11 @@ namespace FactoryEscape.Player
             _networkAnimation.OnValueChanged += OnAnimationChanged;
             _networkDirection.OnValueChanged += OnDirectionChanged;
             _networkAimPitch.OnValueChanged += OnAimPitchChanged;
+            _networkEmote.OnValueChanged += OnEmoteChanged;
             if (!IsOwner)
             {
                 ApplyAimPitch(_networkAimPitch.Value);
+                _emotes?.Apply(_networkEmote.Value);
             }
 
             SetLocalViewEnabled(IsOwner);
@@ -394,6 +410,7 @@ namespace FactoryEscape.Player
             _networkAnimation.OnValueChanged -= OnAnimationChanged;
             _networkDirection.OnValueChanged -= OnDirectionChanged;
             _networkAimPitch.OnValueChanged -= OnAimPitchChanged;
+            _networkEmote.OnValueChanged -= OnEmoteChanged;
             _distanceSinceNoise = 0f;
             if (IsOwner)
             {
@@ -438,14 +455,18 @@ namespace FactoryEscape.Player
 
                 if (!InputBlocked)
                 {
-                    UpdateView();
-                    SyncAimPitch();
+                    if (!IsEmoting)
+                    {
+                        UpdateView();
+                        SyncAimPitch();
+                    }
+
                     UpdateCrouchInput();
                 }
 
                 UpdateMovement();
                 UpdateAnimationState();
-                if (Input.GetKeyDown(GameSettings.GetKey(GameControlAction.Interact)))
+                if (!IsEmoting && Input.GetKeyDown(GameSettings.GetKey(GameControlAction.Interact)))
                 {
                     TryInteract();
                 }
@@ -461,7 +482,13 @@ namespace FactoryEscape.Player
                 UpdateSpectatorCamera();
             }
 
-            if (_characterModel == null || _leftFoot == null || _rightFoot == null)
+            // 공중제비처럼 두 발이 뜨는 감정 표현도 있으므로 시작 전 높이를 유지한다.
+            if (
+                _characterModel == null
+                || _leftFoot == null
+                || _rightFoot == null
+                || _emotes != null && _emotes.HoldsPose
+            )
             {
                 return;
             }
@@ -863,7 +890,24 @@ namespace FactoryEscape.Player
             }
         }
 
-        private void SetCharacterVisible(bool visible)
+        public void ShareEmote(byte emote)
+        {
+            if (IsSpawned && IsOwner)
+            {
+                _networkEmote.Value = emote;
+            }
+        }
+
+        private void OnEmoteChanged(byte previousValue, byte currentValue)
+        {
+            if (!IsOwner)
+            {
+                _emotes?.Apply(currentValue);
+            }
+        }
+
+        // 내 몸은 1인칭에서 숨기고, 감정 표현의 3인칭 카메라에서만 보인다.
+        public void SetCharacterVisible(bool visible)
         {
             if (_characterRenderers == null)
             {
