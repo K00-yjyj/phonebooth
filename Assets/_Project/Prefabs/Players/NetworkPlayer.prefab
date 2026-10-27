@@ -580,6 +580,13 @@ MonoBehaviour:
   _batteryReplaceClip: {fileID: 8300000, guid: 105c3a12b2e74677afd325cefe3f06be, type: 3}
   _itemPickupClip: {fileID: 8300000, guid: be1c3c1acd384a3bb3d85b1ddb132563, type: 3}
   _itemDropClip: {fileID: 8300000, guid: 7076cdc6102946a4b57547d90a2c4490, type: 3}
+  _footstepClips:
+  - {fileID: 8300000, guid: b6f768baf19848e3aa14a4ecfe2eb23a, type: 3}
+  - {fileID: 8300000, guid: 50184fe552624801abfe8955321dbb66, type: 3}
+  - {fileID: 8300000, guid: 7bbcd33d38434edc8cc269b171233c51, type: 3}
+  - {fileID: 8300000, guid: 7461d4a3fa3745cc8d817b2dd7207ad7, type: 3}
+  - {fileID: 8300000, guid: fba2cfca6caa4bdbae3086978257b88d, type: 3}
+  - {fileID: 8300000, guid: a587d07642a14f06884b58e4b5a9e5b6, type: 3}
 --- !u!1 &8014602438281085965
 GameObject:
   m_ObjectHideFlags: 0
