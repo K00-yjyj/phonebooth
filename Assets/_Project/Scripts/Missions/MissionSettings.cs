@@ -88,6 +88,15 @@ namespace FactoryEscape.Missions
         [SerializeField, Min(0f)]
         private float _infoFailLockSeconds = 10f;
 
+        // 미션 오입력 경보음. 보안 코드·밸브·정보 교환이 모두 이 클립을 쓴다.
+        // 비어 있으면 MissionTones가 만드는 임시 삑삑 소리로 되돌아간다.
+        [SerializeField]
+        private AudioClip _wrongInputAlarm;
+
+        // 투명 미로가 길 밖을 밟았을 때 반복 재생하는 사이렌.
+        [SerializeField]
+        private AudioClip _sirenLoop;
+
         public int Difficulty => _difficulty;
         public int MaxMissions => CurrentLevel.MaxMissions;
 
@@ -113,6 +122,8 @@ namespace FactoryEscape.Missions
         }
 
         public float InfoFailLockSeconds => _infoFailLockSeconds;
+        public AudioClip WrongInputAlarm => _wrongInputAlarm;
+        public AudioClip SirenLoop => _sirenLoop;
 
         // travelMeters는 1인이면 정보 → 실행 위치, 2인 이상이면 실행 위치 → 가장 가까운 전화부스 경로 길이다.
         public float InfoPeriod(float travelMeters, int playerCount, float timeLimitScale)

@@ -122,7 +122,9 @@ namespace FactoryEscape.Missions
         [Rpc(SendTo.Everyone)]
         private void PlayAlarmRpc()
         {
-            _speaker.PlayOneShot(MissionTones.Alarm);
+            // 보안 코드·밸브도 이 부모를 쓰므로 오입력 경보는 세 미션이 같은 소리를 낸다.
+            AudioClip alarm = MissionDirector.Instance.Settings.WrongInputAlarm;
+            _speaker.PlayOneShot(alarm != null ? alarm : MissionTones.Alarm);
         }
 
         private void Update()
