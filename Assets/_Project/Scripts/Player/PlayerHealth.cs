@@ -30,6 +30,7 @@ namespace FactoryEscape.Player
         private NavMeshObstacle _corpseObstacle;
 
         public event Action Changed;
+        public event Action Recovered;
 
         public int Hits => _hits.Value;
         public int MaxHits => _settings.HitsToDie;
@@ -112,7 +113,19 @@ namespace FactoryEscape.Player
             _isDead.Value = true;
         }
 
-        // 자동 회복은 없다. 다친 상태는 사망할 때까지 남는다.
+        // 회복 아이템의 서버 판정에서만 호출한다. 사망한 플레이어는 되살리지 않는다.
+        public bool TryRecover()
+        {
+            if (!IsJudge || !IsWounded)
+            {
+                return false;
+            }
+
+            _hits.Value = 0;
+            return true;
+        }
+
+        // 자동 회복은 없다. 회복 아이템을 쓰기 전까지 다친 상태가 남는다.
         private void TakeHit()
         {
             if (!IsJudge || IsDead)
@@ -140,6 +153,10 @@ namespace FactoryEscape.Player
             }
 
             Changed?.Invoke();
+            if (previous > 0 && current == 0 && !IsDead)
+            {
+                Recovered?.Invoke();
+            }
         }
 
         // 괴물은 죽은 대상을 더 노리지 않는다. 클라이언트도 같은 값을 들고 있어야 이름표·전화부스가 맞게 동작한다.

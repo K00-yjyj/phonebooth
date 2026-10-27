@@ -62,7 +62,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 707524626846478315}
   m_Father: {fileID: 1415398159992854982}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!20 &8868643563830894579
@@ -168,6 +169,37 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
+--- !u!1 &4730218950011454403
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 707524626846478315}
+  m_Layer: 0
+  m_Name: ItemUseHint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &707524626846478315
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4730218950011454403}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: -0.3, z: 1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1560704150449804541}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7383928450472064101
 GameObject:
   m_ObjectHideFlags: 0
@@ -316,6 +348,8 @@ GameObject:
   - component: {fileID: 5262651659556087142}
   - component: {fileID: 5203997348275011616}
   - component: {fileID: 3050000000000000001}
+  - component: {fileID: 5044368565892860567}
+  - component: {fileID: 3787416165328374883}
   m_Layer: 0
   m_Name: NetworkPlayer
   m_TagString: Untagged
@@ -461,6 +495,10 @@ MonoBehaviour:
   _staminaDrainPerSecond: 20
   _staminaRecoveryPerSecond: 20
   _minimumStaminaToResume: 30
+  _exhaustionCapPenalty: 0.1
+  _minimumStaminaCap: 0.5
+  _capRecoveryDelay: 30
+  _capRecoveryPerSecond: 0.01
   _monsterSettings: {fileID: 11400000, guid: be475c2ae917fa24c8259fd2468acea7, type: 2}
   _crouchKey: 306
   _crouchSpeed: 1.5
@@ -568,7 +606,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7197efb4b92e49f89a50e51297b09342, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Audio.PlayerSfx
   _deathClip: {fileID: 8300000, guid: 56b03179ed1c44989c8376950d59703d, type: 3}
   _monsterEncounterClip: {fileID: 8300000, guid: 92debd05662443faa727a758d9742b2a, type: 3}
@@ -580,6 +618,7 @@ MonoBehaviour:
   _batteryReplaceClip: {fileID: 8300000, guid: 105c3a12b2e74677afd325cefe3f06be, type: 3}
   _itemPickupClip: {fileID: 8300000, guid: be1c3c1acd384a3bb3d85b1ddb132563, type: 3}
   _itemDropClip: {fileID: 8300000, guid: 7076cdc6102946a4b57547d90a2c4490, type: 3}
+  _recoveryCanClip: {fileID: 8300000, guid: e59345c766b7db94495d1c4170d0020d, type: 3}
   _footstepClips:
   - {fileID: 8300000, guid: b6f768baf19848e3aa14a4ecfe2eb23a, type: 3}
   - {fileID: 8300000, guid: 50184fe552624801abfe8955321dbb66, type: 3}
@@ -587,6 +626,59 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 7461d4a3fa3745cc8d817b2dd7207ad7, type: 3}
   - {fileID: 8300000, guid: fba2cfca6caa4bdbae3086978257b88d, type: 3}
   - {fileID: 8300000, guid: a587d07642a14f06884b58e4b5a9e5b6, type: 3}
+--- !u!114 &5044368565892860567
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7450218996588036775}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac62d5cc35aa4d14aa261e09090a99d7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.UI.KeyInteraction
+  _action: {fileID: 11400000, guid: 383a564a0aa4fec4891eb0ad25f2ad22, type: 2}
+  _anchor: {fileID: 707524626846478315}
+  _target: {fileID: 0}
+  _requiresAim: 1
+  _localEquipment: 1
+  _available: 0
+  _showHint: 1
+  _onPressed:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 3787416165328374883}
+        m_TargetAssemblyTypeName: FactoryEscape.Items.RecoveryItemUse, Assembly-CSharp
+        m_MethodName: UseSelected
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+  _onHeld:
+    m_PersistentCalls:
+      m_Calls: []
+  _onReleased:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &3787416165328374883
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7450218996588036775}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36bb9ddd0bdffb541b5bf64b2e75c679, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Items.RecoveryItemUse
+  ShowTopMostFoldoutHeaderGroup: 1
 --- !u!1 &8014602438281085965
 GameObject:
   m_ObjectHideFlags: 0

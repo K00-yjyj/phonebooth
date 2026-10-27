@@ -62,6 +62,9 @@ namespace FactoryEscape.UI
                 if (
                     !spectatorOnly
                     && i != legacyIndex
+                    && !(
+                        action?.Id == GameKeyAction.ItemUse && i == (int)GameControlAction.Interact
+                    )
                     && IsConfigurableAction((GameControlAction)i)
                     && settings.Keys[i] == key
                 )
@@ -74,6 +77,10 @@ namespace FactoryEscape.UI
             {
                 if (
                     other != action
+                    && !(
+                        other.Id == GameKeyAction.ItemUse
+                        && legacyIndex == (int)GameControlAction.Interact
+                    )
                     && other.SpectatorOnly == spectatorOnly
                     && settings.GetKey(other) == key
                 )
