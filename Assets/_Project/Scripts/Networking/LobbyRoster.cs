@@ -211,11 +211,22 @@ namespace FactoryEscape.Networking
             {
                 // 계약서 도장 자리를 넘는 자리는 서명할 UI가 없어 자동으로 서명한 것으로 둔다.
                 var seat = FirstFreeSeat();
+                var nickname = default(FixedString64Bytes);
+                if (PlayerSpawner.TryGetRememberedMember(clientId, out var previous))
+                {
+                    nickname = previous.Nickname;
+                    if (!IsSeatTaken(previous.Seat))
+                    {
+                        seat = previous.Seat;
+                    }
+                }
+
                 Members.Add(
                     new LobbyMember
                     {
                         ClientId = clientId,
                         Seat = seat,
+                        Nickname = nickname,
                         Signed = seat >= _stampSlotCount,
                     }
                 );

@@ -31,6 +31,7 @@ MonoBehaviour:
   _searchDuration: 15
   _searchLeadDistance: 8
   _attackRange: 1.3
+  _attackWindup: 0.5
   _attackRecovery: 1
   _viewAngle: 110
   _viewDistance: 18

@@ -26,9 +26,6 @@ namespace FactoryEscape.Telephone
     {
         public const ulong NoClient = ulong.MaxValue;
 
-        // 기획서 부스 사용 거리. 벗어나면 수화기가 자동으로 내려간다.
-        private const float UseDistance = 3.5f;
-        private const float UseHeight = 2f;
         private const float RingSeconds = 30f;
         private const float RingNoiseInterval = 2f;
         private const float BusySeconds = 3f;
@@ -45,12 +42,22 @@ namespace FactoryEscape.Telephone
         [SerializeField]
         private MonsterSettings _monsterSettings;
 
+        // 부스 로컬 좌표의 내부 공간. 플레이어 발 위치가 문턱 안에 들어와야 사용할 수 있다.
+        [SerializeField]
+        private Bounds _useBounds = new Bounds(
+            new Vector3(0f, 1.2f, 0.0455f),
+            new Vector3(0.96f, 2.16f, 0.88f)
+        );
+
         [SerializeField]
         private Renderer _lamp;
 
         // 걸려 있는 수화기 모델. 누가 들고 있으면 숨긴다.
         [SerializeField]
         private GameObject _handset;
+
+        [SerializeField]
+        private TelephoneReceiver _receiverPresentation;
 
         // 벨: 부스 위치에서 3D로 울린다.
         [SerializeField]
@@ -59,6 +66,30 @@ namespace FactoryEscape.Telephone
         // 수화기 소리(연결음·통화 중 신호): 수화기를 든 사람에게만 2D로 들린다.
         [SerializeField]
         private AudioSource _earpiece;
+
+        [SerializeField]
+        private AudioClip _bellClip;
+
+        [SerializeField]
+        private AudioClip _outgoingHumClip;
+
+        [SerializeField]
+        private AudioClip _ringbackClip;
+
+        [SerializeField]
+        private AudioClip _handsetUpClip;
+
+        [SerializeField]
+        private AudioClip _handsetDownClip;
+
+        [SerializeField]
+        private AudioClip _callConnectClip;
+
+        [SerializeField]
+        private AudioClip _callDisconnectClip;
+
+        [SerializeField]
+        private AudioClip _missedCallClip;
 
         private readonly NetworkVariable<BoothState> _state = new NetworkVariable<BoothState>();
         private readonly NetworkVariable<ulong> _holder = new NetworkVariable<ulong>(NoClient);
@@ -69,6 +100,11 @@ namespace FactoryEscape.Telephone
         private float _ringStartedAt;
         private float _nextRingNoise;
         private float _busyUntil;
+        private AudioSource _boothOneShot;
+        private AudioSource _earpieceOneShot;
+        private BoothState _lastPresentedState;
+        private ulong _lastPresentedHolder = NoClient;
+        private bool _presentationInitialized;
 
         public static IReadOnlyList<TelephoneBooth> All => _all;
 
@@ -87,6 +123,12 @@ namespace FactoryEscape.Telephone
             }
             _all.Add(this);
             _lampBlock = new MaterialPropertyBlock();
+            if (_boothOneShot == null)
+            {
+                _boothOneShot = CreateEffectsSource("BoothOneShotAudio", _bell);
+                _earpieceOneShot = CreateEffectsSource("EarpieceOneShotAudio", _earpiece);
+            }
+            _presentationInitialized = false;
             SpawnMarkers.Hide("TelephoneSpawnPoint", transform.position, MarkerSearchRadius);
         }
 
@@ -131,12 +173,15 @@ namespace FactoryEscape.Telephone
             return IsSpawned
                 && player != null
                 && !player.IsDead
-                && (_holder.Value == NoClient || _holder.Value == player.OwnerClientId);
+                && (
+                    _holder.Value == player.OwnerClientId
+                    || (_holder.Value == NoClient && IsInside(player.transform.position))
+                );
         }
 
         public void Interact(FirstPersonPlayerController player)
         {
-            if (player == null || player.IsDead)
+            if (!CanInteract(player))
             {
                 return;
             }
@@ -214,6 +259,11 @@ namespace FactoryEscape.Telephone
 
         private void Update()
         {
+            if (!IsSpawned)
+            {
+                return;
+            }
+
             if (IsServer)
             {
                 UpdateServer();
@@ -332,9 +382,12 @@ namespace FactoryEscape.Telephone
                 return false;
             }
 
-            Vector3 offset = player.transform.position - transform.position;
-            return new Vector2(offset.x, offset.z).sqrMagnitude <= UseDistance * UseDistance
-                && Mathf.Abs(offset.y) <= UseHeight;
+            return IsInside(player.transform.position);
+        }
+
+        private bool IsInside(Vector3 position)
+        {
+            return _useBounds.Contains(transform.InverseTransformPoint(position));
         }
 
         private void UpdatePresentation()
@@ -354,24 +407,104 @@ namespace FactoryEscape.Telephone
             _lampBlock.SetColor("_BaseColor", lamp);
             _lampBlock.SetColor("_EmissionColor", lamp);
             _lamp.SetPropertyBlock(_lampBlock);
-            _handset.SetActive(_holder.Value == NoClient);
-
-            Play(_bell, state == BoothState.Ringing ? PhoneTones.Bell : null);
-            bool holdingHere = _holder.Value == NetworkManager.LocalClientId;
-            AudioClip earpiece = null;
-            if (holdingHere && state == BoothState.Dialing)
+            if (_receiverPresentation == null)
             {
-                earpiece = PhoneTones.Ringback;
+                _handset.SetActive(_holder.Value == NoClient);
+            }
+
+            PlayLoop(_bell, state == BoothState.Ringing ? _bellClip ?? PhoneTones.Bell : null);
+            bool holdingHere = _holder.Value == NetworkManager.LocalClientId;
+            UpdateOneShots(state, holdingHere);
+            AudioClip earpiece = null;
+            if (holdingHere && state == BoothState.OffHook)
+            {
+                earpiece = _outgoingHumClip;
+            }
+            else if (holdingHere && state == BoothState.Dialing)
+            {
+                earpiece = _ringbackClip ?? PhoneTones.Ringback;
             }
             else if (holdingHere && state == BoothState.Busy)
             {
                 earpiece = PhoneTones.BusySignal;
             }
 
-            Play(_earpiece, earpiece);
+            PlayLoop(_earpiece, earpiece);
         }
 
-        private static void Play(AudioSource source, AudioClip clip)
+        private void UpdateOneShots(BoothState state, bool holdingHere)
+        {
+            if (!_presentationInitialized)
+            {
+                _lastPresentedState = state;
+                _lastPresentedHolder = _holder.Value;
+                _presentationInitialized = true;
+                return;
+            }
+
+            if (_lastPresentedHolder == NoClient && _holder.Value != NoClient)
+            {
+                PlayOneShot(_boothOneShot, _handsetUpClip);
+            }
+            else if (_lastPresentedHolder != NoClient && _holder.Value == NoClient)
+            {
+                PlayOneShot(_boothOneShot, _handsetDownClip);
+            }
+
+            bool heldHereBefore = _lastPresentedHolder == NetworkManager.LocalClientId;
+            if (
+                (heldHereBefore && _lastPresentedState == BoothState.Dialing)
+                || (!heldHereBefore && holdingHere && _lastPresentedState == BoothState.Ringing)
+            )
+            {
+                if (state == BoothState.InCall)
+                {
+                    PlayOneShot(_earpieceOneShot, _callConnectClip);
+                }
+                else if (heldHereBefore && state == BoothState.OffHook)
+                {
+                    PlayOneShot(_earpieceOneShot, _missedCallClip);
+                }
+            }
+
+            if (
+                heldHereBefore
+                && _lastPresentedState == BoothState.InCall
+                && state != BoothState.InCall
+            )
+            {
+                PlayOneShot(_earpieceOneShot, _callDisconnectClip);
+            }
+
+            _lastPresentedState = state;
+            _lastPresentedHolder = _holder.Value;
+        }
+
+        private AudioSource CreateEffectsSource(string name, AudioSource template)
+        {
+            var audioObject = new GameObject(name);
+            audioObject.transform.SetParent(transform, false);
+            var source = audioObject.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.spatialBlend = template.spatialBlend;
+            source.rolloffMode = template.rolloffMode;
+            source.minDistance = template.minDistance;
+            source.maxDistance = template.maxDistance;
+            source.outputAudioMixerGroup = template.outputAudioMixerGroup;
+            source.volume = template.volume;
+            audioObject.AddComponent<AudioVolumeBinding>();
+            return source;
+        }
+
+        private static void PlayOneShot(AudioSource source, AudioClip clip)
+        {
+            if (source != null && clip != null)
+            {
+                source.PlayOneShot(clip);
+            }
+        }
+
+        private static void PlayLoop(AudioSource source, AudioClip clip)
         {
             if (clip == null)
             {
