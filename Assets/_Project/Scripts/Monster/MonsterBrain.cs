@@ -455,7 +455,11 @@ namespace FactoryEscape.Monster
                     return;
                 }
 
-                if (_chased != null && _chased.IsAlive && IsInAttackRange(_chased))
+                if (
+                    _chased != null
+                    && _chased.IsAlive
+                    && IsWithin(_chased, _settings.AttackHitRange)
+                )
                 {
                     _chased.ReceiveAttack();
                 }
@@ -486,7 +490,7 @@ namespace FactoryEscape.Monster
                 return;
             }
 
-            if (IsInAttackRange(_chased))
+            if (IsWithin(_chased, _settings.AttackRange))
             {
                 AttackStarted?.Invoke();
                 _attackWindupLeft = _settings.AttackWindup;
@@ -519,12 +523,12 @@ namespace FactoryEscape.Monster
                 : _focus;
         }
 
-        private bool IsInAttackRange(MonsterTarget target)
+        private bool IsWithin(MonsterTarget target, float range)
         {
             Vector3 offset = target.Position - transform.position;
             offset.y = 0f;
             return _settings.FloorOf(target.Position) == Floor
-                && offset.sqrMagnitude <= _settings.AttackRange * _settings.AttackRange;
+                && offset.sqrMagnitude <= range * range;
         }
 
         private void EnterSweep(MonsterState state, float speed)
