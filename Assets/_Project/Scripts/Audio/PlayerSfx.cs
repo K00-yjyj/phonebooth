@@ -16,6 +16,20 @@ namespace FactoryEscape.Audio
         private const float InventoryLossDelay = 0.2f;
         private const float ExhaustedBreathSeconds = 1.5f;
 
+        // FirstPersonPlayerController 의 WalkNoiseDistance / RunNoiseDistance 와 같은 값.
+        // 한쪽만 바꾸면 들리는 발소리와 괴물이 듣는 소음이 어긋난다.
+        private const float WalkStrideDistance = 1.6f;
+        private const float RunStrideDistance = 2.2f;
+
+        // 한 프레임에 이만큼 넘게 움직였으면 걸은 게 아니라 순간이동으로 본다.
+        private const float TeleportStepDistance = 1f;
+
+        private const float FootstepPitchMinimum = 0.92f;
+        private const float FootstepPitchMaximum = 1.08f;
+        private const float RunPitchScale = 1.1f;
+        private const float WalkVolume = 0.55f;
+        private const float RunVolume = 0.85f;
+
         [Header("Player State")]
         [SerializeField]
         private AudioClip _deathClip;
@@ -49,6 +63,10 @@ namespace FactoryEscape.Audio
         [SerializeField]
         private AudioClip _itemDropClip;
 
+        // 발소리. 여러 개를 넣으면 걸을 때마다 무작위로 골라 같은 소리가 반복되지 않는다.
+        [SerializeField]
+        private AudioClip[] _footstepClips;
+
         private NetworkObject _networkObject;
         private FirstPersonPlayerController _controller;
         private PlayerHealth _health;
@@ -69,6 +87,10 @@ namespace FactoryEscape.Audio
         private float _inventoryLossAt;
         private bool _recoveringFromExhaustion;
         private float _exhaustedAt;
+        private Vector3 _lastFootstepPosition;
+        private bool _footstepTracking;
+        private float _distanceSinceFootstep;
+        private int _lastFootstepIndex = -1;
 
         private void Awake()
         {
@@ -101,6 +123,7 @@ namespace FactoryEscape.Audio
             }
 
             BindInventories(Inventories.Instance);
+            UpdateFootsteps();
             UpdateFlashlight();
             UpdateBreathing();
             FinishPendingInventoryLoss();
@@ -136,6 +159,77 @@ namespace FactoryEscape.Audio
             }
 
             _wasDead = dead;
+        }
+
+        // 걸은 거리를 재서 한 걸음마다 소리를 낸다. FirstPersonPlayerController 가 괴물 소음을
+        // 내보내는 간격과 같은 값을 써서 들리는 발소리와 괴물이 듣는 소음이 어긋나지 않게 한다.
+        // 피어마다 자기 위치에서 재므로 다른 플레이어 발소리도 방향과 거리로 들린다.
+        private void UpdateFootsteps()
+        {
+            if (_controller == null || _footstepClips == null || _footstepClips.Length == 0)
+            {
+                return;
+            }
+
+            Vector3 position = transform.position;
+            if (!_footstepTracking)
+            {
+                _footstepTracking = true;
+                _lastFootstepPosition = position;
+                return;
+            }
+
+            Vector3 step = position - _lastFootstepPosition;
+            _lastFootstepPosition = position;
+
+            // 앉으면 소음도 발소리도 없다. 죽었거나 멈춰 있을 때도 마찬가지.
+            if (_health.IsDead || _controller.IsCrouching || !_controller.IsMoving)
+            {
+                _distanceSinceFootstep = 0f;
+                return;
+            }
+
+            // 순간이동(스폰, 엘리베이터 이동)은 걸은 것으로 치지 않는다.
+            step.y = 0f;
+            float moved = step.magnitude;
+            if (moved > TeleportStepDistance)
+            {
+                _distanceSinceFootstep = 0f;
+                return;
+            }
+
+            _distanceSinceFootstep += moved;
+            float stride = _controller.IsSprinting ? RunStrideDistance : WalkStrideDistance;
+            if (_distanceSinceFootstep < stride)
+            {
+                return;
+            }
+
+            _distanceSinceFootstep %= stride;
+            PlayFootstep(_controller.IsSprinting);
+        }
+
+        private void PlayFootstep(bool sprinting)
+        {
+            // 바로 전에 쓴 클립은 피해서 같은 소리가 연달아 나지 않게 한다.
+            int index = Random.Range(0, _footstepClips.Length);
+            if (_footstepClips.Length > 1 && index == _lastFootstepIndex)
+            {
+                index = (index + 1) % _footstepClips.Length;
+            }
+
+            _lastFootstepIndex = index;
+            AudioClip clip = _footstepClips[index];
+            if (_worldSource == null || clip == null)
+            {
+                return;
+            }
+
+            // 발소리는 같은 녹음이라 음높이를 조금씩 흔들어 준다. 뛰면 더 세고 조금 높게.
+            float pitch = Random.Range(FootstepPitchMinimum, FootstepPitchMaximum);
+            _worldSource.pitch = sprinting ? pitch * RunPitchScale : pitch;
+            _worldSource.PlayOneShot(clip, sprinting ? RunVolume : WalkVolume);
+            _worldSource.pitch = 1f;
         }
 
         private void UpdateMonsterEncounter()
