@@ -34,6 +34,9 @@ namespace FactoryEscape.Voice
         // Opus가 받는 프레임 길이(2.5~60 ms) 중 하나다. 짧을수록 첫 소리가 빨리 나가고 패킷은 많아진다(20 ms = 초당 50개).
         internal const int FrameDurationMs = 20;
 
+        // 장치가 잠깐 빠졌다 다시 잡히면 Unity 녹음이 멈춘 채로 남는다. 방에 있는 동안 이 간격으로 확인해 다시 켠다.
+        private const float MicCheckSeconds = 1f;
+
         private const string DeadTag = "dead";
         private const string AliveTag = "alive";
 
@@ -42,12 +45,13 @@ namespace FactoryEscape.Voice
         private MonsterSettings _monsterSettings;
 
         private readonly Dictionary<ulong, float> _lastVoiceTimes = new Dictionary<ulong, float>();
-        private readonly Dictionary<int, ProximityVoiceOutput> _outputs =
-            new Dictionary<int, ProximityVoiceOutput>();
         private NGOClient _client;
         private NGOServer _server;
         private ClientSession<int> _session;
         private UniMicInput _micInput;
+        private PlaybackBoost _newBoost;
+        private bool _inRoom;
+        private float _nextMicCheck;
 #if VOICE_ECHO_CANCEL
         private EchoCanceller _echoCanceller;
 #endif
@@ -75,14 +79,11 @@ namespace FactoryEscape.Voice
             _session.InputFilters.Add(new LocalSpeechMarker(this));
             _session.InputFilters.Add(new ConcentusEncodeFilter());
             _session.AddOutputFilter<ConcentusDecodeFilter>(() => new ConcentusDecodeFilter());
+            _session.AddOutputFilter<PlaybackBoost>(() => _newBoost = new PlaybackBoost());
 
             // 세션이 피어 출력을 먼저 만든 뒤에 붙도록 세션 생성 뒤에 구독한다.
             _client.OnPeerJoined += AttachProximity;
-            _client.OnPeerLeft += peerId =>
-            {
-                _outputs.Remove(peerId);
-                _lastVoiceTimes.Remove((ulong)peerId);
-            };
+            _client.OnPeerLeft += peerId => _lastVoiceTimes.Remove((ulong)peerId);
             _client.OnReceivedPeerAudioFrame += OnPeerFrame;
 
             var network = NetworkManager.Singleton;
@@ -121,6 +122,12 @@ namespace FactoryEscape.Voice
 #if VOICE_ECHO_CANCEL
             _echoCanceller.FollowListener();
 #endif
+            if (_inRoom && Time.unscaledTime >= _nextMicCheck)
+            {
+                _nextMicCheck = Time.unscaledTime + MicCheckSeconds;
+                RestartMicIfStopped();
+            }
+
             var network = NetworkManager.Singleton;
             if (network == null || !network.IsServer)
             {
@@ -197,6 +204,12 @@ namespace FactoryEscape.Voice
 
         private void AttachProximity(int peerId)
         {
+            if (_newBoost != null)
+            {
+                _newBoost.SpeakerId = (ulong)peerId;
+                _newBoost = null;
+            }
+
             if (
                 _session.PeerOutputs.TryGetValue(peerId, out var output)
                 && output is StreamedAudioSourceOutput streamed
@@ -204,19 +217,13 @@ namespace FactoryEscape.Voice
             {
                 var proximity = streamed.gameObject.AddComponent<ProximityVoiceOutput>();
                 proximity.Init((ulong)peerId, _monsterSettings);
-                _outputs[peerId] = proximity;
             }
         }
 
         // 서버(호스트)는 다른 사람 음성을 모두 전달받으므로 여기서 누가 말하는지 안다.
-        // 받는 쪽 재생 버퍼도 도착 흔들림에 맞춰 조절한다.
         private void OnPeerFrame(int peerId, AudioFrame frame)
         {
             _lastVoiceTimes[(ulong)peerId] = Time.time;
-            if (_outputs.TryGetValue(peerId, out var output) && output != null)
-            {
-                output.OnFrameArrived(frame.timestamp);
-            }
         }
 
         private void MarkLocalSpeaking()
@@ -226,6 +233,7 @@ namespace FactoryEscape.Voice
 
         private void StartMic()
         {
+            _inRoom = true;
             var device = FindMicrophone();
             if (device == null)
             {
@@ -250,6 +258,7 @@ namespace FactoryEscape.Voice
         // 방에 있을 때만 녹음한다.
         private void StopMic(bool wasHost)
         {
+            _inRoom = false;
             if (_micInput?.Device != null && _micInput.Device.IsRecording)
             {
                 _micInput.Device.StopRecording();
@@ -270,13 +279,38 @@ namespace FactoryEscape.Voice
             StartMic();
         }
 
+        private void RestartMicIfStopped()
+        {
+            var wanted = FindMicrophone();
+            var device = _micInput.Device;
+            if (wanted == null || device == wanted && device.IsRecording)
+            {
+                return;
+            }
+
+            Debug.LogWarning(
+                $"[ProximityVoice] 마이크 녹음이 멈춰 {wanted.Name}(으)로 다시 시작합니다."
+            );
+            if (device != null && device.IsRecording)
+            {
+                device.StopRecording();
+            }
+
+            StartMic();
+        }
+
         // 설정의 마이크 이름이 비어 있거나 지금 없는 장치면 첫 번째 장치를 쓴다.
+        // UniMic 목록은 장치가 빠졌다 다시 잡히면 순서가 바뀌므로, 첫 번째는 Unity(운영체제) 장치 순서로 고른다.
         private static Mic.Device FindMicrophone()
         {
-            var devices = Mic.AvailableDevices;
+            var names = Microphone.devices;
             var name = GameSettings.Current.MicrophoneDevice;
-            return devices.FirstOrDefault(device => device.Name == name)
-                ?? devices.FirstOrDefault();
+            if (!names.Contains(name))
+            {
+                name = names.FirstOrDefault();
+            }
+
+            return Mic.AvailableDevices.FirstOrDefault(device => device.Name == name);
         }
 
 #if VOICE_DENOISE
@@ -307,6 +341,53 @@ namespace FactoryEscape.Voice
             }
         }
 #endif
+
+        // 마이크 목소리는 효과음보다 훨씬 작게 녹음되는데 AudioSource 음량은 1이 최대라, 받은 소리 자체를 키운다.
+        // 플레이어별 볼륨(기본 0.5)을 여기서 곱해 기본은 5배, 최대 10배다(통화 상대는 PhoneGain배 더). 키운 뒤에 곱하면 눌린 소리가 작아지기만 하므로 먼저 곱한다.
+        // 키운 뒤 Threshold를 넘는 부분만 부드럽게 눌러 1을 넘지 않게 한다.
+        private sealed class PlaybackBoost : IAudioFilter
+        {
+            private const float MaxGain = 10f;
+            private const float Threshold = 0.6f;
+
+            // 전화 음질 필터(300~3400 Hz)가 목소리 저음을 깎아 같은 배율이면 로비보다 작게 들린다. 통화 상대만 더 키운다.
+            private const float PhoneGain = 2f;
+
+            // 세션이 피어 출력을 만들 때 이 필터를 먼저 만들고, 바로 뒤 AttachProximity가 주인을 정한다.
+            public ulong SpeakerId;
+
+            public AudioFrame Run(AudioFrame input)
+            {
+                float gain = MaxGain * PlayerVoiceVolumes.Get(SpeakerId);
+                var channels = VoiceChannelState.Instance;
+                var network = NetworkManager.Singleton;
+                if (
+                    channels != null
+                    && network != null
+                    && channels.AreInCall(network.LocalClientId, SpeakerId)
+                )
+                {
+                    gain *= PhoneGain;
+                }
+
+                var samples = Utils.Bytes.BytesToFloats(input.samples);
+                for (int i = 0; i < samples.Length; i++)
+                {
+                    float boosted = samples[i] * gain;
+                    float size = Mathf.Abs(boosted);
+                    if (size > Threshold)
+                    {
+                        float over = (size - Threshold) / (1f - Threshold);
+                        size = Threshold + (1f - Threshold) * (float)System.Math.Tanh(over);
+                    }
+
+                    samples[i] = Mathf.Sign(boosted) * size;
+                }
+
+                input.samples = Utils.Bytes.FloatsToBytes(samples);
+                return input;
+            }
+        }
 
         // VAD 뒤에 두어 실제로 말소리가 나간 프레임만 표시한다.
         private sealed class LocalSpeechMarker : IAudioFilter

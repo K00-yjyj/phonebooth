@@ -5,8 +5,11 @@ using UnityEngine;
 namespace FactoryEscape.Voice
 {
     // 플레이어별 음성 볼륨(0~1). 로비에서 정하고 음성 기능이 재생할 때 곱한다. 방에 있는 동안만 유지한다.
+    // 기본은 가운데(0.5)라 작은 마이크는 키우고 큰 마이크는 줄일 수 있다. 실제 배율은 ProximityVoice.PlaybackBoost가 정한다.
     public static class PlayerVoiceVolumes
     {
+        public const float DefaultVolume = 0.5f;
+
         private static readonly Dictionary<ulong, float> _volumes = new Dictionary<ulong, float>();
 
         public static event Action<ulong, float> Changed;
@@ -26,7 +29,7 @@ namespace FactoryEscape.Voice
 
         public static float Get(ulong clientId)
         {
-            return _volumes.TryGetValue(clientId, out var volume) ? volume : 1f;
+            return _volumes.TryGetValue(clientId, out var volume) ? volume : DefaultVolume;
         }
 
         public static void Set(ulong clientId, float volume)
