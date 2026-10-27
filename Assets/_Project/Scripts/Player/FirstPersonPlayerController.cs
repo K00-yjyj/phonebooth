@@ -185,6 +185,9 @@ namespace FactoryEscape.Player
         private Renderer[] _characterRenderers;
         private Transform _leftFoot;
         private Transform _rightFoot;
+        private Transform _leftToes;
+        private Transform _rightToes;
+        private float _toeBelowAnkle;
         private float _verticalVelocity;
         private float _distanceSinceNoise;
         private float _lastMovementNoiseTime = float.NegativeInfinity;
@@ -311,6 +314,15 @@ namespace FactoryEscape.Player
                 {
                     _leftFoot = _animator.GetBoneTransform(HumanBodyBones.LeftFoot);
                     _rightFoot = _animator.GetBoneTransform(HumanBodyBones.RightFoot);
+                    _leftToes = _animator.GetBoneTransform(HumanBodyBones.LeftToes);
+                    _rightToes = _animator.GetBoneTransform(HumanBodyBones.RightToes);
+                    if (_leftFoot != null && _leftToes != null)
+                    {
+                        // 프리팹 자세(발바닥이 평평함)에서 발끝 뼈가 발목보다 낮은 만큼.
+                        _toeBelowAnkle = _leftFoot.position.y - _leftToes.position.y;
+                    }
+
+                    _animator.gameObject.AddComponent<PdaHoldPose>().Bind(transform);
                 }
             }
         }
@@ -458,6 +470,17 @@ namespace FactoryEscape.Player
                 transform.InverseTransformPoint(_leftFoot.position).y,
                 transform.InverseTransformPoint(_rightFoot.position).y
             );
+
+            // 발뒤꿈치를 들면 발목만 올라가므로 발끝 뼈도 바닥 기준으로 본다. 앉아 걷기·옆걸음에서 몸이 튀지 않는다.
+            if (_leftToes != null && _rightToes != null)
+            {
+                float lowestToes = Mathf.Min(
+                    transform.InverseTransformPoint(_leftToes.position).y,
+                    transform.InverseTransformPoint(_rightToes.position).y
+                );
+                lowestFoot = Mathf.Min(lowestFoot, lowestToes + _toeBelowAnkle);
+            }
+
             Vector3 modelPosition = _characterModel.transform.localPosition;
             modelPosition.y -= lowestFoot + _characterController.skinWidth;
             _characterModel.transform.localPosition = modelPosition;

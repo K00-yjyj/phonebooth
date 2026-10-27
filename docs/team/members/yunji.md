@@ -59,6 +59,7 @@ Jira 상태와 코드 구현·Unity 검증 상태는 서로 다른 정보다. Ji
 | S15P31E107-111 | 스태미나 소모·회복 구현 | 작업 중 | 코드 구현 및 UnityLint 완료. Host 시작·NetworkPlayer(Clone) 생성과 Inspector 설정값 반영을 확인했으며, Play 모드 실시간 확인용 Custom Inspector를 추가했다. 스태미나 동작·Host/Client 동기화 검증은 남아 있다. |
 | S15P31E107-112 | 플레이어 이동 소음 이벤트 발생 | 진행 중 | 관련 코드가 존재한다. Unity와 멀티플레이 검증 완료 여부는 확인이 필요하다. |
 | S15P31E107-113 | 상호작용 시스템 구현 | 진행 중 | 관련 코드가 존재한다. Unity와 멀티플레이 검증 완료 여부는 확인이 필요하다. |
+| S15P31E107-319 | 플레이어 모션 수정 | 진행 중 | 앉아 걷기 8방향·서 있기 자세·손전등 꺼내기/넣기·원격 PDA 들기 구현. 컴파일·UnityLint·임시 씬 Play 캡처 확인. MPPM Host/Client 검증과 계단 모션은 남아 있다. |
 
 ## 4. 구현된 기능 및 검증 상태
 
@@ -178,3 +179,13 @@ Jira 번호 미정 항목은 Task가 생성되고 담당 범위가 확인되기 
 - 수행한 테스트와 결과: UnityLint 오류 0개, Unity 컴파일 오류 0개, PlayerControllerTest Host/Client에서 피격·사망·관전·시체 표시 확인
 - 미검증 사항 및 알려진 문제: 최신 물리 충돌체 보정과 E키 운반 안정성은 MR 전 최종 수동 확인 필요
 - 다음 작업: 시체가 바닥에서 안정적으로 유지되고 E 운반 시 튕김 없이 가슴·골반이 팔 위치를 따라가는지 확인
+
+### 2026-10-27, S15P31E107-319
+
+- 구현한 기능: 앉기 클립 3개의 아바타 연결 복구, 앉아 걷기를 Kevin Iglesias 8방향(앞·뒤 Walk, 옆·대각선 Strafe) 블렌드 트리로 교체(재생 0.79배로 1.5 m/s에 맞춤), 앉은 대기 자세 교체, 서 있기(Idle) Foot IK로 뒤로 기운 자세 교정, 발끝 뼈를 포함한 모델 높이 보정
+- 구현한 기능: F로 켜면 손전등을 꺼내 들고 끄면 넣기(0.25초). 다른 플레이어는 오른손에 쥐고 시선 방향으로 비추며 `Flashlight Arm` 레이어(FlashlightHold 좌우 반전·오른팔 마스크)로 팔을 든다. 내 1인칭은 화면 아래로 내려 넣는다.
+- 구현한 기능: 다른 플레이어가 PDA를 열면 `PdaHoldPose`가 `PdaSocket`을 가슴 앞에 두고 왼손 IK로 본체를 쥔다.
+- 변경한 파일: `NetworkPlayer.controller`, `FlashlightRightArm.mask`, 앉기 클립 메타 3개, `FirstPersonPlayerController.cs`, `PdaHoldPose.cs`, `Flashlights.cs`, `FlashlightModel.cs`, `docs/development/team-agreements.md`, `docs/team/members/yunji.md`
+- 수행한 테스트와 결과: Unity 6000.3.26f1 재컴파일 오류·경고 0개, UnityLint C# 158개 오류 0개. 저장하지 않는 임시 씬 Play에서 손전등 꺼내기/넣기 레이어 가중치 1↔0과 표시·숨김, 왼손 PDA IK 가중치 1, 앉아 걷기 8방향 상태 전환과 머리 높이 흔들림(앞 약 3cm, 옆 최대 약 11cm)을 캡처·수치로 확인했다.
+- 미검증 사항 및 알려진 문제: MPPM 2인 Host/Client 실제 게임 확인 전. 계단 오르기·내리기 모션은 프로젝트에 없어 미적용. 통화 중 오른손 수화기 IK와 손전등이 겹칠 수 있다. 컨트롤러의 기존 `OnAnimatorIK`(시체 운반)는 Animator와 다른 오브젝트에 있어 호출되지 않는다.
+- 다음 작업: MPPM 2인 확인, Mixamo 계단 클립을 받으면 계단 상태 연결
