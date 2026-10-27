@@ -78,6 +78,7 @@ namespace FactoryEscape.Missions
         {
             base.OnNetworkSpawn();
             _block = new MaterialPropertyBlock();
+            BindSiren();
             if (IsServer)
             {
                 _path.Value = CreatePath();
@@ -193,6 +194,18 @@ namespace FactoryEscape.Missions
         {
             if (IsCompleted)
             {
+                return;
+            }
+
+            // 길이 아직 정해지지 않으면 PathColumn 이 -1 을 주어 IsSafe 가 66칸을 전부 위험으로 본다.
+            // 그 틈에 방에 있던 사람이 경보를 켜 버리므로, 길이 생기기 전에는 울리지 않는다.
+            if (_path.Value == 0)
+            {
+                if (_alarming.Value)
+                {
+                    _alarming.Value = false;
+                }
+
                 return;
             }
 
@@ -317,6 +330,19 @@ namespace FactoryEscape.Missions
             {
                 cell.forceRenderingOff = !inCorridor;
             }
+        }
+
+        // 사이렌은 오입력 경보와 같은 소스를 쓴다. 클립을 프리팹마다 꽂지 않고 설정에서 한 번에 받는다.
+        private void BindSiren()
+        {
+            AudioClip loop = MissionDirector.Instance.Settings.SirenLoop;
+            if (loop == null)
+            {
+                return;
+            }
+
+            _siren.clip = loop;
+            _siren.loop = true;
         }
 
         private void UpdatePresentation()

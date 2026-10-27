@@ -2,7 +2,8 @@ using UnityEngine;
 
 namespace FactoryEscape.Missions
 {
-    // 미션 효과음을 코드로 만든다. 사운드 에셋(S15P31E107-166)이 생기면 그 클립으로 바꾸고 지운다.
+    // 미션 효과음을 코드로 만든다. Click은 아직 이 소리를 쓴다.
+    // Alarm은 MissionSettings.WrongInputAlarm 이 비었을 때만 쓰는 대비용으로 남겨 둔다.
     public static class MissionTones
     {
         private const int SampleRate = 44100;
