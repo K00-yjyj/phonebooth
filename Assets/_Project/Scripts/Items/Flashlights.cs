@@ -10,7 +10,8 @@ namespace FactoryEscape.Items
 {
     // 플레이어마다 손전등 켜짐·배터리 잔량을 서버가 관리하고 모든 피어에 동기화한다. 게임 씬에 하나 둔다.
     // 잔량은 매 프레임 보내지 않고 "켠 시각과 그때 잔량"만 보내서 각 피어가 지금 잔량을 계산한다. 다 닳으면 서버가 끈다.
-    // 각 피어는 모든 플레이어의 카메라에 손전등 모델(FlashlightModel)을 달아 다른 사람 불빛도 보이게 한다.
+    // 각 피어는 모든 플레이어에게 손전등 모델(FlashlightModel)을 달아 다른 사람 불빛도 보이게 한다.
+    // 내 플레이어는 카메라 앞에, 다른 플레이어는 오른손에 단다.
     public sealed class Flashlights : NetworkBehaviour
     {
         // 플레이어 오브젝트를 다시 찾는 간격(초). 접속·퇴장 때만 바뀐다.
@@ -262,8 +263,38 @@ namespace FactoryEscape.Items
                 var model = Instantiate(_modelPrefab, view.transform);
                 model.transform.localPosition = _holdOffset;
                 model.transform.localRotation = Quaternion.identity;
+                if (!spawned.IsOwner)
+                {
+                    HoldInRightHand(spawned, model, view.transform);
+                }
+
                 _models.Add(spawned.OwnerClientId, model);
             }
+        }
+
+        // 다른 플레이어는 몸이 보이므로 손전등을 오른손에 쥐여 주고, 켜져 있는 동안 팔을 든다(Animator의 Flashlight Arm 레이어).
+        // 내 1인칭 시점은 몸을 숨기므로 카메라 앞 위치를 유지한다.
+        private static void HoldInRightHand(
+            NetworkObject player,
+            FlashlightModel model,
+            Transform aim
+        )
+        {
+            var animator = player.GetComponentInChildren<Animator>(true);
+            if (animator == null || animator.avatar == null || !animator.avatar.isHuman)
+            {
+                return;
+            }
+
+            var wrist = animator.GetBoneTransform(HumanBodyBones.RightHand);
+            var knuckle = animator.GetBoneTransform(HumanBodyBones.RightIndexProximal);
+            if (wrist == null || knuckle == null)
+            {
+                return;
+            }
+
+            model.transform.SetParent(player.transform, false);
+            model.HoldIn(wrist, knuckle, aim, animator);
         }
 
         private int FindBatterySlot(ulong clientId, int preferredSlot)
