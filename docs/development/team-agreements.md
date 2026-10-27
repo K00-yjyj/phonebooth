@@ -160,6 +160,14 @@ TelephoneBeacon은 기존 Ringing 상태와 서버 시각을 읽어 벨과 함�
 
 TelephoneBoothDoor의 문 소리는 기존 `_open` 상태 변경에서 각 피어가 재생한다(S15P31E107-307). 열리기 시작하면 경첩음, 닫힌 각도에 도착하면 닫힘음을 한 번 재생하며 반전하면 이전 소리와 대기 중인 닫힘음을 취소한다. 늦은 접속 시 이전 소리는 재생하지 않는다. `DoorAudio`는 문 자식 3D AudioSource이며 Effects 음량 설정을 따른다. [음원 출처·가공과 검증](phone-booth-door-sfx.md).
 
+수신 벨의 플레이어 청취 거리는 Linear 20 m이며, `TelephoneBellAcoustics`가 실제 활성 AudioListener와 부스의 층 차이를 적용한다(S15P31E107-315). 한 층 차이는 700 Hz Low-pass, 두 층 이상 차이는 벨만 무음이며 같은 층으로 돌아오면 복원한다. MonsterSettings의 공용 층 높이를 사용한다. 벨 WAV는 청감 후속에서 원본 대비 1.2배 증폭했다. 수화기 2D 연결음·통화 음성·NoiseSettings의 괴물 PhoneRingRadius(35 m)·서버 Ringing 상태는 이 청취 제한과 별개다. 수화기 Earpiece AudioSource만 TelephoneEarpieceVolume을 사용해 Effects × 1.6(최대 1)로 재생하며 기존 AudioVolumeBinding은 해당 자식에서만 제거했다. 성웅의 음성 작업 S15P31E107-310과 범위를 분리해 공용 음성/AudioVolumeBinding 코드는 수정하지 않는다.
+
+발신 버튼음은 TelephoneBooth.RequestDial의 로컬 검증 후 별도 DialButtonAudio에서 한 번 재생한다(S15P31E107-315). 버튼을 누르면 수화기 대기 루프를 즉시 끄고 버튼음을 재생하며, DialButtonAudio 재생이 끝날 때까지 로컬 수화기 루프를 대기시켜 연결음/통화 중 신호가 겹치지 않게 한다. 서버 발신·수신 상태 처리는 즉시 진행한다. 지도에서 상대 부스를 클릭하는 기존 경로를 사용하며, 수화기 미사용·다른 소유자·OffHook 이외 상태·자기 자신/null·부스 외부 요청은 버튼음과 로컬 발신 요청을 보내지 않는다. 서버 DialRpc의 검증도 유지한다. 다른 피어에는 버튼음 재생 이벤트를 보내지 않으며 2D AudioSource/Effects 설정을 사용한다.
+
+수화기 들기 클립은 최종 요청에 따라 null이며, 내려놓기는 사용자 제공 효과음을 0.345초로 가공해 기존 Holder 변경 이벤트에서 3D 원샷으로 재생한다(S15P31E107-315). `_handsetDownGain` 4배를 적용하되 재생 배율×소스 음량을 1 이하로 제한한다. 런타임 원샷 소스는 템플릿에 적용된 Effects 음량을 복사하지 않고 기준 1에서 AudioVolumeBinding을 한 번 적용한다. 대기음·연결음 등 수화기 루프의 1.6배 설정은 별개로 유지한다.
+
+부스 문은 InteractionHint의 RequiresAim을 끄고, 부스 루트의 DoorInteractionAnchor(입구 중앙·높이 1.65 m)를 사용한다(S15P31E107-315). 공용 90도/화면 안 후보 규칙으로 내부에서 문을 고르기 쉽게 하며 안내 위치는 문 회전과 독립적이다. 거리·화면 뒤·벽 가림·E 입력·서버 거리 검증은 기존 공통 경로를 유지한다. 수화기 화면 확대 중 E는 내려놓기이며 이 동작을 문 조작으로 바꾸지 않는다.
+
 E 확대 중에만 TelephoneDisplayView의 1400×850 가로 지도와 로컬 카메라 투영을 함께 맞춘다. 전화기 메시 크기와 원격 외형은 유지한다. 카메라 이동은 플레이어 높이 갱신 뒤 LateUpdate에서 적용하고 종료 시 위치·회전·FOV·자동 종횡비를 복구한다. 지도는 상태 HUD와 인벤토리 사이에 두며 전화 중 내려놓기 안내만 왼쪽 아래에 표시한다.
 
 부스 유리 4면의 먼지층과 프레임 녹 7곳은 TelephoneBooth 프리팹의 렌더 전용 자식이다. 별도 Collider·NetworkObject·스크립트를 추가하지 않는다. 문에 붙은 먼지/녹 5개는 DoorPivot 아래 계층을 유지해 서버 동기화 문 회전을 따른다. 원본 GLB 대신 PhoneBooth 폴더의 전용 재질·PNG를 참조한다.
