@@ -1,4 +1,3 @@
-using System;
 using Adrenak.UniMic;
 using FactoryEscape.Audio;
 using FactoryEscape.Monster;
@@ -27,9 +26,18 @@ namespace FactoryEscape.Voice
 
         private const float MouthHeight = 1.6f;
 
-        // 받은 소리를 모아 뒀다가 트는 시간(재생 버퍼). 처음엔 이 값으로 시작하고 네트워크 흔들림에 맞춰 조절한다.
-        private const float StartLatencySeconds = 0.1f;
-        private const float MaxLatencySeconds = 0.3f;
+        // 받은 소리를 모아 뒀다가 트는 시간(재생 버퍼, UniMic 기본값). 짧으면 게임 중 프레임이 떨어질 때 버퍼가 자주 빈다.
+        // 값을 바꾸면 UniMic이 버퍼를 새로 만들며 재생을 끊으므로 고정한다.
+        private const float PlayoutLatencySeconds = 0.25f;
+
+        // 새 소리가 이만큼 안 오면 재생을 멈춘다. 버퍼보다 짧아야 한다. 길면 버퍼가 빈 뒤에도 링 버퍼에 남은
+        // 예전 말소리를 빨리 감듯 다시 튼다. 여유분은 Update 한 번(30 fps 기준 약 33 ms)을 넘게 잡았다.
+        private const float FrameLifetimeSeconds = 0.2f;
+
+        // 버퍼가 목표보다 길어지면 UniMic이 빨리 틀어 따라잡는다. 기본(최대 20%)은 목소리가 높고 빨라져 어색하다.
+        // 끊김 없이 따라잡는 범위에서 최대 5%만, 50 ms 넘게 벗어날 때만 바꾼다.
+        private const float MaxPitchCorrection = 0.05f;
+        private const float PitchDeadZoneSeconds = 0.05f;
 
         // 전화 음질. 일반 전화 대역(300~3400 Hz)만 남긴다.
         private const float PhoneLowCutHz = 300f;
@@ -45,7 +53,6 @@ namespace FactoryEscape.Voice
         private StreamedAudioSource _stream;
         private AudioHighPassFilter _phoneLowCut;
         private AudioLowPassFilter _highCut;
-        private readonly PlayoutDelayEstimator _delay = new PlayoutDelayEstimator();
 
         public void Init(ulong speakerId, MonsterSettings monsterSettings)
         {
@@ -54,7 +61,10 @@ namespace FactoryEscape.Voice
 
             // 재생 버퍼는 첫 소리가 들어올 때 이 값으로 만들어지므로 그 전에 정한다.
             _stream = GetComponent<StreamedAudioSource>();
-            _stream.TargetLatency = StartLatencySeconds;
+            _stream.TargetLatency = PlayoutLatencySeconds;
+            _stream.FrameLifetime = FrameLifetimeSeconds;
+            _stream.PitchMaxCorrection = MaxPitchCorrection;
+            _stream.PitchDeadZoneSec = PitchDeadZoneSeconds;
             _source = _stream.UnityAudioSource;
             // 거리 감쇠는 소리 길로 직접 계산하므로 Unity 감쇠는 끄고 방향만 3D로 쓴다.
             _source.rolloffMode = AudioRolloffMode.Custom;
@@ -73,27 +83,6 @@ namespace FactoryEscape.Voice
             SetFilters(false, false);
         }
 
-        // 소리 조각이 도착할 때마다 부른다. sentTicks는 보낸 PC가 녹음한 시각(UTC Ticks)이다.
-        // 목표 재생 지연 = 한 프레임 + 네트워크 흔들림 95% 지점(PlayoutDelayEstimator).
-        public void OnFrameArrived(long sentTicks)
-        {
-            _delay.OnPacket(
-                DateTime.UtcNow.Ticks / (double)TimeSpan.TicksPerSecond,
-                sentTicks / (double)TimeSpan.TicksPerSecond
-            );
-            if (!_delay.HasEstimate)
-            {
-                return;
-            }
-
-            float frameSeconds = ProximityVoice.FrameDurationMs / 1000f;
-            _stream.TargetLatency = Mathf.Clamp(
-                frameSeconds + (float)_delay.TargetDelaySeconds,
-                frameSeconds,
-                MaxLatencySeconds
-            );
-        }
-
         private void LateUpdate()
         {
             var network = NetworkManager.Singleton;
@@ -102,7 +91,8 @@ namespace FactoryEscape.Voice
                 return;
             }
 
-            float volume = PlayerVoiceVolumes.Get(_speakerId) * GameSettings.Current.VoiceVolume;
+            // 플레이어별 볼륨은 받은 소리를 키울 때(ProximityVoice.PlaybackBoost) 이미 곱했다.
+            float volume = GameSettings.Current.VoiceVolume;
             if (_speaker == null)
             {
                 _speaker = FindPlayer(_speakerId);

@@ -55,7 +55,7 @@ namespace FactoryEscape.UI
         private string _playerName;
 
         // 음소거를 풀 때 돌아갈 볼륨.
-        private float _volumeBeforeMute = 1f;
+        private float _volumeBeforeMute = PlayerVoiceVolumes.DefaultVolume;
 
         private void Awake()
         {
@@ -77,7 +77,7 @@ namespace FactoryEscape.UI
             if (clientId != _clientId)
             {
                 _clientId = clientId;
-                _volumeBeforeMute = 1f;
+                _volumeBeforeMute = PlayerVoiceVolumes.DefaultVolume;
             }
 
             _isLocal = isLocal;
