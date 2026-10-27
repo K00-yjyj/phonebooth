@@ -1,0 +1,375 @@
+using FactoryEscape.Audio;
+using FactoryEscape.Player;
+using TMPro;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.Localization.Settings;
+
+namespace FactoryEscape.Missions
+{
+    public sealed class SwitchboardPanel : NetworkBehaviour
+    {
+        [SerializeField]
+        private TMP_Text _status;
+
+        [SerializeField]
+        private TMP_Text[] _wireLabels;
+
+        [SerializeField]
+        private SwitchboardControl[] _controls;
+
+        [SerializeField]
+        private LineRenderer[] _wires;
+
+        [SerializeField]
+        private Transform[] _plugs;
+
+        [SerializeField]
+        private Renderer _lamp;
+        private MaterialPropertyBlock _lampProperties;
+
+        [SerializeField]
+        private AudioSource _speaker;
+        private readonly NetworkVariable<NetworkBehaviourReference> _mission = new();
+        private readonly NetworkVariable<int> _side = new();
+        private readonly NetworkVariable<int> _connected = new();
+        private readonly NetworkVariable<double> _lockedUntil = new();
+        private readonly NetworkVariable<int> _heldWire = new(-1);
+        private readonly NetworkVariable<ulong> _holder = new(ulong.MaxValue);
+        private FirstPersonPlayerController _holdingPlayer;
+        private Transform _holdView;
+        private bool _releaseRequested;
+        private bool _cablesInitialized;
+        private string _lastStatus;
+        private float _nextRefresh;
+        public bool Repaired =>
+            (_connected.Value & 7) != 0
+            && ((_connected.Value >> 3) & 7) != 0
+            && ((_connected.Value >> 6) & 7) != 0
+            && ((_connected.Value >> 9) & 7) != 0;
+        public bool Locked => IsSpawned && NetworkManager.ServerTime.Time < _lockedUntil.Value;
+        public int HeldWire => _heldWire.Value;
+        public ulong Holder => _holder.Value;
+
+        internal void Bind(SwitchboardMission mission, int side)
+        {
+            _mission.Value = mission;
+            _side.Value = side;
+        }
+
+        public bool CanUse(FirstPersonPlayerController player, bool wire, int index)
+        {
+            return IsSpawned
+                && !Repaired
+                && !Locked
+                && player != null
+                && !player.IsDead
+                && index >= 0
+                && index < (wire ? 4 : 6)
+                && (_holder.Value == ulong.MaxValue || _holder.Value == player.OwnerClientId)
+                && (wire ? ((_connected.Value >> (index * 3)) & 7) == 0 : IsHolding(player));
+        }
+
+        public bool IsHolding(FirstPersonPlayerController player) =>
+            player != null && _heldWire.Value >= 0 && _holder.Value == player.OwnerClientId;
+
+        public void Use(FirstPersonPlayerController player, bool wire, int index)
+        {
+            if (!CanUse(player, wire, index))
+            {
+                return;
+            }
+            if (wire)
+            {
+                GrabRpc(index);
+            }
+            else
+            {
+                ConnectRpc(_heldWire.Value, index + 1);
+            }
+        }
+
+        [Rpc(SendTo.Server)]
+        private void GrabRpc(int wire, RpcParams rpcParams = default)
+        {
+            if (
+                !TryGetPlayer(rpcParams.Receive.SenderClientId, out var player)
+                || !CanUse(player, true, wire)
+                || !CanReach(player, _controls[wire])
+            )
+            {
+                return;
+            }
+            if (_heldWire.Value == wire)
+            {
+                Release();
+                return;
+            }
+            _holder.Value = player.OwnerClientId;
+            _heldWire.Value = wire;
+        }
+
+        [Rpc(SendTo.Server)]
+        private void ReleaseRpc(RpcParams rpcParams = default)
+        {
+            if (_holder.Value == rpcParams.Receive.SenderClientId)
+            {
+                Release();
+            }
+        }
+
+        private void Release()
+        {
+            _heldWire.Value = -1;
+            _holder.Value = ulong.MaxValue;
+        }
+
+        private bool TryGetPlayer(ulong clientId, out FirstPersonPlayerController player)
+        {
+            player = null;
+            if (
+                NetworkManager.ConnectedClients.TryGetValue(clientId, out var client)
+                && client.PlayerObject != null
+            )
+            {
+                player = client.PlayerObject.GetComponent<FirstPersonPlayerController>();
+            }
+            return player != null && !player.IsDead;
+        }
+
+        private static bool CanReach(
+            FirstPersonPlayerController player,
+            SwitchboardControl control
+        ) =>
+            InteractionTargeting.CanReach(
+                player,
+                player.transform.position + Vector3.up * 1.5f,
+                control.GetComponent<Collider>(),
+                out _
+            );
+
+        [Rpc(SendTo.Server)]
+        private void ConnectRpc(int wire, int socket, RpcParams rpcParams = default)
+        {
+            if (
+                wire < 0
+                || wire >= 4
+                || socket < 1
+                || socket > 6
+                || Repaired
+                || Locked
+                || _heldWire.Value != wire
+                || _holder.Value != rpcParams.Receive.SenderClientId
+                || ((_connected.Value >> (wire * 3)) & 7) != 0
+                || !NetworkManager.ConnectedClients.TryGetValue(
+                    rpcParams.Receive.SenderClientId,
+                    out var client
+                )
+                || client.PlayerObject == null
+            )
+            {
+                return;
+            }
+            var player = client.PlayerObject.GetComponent<FirstPersonPlayerController>();
+            var camera = client.PlayerObject.GetComponentInChildren<Camera>(true);
+            var control = _controls[4 + socket - 1];
+            if (
+                player == null
+                || player.IsDead
+                || camera == null
+                || !InteractionTargeting.CanReach(
+                    player,
+                    player.transform.position + Vector3.up * 1.5f,
+                    control.GetComponent<Collider>(),
+                    out _
+                )
+                || !_mission.Value.TryGet(out SwitchboardMission mission)
+            )
+            {
+                return;
+            }
+            if (mission.IsCorrect(_side.Value, wire, socket))
+            {
+                _connected.Value |= socket << (wire * 3);
+                mission.CheckComplete();
+            }
+            else
+            {
+                _lockedUntil.Value =
+                    NetworkManager.ServerTime.Time
+                    + MissionDirector.Instance.Settings.InfoFailLockSeconds;
+                NoiseEvents.Emit(
+                    NoiseType.Alarm,
+                    transform.position,
+                    MissionDirector.Instance.FloorOf(transform.position)
+                );
+                AlarmRpc();
+            }
+            Release();
+        }
+
+        [Rpc(SendTo.Everyone)]
+        private void AlarmRpc()
+        {
+            _speaker.PlayOneShot(MissionTones.Alarm);
+        }
+
+        private void Update()
+        {
+            if (!IsSpawned || Time.unscaledTime < _nextRefresh)
+            {
+                return;
+            }
+            if (
+                IsServer
+                && _heldWire.Value >= 0
+                && (
+                    !TryGetPlayer(_holder.Value, out var holder)
+                    || !CanReach(holder, _controls[_heldWire.Value])
+                )
+            )
+            {
+                Release();
+            }
+            _nextRefresh = Time.unscaledTime + 0.1f;
+            string key = "switchboardSelect";
+            if (Repaired)
+            {
+                key = "switchboardDone";
+            }
+            else if (Locked)
+            {
+                key = "switchboardLocked";
+            }
+            else if (_heldWire.Value >= 0)
+            {
+                key = "switchboardHolding";
+            }
+            string label = LocalizationSettings.StringDatabase.GetLocalizedString("Frontend", key);
+            string status = $"{(_side.Value == 0 ? "A" : "B")} / {label}";
+            if (_lastStatus != status)
+            {
+                _status.text = status;
+                _lastStatus = status;
+            }
+            _lampProperties ??= new MaterialPropertyBlock();
+            Color lampColor = Repaired ? Color.green : new Color(0.9f, 0.45f, 0.04f);
+            if (Locked)
+            {
+                lampColor = Color.red;
+            }
+            _lampProperties.SetColor("_BaseColor", lampColor);
+            _lampProperties.SetColor("_EmissionColor", lampColor);
+            _lamp.SetPropertyBlock(_lampProperties);
+            for (int wire = 0; wire < 4; wire++)
+            {
+                int socket = (_connected.Value >> (wire * 3)) & 7;
+                string shape = LocalizationSettings.StringDatabase.GetLocalizedString(
+                    "Frontend",
+                    "wireShape" + wire
+                );
+                string text = socket > 0 ? $"{shape}\n→ {socket}" : shape;
+                _wireLabels[wire].text = text;
+                Color color = Color.white;
+                if (socket > 0)
+                {
+                    color = Color.green;
+                }
+                else if (wire == _heldWire.Value)
+                {
+                    color = Color.yellow;
+                }
+                _wireLabels[wire].color = color;
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (!IsSpawned)
+            {
+                return;
+            }
+            if (_heldWire.Value < 0)
+            {
+                _holdingPlayer = null;
+                _holdView = null;
+                _releaseRequested = false;
+            }
+            else if (_holdingPlayer == null || _holdingPlayer.OwnerClientId != _holder.Value)
+            {
+                _holdingPlayer = null;
+                _holdView = null;
+                foreach (var spawned in NetworkManager.SpawnManager.SpawnedObjectsList)
+                {
+                    if (spawned.IsPlayerObject && spawned.OwnerClientId == _holder.Value)
+                    {
+                        _holdingPlayer = spawned.GetComponent<FirstPersonPlayerController>();
+                        _holdView = _holdingPlayer.FlashlightAimTransform;
+                        break;
+                    }
+                }
+                _releaseRequested = false;
+            }
+            if (
+                _holdingPlayer != null
+                && _holdingPlayer.IsOwner
+                && FirstPersonPlayerController.InputBlocked
+                && !_releaseRequested
+            )
+            {
+                _releaseRequested = true;
+                ReleaseRpc();
+            }
+            float blend = _cablesInitialized ? 1f - Mathf.Exp(-18f * Time.deltaTime) : 1f;
+            for (int wire = 0; wire < 4; wire++)
+            {
+                int socket = (_connected.Value >> (wire * 3)) & 7;
+                Vector3 start = new Vector3(-0.18f + wire * 0.12f, 1.10f, -0.38f);
+                Vector3 end = _controls[wire].transform.localPosition + Vector3.back * 0.06f;
+                Quaternion rotation = Quaternion.identity;
+                if (socket > 0)
+                {
+                    end = _controls[4 + socket - 1].transform.localPosition + Vector3.back * 0.06f;
+                }
+                else if (wire == _heldWire.Value && _holdView != null)
+                {
+                    end = transform.InverseTransformPoint(
+                        _holdView.TransformPoint(new Vector3(-0.16f, -0.12f, 0.55f))
+                    );
+                    rotation =
+                        Quaternion.Inverse(transform.rotation)
+                        * _holdView.rotation
+                        * Quaternion.Euler(12f, 18f, 0f);
+                }
+                var plug = _plugs[wire];
+                plug.localPosition = Vector3.Lerp(plug.localPosition, end, blend);
+                plug.localRotation = Quaternion.Slerp(plug.localRotation, rotation, blend);
+                Vector3 cableEnd = plug.localPosition + plug.localRotation * Vector3.back * 0.085f;
+                Vector3 bendStart = start + new Vector3(0f, 0.16f, -0.18f);
+                Vector3 bendEnd =
+                    cableEnd + plug.localRotation * Vector3.back * 0.20f + Vector3.down * 0.16f;
+                for (int point = 0; point < _wires[wire].positionCount; point++)
+                {
+                    float t = point / (float)(_wires[wire].positionCount - 1);
+                    float u = 1f - t;
+                    _wires[wire]
+                        .SetPosition(
+                            point,
+                            u * u * u * start
+                                + 3f * u * u * t * bendStart
+                                + 3f * u * t * t * bendEnd
+                                + t * t * t * cableEnd
+                        );
+                }
+            }
+            _cablesInitialized = true;
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            _holdingPlayer = null;
+            _holdView = null;
+            _cablesInitialized = false;
+        }
+    }
+}

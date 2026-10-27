@@ -160,6 +160,39 @@ namespace FactoryEscape.Player
         )
         {
             score = float.PositiveInfinity;
+            if (!CanReach(player, view.transform.position, target, out float distance))
+            {
+                return false;
+            }
+            Vector3 viewport = view.WorldToViewportPoint(anchor);
+            float angle = Vector3.Angle(
+                view.transform.forward,
+                target.bounds.center - view.transform.position
+            );
+            if (
+                viewport.z <= 0f
+                || viewport.x < 0f
+                || viewport.x > 1f
+                || viewport.y < 0f
+                || viewport.y > 1f
+                || angle > aimAngle
+            )
+            {
+                return false;
+            }
+            score = angle / 90f + distance * 0.02f;
+            return true;
+        }
+
+        // Server checks cannot depend on a client's local phone-focus camera rotation.
+        public static bool CanReach(
+            FirstPersonPlayerController player,
+            Vector3 eye,
+            Collider target,
+            out float distance
+        )
+        {
+            distance = float.PositiveInfinity;
             if (
                 target == null
                 || !target.enabled
@@ -170,20 +203,9 @@ namespace FactoryEscape.Player
                 return false;
             }
 
-            Vector3 eye = view.transform.position;
             Vector3 surface = target.ClosestPoint(eye);
-            float distance = Vector3.Distance(eye, surface);
-            Vector3 viewport = view.WorldToViewportPoint(anchor);
-            float angle = Vector3.Angle(view.transform.forward, target.bounds.center - eye);
-            if (
-                distance > player.InteractionDistance
-                || viewport.z <= 0f
-                || viewport.x < 0f
-                || viewport.x > 1f
-                || viewport.y < 0f
-                || viewport.y > 1f
-                || angle > aimAngle
-            )
+            distance = Vector3.Distance(eye, surface);
+            if (distance > player.InteractionDistance)
             {
                 return false;
             }
@@ -203,7 +225,6 @@ namespace FactoryEscape.Player
                 }
             }
 
-            score = angle / 90f + distance * 0.02f;
             return true;
         }
 

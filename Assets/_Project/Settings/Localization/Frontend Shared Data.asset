@@ -799,6 +799,86 @@ MonoBehaviour:
     m_Key: interactionDrinkCan
     m_Metadata:
       m_Items: []
+  - m_Id: 3997866934341632
+    m_Key: interactionWire0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867051782144
+    m_Key: interactionWire1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867051782145
+    m_Key: interactionWire2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867051782146
+    m_Key: interactionWire3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867051782147
+    m_Key: interactionWireReturn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867051782148
+    m_Key: interactionWireSocket
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976448
+    m_Key: interactionServiceNote
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976449
+    m_Key: wireShape0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976450
+    m_Key: wireShape1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976451
+    m_Key: wireShape2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976452
+    m_Key: wireShape3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976453
+    m_Key: switchboardDone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976454
+    m_Key: switchboardLocked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976455
+    m_Key: switchboardSelect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976456
+    m_Key: switchboardHolding
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976457
+    m_Key: serviceMapTab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976458
+    m_Key: serviceMemoTab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976459
+    m_Key: serviceNoteMissing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976460
+    m_Key: serviceNoteTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976461
+    m_Key: serviceNoteOnlyHere
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -936,6 +936,90 @@ MonoBehaviour:
     m_Localized: DRINK COLA
     m_Metadata:
       m_Items: []
+  - m_Id: 3997866934341632
+    m_Localized: PULL TRIANGLE PLUG
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867051782144
+    m_Localized: PULL CIRCLE PLUG
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867051782145
+    m_Localized: PULL SQUARE PLUG
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867051782146
+    m_Localized: PULL CROSS PLUG
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867051782147
+    m_Localized: RETURN PLUG
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867051782148
+    m_Localized: CONNECT TO PORT {floor}
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 3997867055976448
+    m_Localized: REGISTER NOTE AT THIS PHONE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976449
+    m_Localized: TRIANGLE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976450
+    m_Localized: CIRCLE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976451
+    m_Localized: SQUARE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976452
+    m_Localized: CROSS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976453
+    m_Localized: RESTORED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976454
+    m_Localized: FAULT / WAIT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976455
+    m_Localized: PULL A PLUG, THEN CONNECT TO A PORT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976456
+    m_Localized: HOLDING PLUG / CHOOSE A PORT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976457
+    m_Localized: MAP / CALL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976458
+    m_Localized: SERVICE NOTE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976459
+    m_Localized: 'NO NOTE REGISTERED HERE.
+
+      COLLECT THE NOTE IN FRONT OF THIS
+      BOOTH.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976460
+    m_Localized: PARTNER SWITCHBOARD
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976461
+    m_Localized: THIS PHONE ONLY / READ IT TO YOUR PARTNER
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -998,3 +1082,4 @@ MonoBehaviour:
         - id: 2537484373921792
         - id: 3501622579367936
         - id: 3890963117969408
+        - id: 3997867051782148

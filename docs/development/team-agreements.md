@@ -174,3 +174,14 @@ E 확대 중에만 TelephoneDisplayView의 1400×850 가로 지도와 로컬 카
 부스 유리 4면의 먼지층과 프레임 녹 7곳은 TelephoneBooth 프리팹의 렌더 전용 자식이다. 별도 Collider·NetworkObject·스크립트를 추가하지 않는다. 문에 붙은 먼지/녹 5개는 DoorPivot 아래 계층을 유지해 서버 동기화 문 회전을 따른다. 원본 GLB 대신 PhoneBooth 폴더의 전용 재질·PNG를 참조한다.
 
 `Scenes/Sandbox/PhoneBoothTest.unity`와 `Scripts/Testing/PhoneBoothTestMap.cs`는 맵 생성 없이 두 부스의 문·수화기·지도·통화를 확인하기 위한 임시 검증용이다. 실제 게임 맵에서 같은 Host/Client 검증을 안정적으로 수행할 수 있게 되면 두 파일과 테스트 씬의 Build Settings 등록을 함께 제거한다.
+
+## 교환기 복구 (S15P31E107-314)
+
+- 플러그를 잡은 작업자와 선 번호는 SwitchboardPanel 서버 상태다. 기본 상호작용으로 뽑기/돌려놓기/단자 연결을 처리하며 HUD도 같은 상태를 읽는다. 손 모델 없이 기존 플러그·케이블만 시선을 따라 움직이고 원격 위치는 기존 플레이어 시선 동기화를 사용한다. 원본 플레이어 프리팹/애니메이션은 수정하지 않는다. 패널 여백·배선 이동 검증은 [교환기 문서](switchboard-repair.md)의 최신 항목을 따른다.
+
+- `SwitchboardMission`은 서로 다른 층의 4선/6단자 배전반 두 개를 한 미션으로 집계한다. 각 배전반 근처 전화부스에는 상대 배전반의 메모를 배치한다. 정답은 판 시작 때 서버에서 한 번 생성하며 오접속·재통화로 바뀌지 않고 맞힌 연결은 보존한다.
+- `SwitchboardNote` 수집은 특정 전화기에 메모를 등록한다. 서버는 수집 여부·연결된 부스·수화기 소유자·생존/접근 조건을 확인한 뒤 요청자에게만 정답을 전송한다. PDA·공유 지도에는 메모를 저장하지 않는다. 수화기를 내려놓으면 전화 화면의 메모 텍스트를 지운다.
+- `TelephoneScreen._memoPrefab`은 전화기 전용 지도/메모 탭이다. `InteractionTargeting.CanReach`는 로컬 카메라 회전에 의존하지 않는 서버 거리·벽 가림 검증이며, 기존 `TryScore`도 같은 판정을 사용한다.
+- `Factory Escape/Missions/Build Switchboard Repair`로 편집 가능한 프리팹·한영 문구·네트워크/미션 등록을 재생성한다. 판당 최대 1개, 최소 인원 2명이다. 경보 잠금은 기존 `InfoFailLockSeconds` 설정을 따른다.
+
+- 승인 외형 적용: 기존 Electrical_panel/Fusebox 02 에셋을 재사용한다. 배선·플러그·상태등은 실제 미션 상태에 연동하며 조작부 10개는 공통 대상 판정을 유지한다. Editor 전용 RepairDeviceArt는 316 브랜치와 동일 소스/meta GUID다. (S15P31E107-314)
