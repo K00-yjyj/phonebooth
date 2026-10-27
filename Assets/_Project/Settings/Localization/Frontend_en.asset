@@ -884,6 +884,50 @@ MonoBehaviour:
     m_Localized: DEAD
     m_Metadata:
       m_Items: []
+  - m_Id: 3938170642169856
+    m_Localized: Emotes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3938170793164800
+    m_Localized: Emotes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3938170793164801
+    m_Localized: Wave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3938170793164802
+    m_Localized: Point
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3938170793164803
+    m_Localized: Come here!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3938170793164804
+    m_Localized: Cheer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3938170793164805
+    m_Localized: Backflip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3938170793164806
+    m_Localized: Capoeira
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3938170793164807
+    m_Localized: Spin dance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3938170793164808
+    m_Localized: Dance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3941647799877632
+    m_Localized: Shush dance
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

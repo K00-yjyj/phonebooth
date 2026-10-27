@@ -747,6 +747,50 @@ MonoBehaviour:
     m_Key: spectatorDeadTitle
     m_Metadata:
       m_Items: []
+  - m_Id: 3938170642169856
+    m_Key: keyEmoteWheel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3938170793164800
+    m_Key: interactionEmoteWheel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3938170793164801
+    m_Key: emoteWave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3938170793164802
+    m_Key: emotePoint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3938170793164803
+    m_Key: emoteBeckon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3938170793164804
+    m_Key: emoteCheer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3938170793164805
+    m_Key: emoteBackflip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3938170793164806
+    m_Key: emoteCapoeira
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3938170793164807
+    m_Key: emoteSpin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3938170793164808
+    m_Key: emoteDance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3941647799877632
+    m_Key: emoteShush
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
