@@ -457,7 +457,7 @@ MonoBehaviour:
   _walkSpeed: 3
   _sprintSpeed: 5.5
   _gravity: -20
-  _maximumStamina: 100
+  _maximumStamina: 110
   _staminaDrainPerSecond: 20
   _staminaRecoveryPerSecond: 20
   _minimumStaminaToResume: 30

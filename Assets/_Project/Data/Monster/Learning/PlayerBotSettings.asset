@@ -16,7 +16,7 @@ MonoBehaviour:
   _runSpeed: 5.5
   _walkNoiseDistance: 1.6
   _runNoiseDistance: 2.2
-  _maximumStamina: 100
+  _maximumStamina: 110
   _staminaDrainPerSecond: 20
   _staminaRecoveryPerSecond: 20
   _minimumStaminaToResume: 30
