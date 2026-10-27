@@ -6,9 +6,11 @@ using TMPro;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Localization.Components;
+using UnityEngine.Localization.SmartFormat.PersistentVariables;
 
 namespace FactoryEscape.UI
 {
+    [DefaultExecutionOrder(100)]
     public sealed class SpectatorHud : MonoBehaviour
     {
         [SerializeField]
@@ -40,15 +42,17 @@ namespace FactoryEscape.UI
         private FirstPersonPlayerController _player;
         private ProximityVoice _voice;
         private float _nextRosterRefresh;
-        private bool _showingMonster;
+        private readonly StringVariable _targetName = new StringVariable();
+        private string _titleEntry;
 
         private void Awake()
         {
+            _title.StringReference.Add("playerName", _targetName);
             _content.SetActive(false);
             _nameTemplate.gameObject.SetActive(false);
         }
 
-        private void Update()
+        private void LateUpdate()
         {
             var network = NetworkManager.Singleton;
             if (_player == null && network != null && network.IsListening)
@@ -73,15 +77,8 @@ namespace FactoryEscape.UI
                 return;
             }
 
-            if (!_content.activeSelf || _showingMonster != _player.IsSpectatingMonster)
-            {
-                _showingMonster = _player.IsSpectatingMonster;
-                _title.StringReference.TableEntryReference = _showingMonster
-                    ? "spectatorMonsterTitle"
-                    : "spectatorTitle";
-                _content.SetActive(true);
-                _title.RefreshString();
-            }
+            RefreshTitle();
+            _content.SetActive(true);
 
             if (Time.unscaledTime >= _nextRosterRefresh)
             {
@@ -96,6 +93,28 @@ namespace FactoryEscape.UI
                 pair.Value.color = speaking
                     ? _speakingColor
                     : Color.Lerp(pair.Value.color, _quietColor, fade);
+            }
+        }
+
+        private void RefreshTitle()
+        {
+            var target = _player.SpectatedPlayer;
+            string entry = "spectatorTitle";
+            if (_player.IsSpectatingMonster)
+            {
+                entry = "spectatorMonsterTitle";
+            }
+            else if (target != null)
+            {
+                entry = "spectatorPlayerTitle";
+                _targetName.Value = PlayerNames.InGame(target.OwnerClientId);
+            }
+
+            if (_titleEntry != entry)
+            {
+                _titleEntry = entry;
+                _title.StringReference.TableEntryReference = entry;
+                _title.RefreshString();
             }
         }
 
