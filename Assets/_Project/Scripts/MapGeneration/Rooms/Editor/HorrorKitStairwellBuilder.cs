@@ -24,6 +24,7 @@ namespace FactoryEscape.MapGeneration.Rooms.Editor
         private const float FloorHeight = 9f;
         private const float WallHeight = 6f;
         private const float MidHeight = 4.5f;
+        private const float SlabThickness = 0.1f; // 바닥·천장 모듈 두께
 
         // 키트 계단의 걷는 면 높이(4.85m)에서 4.5m를 오르도록 줄이고, 첫 단 턱이 낮아지게 0.1m 묻는다.
         private const float StairSink = 0.1f;
@@ -62,11 +63,12 @@ namespace FactoryEscape.MapGeneration.Rooms.Editor
                 {
                     var cell = new Vector3(x * Tile, 0f, z * Tile);
                     Instance(structure, floor, cell, 0f).name = $"Floor Tile ({x}-{z})";
-                    // 천장 모듈은 아랫면이 기준점 +6m라 18m에 오도록 12m에 둔다.
+                    // 천장 모듈은 아랫면이 기준점 +6m이고 두께가 0.1m다. 위층 방 바닥판(17.9~18m)과 겹치면
+                    // 그 방 바닥 위로 10cm 턱이 솟으므로, 윗면이 17.9m에 오도록 바닥판 두께 둘만큼 내린다.
                     Instance(
                         structure,
                         ceiling,
-                        cell + Vector3.up * (2 * FloorHeight - WallHeight),
+                        cell + Vector3.up * (2 * FloorHeight - WallHeight - 2 * SlabThickness),
                         0f
                     ).name = $"Ceiling ({x}-{z})";
                 }
