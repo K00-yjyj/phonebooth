@@ -18,7 +18,7 @@
 
 ## 한 일
 
-- S15P31E107-331 GitLab CI `backend-verify`: `backend/` 변경 MR·develop 푸시에서 `gradlew --no-daemon lint test bootJar` 실행, JUnit 보고서·JAR artifact 1주일 보관, LFS 본문 생략·Gradle 캐시, `runner-smoke`는 수동 전용으로 전환
+- S15P31E107-331 GitLab CI `backend-verify`: `backend/` 변경 MR·develop 푸시에서 `gradlew --no-daemon test bootJar` 실행(lint는 훅 전담), JUnit 보고서·JAR artifact 1주일 보관, LFS 본문 생략·Gradle 캐시, `runner-smoke`는 수동 전용으로 전환
 - S15P31E107-330 GitLab CI 시작: EC2 백엔드 러너(backend-linux, docker, JDK 21) 실행만 확인하는 `runner-smoke` 작업 추가, Unity 빌드는 CI 제외
 - S15P31E107-328 Spring Boot 백엔드 초기 설정(`backend/`, Java 21·Gradle)과 Java(Spotless·Checkstyle)·TypeScript(ESLint 10·Prettier) 린트를 Git 훅에 연결. 커밋 때 index 자동 수정·재검사, 푸시 때 바뀐 커밋만 검사, 훅 테스트 22개·Gradle lint·test·bootJar 통과 (React/Vite 앱은 아직 없음)
 - S15P31E107-310 음성 전면 수정: 받은 목소리 증폭(사람별 기본 50% = 5배, 통화 상대 2배 더), 게임 중 멈춘 마이크 자동 재시작·기본 장치 고정, 재생 버퍼 0.25초 고정으로 예전 말소리 반복 재생 제거, 따라잡기 피치 최대 5%
