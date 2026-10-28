@@ -21,6 +21,7 @@
 | 약속 | 제공 → 사용 | 내용 | 티켓 |
 | --- | --- | --- | --- |
 | 백엔드 개발 환경 | 백엔드 → 기능 개발 | `backend/`는 Java 21·Spring Boot 4.1.2·Gradle Wrapper 기반의 별도 Spring Web MVC 프로젝트다. 기본 개발 포트는 8080이며 실행·빌드 방법은 `backend/README.md`를 따른다. 현재 DB·인증·게임 연동 API는 없다. | S15P31E107-328 |
+| GitLab CI 러너 | 개발 도구 → 백엔드 | EC2의 GitLab Runner `ec2-backend-runner`(태그 `backend-linux`, docker executor, 기본 이미지 `eclipse-temurin:21-jdk`)가 `.gitlab-ci.yml` 작업을 실행한다. 현재는 러너 확인용 `runner-smoke`만 있으며 백엔드 lint·test·배포 작업을 여기에 추가한다. Unity 빌드는 CI에 넣지 않는다. | S15P31E107-330 |
 | Java·TypeScript 커밋·푸시 검사 | 개발 도구 → 전원 | `tools/git-hooks/run-lint`가 Unity C#에 더해 `backend/`(Spotless·Checkstyle)와 `frontend/`(ESLint 10·Prettier)를 검사한다. 커밋 때는 index 내용을 자동 수정·재검사하고 남은 오류는 커밋을 막는다. 푸시 때는 원격에 없는 커밋 중 해당 폴더가 바뀐 커밋만 검사하며 기존 커밋을 고치지 않는다. 해당 폴더 변경이 없으면 도구를 실행하지 않는다. 필요한 도구: JDK 21, Node.js 22.13+·`cd frontend && npm ci`. `frontend/`는 린트 기반만 있고 React/Vite 앱은 아직 없다. 사용법은 `docs/development/code-quality.md`. | S15P31E107-328 |
 | 공포 UI 외형 에셋 | UI → 프런트엔드·게임플레이 UI | 검붉은 강조색은 `#88322C`, 본문은 회색 계열을 쓴다. `Art/UI/Frontend/`의 표지 버튼 상태·짧은 사각 슬라이더 손잡이와 `Art/Materials/UI/`의 머티리얼을 `.meta`와 함께 유지한다. `RoundResultScreen/EscapeWarning`의 Animator는 CanvasGroup 알파만 1.2초 주기로 1↔0.25 변경하며 입력을 가리지 않는다. 경고 표시 조건·출발 대기 3초·결과 후 로비 복귀 7초·PDA와 결과의 코드 고정 상태색은 기존 동작을 유지한다. | S15P31E107-290 |
 | 같은 방의 닉네임 유지 | 로비·네트워크 → 다음 로비·게임 UI | 서버가 게임 시작 때 `PlayerSpawner.RememberSeats`로 저장한 닉네임·자리를 로비의 `LobbyRoster`가 복원한다. 복귀 후 서명은 다시 받으며, 변경한 닉네임은 다음 게임 시작 때 갱신한다. 방 나가기·새 방 생성 때만 저장한 참가자를 지운다. | S15P31E107-299 |

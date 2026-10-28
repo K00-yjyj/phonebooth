@@ -1,0 +1,26 @@
+# GitLab CI. 백엔드 전용이다. Unity 빌드는 라이선스·캐시 문제로 CI에 두지 않는다.
+# 러너: EC2의 ec2-backend-runner(태그 backend-linux, docker executor).
+# Jira 연동과 MR 템플릿은 .gitlab/ 아래 설정과 브랜치명 티켓 키로 동작하며 이 파일과 무관하다.
+
+stages:
+  - smoke
+
+# 러너가 실제로 작업을 받아 컨테이너를 띄우는지만 확인한다. 저장소는 받지 않는다.
+runner-smoke:
+  stage: smoke
+  tags:
+    - backend-linux
+  image: eclipse-temurin:21-jdk
+  # 전역 default·before_script가 나중에 생겨도 이 작업에는 적용하지 않는다.
+  inherit:
+    default: false
+    variables: false
+  variables:
+    GIT_STRATEGY: none
+  before_script: []
+  script:
+    - java -version
+    - javac -version
+    - echo "runner=$CI_RUNNER_DESCRIPTION tags=$CI_RUNNER_TAGS"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event" || $CI_PIPELINE_SOURCE == "web"

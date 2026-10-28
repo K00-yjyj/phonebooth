@@ -14,9 +14,11 @@
 - 기믹 구현
 - 사운드·음성: `Assets/_Project/Audio/`, `Assets/_Project/Scripts/Audio/`, `Assets/_Project/Scripts/Voice/`
 - 협업 규칙 문서: `AGENTS.md`, `docs/development/team-agreements.md`, `.agents/skills/`
+- GitLab CI·EC2 백엔드 러너: `.gitlab-ci.yml` (S15P31E107-330)
 
 ## 한 일
 
+- S15P31E107-330 GitLab CI 시작: EC2 백엔드 러너(backend-linux, docker, JDK 21) 실행만 확인하는 `runner-smoke` 작업 추가, Unity 빌드는 CI 제외
 - S15P31E107-328 Spring Boot 백엔드 초기 설정(`backend/`, Java 21·Gradle)과 Java(Spotless·Checkstyle)·TypeScript(ESLint 10·Prettier) 린트를 Git 훅에 연결. 커밋 때 index 자동 수정·재검사, 푸시 때 바뀐 커밋만 검사, 훅 테스트 22개·Gradle lint·test·bootJar 통과 (React/Vite 앱은 아직 없음)
 - S15P31E107-310 음성 전면 수정: 받은 목소리 증폭(사람별 기본 50% = 5배, 통화 상대 2배 더), 게임 중 멈춘 마이크 자동 재시작·기본 장치 고정, 재생 버퍼 0.25초 고정으로 예전 말소리 반복 재생 제거, 따라잡기 피치 최대 5%
 - S15P31E107-297 빌드 테스트 전 수정: 손전등 방향 참조 연결, 참가 실패 안내, 게임 중 참가자는 시작 엘리베이터 시체·관전자, 전원 사망 시 결과 후 로비 복귀
