@@ -4,6 +4,7 @@
 
 stages:
   - smoke
+  - verify
 
 # 러너가 실제로 작업을 받아 컨테이너를 띄우는지만 확인한다. 저장소는 받지 않는다.
 runner-smoke:
@@ -23,4 +24,42 @@ runner-smoke:
     - javac -version
     - echo "runner=$CI_RUNNER_DESCRIPTION tags=$CI_RUNNER_TAGS"
   rules:
-    - if: $CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event" || $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_PIPELINE_SOURCE == "web"
+      when: manual
+      allow_failure: true
+
+# 백엔드 검증·빌드. 훅과 같은 lint 명령을 서버에서도 강제하고 실행 JAR를 보관한다.
+backend-verify:
+  stage: verify
+  tags:
+    - backend-linux
+  image: eclipse-temurin:21-jdk
+  variables:
+    # Unity 에셋 본문(LFS)은 백엔드 빌드에 필요 없다. 포인터 파일만 받는다.
+    GIT_LFS_SKIP_SMUDGE: "1"
+    GIT_DEPTH: "1"
+    GIT_SUBMODULE_STRATEGY: none
+    # 캐시는 프로젝트 폴더 안만 가능하므로 Gradle 홈을 안으로 옮긴다.
+    GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle-home"
+  cache:
+    key: backend-gradle
+    paths:
+      - .gradle-home/caches/
+      - .gradle-home/wrapper/
+  script:
+    - cd backend
+    - bash ./gradlew --no-daemon --console=plain lint test bootJar
+  artifacts:
+    when: always
+    expire_in: 1 week
+    reports:
+      junit: backend/build/test-results/test/TEST-*.xml
+    paths:
+      - backend/build/libs/*.jar
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - backend/**/*
+        - .gitlab-ci.yml
+    - if: $CI_PIPELINE_SOURCE == "push" && ($CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master")
+    - if: $CI_PIPELINE_SOURCE == "web"
