@@ -33,6 +33,11 @@ namespace FactoryEscape.Telephone
         private PdaView _viewPrefab;
 
         [SerializeField]
+        private TelephoneDeviceFocus _deviceFocusPrefab;
+
+        private TelephoneDeviceFocus _deviceFocus;
+
+        [SerializeField]
         private TelephoneMemoView _memoPrefab;
 
         private TelephoneMemoView _memo;
@@ -58,6 +63,7 @@ namespace FactoryEscape.Telephone
         private FirstPersonPlayerController _player;
         private Camera _camera;
         private bool _focused;
+        private bool _walking;
         private Vector3 _restLocalPosition;
         private Quaternion _restLocalRotation;
         private float _restFieldOfView;
@@ -95,6 +101,19 @@ namespace FactoryEscape.Telephone
                 return;
             }
 
+            if (_deviceFocus != null && _deviceFocus.HandleInput())
+            {
+                if (!_walking)
+                {
+                    RestoreCamera();
+                    _walking = true;
+                }
+                FirstPersonPlayerController.InputBlocked = false;
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+                return;
+            }
+
             FirstPersonPlayerController.InputBlocked = true;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
@@ -113,7 +132,7 @@ namespace FactoryEscape.Telephone
 
         private void LateUpdate()
         {
-            if (_focused)
+            if (_focused && !_walking)
             {
                 MoveCamera();
             }
@@ -124,6 +143,14 @@ namespace FactoryEscape.Telephone
             if (_focused)
             {
                 EndFocus();
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (_deviceFocus != null)
+            {
+                Destroy(_deviceFocus.gameObject);
             }
         }
 
@@ -211,11 +238,24 @@ namespace FactoryEscape.Telephone
             _restAspect = _camera.aspect;
             _focusAmount = 0f;
             _focused = true;
+            _walking = false;
+            if (_deviceFocusPrefab != null)
+            {
+                if (_deviceFocus == null)
+                {
+                    _deviceFocus = Instantiate(_deviceFocusPrefab);
+                }
+                _deviceFocus.OpenPhone(_booth, _player);
+            }
         }
 
         private void EndFocus()
         {
             _focused = false;
+            if (_deviceFocus != null)
+            {
+                _deviceFocus.ClosePhone();
+            }
             if (_memo != null)
             {
                 _memo.ClosePhone();
@@ -225,14 +265,12 @@ namespace FactoryEscape.Telephone
                 _view.gameObject.SetActive(false);
             }
 
-            // 정면 확대에서 바꾼 높이·회전·투영을 모두 되돌린다. 플레이어 시선은 부모가 관리한다.
-            if (_camera != null)
+            // Walking already restored the camera; preserve the player's new view on hang-up.
+            if (!_walking)
             {
-                _camera.transform.localPosition = _restLocalPosition;
-                _camera.transform.localRotation = _restLocalRotation;
-                _camera.fieldOfView = _restFieldOfView;
-                _camera.ResetAspect();
+                RestoreCamera();
             }
+            _walking = false;
 
             if (_pause == null || !_pause.CapturesInput)
             {
@@ -242,6 +280,18 @@ namespace FactoryEscape.Telephone
                 Cursor.lockState = inGame ? CursorLockMode.Locked : CursorLockMode.None;
                 Cursor.visible = !inGame;
             }
+        }
+
+        private void RestoreCamera()
+        {
+            if (_camera == null)
+            {
+                return;
+            }
+            _camera.transform.localPosition = _restLocalPosition;
+            _camera.transform.localRotation = _restLocalRotation;
+            _camera.fieldOfView = _restFieldOfView;
+            _camera.ResetAspect();
         }
 
         // 커서가 풀려 있으면 시선 입력이 멈추므로 카메라를 직접 화면 앞으로 옮긴다.

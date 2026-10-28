@@ -174,8 +174,19 @@ namespace FactoryEscape.Telephone
             }
         }
 
-        public FactoryEscape.UI.InteractionInstruction Instruction =>
-            new(State == BoothState.Ringing ? "interactionBoothAnswer" : "interactionBoothSync");
+        public FactoryEscape.UI.InteractionInstruction Instruction
+        {
+            get
+            {
+                if (_holder.Value != NoClient)
+                {
+                    return new("interactionBoothHangUp");
+                }
+                return new(
+                    State == BoothState.Ringing ? "interactionBoothAnswer" : "interactionBoothSync"
+                );
+            }
+        }
 
         public bool CanInteract(FirstPersonPlayerController player)
         {
@@ -406,7 +417,14 @@ namespace FactoryEscape.Telephone
                 return false;
             }
 
-            return IsInside(player.transform.position);
+            return IsInside(player.transform.position)
+                || (
+                    _holder.Value == clientId
+                    && FactoryEscape.Missions.RestartDevice.CanKeepReceiver(
+                        this,
+                        player.transform.position
+                    )
+                );
         }
 
         private bool IsInside(Vector3 position)
