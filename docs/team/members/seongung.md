@@ -5,6 +5,8 @@
 
 ## 맡은 영역
 
+- Spring Boot 백엔드: `backend/` (초기 설정 S15P31E107-328)
+- 웹 프런트엔드 린트 기반: `frontend/` (S15P31E107-328, 앱은 아직 없음)
 - 미션·기믹: `Assets/_Project/Scripts/Missions/`, `Prefabs/Missions/`, `Data/Missions/`
 - 네트워크 전반(세션·동기화): `Assets/_Project/Scripts/Networking/`
 - 멀티 방 상세 구현: `Bootstrap`, `Lobby` 씬
@@ -15,6 +17,7 @@
 
 ## 한 일
 
+- S15P31E107-328 Spring Boot 백엔드 초기 설정(`backend/`, Java 21·Gradle)과 Java(Spotless·Checkstyle)·TypeScript(ESLint 10·Prettier) 린트를 Git 훅에 연결. 커밋 때 index 자동 수정·재검사, 푸시 때 바뀐 커밋만 검사, 훅 테스트 22개·Gradle lint·test·bootJar 통과 (React/Vite 앱은 아직 없음)
 - S15P31E107-310 음성 전면 수정: 받은 목소리 증폭(사람별 기본 50% = 5배, 통화 상대 2배 더), 게임 중 멈춘 마이크 자동 재시작·기본 장치 고정, 재생 버퍼 0.25초 고정으로 예전 말소리 반복 재생 제거, 따라잡기 피치 최대 5%
 - S15P31E107-297 빌드 테스트 전 수정: 손전등 방향 참조 연결, 참가 실패 안내, 게임 중 참가자는 시작 엘리베이터 시체·관전자, 전원 사망 시 결과 후 로비 복귀
 - S15P31E107-296 전화기 화면을 열고 닫은 뒤 카메라 기울기가 남아 정면이 천장을 보던 문제 수정, 같은 유형(바꾼 값 미복구) 수정: 판 종료 뒤 로비·메뉴 커서 잠김, 관전 화면이 전화기 확대를 이어받음, 저장 안 한 설정 미리보기·마이크 값이 화면째 닫힐 때 남거나 사라짐
