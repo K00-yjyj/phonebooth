@@ -1,6 +1,6 @@
 # 프런트엔드
 
-React/Vite TypeScript 앱의 린트 기반만 준비한 상태다. 앱 코드(`src/`, `tsconfig.json`, Vite 설정)는 아직 없다.
+React 19 + Vite 8 + TypeScript 5.9 앱이다. 아직 화면은 자리 표시 문구 하나뿐이며 백엔드 연동 API는 없다.
 
 ## 설치
 
@@ -9,6 +9,14 @@ Node.js 22.13 이상과 npm이 필요하다.
 ```powershell
 cd frontend
 npm ci
+```
+
+## 실행
+
+```powershell
+npm run dev       # http://localhost:5173
+npm run build     # tsc -b && vite build, 결과는 dist/
+npm run preview   # 빌드 결과 미리보기
 ```
 
 ## 코드 검사
