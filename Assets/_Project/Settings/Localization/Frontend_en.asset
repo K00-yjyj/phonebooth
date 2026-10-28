@@ -1094,6 +1094,12 @@ MonoBehaviour:
     m_Localized: THIS PHONE ONLY / READ IT TO YOUR PARTNER
     m_Metadata:
       m_Items: []
+  - m_Id: 4294217890992128
+    m_Localized: 'REPAIR 50% COMPLETE
+
+      ANOTHER TEAMMATE MUST FINISH THE REPAIR'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

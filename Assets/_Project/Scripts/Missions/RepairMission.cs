@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using FactoryEscape.Audio;
 using FactoryEscape.Player;
 using FactoryEscape.UI;
@@ -6,12 +7,13 @@ using UnityEngine;
 
 namespace FactoryEscape.Missions
 {
-    // 일반 수리: E를 누르고 있으면 진행도가 차고, 손을 떼거나 자리를 벗어나도 진행도는 남는다.
+    // 일반 수리: 한 사람당 최대 절반까지 채운다. 중단해도 전체·개인 진행도는 남는다.
     // 작업 중에는 일정 간격으로 기계 소음을 내 괴물을 부른다. 한 번에 한 사람만 작업한다.
     public sealed class RepairMission : Mission, IInteractable
     {
         private const float UseDistance = 3f;
         private const float UseHeight = 2f;
+        private const float MaxPlayerContribution = 0.5f;
 
         private static readonly Color _idleColor = new Color(0.25f, 0.2f, 0.1f);
         private static readonly Color _workingColor = new Color(1f, 0.75f, 0.2f);
@@ -26,8 +28,11 @@ namespace FactoryEscape.Missions
 
         private readonly NetworkVariable<float> _progress = new NetworkVariable<float>();
         private readonly NetworkVariable<ulong> _worker = new NetworkVariable<ulong>(NoClient);
+        private readonly Dictionary<ulong, float> _contributions = new Dictionary<ulong, float>();
+        private NetworkList<ulong> _cappedWorkers;
 
         private MaterialPropertyBlock _lampBlock;
+        private Vector3 _hintOffset = Vector3.up * 0.3f;
         private float _nextNoise;
         private bool _stopSent;
 
@@ -35,7 +40,27 @@ namespace FactoryEscape.Missions
         public ulong Worker => _worker.Value;
 
         public InteractionInstruction Instruction =>
-            new("interactionRepair", InteractionInputMode.Hold);
+            new(
+                "interactionRepair",
+                InteractionInputMode.Hold,
+                unavailableEntry: IsSpawned
+                && !IsCompleted
+                && _cappedWorkers.Contains(NetworkManager.LocalClientId)
+                    ? "hudRepairNeedsTeammate"
+                    : null,
+                hintOffset: _hintOffset
+            );
+
+        private void Awake()
+        {
+            _cappedWorkers = new NetworkList<ulong>();
+            var target = GetComponent<Collider>();
+            if (_progressBar != null && target != null)
+            {
+                _hintOffset =
+                    Vector3.up * (_progressBar.position.y - target.bounds.center.y + 0.05f);
+            }
+        }
 
         public override void OnNetworkSpawn()
         {
@@ -49,16 +74,18 @@ namespace FactoryEscape.Missions
                 && !IsCompleted
                 && player != null
                 && !player.IsDead
+                && !_cappedWorkers.Contains(player.OwnerClientId)
                 && (_worker.Value == NoClient || _worker.Value == player.OwnerClientId);
         }
 
         public void Interact(FirstPersonPlayerController player)
         {
-            if (player == null || player.IsDead || IsCompleted)
+            if (!CanInteract(player))
             {
                 return;
             }
 
+            _stopSent = false;
             StartWorkRpc();
         }
 
@@ -69,6 +96,7 @@ namespace FactoryEscape.Missions
             if (
                 IsCompleted
                 || _worker.Value != NoClient
+                || _cappedWorkers.Contains(sender)
                 || !IsPlayerInRange(sender, UseDistance, UseHeight)
             )
             {
@@ -123,14 +151,30 @@ namespace FactoryEscape.Missions
             }
 
             var settings = MissionDirector.Instance.Settings;
-            _progress.Value = Mathf.Min(
-                1f,
-                _progress.Value + Time.deltaTime / settings.RepairHoldSeconds
+            _contributions.TryGetValue(_worker.Value, out float contribution);
+            contribution = Mathf.Min(
+                MaxPlayerContribution,
+                contribution + Time.deltaTime / settings.RepairHoldSeconds
             );
+            _contributions[_worker.Value] = contribution;
+
+            float total = 0f;
+            foreach (float value in _contributions.Values)
+            {
+                total += value;
+            }
+            _progress.Value = Mathf.Min(1f, total);
+
             if (Time.time >= _nextNoise)
             {
                 _nextNoise = Time.time + settings.MachineNoiseInterval;
                 NoiseEvents.Emit(NoiseType.Machine, transform.position, Floor);
+            }
+
+            if (contribution >= MaxPlayerContribution)
+            {
+                _cappedWorkers.Add(_worker.Value);
+                _worker.Value = NoClient;
             }
 
             if (_progress.Value >= 1f)

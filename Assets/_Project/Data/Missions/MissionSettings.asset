@@ -24,7 +24,7 @@ MonoBehaviour:
   - Prefab: {fileID: 2647906697178925652, guid: a33ac9c29c49411429f35fff6be97292, type: 3}
     Weight: 1
     MaxPerGame: 0
-    MinPlayers: 1
+    MinPlayers: 2
   - Prefab: {fileID: 5782089681056517283, guid: d9693c7e23163b542a47a072f9305caf, type: 3}
     Weight: 1
     MaxPerGame: 2
