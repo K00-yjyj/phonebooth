@@ -195,7 +195,7 @@ dotnet build tools/unity-lint/UnityLint.csproj
 python -m unittest discover -s tools/unity-lint/tests -v
 ```
 
-로컬 훅은 `--no-verify`나 Git 설정 변경으로 우회할 수 있다. 서버가 강제하는 검사가 필요하면 팀 GitLab CI에 같은 검사 명령을 별도로 연결한다.
+로컬 훅은 `--no-verify`나 Git 설정 변경으로 우회할 수 있다. 백엔드는 GitLab CI의 `backend-verify` 작업(`.gitlab-ci.yml`)이 `backend/` 변경이 있는 MR과 `develop`·`master` 푸시에서 같은 `gradlew lint test bootJar`를 다시 실행하므로 우회한 커밋도 MR에서 드러난다. Unity C#·TypeScript는 아직 서버 검사가 없다.
 lint 통과 후에도 팀 Unity 버전에서 컴파일·플레이를 확인하고, 하지 못한 검증은 MR에 미검증으로 적는다.
 
 ## 출처
