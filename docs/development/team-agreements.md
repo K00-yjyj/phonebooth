@@ -20,6 +20,8 @@
 
 | 약속 | 제공 → 사용 | 내용 | 티켓 |
 | --- | --- | --- | --- |
+| 백엔드 개발 환경 | 백엔드 → 기능 개발 | `backend/`는 Java 21·Spring Boot 4.1.2·Gradle Wrapper 기반의 별도 Spring Web MVC 프로젝트다. 기본 개발 포트는 8080이며 실행·빌드 방법은 `backend/README.md`를 따른다. 현재 DB·인증·게임 연동 API는 없다. | S15P31E107-328 |
+| Java·TypeScript 커밋·푸시 검사 | 개발 도구 → 전원 | `tools/git-hooks/run-lint`가 Unity C#에 더해 `backend/`(Spotless·Checkstyle)와 `frontend/`(ESLint 10·Prettier)를 검사한다. 커밋 때는 index 내용을 자동 수정·재검사하고 남은 오류는 커밋을 막는다. 푸시 때는 원격에 없는 커밋 중 해당 폴더가 바뀐 커밋만 검사하며 기존 커밋을 고치지 않는다. 해당 폴더 변경이 없으면 도구를 실행하지 않는다. 필요한 도구: JDK 21, Node.js 22.13+·`cd frontend && npm ci`. `frontend/`는 린트 기반만 있고 React/Vite 앱은 아직 없다. 사용법은 `docs/development/code-quality.md`. | S15P31E107-328 |
 | 공포 UI 외형 에셋 | UI → 프런트엔드·게임플레이 UI | 검붉은 강조색은 `#88322C`, 본문은 회색 계열을 쓴다. `Art/UI/Frontend/`의 표지 버튼 상태·짧은 사각 슬라이더 손잡이와 `Art/Materials/UI/`의 머티리얼을 `.meta`와 함께 유지한다. `RoundResultScreen/EscapeWarning`의 Animator는 CanvasGroup 알파만 1.2초 주기로 1↔0.25 변경하며 입력을 가리지 않는다. 경고 표시 조건·출발 대기 3초·결과 후 로비 복귀 7초·PDA와 결과의 코드 고정 상태색은 기존 동작을 유지한다. | S15P31E107-290 |
 | 같은 방의 닉네임 유지 | 로비·네트워크 → 다음 로비·게임 UI | 서버가 게임 시작 때 `PlayerSpawner.RememberSeats`로 저장한 닉네임·자리를 로비의 `LobbyRoster`가 복원한다. 복귀 후 서명은 다시 받으며, 변경한 닉네임은 다음 게임 시작 때 갱신한다. 방 나가기·새 방 생성 때만 저장한 참가자를 지운다. | S15P31E107-299 |
 | 공통 라운드 결과·탈출 경고 | `ElevatorSync` → 결과 UI·ESC 메뉴 | 서버가 종료 순간의 닉네임·자리·탈출/사망/낙오를 `RoundPlayerResult[]`로 확정하고 자리 순서대로 전원에게 전송한다. `RoundResultScreen` 프리팹은 작업 종료·닉네임·최종 상태·7초 복귀 안내만 표시하며 로컬 참가자별 제목·강조·통계는 넣지 않는다. `DepartureAt`은 서버 시각의 출발 예정 시각이며 취소·결과 표시 때 0으로 돌린다. 밖에 있는 생존자에게만 상단 텍스트로 문 열림·남은 시간을 알리고 입력·커서·화면 배경은 바꾸지 않는다. 결과 표시 중에만 `EscapeResultScreen.IsShowing`·플레이어 입력 차단을 켜고 ESC 메뉴 열기를 막으며 씬 종료 때 해제한다. 기존 3초 출발 대기·전멸 대기와 7초 뒤 전원 `Lobby` 복귀는 유지한다. | S15P31E107-299 |
