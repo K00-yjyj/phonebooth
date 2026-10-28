@@ -936,6 +936,80 @@ MonoBehaviour:
     m_Localized: DRINK COLA
     m_Metadata:
       m_Items: []
+  - m_Id: 3997867706093568
+    m_Localized: ISOLATE POWER
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867878060032
+    m_Localized: SEAT FUSE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867878060033
+    m_Localized: RELEASE PRESSURE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867878060034
+    m_Localized: PRIME COOLANT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867878060035
+    m_Localized: RESTART
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867878060036
+    m_Localized: ONLINE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867878060037
+    m_Localized: 'BOTH READY
+
+      RESTART TOGETHER'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867878060038
+    m_Localized: COMPLETE PREPARATIONS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867878060039
+    m_Localized: PREPARING
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867878060040
+    m_Localized: READY TO RESTART
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867878060041
+    m_Localized: AWAITING RESTART
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867878060042
+    m_Localized: READY
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867878060043
+    m_Localized: WAIT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867878060044
+    m_Localized: RESTART THE OTHER SIDE IN TIME
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867878060045
+    m_Localized: SYNC LINK / ONLINE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867878060046
+    m_Localized: MOVE WHILE HOLDING THE RECEIVER
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867878060047
+    m_Localized: HANG UP
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867878060048
+    m_Localized: RETURN TO PHONE SCREEN
+    m_Metadata:
+      m_Items: []
   - m_Id: 3997866934341632
     m_Localized: PULL TRIANGLE PLUG
     m_Metadata:

@@ -175,6 +175,18 @@ E 확대 중에만 TelephoneDisplayView의 1400×850 가로 지도와 로컬 카
 
 `Scenes/Sandbox/PhoneBoothTest.unity`와 `Scripts/Testing/PhoneBoothTestMap.cs`는 맵 생성 없이 두 부스의 문·수화기·지도·통화를 확인하기 위한 임시 검증용이다. 실제 게임 맵에서 같은 Host/Client 검증을 안정적으로 수행할 수 있게 되면 두 파일과 테스트 씬의 Build Settings 등록을 함께 제거한다.
 
+## 동시 재가동 (S15P31E107-316)
+
+- 교환기와 재가동을 함께 등록할 때 TelephoneScreen/전화기 프리팹은 `_memoPrefab`과 `_deviceFocusPrefab`을 모두 유지한다. 전화 종료 시 두 화면 상태를 함께 정리한다. Frontend 번역은 기존 키 ID를 보존하고, MissionSettings와 DefaultNetworkPrefabs에는 두 기능의 항목을 모두 남긴다. 교환기 MR !162 반영 후 af38a46 기준 통합 검증은 [재가동 문서](synchronized-restart.md)에 기록했다.
+
+- RestartDisplay는 준비 비트·FirstSide·Deadline·RestartWindow를 읽는 표시 전용 컴포넌트다. 금속 테두리와 7세그먼트 전자 화면은 RestartDisplayBuilder가 생성한다. 기존 성공 판정/전화/플레이어 입력 계약은 유지한다. 준비·카운트다운·완료와 한영 표시 검증은 [동시 재가동 문서](synchronized-restart.md)의 최신 항목을 따른다.
+
+- SynchronizedRestartMission은 서로 다른 층 전화부스 옆 벽에 전력형/압력형 RestartDevice를 배치한다. 준비 네 단계 뒤 서로 다른 생존 플레이어가 기본 5초 안에 각 재가동을 눌러야 한다. 시간 초과·첫 작업자 이탈은 시도만 초기화하고 준비를 유지한다.
+- RestartDevicePlacement는 실제 벽 표면·설치 폭·문 앞 통로를 검사한다. 장치는 부스 로컬 X 1.8 m 옆 실제 벽에 고정하며, 벽 고정판과 천장 방향 덕트/관을 연결한다. 문 앞의 받침대나 독립 프레임은 사용하지 않는다.
+- TelephoneDeviceFocus의 ‘통화 유지하고 이동’은 문을 열고 원래 카메라·이동을 복구한다. 수리는 월드의 RestartControl과 기존 공통 타기팅·입력·안내를 사용한다. FirstPersonPlayerController의 별도 조작 분기는 없다.
+- TelephoneBooth.CanUse는 해당 장치가 연결된 전화기의 현재 소유자에게만 문 앞/옆 작업 범위를 추가한다. 바깥에서 수화기를 받지 못하며, 일반 전화기의 범위는 기존대로다. 작업 범위를 벗어나면 서버가 통화를 종료한다. ESC 메뉴·죽음·종료 시 입력 상태를 복구한다.
+- Factory Escape/Missions/Build Synchronized Restart로 프리팹·통화 중 이동 UI·한영 문구·네트워크/미션 등록을 재생성한다. 판당 최대 1개, 최소 인원 2명이다. RepairDeviceArt는 314 브랜치와 동일 소스/meta GUID다.
+- 벽 배치와 테스트 범위는 [동시 재가동 문서](synchronized-restart.md)를 따른다. 두 장치는 로컬 생성 맵에서 문 회전/캐릭터 왕복/수화기 유지/공통 대상 선택/RPC를 검증했다. 같은 PC의 Editor 호스트와 별도 Windows 클라이언트에서 실제 마이크 음성 수신·재생 출력, 통화 유지 이동, 준비·재가동 완료 1회 동기화, 5초 시간 초과 후 재시도, 재통화·구역 이탈 종료를 확인했다. 서로 다른 PC·인터넷 지연·실제 키보드 입력·여러 맵 시드는 아직 검증하지 않았다.
 ## 교환기 복구 (S15P31E107-314)
 
 - 플러그를 잡은 작업자와 선 번호는 SwitchboardPanel 서버 상태다. 기본 상호작용으로 뽑기/돌려놓기/단자 연결을 처리하며 HUD도 같은 상태를 읽는다. 손 모델 없이 기존 플러그·케이블만 시선을 따라 움직이고 원격 위치는 기존 플레이어 시선 동기화를 사용한다. 원본 플레이어 프리팹/애니메이션은 수정하지 않는다. 패널 여백·배선 이동 검증은 [교환기 문서](switchboard-repair.md)의 최신 항목을 따른다.

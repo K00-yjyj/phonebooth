@@ -378,6 +378,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Telephone.TelephoneScreen
   _booth: {fileID: 4993196639011303451}
   _viewPrefab: {fileID: 3743877959546182920, guid: 7be933700c79c2f45abad8299ad56ab0, type: 3}
+  _deviceFocusPrefab: {fileID: 7929187565479240752, guid: 404053a3c0f958d4d98004b491a542b5, type: 3}
   _memoPrefab: {fileID: 3927208597409527648, guid: 870e8bcbaf565f04dad4f38c907401fb, type: 3}
   _screen: {fileID: 5016694849336790825}
 --- !u!114 &2981486972836619177
