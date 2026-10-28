@@ -27,6 +27,13 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// 훅은 -q로 실행하므로 조용한 수준에서도 실패한 테스트 이름과 원인을 보여 준다.
+	testLogging {
+		quiet {
+			events 'failed'
+			exceptionFormat 'short'
+		}
+	}
 }
 
 checkstyle {

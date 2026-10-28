@@ -28,7 +28,8 @@ runner-smoke:
       when: manual
       allow_failure: true
 
-# 백엔드 테스트·빌드. lint는 커밋·푸시 훅이 맡고 CI에서는 돌리지 않는다.
+# 백엔드 테스트·빌드. lint·test는 커밋·푸시 훅이 로컬에서 먼저 실행한다.
+# MR에서는 훅을 거치지 못했을 때만 수동으로 실행하고, develop·master 푸시에서는 자동으로 실행해 JAR를 남긴다.
 backend-verify:
   stage: verify
   tags:
@@ -61,5 +62,7 @@ backend-verify:
       changes:
         - backend/**/*
         - .gitlab-ci.yml
+      when: manual
+      allow_failure: true
     - if: $CI_PIPELINE_SOURCE == "push" && ($CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master")
     - if: $CI_PIPELINE_SOURCE == "web"

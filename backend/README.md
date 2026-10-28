@@ -37,5 +37,5 @@ Spotless(google-java-format AOSP, 4칸)와 Checkstyle(`config/checkstyle/checkst
 ```
 
 Git 훅이 커밋·푸시 때 같은 검사를 실행한다. 커밋 때는 자동 수정 후 재검사하고, 남은 오류가 있으면 중단한다.
-GitLab CI(`.gitlab-ci.yml`의 `backend-verify`)는 `backend/` 변경이 있는 MR에서 `test bootJar`를 실행하고, 테스트 결과(JUnit)와 `build/libs/*.jar`를 1주일 보관한다. lint는 훅만 실행한다.
+푸시 훅은 `lint test`로 단위 테스트까지 로컬에서 실행한다. GitLab CI(`.gitlab-ci.yml`의 `backend-verify`)는 대체 실행이다: `backend/` 변경이 있는 MR에서는 수동, `develop`·`master` 푸시에서는 자동으로 `test bootJar`를 실행하고 테스트 결과(JUnit)와 `build/libs/*.jar`를 1주일 보관한다. CI는 lint를 돌리지 않는다.
 동작과 한계는 `docs/development/code-quality.md`의 Java·TypeScript 검사 절을 본다.

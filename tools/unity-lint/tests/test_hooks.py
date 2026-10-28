@@ -28,6 +28,12 @@ BAD_JAVA = (
     "        }\n    }\n}\n"
 )
 JAVA_PATH = "backend/src/main/java/com/ssafy/backend/Player.java"
+FAILING_JAVA_TEST = (
+    "package com.ssafy.backend;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\n"
+    "import org.junit.jupiter.api.Test;\n\nclass PlayerTest {\n\n    @Test\n    void healthStartsAtTen() {\n"
+    "        assertEquals(11, new Player().getHealth());\n    }\n}\n"
+)
+JAVA_TEST_PATH = "backend/src/test/java/com/ssafy/backend/PlayerTest.java"
 GOOD_TS = "export const health = 10;\n"
 UNFORMATTED_TS = "export const health = 10\n"
 # `==`는 ESLint가 자동으로 고치지 못한다.
@@ -375,6 +381,17 @@ public sealed class Player : MonoBehaviour
         self.assertEqual(self.baseline, self.git("ls-remote", "origin", "refs/heads/develop").stdout.split()[0])
         self.assertEqual(head, self.git("rev-parse", "HEAD").stdout.strip())
         self.assertEqual(bad_commit, self.git("rev-parse", "HEAD~1").stdout.strip())
+
+    def test_push_rejects_failing_java_unit_test_but_commit_does_not_run_tests(self):
+        self.seed_remote()
+        self.git("add", self.write_file(JAVA_PATH, GOOD_JAVA), self.write_file(JAVA_TEST_PATH, FAILING_JAVA_TEST))
+        result = self.git("commit", "-m", "failing unit test")
+        self.assertIn("backend 검사 통과", hook_output(result))
+        result = self.git("push", "origin", "develop", expected=None)
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("healthStartsAtTen", result.stderr)
+        self.assertIn("FAILED", result.stderr)
+        self.assertEqual(self.baseline, self.git("ls-remote", "origin", "refs/heads/develop").stdout.split()[0])
 
     def test_push_skips_backend_and_frontend_when_commits_do_not_touch_them(self):
         self.seed_remote()
