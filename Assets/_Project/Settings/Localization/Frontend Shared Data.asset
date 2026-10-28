@@ -951,6 +951,10 @@ MonoBehaviour:
     m_Key: serviceNoteOnlyHere
     m_Metadata:
       m_Items: []
+  - m_Id: 4294217890992128
+    m_Key: hudRepairNeedsTeammate
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

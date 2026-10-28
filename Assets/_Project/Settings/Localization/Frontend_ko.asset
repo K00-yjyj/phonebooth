@@ -1094,6 +1094,11 @@ MonoBehaviour:
       \xB7 \uD1B5\uD654\uB85C \uC804\uB2EC\uD558\uC138\uC694"
     m_Metadata:
       m_Items: []
+  - m_Id: 4294217890992128
+    m_Localized: "\uC218\uB9AC 50% \uC644\uB8CC\n\uB2E4\uB978 \uD300\uC6D0\uC774
+      \uC218\uB9AC\uD574\uC57C \uD569\uB2C8\uB2E4"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

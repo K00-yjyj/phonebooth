@@ -21,6 +21,10 @@ public InteractionInstruction Instruction =>
 
 `CanInteract(player)`는 실제 사용 가능 조건이다. 위치·시선 조건은 같은 GameObject의 `InteractionHint`에서 `Anchor`, `Requires Aim`으로 지정한다. `Entry Key`가 비었거나 기존 기본값 `hudInteract`이면 자동 안내를 유지한다. 별도의 특수 문장으로 덮어쓸 때만 한영 Smart String 키를 지정하며, 동적 변경은 `SetEntry(string)`로 한다. 임의의 입력 코드에서 동작 의미를 추론하는 기능은 아니다.
 
+사용 불가 사유를 표시하려면 `Instruction.UnavailableEntry`에 `Frontend` 한영 키를 제공한다. 같은 거리·시야·벽 판정으로 대상을 고르고, HUD는 해당 문장을 키 없는 정보 안내로 표시한다. `FindInteractable()`은 `CanInteract`가 참인 대상만 반환하므로 정보 안내 중에는 E 입력이 실행되지 않는다. 일반 수리는 본인의 누적 기여량이 50%에 도달했을 때 `hudRepairNeedsTeammate`를 표시하고, 아직 기여할 수 있는 팀원에게는 기존 Hold 안내를 표시한다. 수리가 완료되면 정보 안내도 사라진다.
+
+`Instruction.HintOffset`은 안내 기준점에 더하는 월드 좌표 오프셋이다. 일반 수리는 충돌체 중앙과 실제 게이지의 높이 차를 적용해 키 안내와 완료 안내가 게이지 위에 뜨게 한다. 입력 대상의 거리·시야 판정은 기존 기준을 유지한다. `HasInteractionTarget()`도 실행 가능한 `FindInteractable()`을 기준으로 하므로 정보 안내만 있는 장치가 소지품의 E 사용을 막지 않는다.
+
 ## 새 키 행동
 
 1. Project 창의 **Create → Factory Escape → Key Action**으로 에셋을 만든다. `Assets/_Project/Settings/Resources/ControlActions/` 안에 저장한다.

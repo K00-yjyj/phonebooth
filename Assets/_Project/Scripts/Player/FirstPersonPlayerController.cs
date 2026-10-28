@@ -1134,12 +1134,13 @@ namespace FactoryEscape.Player
         public IInteractable FindInteractable()
         {
             var target = FindInteractionCollider();
-            return target != null ? target.GetComponentInParent<IInteractable>() : null;
+            var interactable = target != null ? target.GetComponentInParent<IInteractable>() : null;
+            return interactable != null && interactable.CanInteract(this) ? interactable : null;
         }
 
         public bool HasInteractionTarget()
         {
-            return FindNearbyCorpse() != null || FindInteractionCollider() != null;
+            return FindNearbyCorpse() != null || FindInteractable() != null;
         }
 
         public Collider FindInteractionCollider()

@@ -106,20 +106,26 @@ namespace FactoryEscape.UI
             }
 
             var interactable = target.GetComponentInParent<IInteractable>();
+            var instruction = interactable.Instruction;
             var hint = (interactable as Component)?.GetComponent<InteractionHint>();
             Vector3 position = hint != null ? hint.GetWorldPosition(target) : target.bounds.center;
-            if (hint != null && hint.HasCustomEntry)
+            position += instruction.HintOffset;
+            if (!interactable.CanInteract(_player))
             {
                 _hud.ShowInteractionAt(
                     position,
                     _camera,
-                    hint.EntryKey,
-                    interactable.Instruction.Floor
+                    instruction.UnavailableEntry,
+                    instruction.Floor
                 );
+            }
+            else if (hint != null && hint.HasCustomEntry)
+            {
+                _hud.ShowInteractionAt(position, _camera, hint.EntryKey, instruction.Floor);
             }
             else
             {
-                _hud.ShowInteractionAt(position, _camera, interactable.Instruction);
+                _hud.ShowInteractionAt(position, _camera, instruction);
             }
         }
 

@@ -52,7 +52,10 @@ namespace FactoryEscape.Player
                     interactable == null
                     || !interactable.Instruction.IsValid
                     || (interactable is Behaviour behaviour && !behaviour.isActiveAndEnabled)
-                    || !interactable.CanInteract(player)
+                    || (
+                        !interactable.CanInteract(player)
+                        && string.IsNullOrWhiteSpace(interactable.Instruction.UnavailableEntry)
+                    )
                     || IsCurrentFloorButton(interactable as ElevatorButton, player)
                 )
                 {
