@@ -28,7 +28,7 @@ runner-smoke:
       when: manual
       allow_failure: true
 
-# 백엔드 검증·빌드. 훅과 같은 lint 명령을 서버에서도 강제하고 실행 JAR를 보관한다.
+# 백엔드 테스트·빌드. lint는 커밋·푸시 훅이 맡고 CI에서는 돌리지 않는다.
 backend-verify:
   stage: verify
   tags:
@@ -48,7 +48,7 @@ backend-verify:
       - .gradle-home/wrapper/
   script:
     - cd backend
-    - bash ./gradlew --no-daemon --console=plain lint test bootJar
+    - bash ./gradlew --no-daemon --console=plain test bootJar
   artifacts:
     when: always
     expire_in: 1 week
