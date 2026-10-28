@@ -6,7 +6,7 @@
 ## 맡은 영역
 
 - Spring Boot 백엔드: `backend/` (초기 설정 S15P31E107-328)
-- 웹 프런트엔드 린트 기반: `frontend/` (S15P31E107-328, 앱은 아직 없음)
+- 웹 프런트엔드: `frontend/` (린트 기반 S15P31E107-328, React/Vite 앱 뼈대 S15P31E107-333)
 - 미션·기믹: `Assets/_Project/Scripts/Missions/`, `Prefabs/Missions/`, `Data/Missions/`
 - 네트워크 전반(세션·동기화): `Assets/_Project/Scripts/Networking/`
 - 멀티 방 상세 구현: `Bootstrap`, `Lobby` 씬
@@ -18,6 +18,7 @@
 
 ## 한 일
 
+- S15P31E107-333 React 19·Vite 8·TypeScript 5.9 프런트엔드 앱 뼈대 생성, 기존 ESLint·Prettier와 통합, `npm run lint`·`build` 통과
 - S15P31E107-332 백엔드 검사 로컬 우선: 푸시 훅이 `gradlew lint test`로 단위 테스트까지 실행하고 CI `backend-verify`는 lint 제외·MR 수동·develop 자동의 대체 실행으로 전환, 실패 테스트 푸시 차단 훅 테스트 추가
 - S15P31E107-331 GitLab CI `backend-verify`: `backend/` 변경 MR·develop 푸시에서 `gradlew --no-daemon test bootJar` 실행(lint는 훅 전담), JUnit 보고서·JAR artifact 1주일 보관, LFS 본문 생략·Gradle 캐시, `runner-smoke`는 수동 전용으로 전환
 - S15P31E107-330 GitLab CI 시작: EC2 백엔드 러너(backend-linux, docker, JDK 21) 실행만 확인하는 `runner-smoke` 작업 추가, Unity 빌드는 CI 제외
