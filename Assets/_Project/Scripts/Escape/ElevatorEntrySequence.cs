@@ -30,6 +30,9 @@ namespace FactoryEscape.Escape
         private Transform[] _shakeParts; // 덜컹거릴 칸의 구조물·소품
 
         [SerializeField]
+        private ElevatorButtonLamp _departLamp; // 닫기 버튼 불빛. 출발 대기부터 켜진다. 없으면 null
+
+        [SerializeField]
         private Light[] _lights; // 깜빡일 조명
 
         [SerializeField]
@@ -133,12 +136,22 @@ namespace FactoryEscape.Escape
         {
             _departing = true;
             _door.Close();
+            SetDepartLamp(true);
         }
 
         internal void CancelDeparture()
         {
             _departing = false;
             _door.Open();
+            SetDepartLamp(false);
+        }
+
+        private void SetDepartLamp(bool lit)
+        {
+            if (_departLamp != null)
+            {
+                _departLamp.SetLit(lit);
+            }
         }
 
         // 출발이 확정됐다. 칸을 흔들어 움직이는 느낌을 준다.
