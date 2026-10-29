@@ -87,6 +87,13 @@ namespace FactoryEscape.MapGeneration.Vents
                     continue;
                 }
 
+                // 봉인 철문은 방 안쪽으로 튀어나와 있지만, 환풍구를 붙이면 민짜 벽으로 바뀐다.
+                // 곧 사라질 자기 자리 벽까지 세면 닫힌 문 후보의 절반가량이 떨어진다.
+                if (_doorWall != null && obstacle.transform.IsChildOf(_doorWall))
+                {
+                    continue;
+                }
+
                 // 맵에 속한 구조물만 장애물로 센다. 벽·배관·상자는 모두 맵 아래라 그대로 걸린다.
                 if (!BelongsToMap(obstacle.transform))
                 {

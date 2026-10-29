@@ -391,7 +391,13 @@ namespace FactoryEscape.MapGeneration.Vents
                 return;
             }
 
+            // 복도처럼 벽이 전부 문 자리인 방은 민짜 벽이 없으므로 다른 방의 것을 빌린다.
             Transform template = FindPlainWall(structure, wall);
+            if (template == null)
+            {
+                template = FindPlainWallInMap(structure);
+            }
+
             if (template == null)
             {
                 // 복제할 민짜 벽이 없으면 건드리지 않는다. 기존 모습 그대로 남는다.
@@ -420,6 +426,33 @@ namespace FactoryEscape.MapGeneration.Vents
                 if (sibling.name.StartsWith(PlainWallPrefix))
                 {
                     return sibling;
+                }
+            }
+
+            return null;
+        }
+
+        // 맵 루트 아래 방마다 Structure가 있다(맵/방/Structure/벽).
+        private static Transform FindPlainWallInMap(Transform structure)
+        {
+            Transform map = structure.parent != null ? structure.parent.parent : null;
+            if (map == null)
+            {
+                return null;
+            }
+
+            foreach (Transform room in map)
+            {
+                Transform other = room.Find(structure.name);
+                if (other == null || other == structure)
+                {
+                    continue;
+                }
+
+                Transform plain = FindPlainWall(other, null);
+                if (plain != null)
+                {
+                    return plain;
                 }
             }
 
