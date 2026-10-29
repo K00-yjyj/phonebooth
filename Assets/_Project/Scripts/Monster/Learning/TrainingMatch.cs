@@ -50,6 +50,7 @@ namespace FactoryEscape.Monster.Learning
         public static TrainingMatch Current { get; private set; }
 
         public PlayerBotSettings BotSettings { get; private set; }
+        public IReadOnlyList<TrainingMission> Missions => _missions;
         public int Placed => _missions.Count;
         public int Target { get; private set; }
         public int CompletedCount { get; private set; }
@@ -329,6 +330,11 @@ namespace FactoryEscape.Monster.Learning
         {
             CompletedCount++;
             Debug.Log($"[TrainingMatch] {mission.Name} 완료 ({CompletedCount}/{Target})");
+            MonsterAgent agent = FindFirstObjectByType<MonsterAgent>();
+            if (agent != null)
+            {
+                agent.OnMissionCompleted();
+            }
             if (!GoalReached && CompletedCount >= Target)
             {
                 ReachGoal();
