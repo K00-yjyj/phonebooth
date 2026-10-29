@@ -50,7 +50,25 @@ macOS/Linux에서는 `sh ./gradlew bootRun`을 사용한다.
 
 관리자: 시작 시 `app.admin.email`(기본 `admin@phonebooth.com`) 계정이 없으면 `app.admin.password`로 `is_admin = true` 계정(닉네임 `관리자`)을 만든다. 이미 있으면 건드리지 않는다. 로컬 기본 비밀번호는 `phonebooth`, 배포는 서버 `.env`의 `ADMIN_PASSWORD`이며 비어 있으면 만들지 않는다.
 
-모든 콘텐츠 API는 읽기 전용이다. 공지 등록·수정 화면, Unity 결과 수집 API는 아직 구현하지 않았다. 가짜 공지·랭킹은 넣지 않으며, 등록된 기록이 없으면 빈 목록을 반환한다.
+## 공지 작성·자유게시판 API
+
+쓰기 요청은 `Authorization: Bearer <token>`이 필요하다. 없거나 만료면 401, 권한이 없으면 403, 없는 글은 404다.
+
+| 백엔드 직접 호출 | 권한 | 내용 |
+| --- | --- | --- |
+| `POST /notices`, `PUT /notices/{id}`, `DELETE /notices/{id}` | 관리자 | `{ type, title, content }`. 제목 1~200자, 내용 1~20000자. 작성 시 공개일은 지금 |
+| `GET /board/posts` | 누구나 | 목록 `{ id, title, authorNickname, commentCount, createdAt }`. page=0, size=20, 최신순 |
+| `GET /board/posts/{id}` | 누구나 | 본문과 댓글 목록(`comments`), `authorId` |
+| `POST /board/posts` | 회원 | `{ title, content }`. 제목 1~100자, 내용 1~5000자 |
+| `PUT /board/posts/{id}` | 작성자 | 같은 형식 |
+| `DELETE /board/posts/{id}` | 작성자·관리자 | 댓글도 함께 삭제 |
+| `POST /board/posts/{id}/comments` | 회원 | `{ content }` 1~1000자 |
+| `PUT /board/comments/{id}` | 작성자 | 같은 형식 |
+| `DELETE /board/comments/{id}` | 작성자·관리자 | |
+
+관리자도 남의 글·댓글은 수정하지 못하고 삭제만 한다.
+
+공지 등록은 위 API로 관리자만 한다. Unity 결과 수집 API는 아직 구현하지 않았다. 가짜 공지·랭킹은 넣지 않으며, 등록된 기록이 없으면 빈 목록을 반환한다.
 
 ## DB
 
@@ -58,7 +76,7 @@ macOS/Linux에서는 `sh ./gradlew bootRun`을 사용한다.
 - 배포: compose의 `SPRING_PROFILES_ACTIVE=prod`가 PostgreSQL을 선택한다. `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`와 Docker secret `/run/secrets/db_password`를 사용한다. 비밀번호를 저장소·로그에 적지 않는다.
 - 테스트: `src/test/resources/application.properties`의 메모리 H2를 사용하며 테스트 데이터는 트랜잭션 종료 시 되돌린다. 운영·로컬 파일 DB를 건드리지 않는다.
 - `schema.sql`은 시작 시 없는 테이블·인덱스만 생성한다. 기존 데이터를 삭제하거나 초기 샘플을 삽입하지 않는다. 테이블 구조 변경이 필요해지면 별도 마이그레이션을 추가한다.
-- `site_notices`: id, type, title, content, published_at. `player_stats`: player_id, nickname, escapes, matches. `users`: id, email, nickname, password_hash, is_admin(기본 false), created_at. `user_sessions`: token_hash, user_id, expires_at. 플레이 기록의 식별자는 인증·게임 결과 수집 구현 시 동일한 player_id로 맞춘다.
+- `site_notices`: id, type, title, content, published_at. `player_stats`: player_id, nickname, escapes, matches. `users`: id, email, nickname, password_hash, is_admin(기본 false), created_at. `user_sessions`: token_hash, user_id, expires_at. `board_posts`: id, user_id, title, content, created_at, updated_at. `board_comments`: id, post_id, user_id, content, created_at. 회원·글을 지우면 딸린 글·댓글도 지워진다(ON DELETE CASCADE). 플레이 기록의 식별자는 인증·게임 결과 수집 구현 시 동일한 player_id로 맞춘다.
 
 SQL 초기화와 설정 파일 로딩은 [Spring Boot 데이터 초기화](https://docs.spring.io/spring-boot/how-to/data-initialization.html), [외부 설정](https://docs.spring.io/spring-boot/reference/features/external-config.html)의 기본 기능을 사용한다.
 

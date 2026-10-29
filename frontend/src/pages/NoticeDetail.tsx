@@ -1,13 +1,28 @@
-import { Link, useParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Page } from '../components/ui/Page';
 import { EmptyState } from '../components/ui/EmptyState';
 import { buttonClass } from '../components/ui/buttonClass';
 import { useApi } from '../hooks/useApi';
+import { useAuth } from '../lib/authContext';
 import { formatDate, noticeLabel, siteApi } from '../lib/site';
 
 export function NoticeDetail() {
   const { id = '' } = useParams();
   const state = useApi(() => siteApi.notice(id), [id]);
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [error, setError] = useState<string | null>(null);
+
+  const remove = async () => {
+    if (!window.confirm('이 공지를 삭제할까요?')) return;
+    try {
+      await siteApi.deleteNotice(id);
+      navigate('/notices');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : '삭제하지 못했습니다.');
+    }
+  };
   return (
     <Page title="공지사항">
       <div className="mx-auto max-w-7xl px-4 pb-20 sm:px-6">
@@ -32,6 +47,16 @@ export function NoticeDetail() {
               <div className="text-fog flex gap-4 text-xs">
                 <span className="text-ember-light">{noticeLabel(state.data.type)}</span>
                 <time dateTime={state.data.publishedAt}>{formatDate(state.data.publishedAt)}</time>
+                {user?.admin && (
+                  <>
+                    <Link to={`/notices/${id}/edit`} className="hover:text-bone">
+                      수정
+                    </Link>
+                    <button type="button" onClick={remove} className="hover:text-bone">
+                      삭제
+                    </button>
+                  </>
+                )}
               </div>
               <h2 className="mt-4 text-2xl font-semibold break-words sm:text-3xl">
                 {state.data.title}
@@ -41,6 +66,11 @@ export function NoticeDetail() {
               {state.data.content}
             </div>
           </article>
+        )}
+        {error && (
+          <p role="alert" className="text-ember-light mt-4 text-sm">
+            {error}
+          </p>
         )}
         <div className="mt-6 border-t border-white/10 pt-6">
           <Link to="/notices" className={buttonClass('secondary')}>

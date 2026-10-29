@@ -23,6 +23,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Transactional
 public class AuthService {
     private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+");
+    private static final String BEARER = "Bearer ";
     private static final int SESSION_DAYS = 30;
     // BCrypt는 72바이트 뒤를 무시하므로 더 긴 비밀번호는 받지 않는다.
     private static final int PASSWORD_MAX_BYTES = 72;
@@ -97,8 +98,10 @@ public class AuthService {
         return new SessionResponse(token, account.user());
     }
 
+    /** Authorization 헤더(Bearer 토큰)의 사용자. 없거나 만료되면 비어 있다. */
     @Transactional(readOnly = true)
-    public Optional<AuthUser> findUser(String token) {
+    public Optional<AuthUser> currentUser(String authorization) {
+        String token = bearerToken(authorization);
         if (token == null) {
             return Optional.empty();
         }
@@ -114,7 +117,24 @@ public class AuthService {
                 .findFirst();
     }
 
-    public void logout(String token) {
+    @Transactional(readOnly = true)
+    public AuthUser requireUser(String authorization) {
+        return currentUser(authorization)
+                .orElseThrow(
+                        () -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."));
+    }
+
+    @Transactional(readOnly = true)
+    public AuthUser requireAdmin(String authorization) {
+        AuthUser user = requireUser(authorization);
+        if (!user.admin()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "관리자만 할 수 있습니다.");
+        }
+        return user;
+    }
+
+    public void logout(String authorization) {
+        String token = bearerToken(authorization);
         if (token != null) {
             jdbc.update("DELETE FROM user_sessions WHERE token_hash = ?", hash(token));
         }
@@ -161,6 +181,12 @@ public class AuthService {
                 || password.getBytes(StandardCharsets.UTF_8).length > PASSWORD_MAX_BYTES) {
             throw badRequest("비밀번호는 8자 이상, 72바이트 이하로 입력해 주세요.");
         }
+    }
+
+    private static String bearerToken(String header) {
+        return header != null && header.startsWith(BEARER)
+                ? header.substring(BEARER.length())
+                : null;
     }
 
     private static String hash(String token) {

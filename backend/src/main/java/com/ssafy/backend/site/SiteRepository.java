@@ -1,8 +1,10 @@
 package com.ssafy.backend.site;
 
+import java.sql.PreparedStatement;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -79,6 +81,40 @@ public class SiteRepository {
                         size,
                         (long) page * size);
         return PageResponse.of(items, page, size, count);
+    }
+
+    @Transactional
+    public long createNotice(String type, String title, String content) {
+        var keys = new GeneratedKeyHolder();
+        jdbc.update(
+                connection -> {
+                    PreparedStatement statement =
+                            connection.prepareStatement(
+                                    "INSERT INTO site_notices (type, title, content) VALUES (?, ?, ?)",
+                                    new String[] {"id"});
+                    statement.setString(1, type);
+                    statement.setString(2, title);
+                    statement.setString(3, content);
+                    return statement;
+                },
+                keys);
+        return keys.getKey().longValue();
+    }
+
+    @Transactional
+    public boolean updateNotice(long id, String type, String title, String content) {
+        return jdbc.update(
+                        "UPDATE site_notices SET type = ?, title = ?, content = ? WHERE id = ?",
+                        type,
+                        title,
+                        content,
+                        id)
+                > 0;
+    }
+
+    @Transactional
+    public boolean deleteNotice(long id) {
+        return jdbc.update("DELETE FROM site_notices WHERE id = ?", id) > 0;
     }
 
     public HomeSummary home() {
