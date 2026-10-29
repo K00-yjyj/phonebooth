@@ -34,7 +34,9 @@ React 19 + Vite 8 + TypeScript 5.9 + Tailwind CSS 4 + React Router 7로 만든 P
 
 `Notice`는 `{ id, type, title, publishedAt }`, `RankingRow`는 `{ rank, playerId, nickname, escapes, matches }`다. `PageResult<T>`는 `{ items: T[], page, size, totalElements, totalPages }`다. API의 page는 0부터, 화면 URL의 page는 1부터 시작한다. size는 1~50이다. 공지는 공개일·ID 내림차순, 랭킹은 탈출 횟수 내림차순이며 동률은 공동 순위다. 같은 순위에서는 playerId 순으로 고정한다.
 
-공지·랭킹은 DB에서 조회하고, 데이터가 없으면 빈 목록을 표시한다. 샘플 공지·플레이 기록은 자동으로 만들지 않는다. 공지 등록 화면·인증 API·Unity 게임 결과 수집은 이번 읽기 API에 포함되지 않는다. 기존 인증 화면이 기대하는 계약은 `POST /api/auth/login` `{ email, password }`, `POST /api/auth/signup` `{ email, nickname, password }` → `{ token, user: { id, nickname } }`다.
+공지·랭킹은 DB에서 조회하고, 데이터가 없으면 빈 목록을 표시한다. 샘플 공지·플레이 기록은 자동으로 만들지 않는다. 공지 등록 화면·Unity 게임 결과 수집은 아직 없다.
+
+인증 API: `POST /api/auth/login` `{ email, password }`, `POST /api/auth/signup` `{ email, nickname, password }` → `{ token, user: { id, nickname, admin } }`. 틀린 비밀번호는 401, 중복 이메일·닉네임은 409, 잘못된 입력은 400이다. `GET /api/auth/me`는 토큰의 사용자(만료·없음 401), `POST /api/auth/logout`은 서버 세션을 지운다(204). 사이트는 시작할 때 `/auth/me`로 저장된 로그인이 유효한지 확인한다.
 
 토큰은 `localStorage`(`lib/authStorage.ts`)에 두고 모든 요청에 `Authorization: Bearer`로 붙인다.
 

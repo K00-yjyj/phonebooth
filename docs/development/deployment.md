@@ -22,6 +22,7 @@ DB 연결 코드와 게임 파일(zip) 배포는 아직 없다(후속 티켓).
 /home/ubuntu/game-server/
   compose.yaml            CI가 deploy/compose.yaml 로 덮어쓴다. 서버에서 직접 고치지 않는다
   postgres_password.txt   PostgreSQL 비밀번호(저장소에 없음, Docker secret)
+  .env                    ADMIN_PASSWORD=<관리자 비밀번호>(저장소에 없음). 백엔드 첫 시작 때 admin@phonebooth.com 관리자를 만든다
   backups/                DB 백업
   host-nginx/             CI가 deploy/host-nginx/ 를 복사. 호스트 Nginx 스니펫 원본
   downloads/              게임 파일 zip 자리. 여기 둔 파일은 http://<EC2>/downloads/<파일명> 으로 내려받는다

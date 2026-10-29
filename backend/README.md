@@ -37,7 +37,20 @@ macOS/Linux에서는 `sh ./gradlew bootRun`을 사용한다.
 
 목록 응답은 `{ items, page, size, totalElements, totalPages }`다. page는 0 이상, size는 1~50이다. 잘못된 분류·페이지는 400이다. 공개일이 지난 글만 공개일·ID 내림차순으로 조회한다. 랭킹은 플레이 횟수가 1 이상인 기록만 탈출 횟수 내림차순으로 조회하며, 동률은 같은 순위(1, 1, 3)를 부여한다. 같은 순위 안에서는 playerId 순으로 고정한다. 상세 응답과 필드 계약은 `frontend/README.md`, `site/` DTO를 따른다.
 
-모든 콘텐츠 API는 읽기 전용이다. 공지 등록·수정 화면, 인증, Unity 결과 수집 API는 아직 구현하지 않았다. 가짜 공지·랭킹은 넣지 않으며, 등록된 기록이 없으면 빈 목록을 반환한다.
+## 인증 API
+
+| 백엔드 직접 호출 | 내용 |
+| --- | --- |
+| `POST /auth/signup` | `{ email, nickname, password }` → 201 `{ token, user: { id, nickname, admin } }`. 중복 이메일·닉네임 409, 잘못된 입력 400 |
+| `POST /auth/login` | `{ email, password }` → `{ token, user }`. 틀리면 401 |
+| `GET /auth/me` | `Authorization: Bearer <token>`의 사용자. 없거나 만료면 401 |
+| `POST /auth/logout` | 해당 토큰의 세션 삭제, 204 |
+
+이메일은 소문자로 저장한다. 닉네임 2~12자, 비밀번호 8자 이상·72바이트 이하(BCrypt 한계). 비밀번호는 BCrypt 해시, 토큰은 무작위 값을 응답으로만 주고 DB에는 SHA-256 해시만 30일 보관한다. 다른 API는 아직 토큰을 요구하지 않는다.
+
+관리자: 시작 시 `app.admin.email`(기본 `admin@phonebooth.com`) 계정이 없으면 `app.admin.password`로 `is_admin = true` 계정(닉네임 `관리자`)을 만든다. 이미 있으면 건드리지 않는다. 로컬 기본 비밀번호는 `phonebooth`, 배포는 서버 `.env`의 `ADMIN_PASSWORD`이며 비어 있으면 만들지 않는다.
+
+모든 콘텐츠 API는 읽기 전용이다. 공지 등록·수정 화면, Unity 결과 수집 API는 아직 구현하지 않았다. 가짜 공지·랭킹은 넣지 않으며, 등록된 기록이 없으면 빈 목록을 반환한다.
 
 ## DB
 
@@ -45,7 +58,7 @@ macOS/Linux에서는 `sh ./gradlew bootRun`을 사용한다.
 - 배포: compose의 `SPRING_PROFILES_ACTIVE=prod`가 PostgreSQL을 선택한다. `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`와 Docker secret `/run/secrets/db_password`를 사용한다. 비밀번호를 저장소·로그에 적지 않는다.
 - 테스트: `src/test/resources/application.properties`의 메모리 H2를 사용하며 테스트 데이터는 트랜잭션 종료 시 되돌린다. 운영·로컬 파일 DB를 건드리지 않는다.
 - `schema.sql`은 시작 시 없는 테이블·인덱스만 생성한다. 기존 데이터를 삭제하거나 초기 샘플을 삽입하지 않는다. 테이블 구조 변경이 필요해지면 별도 마이그레이션을 추가한다.
-- `site_notices`: id, type, title, content, published_at. `player_stats`: player_id, nickname, escapes, matches. 플레이 기록의 식별자는 인증·게임 결과 수집 구현 시 동일한 player_id로 맞춘다.
+- `site_notices`: id, type, title, content, published_at. `player_stats`: player_id, nickname, escapes, matches. `users`: id, email, nickname, password_hash, is_admin(기본 false), created_at. `user_sessions`: token_hash, user_id, expires_at. 플레이 기록의 식별자는 인증·게임 결과 수집 구현 시 동일한 player_id로 맞춘다.
 
 SQL 초기화와 설정 파일 로딩은 [Spring Boot 데이터 초기화](https://docs.spring.io/spring-boot/how-to/data-initialization.html), [외부 설정](https://docs.spring.io/spring-boot/reference/features/external-config.html)의 기본 기능을 사용한다.
 

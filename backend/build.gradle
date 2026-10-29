@@ -24,6 +24,8 @@ dependencies {
 	// /actuator/health: 배포 확인용. 다른 엔드포인트는 노출하지 않는다(application.properties).
 	implementation 'org.springframework.boot:spring-boot-starter-actuator'
 	implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+	// 비밀번호 BCrypt 해시만 쓴다. 필터 체인(spring-boot-starter-security)은 넣지 않는다.
+	implementation 'org.springframework.security:spring-security-crypto'
 	runtimeOnly 'org.postgresql:postgresql'
 	runtimeOnly 'com.h2database:h2'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
