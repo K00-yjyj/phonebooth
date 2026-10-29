@@ -316,19 +316,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1038391116652544
-    m_Localized: 'Article 1 (Site) The worker shall work in the closed factory.
-
-
-      Article
-      2 (Repairs) The worker shall repair {0} zones.
-
-
-      Article 3 (Leaving)
-      After the repairs, the worker leaves by the rooftop elevator.
-
-
-      Article
-      4 (Liability) The company is not liable for anything that happens during work.'
+    m_Localized: "Article 1 (Site) The worker shall work in the closed factory.\n\nArticle 2 (Repairs) The worker shall repair {0} zones.\n\nArticle 3 (Leaving) After the repairs, the worker leaves by the elevator they arrived in.\n\nArticle 4 (Liability) The company is not liable for anything that happens during work."
     m_Metadata:
       m_Items: []
   - m_Id: 1038391179567104
