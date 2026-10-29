@@ -1,43 +1,47 @@
 import { site } from '../content';
+import { ButtonLink } from './ui/Button';
+import { Eyebrow } from './ui/Section';
 
+// 키 비주얼: 괴물 시점의 공장 복도(실제 플레이 화면).
 export function Hero() {
   return (
-    <section id="top" className="relative overflow-hidden">
-      <div className="grid-fog absolute inset-0" aria-hidden="true" />
+    <section id="top" className="relative flex min-h-svh items-end overflow-hidden">
+      <img
+        src="/media/hero-corridor.webp"
+        alt=""
+        className="absolute inset-0 size-full object-cover object-center"
+        fetchPriority="high"
+      />
       <div
-        className="from-ember/35 absolute inset-x-0 top-0 h-[32rem] bg-gradient-to-b to-transparent"
+        className="from-ink via-ink/70 to-ink/20 absolute inset-0 bg-gradient-to-t"
+        aria-hidden="true"
+      />
+      <div
+        className="from-ink/80 absolute inset-0 bg-gradient-to-r via-transparent to-transparent"
         aria-hidden="true"
       />
 
-      <div className="relative mx-auto max-w-6xl px-4 pt-20 pb-16 sm:px-6 sm:pt-28 sm:pb-24 lg:pt-36">
-        <p className="text-ember-light text-xs font-semibold tracking-[0.3em] uppercase sm:text-sm">
-          1~4인 협동 공포 탈출
-        </p>
-        <h1 className="mt-4 max-w-3xl text-4xl leading-tight font-bold tracking-tight sm:text-6xl lg:text-7xl">
+      <div className="relative mx-auto w-full max-w-7xl px-4 pt-32 pb-14 sm:px-6 sm:pb-20">
+        <Eyebrow>1~4인 협동 공포 탈출</Eyebrow>
+        <h1 className="font-display mt-4 max-w-4xl text-5xl leading-[0.95] tracking-tight sm:text-7xl lg:text-8xl">
           {site.name}
         </h1>
-        <p className="text-fog mt-6 max-w-2xl text-lg leading-relaxed sm:text-xl">{site.tagline}</p>
+        <p className="text-bone/80 mt-6 max-w-xl text-base leading-relaxed sm:text-lg">
+          {site.tagline}
+        </p>
 
-        <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-          <a
-            href="#download"
-            className="bg-ember hover:bg-ember-light rounded px-6 py-3 text-center font-semibold transition"
-          >
-            다운로드
-          </a>
-          <a
-            href="#features"
-            className="border-line hover:border-fog rounded border px-6 py-3 text-center font-semibold transition"
-          >
-            게임 알아보기
-          </a>
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <ButtonLink href="#download">다운로드</ButtonLink>
+          <ButtonLink href="#media" variant="secondary">
+            스크린샷 보기
+          </ButtonLink>
         </div>
 
-        <dl className="border-line/60 mt-16 grid grid-cols-1 gap-6 border-t pt-8 sm:grid-cols-3">
+        <dl className="mt-12 flex flex-wrap gap-x-10 gap-y-4 border-t border-white/10 pt-6">
           {site.facts.map((fact) => (
             <div key={fact.label}>
-              <dt className="text-fog text-xs tracking-widest uppercase">{fact.label}</dt>
-              <dd className="mt-1 text-lg font-semibold">{fact.value}</dd>
+              <dt className="text-fog text-[11px] tracking-[0.25em] uppercase">{fact.label}</dt>
+              <dd className="mt-1 font-semibold">{fact.value}</dd>
             </div>
           ))}
         </dl>

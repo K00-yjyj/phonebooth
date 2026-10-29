@@ -1,4 +1,7 @@
 // 페이지 문구. 기획서(docs/design/game-design.md)의 핵심 경험과 네 기둥을 그대로 옮겼다.
+// 이미지는 docs/development/images 의 실제 플레이 화면을 WebP로 변환한 것이다(public/media/).
+import type { IconName } from './components/Icon';
+
 export const site = {
   name: 'Factory Escape',
   tagline: '서로 떨어져 있기 때문에 협력해야 하고, 협력하기 위해 위험한 장소를 찾아가야 합니다.',
@@ -11,7 +14,20 @@ export const site = {
   ],
 } as const;
 
-export const pillars = [
+export const navLinks = [
+  { href: '#about', label: '게임 소개' },
+  { href: '#media', label: '미디어' },
+  { href: '#how-to-play', label: '플레이' },
+  { href: '#faq', label: 'FAQ' },
+] as const;
+
+// 배포 파일이 생기면 downloadUrl 에 주소를 넣는다. null 이면 "준비 중"으로 표시한다.
+export const release: { version: string | null; downloadUrl: string | null } = {
+  version: null,
+  downloadUrl: null,
+};
+
+export const pillars: { title: string; body: string; icon: IconName }[] = [
   {
     title: '떨어져야 이긴다',
     body: '수리 임무는 공장 곳곳에 흩어져 있습니다. 빨리 끝내려면 팀은 갈라져야 합니다.',
@@ -32,6 +48,17 @@ export const pillars = [
     body: '괴물과 팀원의 위치, 누가 죽었는지 알려 주지 않습니다. 침묵이 곧 공포입니다.',
     icon: 'eye',
   },
+];
+
+export const media = [
+  { src: '/media/flashlight-door.webp', alt: '손전등으로 전화부스 문을 비추는 1인칭 화면' },
+  { src: '/media/booth.webp', alt: '어둠 속에 불 켜진 전화부스' },
+  { src: '/media/phone-map.webp', alt: '전화기 화면의 탐사 지도' },
+  { src: '/media/keypad.webp', alt: '보안 코드 키패드' },
+  { src: '/media/generator.webp', alt: '부품을 끼워 수리하는 발전기' },
+  { src: '/media/phone-ringing.webp', alt: '벨이 울리는 전화기와 경고등' },
+  { src: '/media/exploration-map.webp', alt: '층별 탐사 지도 전체 화면' },
+  { src: '/media/lobby-contract.webp', alt: '로비의 작업 계약서와 참가자 목록' },
 ] as const;
 
 export const steps = [
@@ -54,4 +81,23 @@ export const requirements = [
   { label: '네트워크', value: '인터넷 연결 (온라인 협동, 참가 코드로 입장)' },
   { label: '음성', value: '마이크 권장 (전화부스 음성 대화)' },
   { label: '실행', value: '설치 후 바탕화면 아이콘으로 실행' },
+] as const;
+
+export const faq = [
+  {
+    q: '혼자서도 할 수 있나요?',
+    a: '네. 1인 플레이에서는 협동 전용 미션이 빠집니다. 밸런스 기준은 4인입니다.',
+  },
+  {
+    q: '마이크가 꼭 필요한가요?',
+    a: '없어도 플레이할 수 있지만, 전화부스 음성 대화가 핵심이라 마이크를 권장합니다.',
+  },
+  {
+    q: '괴물을 물리칠 수 있나요?',
+    a: '없습니다. 전투·처치·시간 제한이 없고, 숨고 피하며 임무를 끝내는 게임입니다.',
+  },
+  {
+    q: '친구와는 어떻게 같이 하나요?',
+    a: '방장이 만든 참가 코드를 입력하면 같은 공장에 들어갑니다. 별도 서버 설정은 없습니다.',
+  },
 ] as const;

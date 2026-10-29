@@ -2,7 +2,11 @@
 
 React 19 + Vite 8 + TypeScript 5.9 + Tailwind CSS 4로 만든 게임 소개 사이트다. 내비게이션·히어로·특징(기획 네 기둥)·플레이 흐름·다운로드(준비 중)·실행 환경을 한 페이지에 반응형으로 보여 준다. 백엔드 연동은 아직 없다.
 
-문구는 `src/content.ts`, 구역별 컴포넌트는 `src/components/`에 있다. 색·폰트 토큰은 `src/index.css`의 `@theme`(게임 UI 강조색 `#88322C` = `ember`)이며 Tailwind 클래스로 쓴다. Prettier가 클래스 순서를 정렬한다.
+문구·이미지 목록·배포 정보는 `src/content.ts`, 구역별 컴포넌트는 `src/components/`, 공용 UI(`Section`, `Button`, `buttonClass`)는 `src/components/ui/`에 있다. 새 구역은 `Section`으로, 버튼·링크 버튼은 `Button`/`ButtonLink`로 만든다.
+
+색·폰트 토큰은 `src/index.css`의 `@theme`이며 게임 UI 에셋을 따른다: 강조색 `#88322C`(`ember`), 영문 제목 Special Elite(`font-display`), 본문 나눔고딕(`font-sans`). 폰트는 `Assets/_Project/UI/Fonts`의 원본을 웹용 woff2로 줄인 것이고(`public/fonts/`, OFL), 스크린샷은 `docs/development/images`의 실제 플레이 화면을 WebP로 변환한 것이다(`public/media/`). 목업 데이터는 쓰지 않는다. Prettier가 Tailwind 클래스 순서를 정렬한다.
+
+게임 파일이 공개되면 `src/content.ts`의 `release.downloadUrl`에 주소를 넣으면 다운로드 버튼이 활성화된다.
 
 ## 설치
 

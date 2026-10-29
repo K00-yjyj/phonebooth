@@ -1,40 +1,44 @@
-import { requirements } from '../content';
+import { release, requirements } from '../content';
+import { Button, ButtonLink } from './ui/Button';
+import { Eyebrow, Section } from './ui/Section';
 
-// 게임 파일이 서버 downloads/ 에 올라가면 href를 연결하고 disabled를 뺀다.
 export function Download() {
   return (
-    <section id="download" className="border-line/60 border-t">
-      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
-        <div className="bg-surface border-line grid grid-cols-1 gap-10 rounded-lg border p-6 sm:p-10 lg:grid-cols-5">
+    <Section id="download">
+      <div className="border-ember/40 from-ember/25 via-surface to-surface relative overflow-hidden rounded-xl border bg-gradient-to-br p-6 sm:p-12">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-5">
           <div className="lg:col-span-3">
-            <p className="text-ember-light text-xs font-semibold tracking-[0.3em] uppercase">
-              다운로드
-            </p>
-            <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+            <Eyebrow>다운로드</Eyebrow>
+            <h2 className="font-display mt-3 text-3xl tracking-tight sm:text-4xl lg:text-5xl">
               공장에 들어갈 준비
             </h2>
-            <p className="text-fog mt-4 leading-relaxed">
-              게임 파일은 준비 중입니다. 공개되면 이 버튼으로 설치 파일을 받을 수 있습니다.
+            <p className="text-fog mt-5 max-w-lg leading-relaxed">
+              {release.downloadUrl
+                ? '설치 파일을 받아 실행하면 바로 플레이할 수 있습니다.'
+                : '설치 파일을 받아 실행하면 바로 플레이할 수 있습니다. 지금은 테스트 빌드를 준비하고 있으며, 공개되는 즉시 이곳에서 받을 수 있습니다.'}
             </p>
-            <button
-              type="button"
-              disabled
-              className="bg-ember mt-8 w-full rounded px-6 py-3 font-semibold opacity-50 sm:w-auto"
-            >
-              준비 중
-            </button>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+              {release.downloadUrl ? (
+                <ButtonLink href={release.downloadUrl} download>
+                  Windows용 다운로드{release.version ? ` · ${release.version}` : ''}
+                </ButtonLink>
+              ) : (
+                <Button disabled>Windows용 다운로드 · 준비 중</Button>
+              )}
+              <span className="text-fog text-sm">무료 · 한국어 · 1~4인</span>
+            </div>
           </div>
 
-          <dl className="border-line/60 grid grid-cols-1 gap-4 border-t pt-8 lg:col-span-2 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10">
+          <dl className="grid grid-cols-1 gap-4 border-t border-white/10 pt-8 sm:grid-cols-2 lg:col-span-2 lg:grid-cols-1 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10">
             {requirements.map((item) => (
               <div key={item.label}>
-                <dt className="text-fog text-xs tracking-widest uppercase">{item.label}</dt>
+                <dt className="text-fog text-[11px] tracking-[0.25em] uppercase">{item.label}</dt>
                 <dd className="mt-1 text-sm">{item.value}</dd>
               </div>
             ))}
           </dl>
         </div>
       </div>
-    </section>
+    </Section>
   );
 }

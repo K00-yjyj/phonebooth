@@ -1,25 +1,20 @@
 import { useState } from 'react';
-import { site } from '../content';
-
-const links = [
-  { href: '#features', label: '특징' },
-  { href: '#how-to-play', label: '플레이' },
-  { href: '#download', label: '다운로드' },
-];
+import { navLinks, site } from '../content';
+import { buttonClass } from './ui/buttonClass';
 
 export function Nav() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="border-line/60 bg-ink/80 sticky top-0 z-20 border-b backdrop-blur">
-      <nav className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-        <a href="#top" className="flex items-center gap-2 font-semibold tracking-wide">
+    <header className="bg-ink/70 fixed inset-x-0 top-0 z-30 border-b border-white/5 backdrop-blur-md">
+      <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
+        <a href="#top" className="font-display flex items-center gap-2 text-lg tracking-wider">
           <span className="bg-ember inline-block size-2.5 rounded-sm" aria-hidden="true" />
           {site.name}
         </a>
 
         <ul className="text-fog hidden items-center gap-8 text-sm md:flex">
-          {links.map((link) => (
+          {navLinks.map((link) => (
             <li key={link.href}>
               <a href={link.href} className="hover:text-bone transition">
                 {link.label}
@@ -30,7 +25,7 @@ export function Nav() {
 
         <a
           href="#download"
-          className="bg-ember hover:bg-ember-light hidden rounded px-4 py-2 text-sm font-semibold transition md:inline-block"
+          className={buttonClass('primary', 'hidden px-4 py-2 text-sm shadow-none md:inline-flex')}
         >
           다운로드
         </a>
@@ -55,8 +50,8 @@ export function Nav() {
       </nav>
 
       {open && (
-        <ul className="border-line/60 bg-surface border-t px-4 py-3 md:hidden">
-          {links.map((link) => (
+        <ul className="bg-surface border-t border-white/5 px-4 py-3 md:hidden">
+          {[...navLinks, { href: '#download', label: '다운로드' }].map((link) => (
             <li key={link.href}>
               <a
                 href={link.href}

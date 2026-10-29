@@ -1,6 +1,21 @@
 @import 'tailwindcss';
 
-/* 게임 UI와 같은 검붉은 강조색(#88322C). docs/development/team-agreements.md */
+/* 게임 UI 에셋과 같은 글꼴. 영문 제목은 Special Elite, 본문은 나눔고딕(둘 다 OFL, public/fonts/README.txt). */
+@font-face {
+  font-family: 'Special Elite';
+  src: url('/fonts/SpecialElite.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Nanum Gothic';
+  src: url('/fonts/NanumGothic.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+/* 게임 UI와 같은 검붉은 강조색(#88322C)과 어두운 공장 톤. docs/development/ui-asset-skin.md */
 @theme {
   --color-ember: #88322c;
   --color-ember-light: #c0463c;
@@ -9,8 +24,8 @@
   --color-line: #2a2224;
   --color-fog: #9a9093;
   --color-bone: #efe9e8;
-  --font-sans:
-    'Pretendard Variable', Pretendard, system-ui, 'Segoe UI', 'Malgun Gothic', sans-serif;
+  --font-sans: 'Nanum Gothic', system-ui, 'Segoe UI', 'Malgun Gothic', sans-serif;
+  --font-display: 'Special Elite', 'Nanum Gothic', system-ui, sans-serif;
 }
 
 html {
@@ -19,13 +34,4 @@ html {
 
 body {
   @apply bg-ink text-bone font-sans antialiased;
-}
-
-/* 어두운 공장 느낌의 격자 배경. 히어로에서만 쓴다. */
-.grid-fog {
-  background-image:
-    linear-gradient(rgba(239, 233, 232, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(239, 233, 232, 0.04) 1px, transparent 1px);
-  background-size: 48px 48px;
-  mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
 }
