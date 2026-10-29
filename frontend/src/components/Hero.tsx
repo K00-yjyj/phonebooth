@@ -1,4 +1,5 @@
 import { site } from '../content';
+import { GameStartButton } from './GameStartButton';
 import { ButtonLink } from './ui/Button';
 import { Eyebrow } from './ui/Section';
 
@@ -21,7 +22,7 @@ export function Hero() {
         aria-hidden="true"
       />
 
-      <div className="relative mx-auto w-full max-w-7xl px-4 pt-32 pb-14 sm:px-6 sm:pb-20">
+      <div className="relative mx-auto w-full max-w-7xl px-4 pt-40 pb-14 sm:px-6 sm:pb-20">
         <Eyebrow>1~4인 협동 공포 탈출</Eyebrow>
         <h1 className="font-display mt-4 max-w-4xl text-5xl leading-[0.95] tracking-tight sm:text-7xl lg:text-8xl">
           {site.name}
@@ -30,10 +31,10 @@ export function Hero() {
           {site.tagline}
         </p>
 
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-          <ButtonLink href="#download">다운로드</ButtonLink>
-          <ButtonLink href="#media" variant="secondary">
-            스크린샷 보기
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-start">
+          <GameStartButton />
+          <ButtonLink href="#download" variant="secondary">
+            다운로드
           </ButtonLink>
         </div>
 

@@ -4,7 +4,7 @@ import { Section } from './ui/Section';
 export function HowToPlay() {
   return (
     <Section
-      id="how-to-play"
+      id="guide"
       eyebrow="플레이"
       title="한 판은 이렇게 흘러갑니다"
       className="overflow-hidden"

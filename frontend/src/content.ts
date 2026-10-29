@@ -3,7 +3,7 @@
 import type { IconName } from './components/Icon';
 
 export const site = {
-  name: 'Factory Escape',
+  name: 'PHONE BOOTH',
   tagline: '서로 떨어져 있기 때문에 협력해야 하고, 협력하기 위해 위험한 장소를 찾아가야 합니다.',
   description:
     '폐쇄된 공장에 투입된 작업자들이 제한된 통신과 전화부스로 협력하고, 괴물을 피해 수리 임무를 마친 뒤 탈출하는 1~4인 협동 공포 탈출 게임입니다.',
@@ -12,13 +12,17 @@ export const site = {
     { label: '플랫폼', value: 'Windows PC' },
     { label: '한 판', value: '약 20~30분' },
   ],
+  // 설치된 게임을 사이트에서 바로 실행하는 URL 스킴. 게임 설치기가 Windows에 등록한다.
+  launchScheme: 'phonebooth://play',
 } as const;
 
 export const navLinks = [
-  { href: '#about', label: '게임 소개' },
-  { href: '#media', label: '미디어' },
-  { href: '#how-to-play', label: '플레이' },
-  { href: '#faq', label: 'FAQ' },
+  { href: '/#about', label: '게임소개' },
+  { href: '/#notices', label: '공지사항' },
+  { href: '/#ranking', label: '랭킹' },
+  { href: '/#media', label: '미디어' },
+  { href: '/#guide', label: '가이드' },
+  { href: '/#download', label: '다운로드' },
 ] as const;
 
 // 배포 파일이 생기면 downloadUrl 에 주소를 넣는다. null 이면 "준비 중"으로 표시한다.
@@ -80,7 +84,7 @@ export const requirements = [
   { label: '운영체제', value: 'Windows 10 / 11 (64비트)' },
   { label: '네트워크', value: '인터넷 연결 (온라인 협동, 참가 코드로 입장)' },
   { label: '음성', value: '마이크 권장 (전화부스 음성 대화)' },
-  { label: '실행', value: '설치 후 바탕화면 아이콘으로 실행' },
+  { label: '실행', value: '설치 후 사이트의 게임 시작 버튼 또는 바탕화면 아이콘' },
 ] as const;
 
 export const faq = [

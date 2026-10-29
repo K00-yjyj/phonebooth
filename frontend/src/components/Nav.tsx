@@ -1,19 +1,23 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { navLinks, site } from '../content';
+import { GameStartButton } from './GameStartButton';
+import { TopBar } from './TopBar';
 import { buttonClass } from './ui/buttonClass';
 
 export function Nav() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="bg-ink/70 fixed inset-x-0 top-0 z-30 border-b border-white/5 backdrop-blur-md">
-      <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
-        <a href="#top" className="font-display flex items-center gap-2 text-lg tracking-wider">
+    <header className="bg-ink/80 fixed inset-x-0 top-0 z-30 backdrop-blur-md">
+      <TopBar />
+      <nav className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-4 py-3 sm:px-6">
+        <Link to="/" className="font-display flex items-center gap-2 text-xl tracking-wider">
           <span className="bg-ember inline-block size-2.5 rounded-sm" aria-hidden="true" />
           {site.name}
-        </a>
+        </Link>
 
-        <ul className="text-fog hidden items-center gap-8 text-sm md:flex">
+        <ul className="text-fog hidden items-center gap-7 text-sm lg:flex">
           {navLinks.map((link) => (
             <li key={link.href}>
               <a href={link.href} className="hover:text-bone transition">
@@ -23,16 +27,19 @@ export function Nav() {
           ))}
         </ul>
 
-        <a
-          href="#download"
-          className={buttonClass('primary', 'hidden px-4 py-2 text-sm shadow-none md:inline-flex')}
-        >
-          다운로드
-        </a>
+        <div className="hidden items-center gap-2 lg:flex">
+          <a
+            href="/#download"
+            className={buttonClass('secondary', 'px-4 py-2 text-sm backdrop-blur-none')}
+          >
+            다운로드
+          </a>
+          <GameStartButton className="[&_button]:px-5 [&_button]:py-2 [&_button]:text-sm [&_p]:hidden" />
+        </div>
 
         <button
           type="button"
-          className="border-line rounded border p-2 md:hidden"
+          className="border-line rounded border p-2 lg:hidden"
           aria-expanded={open}
           aria-label="메뉴"
           onClick={() => setOpen((value) => !value)}
@@ -50,19 +57,22 @@ export function Nav() {
       </nav>
 
       {open && (
-        <ul className="bg-surface border-t border-white/5 px-4 py-3 md:hidden">
-          {[...navLinks, { href: '#download', label: '다운로드' }].map((link) => (
-            <li key={link.href}>
-              <a
-                href={link.href}
-                className="hover:text-ember-light block py-2"
-                onClick={() => setOpen(false)}
-              >
-                {link.label}
-              </a>
-            </li>
-          ))}
-        </ul>
+        <div className="bg-surface border-t border-white/5 px-4 py-3 lg:hidden">
+          <ul>
+            {navLinks.map((link) => (
+              <li key={link.href}>
+                <a
+                  href={link.href}
+                  className="hover:text-ember-light block py-2"
+                  onClick={() => setOpen(false)}
+                >
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+          <GameStartButton className="mt-3" />
+        </div>
       )}
     </header>
   );

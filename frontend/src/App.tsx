@@ -1,24 +1,20 @@
-import { About } from './components/About';
-import { Download } from './components/Download';
-import { Faq } from './components/Faq';
+import { Route, Routes } from 'react-router-dom';
 import { Footer } from './components/Footer';
-import { Hero } from './components/Hero';
-import { HowToPlay } from './components/HowToPlay';
-import { Media } from './components/Media';
 import { Nav } from './components/Nav';
+import { Home } from './pages/Home';
+import { Login } from './pages/Login';
+import { Signup } from './pages/Signup';
 
 function App() {
   return (
     <>
       <Nav />
-      <main>
-        <Hero />
-        <About />
-        <Media />
-        <HowToPlay />
-        <Download />
-        <Faq />
-      </main>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
+        <Route path="*" element={<Home />} />
+      </Routes>
       <Footer />
     </>
   );
