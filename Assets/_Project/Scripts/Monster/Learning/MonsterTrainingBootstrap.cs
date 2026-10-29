@@ -40,11 +40,10 @@ namespace FactoryEscape.Monster.Learning
             while (true)
             {
                 yield return BeginEpisode();
-                float endsAt = Time.time + _episodeSeconds;
+                float startedAt = Time.time;
+                float endsAt = startedAt + _episodeSeconds;
                 yield return new WaitUntil(() => Time.time >= endsAt || AllBotsDead());
-                Debug.Log(
-                    $"[MonsterTraining] {_episode}판 끝, {(AllBotsDead() ? "전원 사망" : "시간 종료")}"
-                );
+                LogEpisodeEnd(Time.time - startedAt);
                 EndEpisode();
 
                 // Destroy는 프레임이 끝날 때 지운다. 한 프레임 쉬지 않으면 옛 맵이 남은 채로 새 맵이 생기고,
@@ -68,6 +67,23 @@ namespace FactoryEscape.Monster.Learning
 
             SpawnBots();
             SpawnMonster();
+        }
+
+        // 학습 설정을 정할 때 판 길이와 결정 수를 보는 근거. 서버 학습 로그에서도 같은 줄을 센다.
+        private void LogEpisodeEnd(float elapsed)
+        {
+            string reason = AllBotsDead() ? "전원 사망" : "시간 종료";
+            int decisions = 0;
+            int chases = 0;
+            if (_monster != null && _monster.TryGetComponent(out MonsterAgent agent))
+            {
+                decisions = agent.DecisionCount;
+                chases = agent.ChaseCount;
+            }
+
+            Debug.Log(
+                $"[MonsterTraining] {_episode}판 끝, {reason}, {elapsed:F0}초, 결정 {decisions}회, 추격 {chases}회"
+            );
         }
 
         private void EndEpisode()

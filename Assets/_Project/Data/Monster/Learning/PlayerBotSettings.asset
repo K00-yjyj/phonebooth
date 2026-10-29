@@ -20,6 +20,10 @@ MonoBehaviour:
   _staminaDrainPerSecond: 20
   _staminaRecoveryPerSecond: 20
   _minimumStaminaToResume: 30
+  _exhaustionCapPenalty: 0.1
+  _minimumStaminaCap: 0.5
+  _capRecoveryDelay: 30
+  _capRecoveryPerSecond: 0.01
   _missionWeight: 4
   _phoneWeight: 2
   _batteryWeight: 1

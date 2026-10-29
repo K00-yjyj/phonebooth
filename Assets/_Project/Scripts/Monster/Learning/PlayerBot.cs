@@ -70,6 +70,8 @@ namespace FactoryEscape.Monster.Learning
         private bool _wantsRun;
         private float _stamina;
         private bool _exhausted;
+        private float _staminaCap = 1f;
+        private float _lastRunTime = float.NegativeInfinity;
         private bool _restOnArrival;
         private float _stateEndsAt;
         private Vector3 _lastPosition;
@@ -377,19 +379,41 @@ namespace FactoryEscape.Monster.Learning
         }
 
         // 플레이어와 같은 규칙: 달리면 줄고, 바닥나면 걷다가 일정량이 차야 다시 달린다.
+        // 탈진할 때마다 최대치가 깎여 쫓길수록 결국 잡히고, 한동안 달리지 않아야 천천히 돌아온다.
         private void UpdateStamina()
         {
             bool moving = _state == State.Travel || _state == State.Flee;
             bool running = moving && _wantsRun && !_exhausted;
+            if (running)
+            {
+                _lastRunTime = Time.time;
+            }
+            else if (Time.time - _lastRunTime >= _settings.CapRecoveryDelay)
+            {
+                _staminaCap = Mathf.Min(
+                    1f,
+                    _staminaCap + _settings.CapRecoveryPerSecond * Time.deltaTime
+                );
+            }
+
             float change = running
                 ? -_settings.StaminaDrainPerSecond * Time.deltaTime
                 : _settings.StaminaRecoveryPerSecond * Time.deltaTime;
-            _stamina = Mathf.Clamp(_stamina + change, 0f, _settings.MaximumStamina);
+            _stamina = Mathf.Clamp(_stamina + change, 0f, _settings.MaximumStamina * _staminaCap);
 
             if (running && _stamina <= 0f)
             {
                 _exhausted = true;
                 running = false;
+                _staminaCap = Mathf.Max(
+                    _settings.MinimumStaminaCap,
+                    _staminaCap - _settings.ExhaustionCapPenalty
+                );
+                // 평소 이동 중 탈진하면 남은 길은 걷는다. 도망칠 때만 차는 대로 다시 달린다.
+                if (_state != State.Flee)
+                {
+                    _wantsRun = false;
+                }
             }
             else if (_exhausted && _stamina >= _settings.MinimumStaminaToResume)
             {
