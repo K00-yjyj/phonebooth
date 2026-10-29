@@ -61,8 +61,9 @@ services:
     volumes:
       - ./downloads:/usr/share/nginx/downloads:ro
 
+    # 호스트 Nginx(80·443, HTTPS)가 127.0.0.1:8081 로 넘긴다. 외부에 직접 열지 않는다. deploy/host-nginx/ 참고.
     ports:
-      - "80:80"
+      - "127.0.0.1:8081:80"
 
 volumes:
   pg_data:

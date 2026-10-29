@@ -22,21 +22,34 @@ DB 연결 코드와 게임 파일(zip) 배포는 아직 없다(후속 티켓).
   compose.yaml            CI가 deploy/compose.yaml 로 덮어쓴다. 서버에서 직접 고치지 않는다
   postgres_password.txt   PostgreSQL 비밀번호(저장소에 없음, Docker secret)
   backups/                DB 백업
+  host-nginx/             CI가 deploy/host-nginx/ 를 복사. 호스트 Nginx 스니펫 원본
   downloads/              게임 파일 zip 자리. 여기 둔 파일은 http://<EC2>/downloads/<파일명> 으로 내려받는다
   frontend-dist/          예전 자리. 사이트는 이미지에 포함되므로 쓰지 않는다
 ```
 
 - `db`: `postgres:18`, DB `game`, 사용자 `game_admin`, 데이터는 볼륨 `game-server_pg_data`. 포트는 호스트에 열지 않고 compose 네트워크 안에서만 접근한다.
 - `backend`: 호스트 8080 → 컨테이너 8080. `db` 헬스체크 통과 후 시작한다. `DB_HOST`·`DB_PORT`·`DB_NAME`·`DB_USER`·`DB_PASSWORD_FILE` 환경 변수를 받는다(현재 코드는 아직 읽지 않는다).
-- `web`: 호스트 80 → 컨테이너 80. Nginx가 사이트를 서빙하고 `/downloads/`는 서버 `downloads/` 폴더, `/api/`는 `backend:8080`으로 넘긴다(`frontend/nginx/default.conf`).
+- `web`: `127.0.0.1:8081` → 컨테이너 80. 컨테이너 안 Nginx가 사이트를 서빙하고 `/downloads/`는 서버 `downloads/` 폴더, `/api/`는 `backend:8080`으로 넘긴다(`frontend/nginx/default.conf`).
+- **호스트 Nginx**(EC2에 직접 설치, Certbot으로 `k15e107.p.ssafy.io` HTTPS): 80·443을 받아 `/`를 `127.0.0.1:8081`로 넘긴다. 설정은 `deploy/host-nginx/game-web.conf`를 `/etc/nginx/snippets/`에 두고 `sites-available/default`의 `location /` 블록을 `include snippets/game-web.conf;`로 바꾼 것이다. 사이트 주소는 `https://k15e107.p.ssafy.io/`, 백엔드는 `https://k15e107.p.ssafy.io/api/`.
 - GitLab Runner는 컨테이너(`gitlab-runner`, 태그 `backend-linux`)다. `/etc/gitlab-runner/config.toml`의 `[runners.docker]`에 다음 볼륨이 있어야 배포 작업이 호스트 도커와 서버 폴더를 쓸 수 있다.
 
 ```toml
 volumes = ["/var/run/docker.sock:/var/run/docker.sock", "/home/ubuntu/game-server:/home/ubuntu/game-server", "/cache"]
 ```
 
-- 보안 그룹: 80(사이트)·8080(백엔드) 인바운드를 연다. 사이트가 `/api/`로만 백엔드를 쓰게 되면 8080은 닫아도 된다.
+- 보안 그룹: 80·443(호스트 Nginx)·8080(백엔드 직접 접근)이 열려 있다. 8081은 로컬 전용이라 열지 않는다. 클라이언트가 `/api/`로만 백엔드를 쓰게 되면 8080은 닫아도 된다.
 - 배포 작업은 호스트 도커 소켓을 쓰므로 CI 작업이 서버의 모든 컨테이너를 제어할 수 있다. 러너는 이 프로젝트 전용으로 둔다.
+
+### 호스트 Nginx 설치(한 번)
+
+```sh
+sudo cp /etc/nginx/sites-available/default /etc/nginx/sites-available/default.bak
+sudo cp /home/ubuntu/game-server/host-nginx/game-web.conf /etc/nginx/snippets/game-web.conf
+sudo perl -0pi -e 's/location \/ \{[^}]*\}/include snippets\/game-web.conf;/g' /etc/nginx/sites-available/default
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+`deploy-frontend`가 `deploy/host-nginx/`를 서버 `host-nginx/`로 복사해 두므로 스니펫은 거기서 가져온다. 스니펫 내용을 바꾸면 위 두 번째 줄부터 다시 실행한다.
 
 ## 수동 배포·확인·되돌리기
 
