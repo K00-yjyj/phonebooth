@@ -13,6 +13,10 @@ import { MediaPage } from './pages/MediaPage';
 import { Guide } from './pages/Guide';
 import { DownloadPage } from './pages/DownloadPage';
 import { NotFound } from './pages/NotFound';
+import { NoticeWrite } from './pages/NoticeWrite';
+import { Board } from './pages/Board';
+import { BoardPost } from './pages/BoardPost';
+import { BoardWrite } from './pages/BoardWrite';
 import { navLinks, site } from './content';
 
 const legacyPaths: Record<string, string> = {
@@ -38,13 +42,15 @@ function RouteEffects() {
       navLinks.find((link) => link.href === pathname)?.label ??
       (pathname.startsWith('/notices/')
         ? '공지사항'
-        : pathname === '/download'
-          ? '다운로드'
-          : pathname === '/login'
-            ? '로그인'
-            : pathname === '/signup'
-              ? '회원가입'
-              : '페이지 안내');
+        : pathname.startsWith('/board/')
+          ? '자유게시판'
+          : pathname === '/download'
+            ? '다운로드'
+            : pathname === '/login'
+              ? '로그인'
+              : pathname === '/signup'
+                ? '회원가입'
+                : '페이지 안내');
     document.title = `${title} | ${site.name}`;
     if (hash) {
       document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
@@ -64,7 +70,13 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/about" element={<GameInfo />} />
         <Route path="/notices" element={<Notices />} />
+        <Route path="/notices/write" element={<NoticeWrite />} />
         <Route path="/notices/:id" element={<NoticeDetail />} />
+        <Route path="/notices/:id/edit" element={<NoticeWrite />} />
+        <Route path="/board" element={<Board />} />
+        <Route path="/board/write" element={<BoardWrite />} />
+        <Route path="/board/:id" element={<BoardPost />} />
+        <Route path="/board/:id/edit" element={<BoardWrite />} />
         <Route path="/ranking" element={<Rankings />} />
         <Route path="/media" element={<MediaPage />} />
         <Route path="/guide" element={<Guide />} />

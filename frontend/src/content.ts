@@ -20,6 +20,7 @@ export const navLinks = [
   { href: '/', label: '메인' },
   { href: '/about', label: '게임소개' },
   { href: '/notices', label: '공지사항' },
+  { href: '/board', label: '자유게시판' },
   { href: '/ranking', label: '랭킹' },
   { href: '/media', label: '미디어' },
   { href: '/guide', label: '가이드' },
