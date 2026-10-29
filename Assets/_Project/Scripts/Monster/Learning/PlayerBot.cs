@@ -23,17 +23,22 @@ namespace FactoryEscape.Monster.Learning
 
         private enum Goal
         {
-            Mission,
+            Job,
             Phone,
             Battery,
             Room,
             Companion,
+            Escape,
         }
 
         private const string MarkersPath = "GeneratedMap/SpawnMarkers";
         private const float ArriveDistance = 1f;
         private const float SightCheckInterval = 0.25f;
         private const float EyeHeight = 1.6f;
+
+        // 가장 긴 맵(132 m)을 걸어서 건너는 시간보다 넉넉하게. 넘기면 길이 막힌 것으로 본다.
+        private const float TravelTimeoutSeconds = 120f;
+        private const float PathRetrySeconds = 3f;
 
         private static readonly List<PlayerBot> _active = new List<PlayerBot>();
 
@@ -44,7 +49,6 @@ namespace FactoryEscape.Monster.Learning
         [SerializeField]
         private MonsterSettings _monsterSettings;
 
-        private readonly List<Vector3> _missions = new List<Vector3>();
         private readonly List<Vector3> _phones = new List<Vector3>();
         private readonly List<Vector3> _batteries = new List<Vector3>();
         private readonly Dictionary<Transform, Sighting> _sightings =
@@ -82,6 +86,19 @@ namespace FactoryEscape.Monster.Learning
         private float _talkEndsAt;
         private float _nextTalkAt;
         private float _nextSightCheckAt;
+        private TrainingRole _role;
+        private Vector3 _rolePosition;
+        private float _roleWaitStart;
+        private float _travelStartedAt;
+        private float _travelDeadline;
+        private float _pathBrokenSince = -1f;
+
+        public static IReadOnlyList<PlayerBot> Active => _active;
+        public PlayerBotSettings Settings => _settings;
+        public MonsterSettings MonsterSettings => _monsterSettings;
+
+        // 탈출한 봇은 꺼지므로 Active에서 빠진다. 죽은 봇은 시체로 남는다.
+        public bool IsAlive => _state != State.Dead && !_health.IsDead;
 
         private void Awake()
         {
@@ -152,7 +169,17 @@ namespace FactoryEscape.Monster.Learning
             {
                 case State.Travel:
                     EmitFootsteps();
-                    if (HasArrived())
+                    if (IsTravelStuck())
+                    {
+                        if (_role != null)
+                        {
+                            TrainingMatch.Current?.LogStuck(_role, transform.position, "이동 중");
+                        }
+
+                        ReleaseRole(ReleaseReason.Stuck);
+                        StartRest();
+                    }
+                    else if (HasArrived())
                     {
                         if (_restOnArrival)
                         {
@@ -166,11 +193,18 @@ namespace FactoryEscape.Monster.Learning
 
                     break;
                 case State.Work:
-                    EmitWorkNoise();
-                    if (Time.time >= _stateEndsAt)
+                    if (_goal == Goal.Job)
                     {
-                        _onCall = false;
-                        PickGoal();
+                        UpdateJob();
+                    }
+                    else if (_goal != Goal.Escape)
+                    {
+                        EmitWorkNoise();
+                        if (Time.time >= _stateEndsAt)
+                        {
+                            _onCall = false;
+                            PickGoal();
+                        }
                     }
 
                     break;
@@ -210,9 +244,6 @@ namespace FactoryEscape.Monster.Learning
             {
                 switch (marker.name)
                 {
-                    case "MissionSpawnPoint":
-                        _missions.Add(marker.position);
-                        break;
                     case "TelephoneSpawnPoint":
                         _phones.Add(marker.position);
                         break;
@@ -225,15 +256,33 @@ namespace FactoryEscape.Monster.Learning
         }
 
         // 갈 수 없는 목표(다른 층이 끊긴 경우 등)는 다시 뽑는다. 계속 실패하면 잠깐 쉬고 다시 고른다.
+        // 탈출 목표를 채웠으면 다른 일은 접고 엘리베이터로 간다.
         private void PickGoal()
         {
             _restOnArrival = false;
             _target.IsFlashlightOn = Random.value < _flashlightUse;
             bool run = Random.value < _noisiness * (1f - 0.5f * _caution);
+            TrainingMatch match = TrainingMatch.Current;
+
+            if (match != null && match.GoalReached && TryTravel(match.BoardingSpot(this), run))
+            {
+                _goal = Goal.Escape;
+                return;
+            }
 
             for (int attempt = 0; attempt < 8; attempt++)
             {
-                Goal goal = RollGoal();
+                Goal goal = RollGoal(match);
+                if (goal == Goal.Job)
+                {
+                    if (TryClaimJob(match, run))
+                    {
+                        return;
+                    }
+
+                    continue;
+                }
+
                 if (TryGetGoalPosition(goal, out Vector3 position) && TryTravel(position, run))
                 {
                     _goal = goal;
@@ -244,20 +293,40 @@ namespace FactoryEscape.Monster.Learning
             StartRest();
         }
 
-        private Goal RollGoal()
+        private bool TryClaimJob(TrainingMatch match, bool run)
+        {
+            if (!match.TryClaim(this, out TrainingRole role))
+            {
+                return false;
+            }
+
+            if (!TryTravel(role.Position, run))
+            {
+                match.LogStuck(role, transform.position, "출발");
+                match.Release(role, ReleaseReason.Stuck);
+                return false;
+            }
+
+            _role = role;
+            _rolePosition = role.Position;
+            _goal = Goal.Job;
+            return true;
+        }
+
+        private Goal RollGoal(TrainingMatch match)
         {
             if (Random.value < _companionship && _active.Count > 1)
             {
                 return Goal.Companion;
             }
 
-            float mission = _missions.Count > 0 ? _settings.MissionWeight : 0f;
+            float mission = match != null && match.HasOpenRole(this) ? _settings.MissionWeight : 0f;
             float phone = _phones.Count > 0 ? _settings.PhoneWeight : 0f;
             float battery = _batteries.Count > 0 ? _settings.BatteryWeight : 0f;
             float pick = Random.value * (mission + phone + battery + _settings.RoomWeight);
             if (pick < mission)
             {
-                return Goal.Mission;
+                return Goal.Job;
             }
 
             pick -= mission;
@@ -275,8 +344,6 @@ namespace FactoryEscape.Monster.Learning
             position = default;
             switch (goal)
             {
-                case Goal.Mission:
-                    return TryPick(_missions, out position);
                 case Goal.Phone:
                     return TryPick(_phones, out position);
                 case Goal.Battery:
@@ -316,8 +383,41 @@ namespace FactoryEscape.Monster.Learning
             _wantsRun = run;
             _agent.SetPath(_path);
             _distanceSinceStep = 0f;
+            _travelStartedAt = Time.time;
+            _travelDeadline = Time.time + TravelTimeoutSeconds;
+            _pathBrokenSince = -1f;
             _state = State.Travel;
             return true;
+        }
+
+        // 출발할 땐 갈 수 있었어도 시체·닫힌 문이 길을 막으면 경로가 끊긴다. 그대로 두면 영원히 서 있는다.
+        private bool IsTravelStuck()
+        {
+            // remainingDistance는 목적지가 멀면 무한대를 돌려주므로 막힘 판정에 쓰지 않는다.
+            // 문이 닫히거나 시체가 길을 막으면 경로가 잠깐 끊기므로 다시 찾아보고, 몇 초 지나도 안 이어지면 포기한다.
+            if (Time.time >= _travelDeadline)
+            {
+                return true;
+            }
+
+            if (
+                Time.time - _travelStartedAt <= 1f
+                || _agent.pathPending
+                || _agent.pathStatus == NavMeshPathStatus.PathComplete
+            )
+            {
+                _pathBrokenSince = -1f;
+                return false;
+            }
+
+            if (_pathBrokenSince < 0f)
+            {
+                _pathBrokenSince = Time.time;
+                _agent.SetDestination(_agent.destination);
+                return false;
+            }
+
+            return Time.time - _pathBrokenSince > PathRetrySeconds;
         }
 
         private bool HasArrived()
@@ -325,16 +425,104 @@ namespace FactoryEscape.Monster.Learning
             return !_agent.pathPending && _agent.remainingDistance <= ArriveDistance;
         }
 
+        // 미션 역할은 미션이 끝내 줄 때까지, 탈출은 출발할 때까지 머문다. 나머지는 정해진 시간만 머문다.
         private void StartWork()
         {
-            bool busy = _goal == Goal.Mission || _goal == Goal.Phone;
             _state = State.Work;
-            _stateEndsAt = Time.time + Roll(busy ? _settings.WorkSeconds : _settings.LingerSeconds);
+            _stateEndsAt =
+                Time.time
+                + Roll(_goal == Goal.Phone ? _settings.WorkSeconds : _settings.LingerSeconds);
             _ringsLeft = _settings.PhoneRings;
             _nextWorkNoiseAt = Time.time;
+            _roleWaitStart = Time.time;
         }
 
-        // 미션은 기계 소리를 반복한다. 전화는 벨이 몇 번 울린 뒤 통화로 넘어가고, 통화 중에는 말을 한다.
+        // 역할의 지시대로 작업한다. 자리가 바뀌면 옮기고, 기다림이 길어지면 역할을 놓고 다른 일을 찾는다.
+        private void UpdateJob()
+        {
+            _role.Advance(Time.deltaTime);
+            if (_role.Done)
+            {
+                ReleaseRole(ReleaseReason.Done);
+                PickGoal();
+                return;
+            }
+
+            if (_role.Position != _rolePosition)
+            {
+                _rolePosition = _role.Position;
+                _onCall = false;
+                _ringsLeft = _settings.PhoneRings;
+                if (!TryTravel(_rolePosition, false))
+                {
+                    TrainingMatch.Current?.LogStuck(_role, transform.position, "자리 이동");
+                    ReleaseRole(ReleaseReason.Stuck);
+                    StartRest();
+                }
+
+                return;
+            }
+
+            if (!_role.Waiting)
+            {
+                _roleWaitStart = Time.time;
+            }
+            else if (Time.time - _roleWaitStart >= _settings.RoleWaitSeconds)
+            {
+                ReleaseRole(ReleaseReason.Wait);
+                PickGoal();
+                return;
+            }
+
+            EmitRoleNoise();
+        }
+
+        private void EmitRoleNoise()
+        {
+            if (_role.Noise != RoleNoise.PhoneCall)
+            {
+                _onCall = false;
+            }
+
+            if (Time.time < _nextWorkNoiseAt)
+            {
+                return;
+            }
+
+            switch (_role.Noise)
+            {
+                case RoleNoise.Machine:
+                    _nextWorkNoiseAt = Time.time + _settings.MachineInterval;
+                    Emit(NoiseType.Machine);
+                    break;
+                case RoleNoise.PhoneRing:
+                    _nextWorkNoiseAt = Time.time + _settings.PhoneRingInterval;
+                    Emit(NoiseType.PhoneRing);
+                    break;
+                case RoleNoise.PhoneCall:
+                    if (!_onCall)
+                    {
+                        _onCall = true;
+                        Emit(NoiseType.PhoneCall);
+                    }
+
+                    break;
+            }
+        }
+
+        private void ReleaseRole(ReleaseReason reason)
+        {
+            if (_role == null)
+            {
+                return;
+            }
+
+            TrainingMatch.Current?.Release(_role, reason);
+            _role = null;
+            _onCall = false;
+        }
+
+        // 전화는 벨이 몇 번 울린 뒤 통화로 넘어가고, 통화 중에는 말을 한다.
         private void EmitWorkNoise()
         {
             if (Time.time < _nextWorkNoiseAt)
@@ -342,12 +530,7 @@ namespace FactoryEscape.Monster.Learning
                 return;
             }
 
-            if (_goal == Goal.Mission)
-            {
-                _nextWorkNoiseAt = Time.time + _settings.MachineInterval;
-                Emit(NoiseType.Machine);
-            }
-            else if (_goal == Goal.Phone && _ringsLeft > 0)
+            if (_goal == Goal.Phone && _ringsLeft > 0)
             {
                 _nextWorkNoiseAt = Time.time + _settings.PhoneRingInterval;
                 _ringsLeft--;
@@ -582,6 +765,7 @@ namespace FactoryEscape.Monster.Learning
 
         private void StartFlee(Transform threat)
         {
+            ReleaseRole(ReleaseReason.Flee);
             _threat = threat;
             _onCall = false;
             _state = State.Flee;
@@ -649,11 +833,21 @@ namespace FactoryEscape.Monster.Learning
         // MonsterTarget.IsAlive 끄기와 시체 장애물은 PlayerHealth가 한다. 봇은 소리만 끊는다.
         private void Die()
         {
+            ReleaseRole(ReleaseReason.Dead);
             _state = State.Dead;
             _onCall = false;
             _talkEndsAt = 0f;
             _voice.IsSpeaking = false;
             _target.IsFlashlightOn = false;
+        }
+
+        // 엘리베이터가 출발했다. 판에서 빠지므로 괴물 대상에서도 빠진다.
+        public void Escape()
+        {
+            ReleaseRole(ReleaseReason.Dead);
+            _state = State.Dead;
+            _target.IsAlive = false;
+            gameObject.SetActive(false);
         }
 
         private void Emit(NoiseType type)

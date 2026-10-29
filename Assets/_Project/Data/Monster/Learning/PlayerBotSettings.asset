@@ -24,7 +24,18 @@ MonoBehaviour:
   _minimumStaminaCap: 0.5
   _capRecoveryDelay: 30
   _capRecoveryPerSecond: 0.01
-  _missionWeight: 4
+  _infoReadSeconds: 3
+  _phoneCallSeconds: 3
+  _valveWorkSeconds: 4
+  _keypadWorkSeconds: 4
+  _switchboardWorkSeconds: 8
+  _mazeSeconds: 15
+  _syncPrepSeconds: 4
+  _partHandleSeconds: 1
+  _mistakeChance: 0.2
+  _roleWaitSeconds: 60
+  _departWaitSeconds: 20
+  _missionWeight: 6
   _phoneWeight: 2
   _batteryWeight: 1
   _roomWeight: 2

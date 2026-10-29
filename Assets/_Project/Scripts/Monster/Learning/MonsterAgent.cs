@@ -45,6 +45,10 @@ namespace FactoryEscape.Monster.Learning
         [SerializeField]
         private float _earlyChaseWindow = 180f;
 
+        // 봇이 탈출하면 한 명마다 깎는다. 추격만 쫓다가 미션 방을 비우면 손해라는 유일한 신호다.
+        [SerializeField]
+        private float _escapePenalty = 1f;
+
         private readonly MonsterWaypoint[] _slots = new MonsterWaypoint[Slots];
         private readonly float[] _pathLengths = new float[Slots];
         private readonly List<MonsterWaypoint> _sorted = new List<MonsterWaypoint>();
@@ -246,6 +250,12 @@ namespace FactoryEscape.Monster.Learning
             }
 
             discrete[0] = best;
+        }
+
+        // 판이 탈출로 끝날 때 진행자가 부른다. 그 뒤 EndEpisode가 온다.
+        public void OnBotsEscaped(int count)
+        {
+            AddReward(-_escapePenalty * count);
         }
 
         private void OnChaseStarted()
