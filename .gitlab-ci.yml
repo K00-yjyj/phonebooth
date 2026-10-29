@@ -29,6 +29,24 @@ runner-smoke:
       when: manual
       allow_failure: true
 
+# 모든 MR에서 항상 도는 몇 초짜리 작업. backend/frontend 변경이 없는 MR(Unity 작업)도 파이프라인이 생겨야
+# GitLab의 'Pipelines must succeed' 머지 조건이 통과한다. 없으면 MR이 파이프라인을 영원히 기다린다.
+mr-check:
+  stage: smoke
+  tags:
+    - backend-linux
+  image: alpine:3.21
+  inherit:
+    default: false
+    variables: false
+  variables:
+    GIT_STRATEGY: none
+  before_script: []
+  script:
+    - echo "MR $CI_MERGE_REQUEST_IID 파이프라인 생성. backend·frontend 변경이 있으면 verify 작업이 뒤따른다."
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
 # 백엔드 테스트·빌드. lint는 커밋·푸시 훅이 맡고 CI는 test·bootJar만 한다.
 # backend/ 변경이 있는 MR에서 자동으로 돌아 머지 게이트가 된다(GitLab 설정 'Pipelines must succeed' 필요).
 # develop·master 푸시에서도 실행해 배포용 JAR를 남긴다.
