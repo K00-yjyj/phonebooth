@@ -12,14 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cbd5a8cb4482d0647b9e1bdfd74abc91, type: 3}
   m_Name: MissionSettings
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Missions.MissionSettings
-  _difficulty: 2
+  _difficulty: 1
   _levels:
-  - MaxMissions: 6
-    EscapeTarget: 3
   - MaxMissions: 7
     EscapeTarget: 4
   - MaxMissions: 8
-    EscapeTarget: 5
+    EscapeTarget: 6
+  - MaxMissions: 8
+    EscapeTarget: 8
   _missions:
   - Prefab: {fileID: 2647906697178925652, guid: a33ac9c29c49411429f35fff6be97292, type: 3}
     Weight: 1

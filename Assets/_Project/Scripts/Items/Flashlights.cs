@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using FactoryEscape.Monster;
+using FactoryEscape.Networking;
 using FactoryEscape.Player;
 using FactoryEscape.UI;
 using Unity.Netcode;
@@ -50,6 +51,10 @@ namespace FactoryEscape.Items
         public override void OnNetworkSpawn()
         {
             Instance = this;
+            if (IsServer)
+            {
+                RoundContinuation.RestoreFlashlights(this);
+            }
         }
 
         public override void OnNetworkDespawn()
@@ -82,6 +87,11 @@ namespace FactoryEscape.Items
         {
             int index = IndexOf(clientId);
             return index >= 0 ? ChargeAt(_rows[index], Now) : 1f;
+        }
+
+        internal void RestoreCharge(ulong clientId, float charge)
+        {
+            Store(clientId, false, Mathf.Clamp01(charge));
         }
 
         private double Now => NetworkManager.ServerTime.Time;
