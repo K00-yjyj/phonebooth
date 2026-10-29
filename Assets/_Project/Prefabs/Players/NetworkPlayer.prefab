@@ -513,7 +513,11 @@ MonoBehaviour:
   _cameraPivot: {fileID: 1415398159992854982}
   _playerCamera: {fileID: 8868643563830894579}
   _minimumPitch: -85
-  _maximumPitch: 85
+  _maximumPitch: 70
+  _ankleAboveSole: 0.11
+  _firstPersonOnlyRenderers:
+  - {fileID: 4296464508169889372}
+  - {fileID: 3304246013544512942}
   _spectatorDistance: 3
   _spectatorFocusHeight: 1.6
   _spectatorPitch: 20
@@ -905,9 +909,19 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 16bceb42f4f95304e8ffffcb8066c3e3, type: 3}
+--- !u!137 &3304246013544512942 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 5457789585510430063, guid: 16bceb42f4f95304e8ffffcb8066c3e3, type: 3}
+  m_PrefabInstance: {fileID: 7378862700555585729}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &3957265808876595510 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 5804564606179189239, guid: 16bceb42f4f95304e8ffffcb8066c3e3, type: 3}
+  m_PrefabInstance: {fileID: 7378862700555585729}
+  m_PrefabAsset: {fileID: 0}
+--- !u!137 &4296464508169889372 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 6757342539549044381, guid: 16bceb42f4f95304e8ffffcb8066c3e3, type: 3}
   m_PrefabInstance: {fileID: 7378862700555585729}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &4440787714829398924 stripped
