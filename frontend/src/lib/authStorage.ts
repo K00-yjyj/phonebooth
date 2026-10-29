@@ -1,8 +1,8 @@
-// 로그인 토큰·사용자 정보를 브라우저에 보관한다. 백엔드 인증 API가 생기면 그대로 쓴다.
+// 로그인 토큰·사용자 정보를 브라우저에 보관한다.
 const TOKEN_KEY = 'phonebooth.token';
 const USER_KEY = 'phonebooth.user';
 
-export type AuthUser = { id: string; nickname: string };
+export type AuthUser = { id: string; nickname: string; admin: boolean };
 
 export function readToken(): string | null {
   try {

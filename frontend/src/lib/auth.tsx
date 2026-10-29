@@ -1,12 +1,32 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { api } from './api';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { api, ApiError } from './api';
 import { AuthContext, type Credentials, type SignupInput } from './authContext';
-import { clearSession, readUser, saveSession, type AuthUser } from './authStorage';
+import { clearSession, readToken, readUser, saveSession, type AuthUser } from './authStorage';
 
 type SessionResponse = { token: string; user: AuthUser };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(() => readUser());
+
+  // 저장된 토큰이 만료·로그아웃됐으면(401) 로그인 표시를 지운다. 서버 연결 실패는 그대로 둔다.
+  useEffect(() => {
+    const token = readToken();
+    if (!token) {
+      return;
+    }
+    api
+      .get<AuthUser>('/auth/me')
+      .then((current) => {
+        saveSession(token, current);
+        setUser(current);
+      })
+      .catch((cause: unknown) => {
+        if (cause instanceof ApiError && cause.status === 401) {
+          clearSession();
+          setUser(null);
+        }
+      });
+  }, []);
 
   const login = useCallback(async (input: Credentials) => {
     const session = await api.post<SessionResponse>('/auth/login', input);
@@ -21,6 +41,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(() => {
+    // 서버 세션 삭제가 실패해도 화면에서는 바로 로그아웃한다.
+    api.post<void>('/auth/logout', {}).catch(() => {});
     clearSession();
     setUser(null);
   }, []);
