@@ -53,7 +53,7 @@ namespace FactoryEscape.MapGeneration.Vents
         private GameObject _ventPrefab;
 
         [SerializeField]
-        private int _ventsPerFloor = 2;
+        private int _ventsPerFloor = 4;
 
         // TempMapGenerator 와 MonsterSettings 가 모두 9 m 를 쓴다. 한쪽이 바뀌면 여기도 바꾼다.
         [SerializeField]
