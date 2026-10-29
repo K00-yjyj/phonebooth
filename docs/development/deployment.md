@@ -11,6 +11,7 @@
 4. 백엔드 컨테이너 안에서 `http://localhost:8080/actuator/health`가 `UP`이면 성공, 60초 안에 안 되면 실패하고 컨테이너 로그를 출력한다.
 
 `backend/`, `deploy/`, `.gitlab-ci.yml`이 바뀐 `develop` 푸시에서만 실행한다. GitLab 파이프라인 화면에서 수동 실행도 된다.
+머지 전 MR 파이프라인에서는 `backend-verify`(테스트·JAR)와 `backend-image-check`(이미지 빌드만)가 자동으로 돌며, GitLab 설정 **Settings → Merge requests → Pipelines must succeed**를 켜 두면 실패한 MR은 머지할 수 없다.
 
 ## 서버 구성(EC2)
 

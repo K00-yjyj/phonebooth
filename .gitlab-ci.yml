@@ -29,8 +29,9 @@ runner-smoke:
       when: manual
       allow_failure: true
 
-# 백엔드 테스트·빌드. lint·test는 커밋·푸시 훅이 로컬에서 먼저 실행한다.
-# MR에서는 훅을 거치지 못했을 때만 수동으로 실행하고, develop·master 푸시에서는 자동으로 실행해 JAR를 남긴다.
+# 백엔드 테스트·빌드. lint는 커밋·푸시 훅이 맡고 CI는 test·bootJar만 한다.
+# backend/ 변경이 있는 MR에서 자동으로 돌아 머지 게이트가 된다(GitLab 설정 'Pipelines must succeed' 필요).
+# develop·master 푸시에서도 실행해 배포용 JAR를 남긴다.
 backend-verify:
   stage: verify
   tags:
@@ -62,11 +63,32 @@ backend-verify:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       changes:
         - backend/**/*
+        - deploy/**/*
         - .gitlab-ci.yml
-      when: manual
-      allow_failure: true
     - if: $CI_PIPELINE_SOURCE == "push" && ($CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master")
     - if: $CI_PIPELINE_SOURCE == "web"
+
+# MR에서 Dockerfile이 깨지지 않았는지 이미지 빌드만 해 본다. 배포는 하지 않는다.
+backend-image-check:
+  stage: verify
+  tags:
+    - backend-linux
+  image: docker:28-cli
+  needs:
+    - backend-verify
+  variables:
+    GIT_LFS_SKIP_SMUDGE: "1"
+    GIT_DEPTH: "1"
+    GIT_SUBMODULE_STRATEGY: none
+  script:
+    - docker build -t "game-backend:mr-$CI_MERGE_REQUEST_IID" backend
+    - docker image rm "game-backend:mr-$CI_MERGE_REQUEST_IID" >/dev/null
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - backend/**/*
+        - deploy/**/*
+        - .gitlab-ci.yml
 
 # develop 머지마다 EC2의 compose 프로젝트(game-server)에 백엔드를 배포한다.
 # 러너 설정(config.toml)의 volumes로 호스트 도커 소켓과 /home/ubuntu/game-server 를 받는다.

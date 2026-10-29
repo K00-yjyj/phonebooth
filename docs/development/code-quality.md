@@ -196,7 +196,7 @@ dotnet build tools/unity-lint/UnityLint.csproj
 python -m unittest discover -s tools/unity-lint/tests -v
 ```
 
-로컬 훅은 `--no-verify`나 Git 설정 변경으로 우회할 수 있다. 같은 검사를 두 번 하지 않도록 lint·test는 로컬 훅이 맡고, GitLab CI의 `backend-verify`(`.gitlab-ci.yml`)는 대체 실행이다: `backend/` 변경이 있는 MR에서는 **수동 실행**(훅을 거치지 못한 커밋을 확인할 때 누른다), `develop`·`master` 푸시에서는 자동으로 `gradlew test bootJar`를 실행해 JUnit 결과와 JAR artifact를 남긴다. CI는 lint를 돌리지 않는다.
+로컬 훅은 `--no-verify`나 Git 설정 변경으로 우회할 수 있다. 같은 검사를 두 번 하지 않도록 lint·test는 로컬 훅이 맡고, GitLab CI의 `backend-verify`(`.gitlab-ci.yml`)는 `backend/` 변경이 있는 MR과 `develop`·`master` 푸시에서 자동으로 `gradlew test bootJar`를 실행해 JUnit 결과와 JAR artifact를 남기고, MR에서는 `backend-image-check`가 Docker 이미지 빌드까지 확인한다. GitLab 설정 'Pipelines must succeed'를 켜면 실패한 MR은 머지되지 않는다. CI는 lint를 돌리지 않는다.
 lint 통과 후에도 팀 Unity 버전에서 컴파일·플레이를 확인하고, 하지 못한 검증은 MR에 미검증으로 적는다.
 
 ## 출처
