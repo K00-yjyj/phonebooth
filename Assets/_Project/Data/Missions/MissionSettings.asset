@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Missions.MissionSettings
   _difficulty: 1
   _levels:
-  - MaxMissions: 7
+  - MaxMissions: 9
     EscapeTarget: 4
-  - MaxMissions: 8
+  - MaxMissions: 10
     EscapeTarget: 6
-  - MaxMissions: 8
+  - MaxMissions: 10
     EscapeTarget: 8
   _missions:
   - Prefab: {fileID: 2647906697178925652, guid: a33ac9c29c49411429f35fff6be97292, type: 3}
