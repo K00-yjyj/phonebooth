@@ -35,6 +35,20 @@ namespace FactoryEscape.Monster.Learning
         [SerializeField]
         private float _minimumStaminaToResume = 30f;
 
+        [Header("탈진 누적 페널티 (NetworkPlayer.prefab과 같게)")]
+        // 탈진할 때마다 최대치 비율이 깎이고, 달리지 않고 버틴 뒤에만 천천히 돌아온다.
+        [SerializeField]
+        private float _exhaustionCapPenalty = 0.1f;
+
+        [SerializeField]
+        private float _minimumStaminaCap = 0.5f;
+
+        [SerializeField]
+        private float _capRecoveryDelay = 30f;
+
+        [SerializeField]
+        private float _capRecoveryPerSecond = 0.01f;
+
         [Header("목표 고르기 가중치")]
         [SerializeField]
         private float _missionWeight = 4f;
@@ -135,6 +149,10 @@ namespace FactoryEscape.Monster.Learning
         public float StaminaDrainPerSecond => _staminaDrainPerSecond;
         public float StaminaRecoveryPerSecond => _staminaRecoveryPerSecond;
         public float MinimumStaminaToResume => _minimumStaminaToResume;
+        public float ExhaustionCapPenalty => _exhaustionCapPenalty;
+        public float MinimumStaminaCap => _minimumStaminaCap;
+        public float CapRecoveryDelay => _capRecoveryDelay;
+        public float CapRecoveryPerSecond => _capRecoveryPerSecond;
         public float MissionWeight => _missionWeight;
         public float PhoneWeight => _phoneWeight;
         public float BatteryWeight => _batteryWeight;

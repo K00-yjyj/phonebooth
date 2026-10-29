@@ -21,6 +21,16 @@
 - `MonsterBrain`이 내는 이벤트: `NoiseHeard(방)`, `RoomChecked(방)`, `ChaseStarted`.
 - 설정: `tools/monster-ai/configs/monster_room_choice.yaml`(20000 스텝, 확인용).
 
+### 학습 환경을 최신 게임 규칙에 맞춤 (S15P31E107-339)
+
+10/23 첫 학습(room-v001) 뒤 게임이 바뀐 만큼 학습 씬을 따라가게 한 것.
+
+- 맵: 학습 씬의 `TempMapGenerator` 카탈로그를 Gameplay와 같은 `RoomCatalog_Horror`로 바꿨다. 판마다 맵 종류 3개(Square 14×14, LargeSquare 16×16, Long 22×10칸)가 시드로 섞여 나온다. 전에는 옛 SciFi `RoomCatalog`(맵 종류 없음)였다.
+- 봇 스태미너: 플레이어의 탈진 누적 페널티(S15P31E107-318)를 `PlayerBot`에도 넣었다. 탈진마다 최대치 −10%, 최저 50%, 30초 동안 안 달리면 초당 1% 회복. 수치는 `PlayerBotSettings`. 평소 이동 중 탈진하면 남은 길은 걷고, 도망칠 때만 차는 대로 다시 달린다(사람이 쫓길 때 달리기를 연타하는 것과 같게).
+- 측정: 판 종료 로그에 판 길이·결정 수·추격 수를 찍는다. `[MonsterTraining] N판 끝, 전원 사망, 268초, 결정 5회, 추격 10회`. 서버 학습 로그에서도 같은 줄을 센다.
+- 에디터 측정(배속 10, 9판, Heuristic): 전부 전원 사망으로 끝남. 판 길이 165~454초(평균 283초), 결정 5~20회(평균 9.6회), 추격 3~10회. 10/23(판 96%가 180초 안 전원 사망, 결정 거의 0)보다 판당 결정이 10배쯤 늘었다. 600초를 버틴 판은 없다. 봇은 탈출을 못 하므로 판 끝은 항상 전원 사망이다.
+- 알려진 로그: 봇이 죽을 때 `[PlayerRagdoll] Humanoid Animator가 없어 래그돌을 만들 수 없습니다.` 에러가 찍힌다. 캡슐 봇에 Humanoid Animator가 없어서이고 학습엔 영향 없다.
+
 ## 전체 구조
 
 ```

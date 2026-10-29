@@ -61,6 +61,10 @@ namespace FactoryEscape.Monster.Learning
         private float _lastChaseTime = -1f;
         private bool _hadEarlyChase;
 
+        // 판 종료 로그용. 괴물은 판마다 새로 만들어지므로 따로 초기화하지 않는다.
+        public int DecisionCount { get; private set; }
+        public int ChaseCount { get; private set; }
+
         public override void Initialize()
         {
             _brain = GetComponent<MonsterBrain>();
@@ -195,6 +199,7 @@ namespace FactoryEscape.Monster.Learning
 
         public override void OnActionReceived(ActionBuffers actions)
         {
+            DecisionCount++;
             MonsterWaypoint room = _slots[actions.DiscreteActions[0]];
             if (room != null && _recentPicks.Contains(room))
             {
@@ -245,6 +250,7 @@ namespace FactoryEscape.Monster.Learning
 
         private void OnChaseStarted()
         {
+            ChaseCount++;
             AddReward(_chaseReward);
             if (!_hadEarlyChase && Time.time - _brain.AppearedTime <= _earlyChaseWindow)
             {
