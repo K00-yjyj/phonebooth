@@ -109,7 +109,16 @@ namespace FactoryEscape.Missions
 
         internal void Operate(int side, int step, ulong playerId)
         {
-            if (!IsServer || IsCompleted || side < 0 || side > 1 || step < 0 || step > 2)
+            if (
+                !IsServer
+                || IsCompleted
+                || side < 0
+                || side > 1
+                || step < 0
+                || step > 2
+                || _devices[side] == null
+                || !_devices[side].IsCallOperator(playerId)
+            )
             {
                 return;
             }
@@ -148,6 +157,8 @@ namespace FactoryEscape.Missions
         {
             if (
                 NetworkManager.ServerTime.Time > _deadline.Value
+                || _devices[_firstSide.Value] == null
+                || !_devices[_firstSide.Value].IsCallOperator(_firstPlayer)
                 || !NetworkManager.ConnectedClients.TryGetValue(_firstPlayer, out var client)
                 || client.PlayerObject == null
             )

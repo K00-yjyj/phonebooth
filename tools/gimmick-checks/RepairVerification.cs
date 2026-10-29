@@ -13,11 +13,18 @@ public static class RepairVerification
 {
     public static object Boot(string feature)
     {
+        var listeners = (Delegate)typeof(SceneManager).GetField("sceneLoaded", BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null);
+        foreach (var listener in listeners?.GetInvocationList() ?? Array.Empty<Delegate>())
+        {
+            if (listener.Method.DeclaringType.FullName.Contains("RepairVerification"))
+                SceneManager.sceneLoaded -= (UnityEngine.Events.UnityAction<Scene, LoadSceneMode>)listener;
+        }
         SceneManager.sceneLoaded += (scene, mode) =>
         {
             if (scene.name != "Gameplay") return;
             var director = UnityEngine.Object.FindFirstObjectByType<MissionDirector>();
-            var copy = UnityEngine.Object.Instantiate(director.Settings);
+            var copy = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<MissionSettings>(
+                "Assets/_Project/Data/Missions/MissionSettings.asset"));
             var entry = copy.Missions.First(e => e.Prefab.name.Contains(feature));
             var selected = new MissionSettings.Entry { Prefab = entry.Prefab, Weight = 1, MaxPerGame = 1, MinPlayers = 1 };
             typeof(MissionSettings).GetField("_missions", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(copy, new[] { selected });

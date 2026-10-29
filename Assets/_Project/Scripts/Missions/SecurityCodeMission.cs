@@ -3,6 +3,7 @@ using TMPro;
 using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.Localization.Settings;
 
 namespace FactoryEscape.Missions
 {
@@ -102,15 +103,24 @@ namespace FactoryEscape.Missions
         {
             if (IsCompleted)
             {
-                _display.text = "OPEN";
+                _display.text = LocalizationSettings.StringDatabase.GetLocalizedString(
+                    "Frontend",
+                    "deviceComplete"
+                );
+                _display.color = Color.green;
             }
             else if (IsLocked)
             {
-                _display.text = "ERROR";
+                _display.text = LocalizationSettings.StringDatabase.GetLocalizedString(
+                    "Frontend",
+                    "deviceError"
+                );
+                _display.color = Color.red;
             }
             else
             {
                 _display.text = EnteredCode.PadRight(CodeLength, '_');
+                _display.color = new Color(1f, .23f, .05f);
             }
         }
     }
