@@ -5,6 +5,7 @@
 stages:
   - smoke
   - verify
+  - deploy
 
 # 러너가 실제로 작업을 받아 컨테이너를 띄우는지만 확인한다. 저장소는 받지 않는다.
 runner-smoke:
@@ -28,8 +29,9 @@ runner-smoke:
       when: manual
       allow_failure: true
 
-# 백엔드 테스트·빌드. lint·test는 커밋·푸시 훅이 로컬에서 먼저 실행한다.
-# MR에서는 훅을 거치지 못했을 때만 수동으로 실행하고, develop·master 푸시에서는 자동으로 실행해 JAR를 남긴다.
+# 백엔드 테스트·빌드. lint는 커밋·푸시 훅이 맡고 CI는 test·bootJar만 한다.
+# backend/ 변경이 있는 MR에서 자동으로 돌아 머지 게이트가 된다(GitLab 설정 'Pipelines must succeed' 필요).
+# develop·master 푸시에서도 실행해 배포용 JAR를 남긴다.
 backend-verify:
   stage: verify
   tags:
@@ -61,8 +63,72 @@ backend-verify:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       changes:
         - backend/**/*
+        - deploy/**/*
         - .gitlab-ci.yml
-      when: manual
-      allow_failure: true
     - if: $CI_PIPELINE_SOURCE == "push" && ($CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master")
     - if: $CI_PIPELINE_SOURCE == "web"
+
+# MR에서 Dockerfile이 깨지지 않았는지 이미지 빌드만 해 본다. 배포는 하지 않는다.
+backend-image-check:
+  stage: verify
+  tags:
+    - backend-linux
+  image: docker:28-cli
+  needs:
+    - backend-verify
+  variables:
+    GIT_LFS_SKIP_SMUDGE: "1"
+    GIT_DEPTH: "1"
+    GIT_SUBMODULE_STRATEGY: none
+  script:
+    - docker build -t "game-backend:mr-$CI_MERGE_REQUEST_IID" backend
+    - docker image rm "game-backend:mr-$CI_MERGE_REQUEST_IID" >/dev/null
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - backend/**/*
+        - deploy/**/*
+        - .gitlab-ci.yml
+
+# develop 머지마다 EC2의 compose 프로젝트(game-server)에 백엔드를 배포한다.
+# 러너 설정(config.toml)의 volumes로 호스트 도커 소켓과 /home/ubuntu/game-server 를 받는다.
+# 서버 구성·수동 배포·되돌리기는 docs/development/deployment.md 참고.
+deploy-backend:
+  stage: deploy
+  tags:
+    - backend-linux
+  image: docker:28-cli
+  needs:
+    - backend-verify
+  variables:
+    GIT_LFS_SKIP_SMUDGE: "1"
+    GIT_DEPTH: "1"
+    GIT_SUBMODULE_STRATEGY: none
+    SERVER_DIR: /home/ubuntu/game-server
+    IMAGE: game-backend
+  script:
+    - test -f "$SERVER_DIR/postgres_password.txt" || { echo "러너에 $SERVER_DIR 볼륨이 없습니다. config.toml volumes 설정을 확인하세요."; exit 1; }
+    - docker build -t "$IMAGE:$CI_COMMIT_SHORT_SHA" -t "$IMAGE:latest" backend
+    - cp deploy/compose.yaml "$SERVER_DIR/compose.yaml"
+    - BACKEND_IMAGE="$IMAGE:$CI_COMMIT_SHORT_SHA" docker compose -f "$SERVER_DIR/compose.yaml" up -d --remove-orphans
+    # 백엔드 컨테이너 네트워크 안에서 health를 확인한다. JRE 이미지에는 curl이 없다.
+    - |
+      for i in $(seq 1 30); do
+        if docker run --rm --network container:game-server-backend-1 curlimages/curl:8.11.1 -sf http://localhost:8080/actuator/health; then
+          echo; echo "배포 완료: $IMAGE:$CI_COMMIT_SHORT_SHA"; exit 0
+        fi
+        sleep 2
+      done
+      echo "health 확인 실패. 컨테이너 로그:"; docker logs --tail 50 game-server-backend-1; exit 1
+  after_script:
+    - docker image prune -f >/dev/null 2>&1 || true
+  environment:
+    name: develop-ec2
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "develop"
+      changes:
+        - backend/**/*
+        - deploy/**/*
+        - .gitlab-ci.yml
+    - if: $CI_PIPELINE_SOURCE == "web"
+      when: manual
