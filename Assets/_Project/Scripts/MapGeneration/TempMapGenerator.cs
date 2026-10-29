@@ -54,7 +54,10 @@ public sealed class TempMapGenerator : MonoBehaviour
 
     private const string RecoveryItemKind = "RecoveryItemSpawnPoint"; // 정신력·스태미너 회복 아이템(캔) 자리
     private const string BatteryKind = "BatterySpawnPoint"; // 손전등 배터리 자리
-    private const int MaxItems = 8; // 회복 아이템 포함 아이템 자리 수
+
+    // 회복 아이템 포함 아이템 자리 수. 10×10칸 층 기준이고 층 넓이(가로×세로)에 비례해 늘린다.
+    private const float ItemsPerBaseArea = 6f;
+    private const int ItemBaseArea = 100;
 
     // 전용 방에 딸린 미션 자리. 고르지 않고 방마다 모두 남기며, MissionDirector가 방과 같은 방향으로 스폰한다.
     private static readonly string[] _roomMissionKinds = { "GlassMazeSpawnPoint" };
@@ -1265,7 +1268,7 @@ public sealed class TempMapGenerator : MonoBehaviour
             }
         }
 
-        // 미션 자리는 후보를 모두 넘기고 MissionDirector가 판마다 개수를 골라 쓴다. 아이템 최대 8개, 괴물 1마리 (후보가 모자라면 있는 만큼만)
+        // 미션 자리는 후보를 모두 넘기고 MissionDirector가 판마다 개수를 골라 쓴다. 아이템은 층 넓이에 비례한 수, 괴물 1마리 (후보가 모자라면 있는 만큼만)
         chosen.AddRange(
             spawns.Where(s => s.Kind == "MissionSpawnPoint").Select(s => (s.Kind, s.Position))
         );
@@ -1283,9 +1286,12 @@ public sealed class TempMapGenerator : MonoBehaviour
         }
 
         int recoveryCount = chosen.Count(c => c.Kind == RecoveryItemKind);
+        int maxItems = Mathf.RoundToInt(
+            ItemsPerBaseArea * layout.Width * layout.Depth / ItemBaseArea
+        );
         chosen.AddRange(
             itemSpots
-                .Take(MaxItems - recoveryCount)
+                .Take(maxItems - recoveryCount)
                 .Select(s =>
                     (catalog.BatteryItem != null ? BatteryKind : "ItemSpawnPoint", s.Position)
                 )
