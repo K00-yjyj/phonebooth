@@ -1,6 +1,8 @@
 # 프런트엔드
 
-React 19 + Vite 8 + TypeScript 5.9로 만든 게임 소개 사이트다. 소개·특징·다운로드(준비 중)·실행 환경을 한 페이지에 보여 준다. 백엔드 연동은 아직 없다.
+React 19 + Vite 8 + TypeScript 5.9 + Tailwind CSS 4로 만든 게임 소개 사이트다. 내비게이션·히어로·특징(기획 네 기둥)·플레이 흐름·다운로드(준비 중)·실행 환경을 한 페이지에 반응형으로 보여 준다. 백엔드 연동은 아직 없다.
+
+문구는 `src/content.ts`, 구역별 컴포넌트는 `src/components/`에 있다. 색·폰트 토큰은 `src/index.css`의 `@theme`(게임 UI 강조색 `#88322C` = `ember`)이며 Tailwind 클래스로 쓴다. Prettier가 클래스 순서를 정렬한다.
 
 ## 설치
 
@@ -21,7 +23,7 @@ npm run preview   # 빌드 결과 미리보기
 
 ## 코드 검사
 
-ESLint 10(typescript-eslint, React Hooks, React Refresh, Prettier)과 Prettier를 사용한다.
+ESLint 10(typescript-eslint, React Hooks, React Refresh, Prettier)과 Prettier(+Tailwind 클래스 정렬 플러그인)를 사용한다.
 규칙은 `eslint.config.js`, 양식은 `.prettierrc.json`에 있다.
 
 ```powershell

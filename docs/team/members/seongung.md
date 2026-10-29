@@ -18,6 +18,7 @@
 
 ## 한 일
 
+- S15P31E107-342 소개 사이트를 Tailwind CSS 4 반응형 랜딩(내비·히어로·네 기둥·플레이 흐름·다운로드·실행 환경)으로 개편, 문구 `content.ts`·컴포넌트 분리, 목업 데이터 없음
 - S15P31E107-337 게임 소개 사이트 1차 페이지(소개·네 기둥·다운로드 준비 중·실행 환경, 게임 UI 색), `frontend/Dockerfile`·Nginx 설정(SPA·/downloads/·/api/), compose `web` 서비스, CI `frontend-verify`·`frontend-image-check`·`deploy-frontend`
 - S15P31E107-336 백엔드 Docker Compose 배포와 역할 정리(로컬 훅 lint만, CI가 MR 테스트·이미지 빌드 게이트·배포): `backend/Dockerfile`, `deploy/compose.yaml`(기존 PostgreSQL `db` + `backend`), CI `deploy-backend`(develop 머지 시 이미지 빌드·compose up·health 확인), Actuator health와 테스트, `docs/development/deployment.md`
 - S15P31E107-333 React 19·Vite 8·TypeScript 5.9 프런트엔드 앱 뼈대 생성, 기존 ESLint·Prettier와 통합, `npm run lint`·`build` 통과
