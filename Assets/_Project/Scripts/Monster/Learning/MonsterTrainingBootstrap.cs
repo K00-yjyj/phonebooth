@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using FactoryEscape.Missions;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -31,8 +32,15 @@ namespace FactoryEscape.Monster.Learning
         [SerializeField]
         private float _episodeSeconds = 600f;
 
+        // 실제 게임과 같은 미션 배치·탈출 목표. Gameplay의 MissionDirector가 쓰는 에셋을 그대로 연결한다.
+        [SerializeField]
+        private MissionSettings _missionSettings;
+
         private readonly List<MonsterTarget> _bots = new List<MonsterTarget>();
+        private readonly List<PlayerBot> _playerBots = new List<PlayerBot>();
+        private readonly List<Vector3> _boarding = new List<Vector3>();
         private GameObject _monster;
+        private TrainingMatch _match;
         private int _episode;
 
         private IEnumerator Start()
@@ -42,7 +50,9 @@ namespace FactoryEscape.Monster.Learning
                 yield return BeginEpisode();
                 float startedAt = Time.time;
                 float endsAt = startedAt + _episodeSeconds;
-                yield return new WaitUntil(() => Time.time >= endsAt || AllBotsDead());
+                yield return new WaitUntil(() =>
+                    Time.time >= endsAt || AllBotsDead() || _match.Departed
+                );
                 LogEpisodeEnd(Time.time - startedAt);
                 EndEpisode();
 
@@ -67,12 +77,25 @@ namespace FactoryEscape.Monster.Learning
 
             SpawnBots();
             SpawnMonster();
+
+            // 맵과 수명을 같이한다. 봇이 생긴 뒤에 만들어야 인원 조건으로 미션을 고를 수 있다.
+            _match = GameObject.Find(MapRootName).AddComponent<TrainingMatch>();
+            _match.Setup(_missionSettings, _playerBots, _boarding);
         }
 
         // 학습 설정을 정할 때 판 길이와 결정 수를 보는 근거. 서버 학습 로그에서도 같은 줄을 센다.
         private void LogEpisodeEnd(float elapsed)
         {
-            string reason = AllBotsDead() ? "전원 사망" : "시간 종료";
+            string reason = "시간 종료";
+            if (_match.Departed)
+            {
+                reason = "탈출";
+            }
+            else if (AllBotsDead())
+            {
+                reason = "전원 사망";
+            }
+
             int decisions = 0;
             int chases = 0;
             if (_monster != null && _monster.TryGetComponent(out MonsterAgent agent))
@@ -82,17 +105,19 @@ namespace FactoryEscape.Monster.Learning
             }
 
             Debug.Log(
-                $"[MonsterTraining] {_episode}판 끝, {reason}, {elapsed:F0}초, 결정 {decisions}회, 추격 {chases}회"
+                $"[MonsterTraining] {_episode}판 끝, {reason}, {elapsed:F0}초, 결정 {decisions}회, 추격 {chases}회, "
+                    + $"미션 {_match.CompletedCount}/{_match.Target}, 탈출 {_match.EscapedCount}명, {_match.Stats}"
             );
         }
 
         private void EndEpisode()
         {
-            // 괴물을 지우기 전에 학습 에피소드를 닫는다. 전원 사망은 끝, 시간 종료는 중간에 끊긴 것으로 알린다.
+            // 괴물을 지우기 전에 학습 에피소드를 닫는다. 탈출·전원 사망은 끝, 시간 종료는 중간에 끊긴 것으로 알린다.
             if (_monster != null && _monster.TryGetComponent(out MonsterAgent agent))
             {
-                if (AllBotsDead())
+                if (_match.Departed || AllBotsDead())
                 {
+                    agent.OnBotsEscaped(_match.EscapedCount);
                     agent.EndEpisode();
                 }
                 else
@@ -110,6 +135,9 @@ namespace FactoryEscape.Monster.Learning
             }
 
             _bots.Clear();
+            _playerBots.Clear();
+            _boarding.Clear();
+            _match = null;
 
             if (_monster != null)
             {
@@ -166,6 +194,8 @@ namespace FactoryEscape.Monster.Learning
 
                 GameObject bot = Instantiate(_botPrefab, ground.position, spot.rotation);
                 _bots.Add(bot.GetComponent<MonsterTarget>());
+                _playerBots.Add(bot.GetComponent<PlayerBot>());
+                _boarding.Add(ground.position);
             }
         }
 
