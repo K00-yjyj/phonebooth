@@ -47,6 +47,15 @@ namespace FactoryEscape.Networking
         internal static void ClearRememberedMembers()
         {
             _lobbyMembers.Clear();
+            RoundContinuation.Clear();
+        }
+
+        internal static void RememberCurrentSeats()
+        {
+            if (_current != null)
+            {
+                RememberSeats(_current._seats);
+            }
         }
 
         // 스폰된 플레이어의 자리 번호(0부터). ESC 메뉴처럼 게임 씬에서 이름을 보여 줄 때 쓴다.
@@ -140,6 +149,10 @@ namespace FactoryEscape.Networking
                     _playerPrefab,
                     SpawnPosition(playerStart.transform, seat),
                     playerStart.transform.rotation
+                );
+                RoundContinuation.InitializePlayer(
+                    clientId,
+                    player.GetComponent<FactoryEscape.Player.PlayerHealth>()
                 );
                 player.SpawnAsPlayerObject(clientId, destroyWithScene: true);
                 _lobbyMembers.TryGetValue(clientId, out var member);

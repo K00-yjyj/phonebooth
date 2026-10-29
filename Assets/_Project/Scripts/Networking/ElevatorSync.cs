@@ -14,7 +14,7 @@ namespace FactoryEscape.Networking
     // 플레이어 위치는 소유자가 정하므로 탑승자 순간 이동도 각 피어가 자기 플레이어에게 직접 한다.
     public class ElevatorSync : NetworkBehaviour
     {
-        // 닫기 버튼 뒤 출발까지(문 닫힘 약 1초 + 열기로 취소할 여유)와, 결과를 보여 주고 로비로 돌아가기까지.
+        // 닫기 버튼 뒤 출발까지(문 닫힘 약 1초 + 열기로 취소할 여유)와 결과 표시 시간.
         private const float DepartureDelaySeconds = 3f;
         private const float ResultSeconds = 7f;
 
@@ -238,7 +238,17 @@ namespace FactoryEscape.Networking
                 }
             }
 
-            ShowResults(escaped.ToArray(), true);
+            if (escaped.Count > 0)
+            {
+                RoundContinuation.Capture();
+                NetworkManager.SceneManager.LoadScene(
+                    NetworkSession.GameSceneName,
+                    UnityEngine.SceneManagement.LoadSceneMode.Single
+                );
+                yield break;
+            }
+
+            ShowResults(System.Array.Empty<ulong>(), true);
             yield return new WaitForSeconds(ResultSeconds);
             NetworkManager.SceneManager.LoadScene(
                 NetworkSession.LobbySceneName,
@@ -248,6 +258,7 @@ namespace FactoryEscape.Networking
 
         private void ShowResults(ulong[] escaped, bool departed)
         {
+            RoundContinuation.Clear();
             _departureAt.Value = 0d;
             var results = new List<RoundPlayerResult>();
             foreach (var client in NetworkManager.ConnectedClientsList)
