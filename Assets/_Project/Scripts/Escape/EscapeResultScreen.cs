@@ -31,6 +31,15 @@ namespace FactoryEscape.Escape
         private TMP_Text _returnTime;
 
         [SerializeField]
+        private TMP_Text _heading;
+
+        [SerializeField]
+        private UnityEngine.UI.Button _nextRound;
+
+        [SerializeField]
+        private TMP_Text _nextRoundText;
+
+        [SerializeField]
         private Transform _players;
 
         [SerializeField]
@@ -53,22 +62,27 @@ namespace FactoryEscape.Escape
         private float _escapeNoticeUntil;
         private bool _escapeNoticeShown;
         private bool _showing;
+        private bool _succeeded;
 
         public static bool IsShowing { get; private set; }
+        public static bool IsSuccessfulResultShowing { get; private set; }
 
         private void Awake()
         {
             _result.gameObject.SetActive(false);
             _warning.SetActive(false);
+            _nextRound.onClick.AddListener(ContinueToNextRound);
             LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
         }
 
         private void OnDestroy()
         {
             LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
+            _nextRound.onClick.RemoveListener(ContinueToNextRound);
             if (_showing)
             {
                 IsShowing = false;
+                IsSuccessfulResultShowing = false;
                 FirstPersonPlayerController.InputBlocked = false;
             }
         }
@@ -78,7 +92,7 @@ namespace FactoryEscape.Escape
             _elevator = elevator;
         }
 
-        public void Show(RoundPlayerResult[] results, double returnAt)
+        public void Show(RoundPlayerResult[] results, double returnAt, bool succeeded)
         {
             if (_showing)
             {
@@ -87,8 +101,10 @@ namespace FactoryEscape.Escape
 
             _results = results;
             _returnAt = returnAt;
+            _succeeded = succeeded;
             _showing = true;
             IsShowing = true;
+            IsSuccessfulResultShowing = succeeded;
             _warning.SetActive(false);
             _result.gameObject.SetActive(true);
             _result.alpha = 0f;
@@ -97,13 +113,44 @@ namespace FactoryEscape.Escape
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             RefreshResults();
+            RefreshNavigation();
             StartCoroutine(FadeIn());
+        }
+
+        private void RefreshNavigation()
+        {
+            bool canContinue = _succeeded && NetworkManager.Singleton.IsHost;
+            _heading.text = Translate(_succeeded ? "roundSuccess" : "roundReport");
+            _nextRound.gameObject.SetActive(canContinue);
+            _nextRoundText.text = Translate("roundContinue");
+            if (_succeeded)
+            {
+                _returnTime.text = Translate(
+                    canContinue ? "roundContinuePrompt" : "roundContinueWait"
+                );
+            }
+        }
+
+        private void ContinueToNextRound()
+        {
+            if (!_succeeded || !NetworkManager.Singleton.IsHost || _elevator == null)
+            {
+                return;
+            }
+
+            _nextRound.interactable = false;
+            _elevator.RequestNextRound();
         }
 
         private void Update()
         {
             if (_showing)
             {
+                if (_succeeded)
+                {
+                    return;
+                }
+
                 int remaining = Mathf.Max(0, Mathf.CeilToInt((float)(_returnAt - NetworkTime)));
                 if (remaining != _lastReturnSecond)
                 {
@@ -142,6 +189,7 @@ namespace FactoryEscape.Escape
             if (_showing)
             {
                 RefreshResults();
+                RefreshNavigation();
             }
         }
 

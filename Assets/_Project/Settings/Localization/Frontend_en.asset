@@ -1171,6 +1171,22 @@ MonoBehaviour:
     m_Localized: Missions
     m_Metadata:
       m_Items: []
+  - m_Id: 4601245393948672
+    m_Localized: ESCAPE SUCCESSFUL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4601245452668928
+    m_Localized: Proceed to next sector
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4601245452668929
+    m_Localized: Proceed to the next sector when ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4601245452668930
+    m_Localized: "Awaiting clearance for the next sector\u2026"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

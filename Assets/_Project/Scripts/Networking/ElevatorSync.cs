@@ -26,6 +26,7 @@ namespace FactoryEscape.Networking
 
         private Coroutine _departure;
         private bool _roundEnding;
+        private bool _awaitingNextRound;
         private float _nextAllDeadCheck;
 
         [SerializeField]
@@ -240,11 +241,7 @@ namespace FactoryEscape.Networking
 
             if (escaped.Count > 0)
             {
-                RoundContinuation.Capture();
-                NetworkManager.SceneManager.LoadScene(
-                    NetworkSession.GameSceneName,
-                    UnityEngine.SceneManagement.LoadSceneMode.Single
-                );
+                ShowResults(escaped.ToArray(), true);
                 yield break;
             }
 
@@ -258,7 +255,15 @@ namespace FactoryEscape.Networking
 
         private void ShowResults(ulong[] escaped, bool departed)
         {
-            RoundContinuation.Clear();
+            _awaitingNextRound = escaped.Length > 0;
+            if (_awaitingNextRound)
+            {
+                RoundContinuation.Capture();
+            }
+            else
+            {
+                RoundContinuation.Clear();
+            }
             _departureAt.Value = 0d;
             var results = new List<RoundPlayerResult>();
             foreach (var client in NetworkManager.ConnectedClientsList)
@@ -290,13 +295,19 @@ namespace FactoryEscape.Networking
             results.Sort((first, second) => first.Member.Seat.CompareTo(second.Member.Seat));
             ShowResultsRpc(
                 results.ToArray(),
-                NetworkManager.ServerTime.Time + ResultSeconds,
-                departed
+                _awaitingNextRound ? 0d : NetworkManager.ServerTime.Time + ResultSeconds,
+                departed,
+                _awaitingNextRound
             );
         }
 
         [Rpc(SendTo.Everyone)]
-        private void ShowResultsRpc(RoundPlayerResult[] results, double returnAt, bool departed)
+        private void ShowResultsRpc(
+            RoundPlayerResult[] results,
+            double returnAt,
+            bool departed,
+            bool succeeded
+        )
         {
             if (departed)
             {
@@ -307,7 +318,34 @@ namespace FactoryEscape.Networking
                 }
             }
 
-            _resultScreen.Show(results, returnAt);
+            _resultScreen.Show(results, returnAt, succeeded);
+        }
+
+        public void RequestNextRound()
+        {
+            if (IsHost)
+            {
+                RequestNextRoundRpc();
+            }
+        }
+
+        [Rpc(SendTo.Server)]
+        private void RequestNextRoundRpc(RpcParams rpcParams = default)
+        {
+            if (
+                !_roundEnding
+                || !_awaitingNextRound
+                || rpcParams.Receive.SenderClientId != Unity.Netcode.NetworkManager.ServerClientId
+            )
+            {
+                return;
+            }
+
+            _awaitingNextRound = false;
+            NetworkManager.SceneManager.LoadScene(
+                NetworkSession.GameSceneName,
+                UnityEngine.SceneManagement.LoadSceneMode.Single
+            );
         }
 
         // 전원이 죽으면 판을 끝낸다. 출발 대기 중이면 출발 쪽이 결과를 낸다.
