@@ -142,6 +142,7 @@ namespace FactoryEscape.MapGeneration.Vents
                             inward.normalized,
                             out Vector3 surface,
                             out Vector3 facing,
+                            out Transform doorWall,
                             out string surfaceReason
                         )
                     )
@@ -160,7 +161,8 @@ namespace FactoryEscape.MapGeneration.Vents
                     point.Setup(
                         $"{room.name}_{doorPoint.name}",
                         Mathf.RoundToInt(doorPoint.position.y / floorHeight),
-                        mapRoot
+                        mapRoot,
+                        doorWall
                     );
                     scan.WallGaps.Add(Vector3.Distance(surface, doorPoint.position));
                     scan.NavAccessDistance = point.NavAccessDistance;
@@ -233,11 +235,13 @@ namespace FactoryEscape.MapGeneration.Vents
             Vector3 inward,
             out Vector3 position,
             out Vector3 facing,
+            out Transform wall,
             out string reason
         )
         {
             position = doorPoint.position;
             facing = inward;
+            wall = null;
 
             Vector3 origin =
                 doorPoint.position
@@ -267,6 +271,8 @@ namespace FactoryEscape.MapGeneration.Vents
                 reason = wallReason;
                 return false;
             }
+
+            wall = FindWallRoot(hit.collider.transform);
 
             Vector3 normal = hit.normal;
             normal.y = 0f;
