@@ -1,0 +1,1354 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using FactoryEscape.Audio;
+using FactoryEscape.MapGeneration.Rooms;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace FactoryEscape.EditorTools.Rooms
+{
+    public static class SecurityControlRoomBuilder
+    {
+        private const string BaseRoomPath =
+            "Assets/_Project/Prefabs/Rooms/HorrorKit/Rooms/ControlRoom_A.prefab";
+        private const string OutputPrefabPath =
+            "Assets/_Project/Prefabs/Rooms/HorrorKit/Rooms/SecurityControlRoom_A.prefab";
+        private const string TestScenePath =
+            "Assets/_Project/Scenes/Sandbox/SecurityControlRoomTest.unity";
+        private const string MaterialFolder = "Assets/_Project/Art/Materials/SecurityControlRoom";
+        private const string ScreenTextureFolder =
+            "Assets/_Project/Art/Materials/SecurityControlRoom/Screens";
+
+        private const string CrtPrefabPath =
+            "Assets/Pekdata/PekdataCRTMonitor/Prefabs/CRTMonitor.prefab";
+        private const string LongDeskPath =
+            "Assets/ScifiOfficeLite/Prefabs/Tables/Grey Wood/Drawer Table Long Grey Wood Variant.prefab";
+        private const string ChairPath =
+            "Assets/ScifiOfficeLite/Prefabs/Chairs and Stools/Office Chair.prefab";
+        private const string ServerRackPath =
+            "Assets/ScifiOfficeLite/Prefabs/Tech Accessories/Server Rack.prefab";
+        private const string PcPath = "Assets/ScifiOfficeLite/Prefabs/Tech Accessories/PC 2.prefab";
+        private const string PhonePath =
+            "Assets/ThirdParty/OfficeAndPoliceStation/Prefabs/Props/Phone.prefab";
+        private const string KeyboardPath =
+            "Assets/ThirdParty/OfficeAndPoliceStation/Prefabs/Props/PC_keyboard.prefab";
+        private const string PapersPath =
+            "Assets/ThirdParty/OfficeAndPoliceStation/Prefabs/Props/Papers_pile.prefab";
+        private const string FluorescentPath =
+            "Assets/ThirdParty/OfficeAndPoliceStation/Prefabs/Props/Lamp_fluorescent_A.prefab";
+
+        [MenuItem("Tools/PHONEBOOTH/Rooms/Build Security Control Room")]
+        public static void BuildAll()
+        {
+            EnsureRequiredAssets();
+
+            EnsureFolder(MaterialFolder);
+            EnsureFolder($"{MaterialFolder}/Converted");
+            EnsureFolder(ScreenTextureFolder);
+            EnsureFolder(Path.GetDirectoryName(OutputPrefabPath)?.Replace('\\', '/'));
+            EnsureFolder(Path.GetDirectoryName(TestScenePath)?.Replace('\\', '/'));
+
+            var liveA = CreateOrUpdateEmissiveMaterial(
+                $"{MaterialFolder}/SCR_ScreenLiveA.mat",
+                new Color(0.02f, 0.13f, 0.15f, 1f),
+                new Color(0.05f, 1.35f, 1.55f, 1f),
+                CreateOrUpdateScreenTexture("LiveA", 101)
+            );
+            var liveB = CreateOrUpdateEmissiveMaterial(
+                $"{MaterialFolder}/SCR_ScreenLiveB.mat",
+                new Color(0.02f, 0.12f, 0.07f, 1f),
+                new Color(0.08f, 1.05f, 0.45f, 1f),
+                CreateOrUpdateScreenTexture("LiveB", 202)
+            );
+            var staticNoise = CreateOrUpdateEmissiveMaterial(
+                $"{MaterialFolder}/SCR_ScreenStatic.mat",
+                new Color(0.07f, 0.08f, 0.09f, 1f),
+                new Color(0.45f, 0.55f, 0.62f, 1f),
+                CreateOrUpdateScreenTexture("Static", 303)
+            );
+            var signalLost = CreateOrUpdateEmissiveMaterial(
+                $"{MaterialFolder}/SCR_ScreenSignalLost.mat",
+                new Color(0.07f, 0.015f, 0.012f, 1f),
+                new Color(1.4f, 0.12f, 0.06f, 1f),
+                CreateOrUpdateScreenTexture("SignalLost", 404)
+            );
+            var off = CreateOrUpdateEmissiveMaterial(
+                $"{MaterialFolder}/SCR_ScreenOff.mat",
+                new Color(0.003f, 0.006f, 0.006f, 1f),
+                Color.black,
+                CreateOrUpdateScreenTexture("Off", 505)
+            );
+            var broken = CreateOrUpdateEmissiveMaterial(
+                $"{MaterialFolder}/SCR_ScreenBroken.mat",
+                new Color(0.015f, 0.02f, 0.022f, 1f),
+                new Color(0.12f, 0.17f, 0.18f, 1f),
+                CreateOrUpdateScreenTexture("Broken", 606)
+            );
+            var unknown = CreateOrUpdateEmissiveMaterial(
+                $"{MaterialFolder}/SCR_ScreenUnknown.mat",
+                new Color(0.045f, 0.006f, 0.006f, 1f),
+                new Color(1.2f, 0.025f, 0.015f, 1f),
+                CreateOrUpdateScreenTexture("Unknown", 707)
+            );
+            var red = CreateOrUpdateEmissiveMaterial(
+                $"{MaterialFolder}/SCR_EmergencyRed.mat",
+                new Color(0.18f, 0.005f, 0.003f, 1f),
+                new Color(3.0f, 0.035f, 0.015f, 1f)
+            );
+
+            var root = PrefabUtility.LoadPrefabContents(BaseRoomPath);
+            try
+            {
+                root.name = "SecurityControlRoom_A";
+                RemoveExistingDecoration(root.transform);
+
+                var environment = CreateGroup(root.transform, "Environment");
+                var cctv = CreateGroup(root.transform, "CCTV");
+                var controlDesk = CreateGroup(root.transform, "ControlDesk");
+                var electronics = CreateGroup(root.transform, "Electronics");
+                var lighting = CreateGroup(root.transform, "Lighting");
+                var ambientAudio = CreateGroup(root.transform, "AmbientAudio");
+
+                BuildEnvironment(environment, staticNoise);
+                BuildCctvWall(cctv, liveA, liveB, staticNoise, signalLost, off, broken, unknown);
+                BuildControlDesk(controlDesk);
+                BuildElectronics(electronics, red);
+                BuildLighting(lighting, liveA, red);
+                BuildAmbientAudio(ambientAudio);
+
+                PrefabUtility.SaveAsPrefabAsset(root, OutputPrefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+
+            BuildTestScene();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+
+            var report = Validate();
+            Debug.Log(report);
+            Selection.activeObject = AssetDatabase.LoadAssetAtPath<GameObject>(OutputPrefabPath);
+            EditorGUIUtility.PingObject(Selection.activeObject);
+        }
+
+        [MenuItem("Tools/PHONEBOOTH/Rooms/Validate Security Control Room")]
+        public static void ValidateFromMenu()
+        {
+            Debug.Log(Validate());
+        }
+
+        public static string Validate()
+        {
+            var failures = new List<string>();
+            var notes = new List<string>();
+            var root = PrefabUtility.LoadPrefabContents(OutputPrefabPath);
+
+            try
+            {
+                Require(root.transform.Find("Structure") != null, "Structure 보존", failures);
+                Require(
+                    root.transform.Find("Points/DoorPoint_01") != null,
+                    "DoorPoint_01 보존",
+                    failures
+                );
+                Require(
+                    root.transform.Find("Points/TelephoneSpawnPoint_01") != null,
+                    "TelephoneSpawnPoint_01 보존",
+                    failures
+                );
+
+                foreach (
+                    var groupName in new[]
+                    {
+                        "Environment",
+                        "CCTV",
+                        "ControlDesk",
+                        "Electronics",
+                        "Lighting",
+                        "AmbientAudio",
+                    }
+                )
+                {
+                    Require(
+                        root.transform.Find(groupName) != null,
+                        $"{groupName} 그룹 존재",
+                        failures
+                    );
+                }
+
+                var monitors = FindNamedChildren(root.transform, "CCTV_Monitor_").Count;
+                Require(monitors == 8, $"CCTV 모니터 8대 (현재 {monitors}대)", failures);
+
+                var cctvGroup = root.transform.Find("CCTV");
+                if (cctvGroup != null)
+                {
+                    var unstableBodies = 0;
+                    foreach (var body in cctvGroup.GetComponentsInChildren<Rigidbody>(true))
+                    {
+                        if (!body.isKinematic || body.useGravity)
+                        {
+                            unstableBodies++;
+                        }
+                    }
+
+                    Require(
+                        unstableBodies == 0,
+                        $"CRT Rigidbody 고정 (불안정 {unstableBodies}개)",
+                        failures
+                    );
+
+                    var enabledExploders = 0;
+                    foreach (
+                        var behaviour in cctvGroup.GetComponentsInChildren<MonoBehaviour>(true)
+                    )
+                    {
+                        if (
+                            behaviour != null
+                            && behaviour
+                                .GetType()
+                                .Name.Equals("ExplodableMonitor", StringComparison.Ordinal)
+                            && behaviour.enabled
+                        )
+                        {
+                            enabledExploders++;
+                        }
+                    }
+
+                    Require(
+                        enabledExploders == 0,
+                        $"ExplodableMonitor 비활성화 (활성 {enabledExploders}개)",
+                        failures
+                    );
+
+                    var effects = cctvGroup.GetComponentsInChildren<SecurityRoomScreenEffect>(true);
+                    Require(
+                        effects.Length == 2,
+                        $"동적 화면 효과 2개 (현재 {effects.Length}개)",
+                        failures
+                    );
+                }
+
+                var sources = root.GetComponentsInChildren<AudioSource>(true);
+                Require(
+                    sources.Length >= 4,
+                    $"3D AudioSource 슬롯 4개 이상 (현재 {sources.Length}개)",
+                    failures
+                );
+                foreach (var source in sources)
+                {
+                    Require(
+                        Mathf.Approximately(source.spatialBlend, 1f),
+                        $"{source.name} Spatial Blend 3D",
+                        failures
+                    );
+                    if (source.clip == null)
+                    {
+                        notes.Add($"{source.name}: AudioClip 미지정(의도된 확장 슬롯)");
+                    }
+                }
+
+                var doorClearance = new Bounds(
+                    new Vector3(3f, 1.2f, 1.15f),
+                    new Vector3(2.4f, 2.4f, 2.3f)
+                );
+                foreach (var groupName in new[] { "CCTV", "ControlDesk", "Electronics" })
+                {
+                    var group = root.transform.Find(groupName);
+                    if (group == null)
+                    {
+                        continue;
+                    }
+
+                    foreach (var renderer in group.GetComponentsInChildren<Renderer>(true))
+                    {
+                        Require(
+                            !renderer.bounds.Intersects(doorClearance),
+                            $"출입구 여유 공간과 겹침: {renderer.name}",
+                            failures
+                        );
+                    }
+                }
+
+                var centralLane = new Bounds(
+                    new Vector3(6f, 1.1f, 2.6f),
+                    new Vector3(2.2f, 2.2f, 3.2f)
+                );
+                var blockingCount = 0;
+                foreach (var groupName in new[] { "ControlDesk", "Electronics" })
+                {
+                    var group = root.transform.Find(groupName);
+                    if (group == null)
+                    {
+                        continue;
+                    }
+
+                    foreach (var collider in group.GetComponentsInChildren<Collider>(true))
+                    {
+                        if (collider.bounds.Intersects(centralLane))
+                        {
+                            blockingCount++;
+                        }
+                    }
+                }
+
+                Require(
+                    blockingCount == 0,
+                    $"중앙 이동 통로 확보 (방해 Collider {blockingCount}개)",
+                    failures
+                );
+
+                var missingScripts = GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(
+                    root
+                );
+                Require(
+                    missingScripts == 0,
+                    $"Missing Script 0개 (현재 {missingScripts}개)",
+                    failures
+                );
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+
+            var status = failures.Count == 0 ? "PASS" : "FAIL";
+            return $"[SecurityControlRoom] {status} | 실패 {failures.Count}개\n"
+                + (failures.Count > 0 ? "- " + string.Join("\n- ", failures) + "\n" : string.Empty)
+                + "- "
+                + string.Join("\n- ", notes);
+        }
+
+        private static void BuildEnvironment(Transform parent, Material staticNoise)
+        {
+            var sign = CreatePanel(
+                "WarningPanel_Broken",
+                parent,
+                new Vector3(0.12f, 2.7f, 4.75f),
+                new Vector3(0.04f, 0.65f, 1.0f),
+                staticNoise
+            );
+            sign.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+
+            CreateCable(
+                parent,
+                "Cable_BackWall_A",
+                new Vector3(0.2f, 4.9f, 5.82f),
+                new Vector3(5.8f, 4.75f, 5.82f),
+                0.025f
+            );
+            CreateCable(
+                parent,
+                "Cable_BackWall_B",
+                new Vector3(6.4f, 4.85f, 5.82f),
+                new Vector3(11.75f, 4.55f, 5.82f),
+                0.022f
+            );
+            CreateCable(
+                parent,
+                "Cable_ServerDrop_A",
+                new Vector3(10.7f, 4.65f, 5.78f),
+                new Vector3(10.7f, 1.2f, 5.78f),
+                0.025f
+            );
+            CreateCable(
+                parent,
+                "Cable_ServerDrop_B",
+                new Vector3(11.25f, 4.45f, 5.76f),
+                new Vector3(11.25f, 1.2f, 5.76f),
+                0.018f
+            );
+        }
+
+        private static void BuildCctvWall(
+            Transform parent,
+            Material liveA,
+            Material liveB,
+            Material staticNoise,
+            Material signalLost,
+            Material off,
+            Material broken,
+            Material unknown
+        )
+        {
+            var crt = LoadPrefab(CrtPrefabPath);
+            var materials = new[]
+            {
+                liveA,
+                liveB,
+                staticNoise,
+                signalLost,
+                liveA,
+                off,
+                broken,
+                unknown,
+            };
+            var states = new[]
+            {
+                "LIVE_A",
+                "LIVE_B",
+                "STATIC",
+                "SIGNAL_LOST",
+                "FLICKER",
+                "OFF",
+                "BROKEN",
+                "UNKNOWN",
+            };
+            var xs = new[] { 1.55f, 3.95f, 6.35f, 8.75f };
+            var ys = new[] { 4.18f, 3.08f };
+
+            var index = 0;
+            for (var row = 0; row < 2; row++)
+            {
+                for (var column = 0; column < 4; column++)
+                {
+                    var isBroken = states[index] == "BROKEN";
+                    var rotation = new Vector3(
+                        isBroken ? 5f : 0f,
+                        180f + (column - 1.5f) * 1.8f,
+                        isBroken ? -8f : 0f
+                    );
+                    var monitor = InstantiateAndCenter(
+                        crt,
+                        parent,
+                        $"CCTV_Monitor_{index + 1:00}_{states[index]}",
+                        new Vector3(xs[column], ys[row], 5.5f),
+                        rotation,
+                        Vector3.one * 0.43f
+                    );
+                    ConfigureMonitorInstance(monitor, isBroken);
+
+                    var hook = new GameObject($"CCTVFeedAnchor_{index + 1:00}");
+                    hook.transform.SetParent(monitor.transform, false);
+
+                    var screen = CreatePanel(
+                        $"CCTV_Screen_{index + 1:00}_{states[index]}",
+                        parent,
+                        new Vector3(xs[column], ys[row], 5.05f),
+                        new Vector3(0.89f, 0.43f, 0.022f),
+                        materials[index]
+                    );
+                    var renderer = screen.GetComponent<Renderer>();
+
+                    if (states[index] == "STATIC")
+                    {
+                        screen
+                            .AddComponent<SecurityRoomScreenEffect>()
+                            .Configure(
+                                SecurityRoomScreenEffect.ScreenMode.StaticNoise,
+                                renderer,
+                                0.06f
+                            );
+                    }
+                    else if (states[index] == "FLICKER")
+                    {
+                        screen
+                            .AddComponent<SecurityRoomScreenEffect>()
+                            .Configure(
+                                SecurityRoomScreenEffect.ScreenMode.Flicker,
+                                renderer,
+                                0.12f
+                            );
+                    }
+
+                    var stateHook = new GameObject($"DisplayState_{states[index]}");
+                    stateHook.transform.SetParent(screen.transform, false);
+                    index++;
+                }
+            }
+        }
+
+        private static void ConfigureMonitorInstance(GameObject monitor, bool broken)
+        {
+            foreach (var body in monitor.GetComponentsInChildren<Rigidbody>(true))
+            {
+                body.useGravity = false;
+                body.isKinematic = true;
+            }
+
+            foreach (var behaviour in monitor.GetComponentsInChildren<MonoBehaviour>(true))
+            {
+                if (
+                    behaviour != null
+                    && behaviour
+                        .GetType()
+                        .Name.Equals("ExplodableMonitor", StringComparison.Ordinal)
+                )
+                {
+                    behaviour.enabled = false;
+                }
+            }
+
+            foreach (var particle in monitor.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                particle.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                var main = particle.main;
+                main.playOnAwake = false;
+                particle.gameObject.SetActive(false);
+            }
+
+            foreach (var child in monitor.GetComponentsInChildren<Transform>(true))
+            {
+                if (
+                    child == monitor.transform
+                    || child.name.IndexOf("screenShard", StringComparison.OrdinalIgnoreCase) < 0
+                )
+                {
+                    continue;
+                }
+
+                child.gameObject.SetActive(broken);
+                foreach (var collider in child.GetComponentsInChildren<Collider>(true))
+                {
+                    collider.enabled = false;
+                }
+            }
+        }
+
+        private static Texture2D CreateOrUpdateScreenTexture(string mode, int seed)
+        {
+            var path = $"{ScreenTextureFolder}/SCR_{mode}.asset";
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (texture == null)
+            {
+                texture = new Texture2D(256, 128, TextureFormat.RGBA32, false)
+                {
+                    name = $"SCR_{mode}",
+                    wrapMode = TextureWrapMode.Repeat,
+                    filterMode = FilterMode.Bilinear,
+                };
+                AssetDatabase.CreateAsset(texture, path);
+            }
+            else
+            {
+                texture.Reinitialize(256, 128, TextureFormat.RGBA32, false);
+            }
+
+            var random = new System.Random(seed);
+            var pixels = new Color[256 * 128];
+            var baseColor =
+                mode == "Unknown"
+                    ? new Color(0.035f, 0.003f, 0.003f, 1f)
+                    : new Color(0.012f, 0.03f, 0.032f, 1f);
+            for (var y = 0; y < 128; y++)
+            {
+                for (var x = 0; x < 256; x++)
+                {
+                    var scanline = y % 4 == 0 ? 0.55f : 1f;
+                    var grain = (float)random.NextDouble() * 0.045f;
+                    pixels[y * 256 + x] = new Color(
+                        (baseColor.r + grain) * scanline,
+                        (baseColor.g + grain) * scanline,
+                        (baseColor.b + grain) * scanline,
+                        1f
+                    );
+                }
+            }
+
+            if (mode == "Static")
+            {
+                for (var i = 0; i < pixels.Length; i++)
+                {
+                    var value = (float)random.NextDouble();
+                    pixels[i] = new Color(value, value, value, 1f);
+                }
+            }
+            else if (mode == "LiveA" || mode == "LiveB")
+            {
+                var tint =
+                    mode == "LiveA"
+                        ? new Color(0.08f, 0.8f, 0.92f, 1f)
+                        : new Color(0.12f, 0.82f, 0.38f, 1f);
+                DrawLine(pixels, 256, 128, 18, 110, 128, 46, tint);
+                DrawLine(pixels, 256, 128, 238, 110, 128, 46, tint);
+                DrawLine(pixels, 256, 128, 58, 127, 112, 48, tint * 0.7f);
+                DrawLine(pixels, 256, 128, 198, 127, 144, 48, tint * 0.7f);
+                FillRect(pixels, 256, 128, 12, 10, 58, 5, tint * 0.8f);
+                FillRect(pixels, 256, 128, 190, 10, 52, 5, tint * 0.8f);
+                FillRect(pixels, 256, 128, 118, 42, 20, 46, tint * 0.45f);
+            }
+            else if (mode == "SignalLost")
+            {
+                var warning = new Color(0.95f, 0.08f, 0.025f, 1f);
+                FillRect(pixels, 256, 128, 42, 54, 172, 20, warning * 0.75f);
+                DrawLine(pixels, 256, 128, 72, 24, 184, 104, warning);
+                DrawLine(pixels, 256, 128, 184, 24, 72, 104, warning);
+            }
+            else if (mode == "Unknown")
+            {
+                var red = new Color(0.95f, 0.02f, 0.01f, 1f);
+                FillRect(pixels, 256, 128, 112, 38, 32, 58, red * 0.4f);
+                FillRect(pixels, 256, 128, 94, 28, 68, 18, red * 0.55f);
+                FillRect(pixels, 256, 128, 86, 70, 24, 8, red);
+                FillRect(pixels, 256, 128, 146, 70, 24, 8, red);
+            }
+            else if (mode == "Broken")
+            {
+                var crack = new Color(0.75f, 0.86f, 0.9f, 1f);
+                foreach (
+                    var target in new[]
+                    {
+                        new Vector2Int(18, 112),
+                        new Vector2Int(236, 104),
+                        new Vector2Int(220, 18),
+                    }
+                )
+                {
+                    DrawLine(pixels, 256, 128, 130, 64, target.x, target.y, crack);
+                }
+            }
+
+            texture.SetPixels(pixels);
+            texture.Apply(false, false);
+            EditorUtility.SetDirty(texture);
+            return texture;
+        }
+
+        private static void FillRect(
+            Color[] pixels,
+            int width,
+            int height,
+            int startX,
+            int startY,
+            int rectWidth,
+            int rectHeight,
+            Color color
+        )
+        {
+            for (var y = startY; y < Mathf.Min(startY + rectHeight, height); y++)
+            {
+                for (var x = startX; x < Mathf.Min(startX + rectWidth, width); x++)
+                {
+                    pixels[y * width + x] = color;
+                }
+            }
+        }
+
+        private static void DrawLine(
+            Color[] pixels,
+            int width,
+            int height,
+            int x0,
+            int y0,
+            int x1,
+            int y1,
+            Color color
+        )
+        {
+            var dx = Mathf.Abs(x1 - x0);
+            var sx = x0 < x1 ? 1 : -1;
+            var dy = -Mathf.Abs(y1 - y0);
+            var sy = y0 < y1 ? 1 : -1;
+            var error = dx + dy;
+
+            while (true)
+            {
+                if (x0 >= 0 && x0 < width && y0 >= 0 && y0 < height)
+                {
+                    pixels[y0 * width + x0] = color;
+                }
+
+                if (x0 == x1 && y0 == y1)
+                {
+                    break;
+                }
+
+                var twiceError = 2 * error;
+                if (twiceError >= dy)
+                {
+                    error += dy;
+                    x0 += sx;
+                }
+
+                if (twiceError <= dx)
+                {
+                    error += dx;
+                    y0 += sy;
+                }
+            }
+        }
+
+        private static void BuildControlDesk(Transform parent)
+        {
+            var desk = LoadPrefab(LongDeskPath);
+            var chair = LoadPrefab(ChairPath);
+            var pc = LoadPrefab(PcPath);
+            var phone = LoadPrefab(PhonePath);
+            var keyboard = LoadPrefab(KeyboardPath);
+            var papers = LoadPrefab(PapersPath);
+
+            foreach (var x in new[] { 2.2f, 5.35f, 8.5f })
+            {
+                InstantiateAndCenter(
+                    desk,
+                    parent,
+                    $"ControlDesk_{x:0.0}",
+                    new Vector3(x, 0.5f, 5.0f),
+                    Vector3.zero,
+                    Vector3.one
+                );
+            }
+
+            InstantiateAndCenter(
+                chair,
+                parent,
+                "OperatorChair_01",
+                new Vector3(4.25f, 0.76f, 3.78f),
+                new Vector3(0f, 180f, 0f),
+                Vector3.one
+            );
+            InstantiateAndCenter(
+                chair,
+                parent,
+                "OperatorChair_02",
+                new Vector3(7.85f, 0.76f, 3.72f),
+                new Vector3(0f, 166f, 0f),
+                Vector3.one
+            );
+
+            InstantiateAndCenter(
+                pc,
+                parent,
+                "DeskComputer_01",
+                new Vector3(2.1f, 1.25f, 4.95f),
+                new Vector3(0f, 180f, 0f),
+                Vector3.one * 0.9f
+            );
+            InstantiateAndCenter(
+                pc,
+                parent,
+                "DeskComputer_02",
+                new Vector3(8.25f, 1.25f, 4.95f),
+                new Vector3(0f, 180f, 0f),
+                Vector3.one * 0.9f
+            );
+            InstantiateAndCenter(
+                phone,
+                parent,
+                "EmergencyPhone",
+                new Vector3(9.25f, 1.07f, 4.7f),
+                new Vector3(0f, 10f, 0f),
+                Vector3.one * 1.25f
+            );
+
+            for (var i = 0; i < 3; i++)
+            {
+                InstantiateAndCenter(
+                    keyboard,
+                    parent,
+                    $"Keyboard_{i + 1:00}",
+                    new Vector3(2.8f + i * 2.4f, 1.03f, 4.55f),
+                    new Vector3(0f, -3f + i * 4f, 0f),
+                    Vector3.one
+                );
+            }
+
+            InstantiateAndCenter(
+                papers,
+                parent,
+                "PapersPile_01",
+                new Vector3(1.15f, 1.05f, 4.62f),
+                new Vector3(0f, 16f, 0f),
+                Vector3.one * 1.15f
+            );
+            InstantiateAndCenter(
+                papers,
+                parent,
+                "PapersPile_02",
+                new Vector3(7.7f, 1.05f, 4.55f),
+                new Vector3(0f, -12f, 0f),
+                Vector3.one * 0.9f
+            );
+        }
+
+        private static void BuildElectronics(Transform parent, Material red)
+        {
+            var rack = LoadPrefab(ServerRackPath);
+            InstantiateAndCenter(
+                rack,
+                parent,
+                "ServerRack_01",
+                new Vector3(11.45f, 1.14f, 5.12f),
+                new Vector3(0f, 270f, 0f),
+                Vector3.one
+            );
+            InstantiateAndCenter(
+                rack,
+                parent,
+                "ServerRack_02",
+                new Vector3(11.45f, 1.14f, 4.35f),
+                new Vector3(0f, 270f, 0f),
+                Vector3.one
+            );
+            InstantiateAndCenter(
+                rack,
+                parent,
+                "ServerRack_03_Broken",
+                new Vector3(11.45f, 1.14f, 3.58f),
+                new Vector3(0f, 266f, 4f),
+                Vector3.one
+            );
+
+            for (var i = 0; i < 7; i++)
+            {
+                var indicator = CreatePanel(
+                    $"ServerLED_{i + 1:00}",
+                    parent,
+                    new Vector3(11.07f, 0.65f + i * 0.24f, 3.58f + (i % 3) * 0.76f),
+                    new Vector3(0.025f, 0.025f, 0.06f),
+                    red
+                );
+                indicator.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+            }
+        }
+
+        private static void BuildLighting(Transform parent, Material cyan, Material red)
+        {
+            var fluorescent = LoadPrefab(FluorescentPath);
+            InstantiateAndCenter(
+                fluorescent,
+                parent,
+                "Fluorescent_Failing_01",
+                new Vector3(5.8f, 5.72f, 4.9f),
+                new Vector3(0f, 0f, 0f),
+                Vector3.one
+            );
+
+            CreateLight(
+                parent,
+                "CCTV_CyanFill",
+                new Vector3(5.55f, 3.45f, 4.35f),
+                new Color(0.05f, 0.72f, 0.78f),
+                2.1f,
+                5.2f,
+                LightType.Point
+            );
+
+            var redFixture = CreatePanel(
+                "EmergencyLightFixture",
+                parent,
+                new Vector3(11.84f, 3.65f, 1.25f),
+                new Vector3(0.07f, 0.42f, 0.28f),
+                red
+            );
+            redFixture.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+
+            var emergency = CreateLight(
+                parent,
+                "Emergency_RedFlicker",
+                new Vector3(11.45f, 3.65f, 1.25f),
+                new Color(1f, 0.025f, 0.01f),
+                2.4f,
+                5.5f,
+                LightType.Point
+            );
+            emergency.AddComponent<SecurityRoomLightFlicker>();
+
+            CreateLight(
+                parent,
+                "Desk_WarmPool",
+                new Vector3(3.0f, 2.3f, 4.2f),
+                new Color(1f, 0.43f, 0.16f),
+                0.75f,
+                3.2f,
+                LightType.Point
+            );
+
+            _ = cyan;
+        }
+
+        private static void BuildAmbientAudio(Transform parent)
+        {
+            CreateAudioSlot(
+                parent,
+                "SFX_CCTVStatic_01",
+                new Vector3(5.5f, 3.3f, 5.0f),
+                0.14f,
+                1.2f,
+                7f
+            );
+            CreateAudioSlot(
+                parent,
+                "SFX_ServerFan_01",
+                new Vector3(11.2f, 1.4f, 4.4f),
+                0.12f,
+                1.0f,
+                6f
+            );
+            CreateAudioSlot(
+                parent,
+                "SFX_ElectricalHum_01",
+                new Vector3(6.0f, 5.4f, 4.7f),
+                0.08f,
+                1.0f,
+                7f
+            );
+            CreateAudioSlot(
+                parent,
+                "SFX_WarningBeep_01",
+                new Vector3(11.4f, 3.5f, 1.25f),
+                0.10f,
+                1.0f,
+                5f
+            );
+        }
+
+        private static GameObject CreateAudioSlot(
+            Transform parent,
+            string name,
+            Vector3 position,
+            float volume,
+            float minDistance,
+            float maxDistance
+        )
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = position;
+
+            var source = go.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.loop = true;
+            source.volume = volume;
+            source.spatialBlend = 1f;
+            source.rolloffMode = AudioRolloffMode.Logarithmic;
+            source.minDistance = minDistance;
+            source.maxDistance = maxDistance;
+            go.AddComponent<AudioVolumeBinding>();
+            return go;
+        }
+
+        private static void BuildTestScene()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            scene.name = "SecurityControlRoomTest";
+
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(OutputPrefabPath);
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            instance.name = "SecurityControlRoom_A";
+
+            var cameraObject = new GameObject("Preview Camera");
+            var camera = cameraObject.AddComponent<Camera>();
+            cameraObject.tag = "MainCamera";
+            camera.fieldOfView = 62f;
+            camera.nearClipPlane = 0.1f;
+            camera.farClipPlane = 60f;
+            cameraObject.transform.position = new Vector3(6f, 2.15f, 0.85f);
+            cameraObject.transform.LookAt(new Vector3(6.0f, 2.55f, 5.0f));
+
+            var listener = cameraObject.AddComponent<AudioListener>();
+            listener.enabled = true;
+
+            EditorSceneManager.SaveScene(scene, TestScenePath);
+        }
+
+        private static void RemoveExistingDecoration(Transform root)
+        {
+            foreach (
+                var groupName in new[]
+                {
+                    "Props",
+                    "Lights",
+                    "Environment",
+                    "CCTV",
+                    "ControlDesk",
+                    "Electronics",
+                    "Lighting",
+                    "AmbientAudio",
+                }
+            )
+            {
+                var existing = root.Find(groupName);
+                if (existing != null)
+                {
+                    UnityEngine.Object.DestroyImmediate(existing.gameObject);
+                }
+            }
+        }
+
+        private static Transform CreateGroup(Transform parent, string name)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            return go.transform;
+        }
+
+        private static GameObject InstantiateAndCenter(
+            GameObject prefab,
+            Transform parent,
+            string name,
+            Vector3 desiredCenter,
+            Vector3 localEulerAngles,
+            Vector3 localScale
+        )
+        {
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            instance.name = name;
+            instance.transform.SetParent(parent, false);
+            instance.transform.localPosition = Vector3.zero;
+            instance.transform.localRotation = Quaternion.Euler(localEulerAngles);
+            instance.transform.localScale = localScale;
+            ConvertInstanceMaterials(instance);
+
+            var renderers = instance.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length > 0)
+            {
+                var bounds = renderers[0].bounds;
+                foreach (var renderer in renderers)
+                {
+                    bounds.Encapsulate(renderer.bounds);
+                }
+
+                instance.transform.position += desiredCenter - bounds.center;
+            }
+            else
+            {
+                instance.transform.localPosition = desiredCenter;
+            }
+
+            return instance;
+        }
+
+        private static GameObject CreatePanel(
+            string name,
+            Transform parent,
+            Vector3 localPosition,
+            Vector3 localScale,
+            Material material
+        )
+        {
+            var panel = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            panel.name = name;
+            panel.transform.SetParent(parent, false);
+            panel.transform.localPosition = localPosition;
+            panel.transform.localScale = localScale;
+            var collider = panel.GetComponent<Collider>();
+            if (collider != null)
+            {
+                UnityEngine.Object.DestroyImmediate(collider);
+            }
+
+            panel.GetComponent<Renderer>().sharedMaterial = material;
+            return panel;
+        }
+
+        private static GameObject CreateLight(
+            Transform parent,
+            string name,
+            Vector3 position,
+            Color color,
+            float intensity,
+            float range,
+            LightType type
+        )
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = position;
+            var light = go.AddComponent<Light>();
+            light.type = type;
+            light.color = color;
+            light.intensity = intensity;
+            light.range = range;
+            light.shadows = LightShadows.Soft;
+            return go;
+        }
+
+        private static void CreateCable(
+            Transform parent,
+            string name,
+            Vector3 start,
+            Vector3 end,
+            float radius
+        )
+        {
+            var cable = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            cable.name = name;
+            cable.transform.SetParent(parent, false);
+
+            var direction = end - start;
+            cable.transform.localPosition = (start + end) * 0.5f;
+            cable.transform.localRotation = Quaternion.FromToRotation(
+                Vector3.up,
+                direction.normalized
+            );
+            cable.transform.localScale = new Vector3(radius, direction.magnitude * 0.5f, radius);
+
+            var collider = cable.GetComponent<Collider>();
+            if (collider != null)
+            {
+                UnityEngine.Object.DestroyImmediate(collider);
+            }
+
+            var renderer = cable.GetComponent<Renderer>();
+            var material = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/ThirdParty/OfficeAndPoliceStation/Materials/Metal_Cleantiled.mat"
+            );
+            if (material != null)
+            {
+                renderer.sharedMaterial = material;
+            }
+        }
+
+        private static void ConvertInstanceMaterials(GameObject instance)
+        {
+            foreach (var renderer in instance.GetComponentsInChildren<Renderer>(true))
+            {
+                var materials = renderer.sharedMaterials;
+                var changed = false;
+                for (var i = 0; i < materials.Length; i++)
+                {
+                    var source = materials[i];
+                    if (
+                        source == null
+                        || (
+                            source.shader != null
+                            && source.shader.name.StartsWith(
+                                "Universal Render Pipeline/",
+                                StringComparison.Ordinal
+                            )
+                        )
+                    )
+                    {
+                        continue;
+                    }
+
+                    materials[i] = GetOrCreateUrpMaterialCopy(source);
+                    changed = true;
+                }
+
+                if (changed)
+                {
+                    renderer.sharedMaterials = materials;
+                }
+            }
+        }
+
+        private static Material GetOrCreateUrpMaterialCopy(Material source)
+        {
+            var sourcePath = AssetDatabase.GetAssetPath(source);
+            var guid = string.IsNullOrEmpty(sourcePath)
+                ? source.GetInstanceID().ToString()
+                : AssetDatabase.AssetPathToGUID(sourcePath);
+            var safeName = string.Concat(source.name.Split(Path.GetInvalidFileNameChars()));
+            var targetPath =
+                $"{MaterialFolder}/Converted/{safeName}_{guid.Substring(0, Mathf.Min(8, guid.Length))}.mat";
+            var converted = AssetDatabase.LoadAssetAtPath<Material>(targetPath);
+            if (converted != null)
+            {
+                return converted;
+            }
+
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null)
+            {
+                throw new InvalidOperationException("URP/Lit 셰이더를 찾지 못했습니다.");
+            }
+
+            converted = new Material(shader) { name = source.name + "_URP" };
+
+            var baseTexture = ReadTexture(source, "_BaseMap", "_MainTex");
+            if (baseTexture != null)
+            {
+                converted.SetTexture("_BaseMap", baseTexture);
+            }
+
+            converted.SetColor(
+                "_BaseColor",
+                ReadColor(source, "_BaseColor", "_Color", Color.white)
+            );
+
+            var normalTexture = ReadTexture(source, "_BumpMap", "_NormalMap");
+            if (normalTexture != null)
+            {
+                converted.SetTexture("_BumpMap", normalTexture);
+                converted.EnableKeyword("_NORMALMAP");
+            }
+
+            if (source.HasProperty("_Metallic"))
+            {
+                converted.SetFloat("_Metallic", source.GetFloat("_Metallic"));
+            }
+
+            if (source.HasProperty("_Smoothness"))
+            {
+                converted.SetFloat("_Smoothness", source.GetFloat("_Smoothness"));
+            }
+            else if (source.HasProperty("_Glossiness"))
+            {
+                converted.SetFloat("_Smoothness", source.GetFloat("_Glossiness"));
+            }
+
+            var emissionTexture = ReadTexture(source, "_EmissionMap");
+            var emission = ReadColor(source, "_EmissionColor", string.Empty, Color.black);
+            if (emissionTexture != null || emission.maxColorComponent > 0.01f)
+            {
+                if (emissionTexture != null)
+                {
+                    converted.SetTexture("_EmissionMap", emissionTexture);
+                }
+
+                converted.SetColor("_EmissionColor", emission);
+                converted.EnableKeyword("_EMISSION");
+            }
+
+            AssetDatabase.CreateAsset(converted, targetPath);
+            return converted;
+        }
+
+        private static Texture ReadTexture(Material source, params string[] propertyNames)
+        {
+            foreach (var propertyName in propertyNames)
+            {
+                if (!string.IsNullOrEmpty(propertyName) && source.HasProperty(propertyName))
+                {
+                    var texture = source.GetTexture(propertyName);
+                    if (texture != null)
+                    {
+                        return texture;
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        private static Color ReadColor(
+            Material source,
+            string primary,
+            string secondary,
+            Color fallback
+        )
+        {
+            if (!string.IsNullOrEmpty(primary) && source.HasProperty(primary))
+            {
+                return source.GetColor(primary);
+            }
+
+            if (!string.IsNullOrEmpty(secondary) && source.HasProperty(secondary))
+            {
+                return source.GetColor(secondary);
+            }
+
+            return fallback;
+        }
+
+        private static Material CreateOrUpdateEmissiveMaterial(
+            string path,
+            Color baseColor,
+            Color emissionColor,
+            Texture texture = null
+        )
+        {
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                var shader = Shader.Find("Universal Render Pipeline/Lit");
+                if (shader == null)
+                {
+                    throw new InvalidOperationException("URP/Lit 셰이더를 찾지 못했습니다.");
+                }
+
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, path);
+            }
+
+            material.SetColor("_BaseColor", baseColor);
+            material.SetColor("_EmissionColor", emissionColor);
+            if (texture != null)
+            {
+                material.SetTexture("_BaseMap", texture);
+                material.SetTexture("_EmissionMap", texture);
+            }
+            material.EnableKeyword("_EMISSION");
+            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        private static GameObject LoadPrefab(string path)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (prefab == null)
+            {
+                throw new FileNotFoundException($"필수 프리팹을 찾지 못했습니다: {path}");
+            }
+
+            return prefab;
+        }
+
+        private static void EnsureRequiredAssets()
+        {
+            foreach (
+                var path in new[]
+                {
+                    BaseRoomPath,
+                    CrtPrefabPath,
+                    LongDeskPath,
+                    ChairPath,
+                    ServerRackPath,
+                    PcPath,
+                    PhonePath,
+                    KeyboardPath,
+                    PapersPath,
+                    FluorescentPath,
+                }
+            )
+            {
+                if (AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(path) == null)
+                {
+                    throw new FileNotFoundException(
+                        $"[SecurityControlRoom] 필요한 에셋이 Import되어 있지 않습니다: {path}"
+                    );
+                }
+            }
+        }
+
+        private static void EnsureFolder(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path) || AssetDatabase.IsValidFolder(path))
+            {
+                return;
+            }
+
+            var normalized = path.Replace('\\', '/');
+            var parent = Path.GetDirectoryName(normalized)?.Replace('\\', '/');
+            if (!string.IsNullOrEmpty(parent))
+            {
+                EnsureFolder(parent);
+            }
+
+            var name = Path.GetFileName(normalized);
+            if (!AssetDatabase.IsValidFolder(normalized) && !string.IsNullOrEmpty(parent))
+            {
+                AssetDatabase.CreateFolder(parent, name);
+            }
+        }
+
+        private static List<Transform> FindNamedChildren(Transform root, string prefix)
+        {
+            var result = new List<Transform>();
+            foreach (var child in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (child.name.StartsWith(prefix, StringComparison.Ordinal))
+                {
+                    result.Add(child);
+                }
+            }
+
+            return result;
+        }
+
+        private static void Require(bool condition, string message, ICollection<string> failures)
+        {
+            if (!condition)
+            {
+                failures.Add(message);
+            }
+        }
+    }
+}
