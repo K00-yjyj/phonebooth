@@ -14,10 +14,11 @@
 - 기믹 구현
 - 사운드·음성: `Assets/_Project/Audio/`, `Assets/_Project/Scripts/Audio/`, `Assets/_Project/Scripts/Voice/`
 - 협업 규칙 문서: `AGENTS.md`, `docs/development/team-agreements.md`, `.agents/skills/`
-- GitLab CI·EC2 백엔드 러너: `.gitlab-ci.yml` (S15P31E107-330, 331, 332)
+- GitLab CI·EC2 백엔드 러너·배포: `.gitlab-ci.yml`, `deploy/`, `backend/Dockerfile` (S15P31E107-330, 331, 332, 336)
 
 ## 한 일
 
+- S15P31E107-336 백엔드 Docker Compose 배포: `backend/Dockerfile`, `deploy/compose.yaml`(기존 PostgreSQL `db` + `backend`), CI `deploy-backend`(develop 머지 시 이미지 빌드·compose up·health 확인), Actuator health와 테스트, `docs/development/deployment.md`
 - S15P31E107-333 React 19·Vite 8·TypeScript 5.9 프런트엔드 앱 뼈대 생성, 기존 ESLint·Prettier와 통합, `npm run lint`·`build` 통과
 - S15P31E107-332 백엔드 검사 로컬 우선: 푸시 훅이 `gradlew lint test`로 단위 테스트까지 실행하고 CI `backend-verify`는 lint 제외·MR 수동·develop 자동의 대체 실행으로 전환, 실패 테스트 푸시 차단 훅 테스트 추가
 - S15P31E107-331 GitLab CI `backend-verify`: `backend/` 변경 MR·develop 푸시에서 `gradlew --no-daemon test bootJar` 실행(lint는 훅 전담), JUnit 보고서·JAR artifact 1주일 보관, LFS 본문 생략·Gradle 캐시, `runner-smoke`는 수동 전용으로 전환

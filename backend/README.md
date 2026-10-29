@@ -13,7 +13,7 @@ cd backend
 .\gradlew.bat bootRun
 ```
 
-기본 주소는 `http://localhost:8080`이다. 아직 API가 없어 루트(`/`) 요청은 404를 반환한다.
+기본 주소는 `http://localhost:8080`이다. 아직 API가 없어 루트(`/`) 요청은 404를 반환하고, `/actuator/health`만 `{"status":"UP"}`을 돌려준다.
 서버는 `Ctrl+C`로 종료한다.
 
 macOS/Linux에서는 `sh ./gradlew bootRun`을 사용한다.
@@ -26,6 +26,11 @@ macOS/Linux에서는 `sh ./gradlew bootRun`을 사용한다.
 
 실행 JAR은 `build/libs/backend-0.0.1-SNAPSHOT.jar`에 생성된다.
 DB, 인증, Unity 연동 API는 각 기능을 구현할 때 추가한다.
+
+## 배포
+
+`develop` 머지 시 CI가 `Dockerfile`로 이미지를 만들어 EC2의 Docker Compose(`deploy/compose.yaml`)에 올린다.
+서버 구성·수동 배포·되돌리기는 `docs/development/deployment.md`를 본다.
 
 ## 코드 검사
 
