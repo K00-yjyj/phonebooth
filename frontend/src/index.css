@@ -1,154 +1,78 @@
-/* 게임 UI와 같은 검붉은 강조색(#88322C)과 어두운 바탕을 쓴다. docs/development/team-agreements.md */
-:root {
-  --bg: #0d0b0c;
-  --panel: #171314;
-  --border: #2a2224;
-  --text: #c9c2c4;
-  --text-strong: #f2eeee;
-  --muted: #8a8184;
-  --accent: #88322c;
-  --accent-strong: #b0433b;
+@import 'tailwindcss';
 
-  font:
-    17px/1.6 system-ui,
-    'Segoe UI',
-    'Malgun Gothic',
-    sans-serif;
-  color: var(--text);
-  background: var(--bg);
-  color-scheme: dark;
-  -webkit-font-smoothing: antialiased;
+/* 게임 UI 에셋과 같은 글꼴. 영문 제목은 Special Elite, 본문은 나눔고딕(둘 다 OFL, public/fonts/README.txt). */
+@font-face {
+  font-family: 'Special Elite';
+  src: url('/fonts/SpecialElite.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
 }
 
-* {
-  box-sizing: border-box;
+@font-face {
+  font-family: 'Nanum Gothic';
+  src: url('/fonts/NanumGothic.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+/* 게임 UI와 같은 검붉은 강조색(#88322C)과 어두운 공장 톤. docs/development/ui-asset-skin.md */
+@theme {
+  --color-ember: #88322c;
+  --color-ember-light: #c0463c;
+  --color-ink: #0b0a0a;
+  --color-surface: #151214;
+  --color-line: #2a2224;
+  --color-fog: #9a9093;
+  --color-bone: #efe9e8;
+  --font-sans: 'Nanum Gothic', system-ui, 'Segoe UI', 'Malgun Gothic', sans-serif;
+  --font-display: 'Special Elite', 'Nanum Gothic', system-ui, sans-serif;
+
+  /* 게임 시작 버튼: 꺼질 듯 깜빡이는 조명과 계속 퍼져 나가는 붉은 파장. */
+  --animate-flicker: flicker 2.8s steps(1, end) infinite;
+  --animate-ripple: ripple 2.8s ease-out infinite;
+  @keyframes ripple {
+    0% {
+      transform: scale(1);
+      opacity: 0.7;
+    }
+    100% {
+      transform: scale(1.7);
+      opacity: 0;
+    }
+  }
+  @keyframes flicker {
+    0%,
+    19%,
+    21%,
+    23%,
+    80%,
+    100% {
+      opacity: 1;
+    }
+    20%,
+    22% {
+      opacity: 0.35;
+    }
+    81%,
+    84% {
+      opacity: 0.6;
+    }
+  }
+}
+
+/* 움직임을 줄인 사용자에게는 깜빡임·파장을 끈다. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-flicker,
+  .animate-ripple {
+    animation: none;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 7rem;
 }
 
 body {
-  margin: 0;
-  min-height: 100vh;
-}
-
-h1,
-h2,
-h3 {
-  color: var(--text-strong);
-  line-height: 1.2;
-  margin: 0 0 0.5em;
-}
-
-p {
-  margin: 0 0 1em;
-}
-
-.hero {
-  padding: 6rem 1.5rem 4rem;
-  text-align: center;
-  background: radial-gradient(ellipse at top, rgba(136, 50, 44, 0.35), transparent 60%), var(--bg);
-  border-bottom: 1px solid var(--border);
-}
-
-.hero h1 {
-  font-size: clamp(2.5rem, 7vw, 4.5rem);
-  letter-spacing: 0.04em;
-}
-
-.eyebrow {
-  color: var(--accent-strong);
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  font-size: 0.85rem;
-}
-
-.lead {
-  max-width: 36rem;
-  margin: 0 auto 2rem;
-  font-size: 1.15rem;
-}
-
-.button {
-  display: inline-block;
-  padding: 0.8rem 2rem;
-  border: 1px solid var(--accent-strong);
-  border-radius: 4px;
-  background: var(--accent);
-  color: var(--text-strong);
-  font: inherit;
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.button:hover:not(:disabled) {
-  background: var(--accent-strong);
-}
-
-.button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-main {
-  max-width: 56rem;
-  margin: 0 auto;
-  padding: 1rem 1.5rem 4rem;
-}
-
-section {
-  padding: 3rem 0;
-  border-bottom: 1px solid var(--border);
-}
-
-section:last-child {
-  border-bottom: 0;
-}
-
-.pillars {
-  list-style: none;
-  padding: 0;
-  margin: 2rem 0 0;
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-}
-
-.pillars li {
-  padding: 1.25rem;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-}
-
-.pillars h3 {
-  font-size: 1.05rem;
-  color: var(--accent-strong);
-}
-
-.pillars p {
-  margin: 0;
-  color: var(--muted);
-}
-
-.requirements {
-  margin: 2rem 0 0;
-  display: grid;
-  grid-template-columns: 7rem 1fr;
-  gap: 0.5rem 1rem;
-}
-
-.requirements dt {
-  color: var(--muted);
-}
-
-.requirements dd {
-  margin: 0;
-}
-
-footer {
-  padding: 2rem 1.5rem;
-  text-align: center;
-  color: var(--muted);
-  font-size: 0.9rem;
-  border-top: 1px solid var(--border);
+  @apply bg-ink text-bone font-sans antialiased;
 }

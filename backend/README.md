@@ -13,7 +13,7 @@ cd backend
 .\gradlew.bat bootRun
 ```
 
-기본 주소는 `http://localhost:8080`이다. 아직 API가 없어 루트(`/`) 요청은 404를 반환하고, `/actuator/health`만 `{"status":"UP"}`을 돌려준다.
+기본 주소는 `http://localhost:8080`이다. `/actuator/health`는 배포 상태를 확인하고, 웹 콘텐츠 API는 아래 경로로 제공한다. 루트(`/`)는 404다.
 서버는 `Ctrl+C`로 종료한다.
 
 macOS/Linux에서는 `sh ./gradlew bootRun`을 사용한다.
@@ -25,7 +25,29 @@ macOS/Linux에서는 `sh ./gradlew bootRun`을 사용한다.
 ```
 
 실행 JAR은 `build/libs/backend-0.0.1-SNAPSHOT.jar`에 생성된다.
-DB, 인증, Unity 연동 API는 각 기능을 구현할 때 추가한다.
+
+## 웹 콘텐츠 API
+
+| 백엔드 직접 호출 | 웹에서 호출 | 내용 |
+| --- | --- | --- |
+| `GET /home` | `GET /api/home` | 최신 소식 5개와 랭킹 상위 5명 |
+| `GET /notices` | `GET /api/notices` | 소식 목록. 선택 type=notice/update/event, page=0, size=10 |
+| `GET /notices/{id}` | `GET /api/notices/{id}` | 본문을 포함한 소식 상세. 없는 글·미공개 예약 글은 404 |
+| `GET /rankings` | `GET /api/rankings` | 탈출 랭킹. page=0, size=20 |
+
+목록 응답은 `{ items, page, size, totalElements, totalPages }`다. page는 0 이상, size는 1~50이다. 잘못된 분류·페이지는 400이다. 공개일이 지난 글만 공개일·ID 내림차순으로 조회한다. 랭킹은 플레이 횟수가 1 이상인 기록만 탈출 횟수 내림차순으로 조회하며, 동률은 같은 순위(1, 1, 3)를 부여한다. 같은 순위 안에서는 playerId 순으로 고정한다. 상세 응답과 필드 계약은 `frontend/README.md`, `site/` DTO를 따른다.
+
+모든 콘텐츠 API는 읽기 전용이다. 공지 등록·수정 화면, 인증, Unity 결과 수집 API는 아직 구현하지 않았다. 가짜 공지·랭킹은 넣지 않으며, 등록된 기록이 없으면 빈 목록을 반환한다.
+
+## DB
+
+- 로컬: H2 파일 `backend/data/phonebooth.mv.db`. `backend/`에서 실행하면 재시작해도 데이터를 유지한다. Git에서는 제외한다. H2 웹 콘솔은 노출하지 않는다.
+- 배포: compose의 `SPRING_PROFILES_ACTIVE=prod`가 PostgreSQL을 선택한다. `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`와 Docker secret `/run/secrets/db_password`를 사용한다. 비밀번호를 저장소·로그에 적지 않는다.
+- 테스트: `src/test/resources/application.properties`의 메모리 H2를 사용하며 테스트 데이터는 트랜잭션 종료 시 되돌린다. 운영·로컬 파일 DB를 건드리지 않는다.
+- `schema.sql`은 시작 시 없는 테이블·인덱스만 생성한다. 기존 데이터를 삭제하거나 초기 샘플을 삽입하지 않는다. 테이블 구조 변경이 필요해지면 별도 마이그레이션을 추가한다.
+- `site_notices`: id, type, title, content, published_at. `player_stats`: player_id, nickname, escapes, matches. 플레이 기록의 식별자는 인증·게임 결과 수집 구현 시 동일한 player_id로 맞춘다.
+
+SQL 초기화와 설정 파일 로딩은 [Spring Boot 데이터 초기화](https://docs.spring.io/spring-boot/how-to/data-initialization.html), [외부 설정](https://docs.spring.io/spring-boot/reference/features/external-config.html)의 기본 기능을 사용한다.
 
 ## 배포
 

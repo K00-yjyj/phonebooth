@@ -86,7 +86,7 @@ backend-verify:
     - if: $CI_PIPELINE_SOURCE == "push" && ($CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master")
     - if: $CI_PIPELINE_SOURCE == "web"
 
-# 프런트엔드 lint·빌드. dist/ 를 artifact로 남겨 이미지 빌드와 배포에 쓴다.
+# 프런트엔드 lint·페이지 검사·빌드. dist/ 를 artifact로 남겨 이미지 빌드와 배포에 쓴다.
 frontend-verify:
   stage: verify
   tags:
@@ -105,6 +105,7 @@ frontend-verify:
     - cd frontend
     - npm ci --prefer-offline
     - npm run lint
+    - npm test
     - npm run build
   artifacts:
     expire_in: 1 week
