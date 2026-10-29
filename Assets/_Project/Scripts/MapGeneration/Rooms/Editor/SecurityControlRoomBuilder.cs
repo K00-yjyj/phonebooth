@@ -24,6 +24,8 @@ namespace FactoryEscape.EditorTools.Rooms
 
         private const string CrtPrefabPath =
             "Assets/Pekdata/PekdataCRTMonitor/Prefabs/CRTMonitor.prefab";
+        private const string SurveillanceCameraPrefabPath =
+            "Assets/AK Studio Art/Surveillance Camera/Prefabs/Surveillance Camera.prefab";
         private const string LongDeskPath =
             "Assets/ScifiOfficeLite/Prefabs/Tables/Grey Wood/Drawer Table Long Grey Wood Variant.prefab";
         private const string ChairPath =
@@ -54,25 +56,25 @@ namespace FactoryEscape.EditorTools.Rooms
             var liveA = CreateOrUpdateEmissiveMaterial(
                 $"{MaterialFolder}/SCR_ScreenLiveA.mat",
                 new Color(0.02f, 0.13f, 0.15f, 1f),
-                new Color(0.05f, 1.35f, 1.55f, 1f),
+                new Color(0.05f, 0.48f, 0.54f, 1f),
                 CreateOrUpdateScreenTexture("LiveA", 101)
             );
             var liveB = CreateOrUpdateEmissiveMaterial(
                 $"{MaterialFolder}/SCR_ScreenLiveB.mat",
                 new Color(0.02f, 0.12f, 0.07f, 1f),
-                new Color(0.08f, 1.05f, 0.45f, 1f),
+                new Color(0.06f, 0.4f, 0.22f, 1f),
                 CreateOrUpdateScreenTexture("LiveB", 202)
             );
             var staticNoise = CreateOrUpdateEmissiveMaterial(
                 $"{MaterialFolder}/SCR_ScreenStatic.mat",
                 new Color(0.07f, 0.08f, 0.09f, 1f),
-                new Color(0.45f, 0.55f, 0.62f, 1f),
+                new Color(0.24f, 0.29f, 0.32f, 1f),
                 CreateOrUpdateScreenTexture("Static", 303)
             );
             var signalLost = CreateOrUpdateEmissiveMaterial(
                 $"{MaterialFolder}/SCR_ScreenSignalLost.mat",
                 new Color(0.07f, 0.015f, 0.012f, 1f),
-                new Color(1.4f, 0.12f, 0.06f, 1f),
+                new Color(0.5f, 0.08f, 0.04f, 1f),
                 CreateOrUpdateScreenTexture("SignalLost", 404)
             );
             var off = CreateOrUpdateEmissiveMaterial(
@@ -90,13 +92,18 @@ namespace FactoryEscape.EditorTools.Rooms
             var unknown = CreateOrUpdateEmissiveMaterial(
                 $"{MaterialFolder}/SCR_ScreenUnknown.mat",
                 new Color(0.045f, 0.006f, 0.006f, 1f),
-                new Color(1.2f, 0.025f, 0.015f, 1f),
+                new Color(0.42f, 0.02f, 0.012f, 1f),
                 CreateOrUpdateScreenTexture("Unknown", 707)
             );
             var red = CreateOrUpdateEmissiveMaterial(
                 $"{MaterialFolder}/SCR_EmergencyRed.mat",
-                new Color(0.18f, 0.005f, 0.003f, 1f),
-                new Color(3.0f, 0.035f, 0.015f, 1f)
+                new Color(0.12f, 0.004f, 0.003f, 1f),
+                new Color(1.4f, 0.025f, 0.012f, 1f)
+            );
+            var rackMaterial = CreateOrUpdateEmissiveMaterial(
+                $"{MaterialFolder}/SCR_MonitorRack.mat",
+                new Color(0.018f, 0.022f, 0.024f, 1f),
+                Color.black
             );
 
             var root = PrefabUtility.LoadPrefabContents(BaseRoomPath);
@@ -113,7 +120,17 @@ namespace FactoryEscape.EditorTools.Rooms
                 var ambientAudio = CreateGroup(root.transform, "AmbientAudio");
 
                 BuildEnvironment(environment, staticNoise);
-                BuildCctvWall(cctv, liveA, liveB, staticNoise, signalLost, off, broken, unknown);
+                BuildCctvWall(
+                    cctv,
+                    liveA,
+                    liveB,
+                    staticNoise,
+                    signalLost,
+                    off,
+                    broken,
+                    unknown,
+                    rackMaterial
+                );
                 BuildControlDesk(controlDesk);
                 BuildElectronics(electronics, red);
                 BuildLighting(lighting, liveA, red);
@@ -231,6 +248,9 @@ namespace FactoryEscape.EditorTools.Rooms
                         $"동적 화면 효과 2개 (현재 {effects.Length}개)",
                         failures
                     );
+
+                    var liveCctv = cctvGroup.GetComponent<SecurityRoomCctvSystem>();
+                    Require(liveCctv != null, "실시간 CCTV 연결 컴포넌트 존재", failures);
                 }
 
                 var sources = root.GetComponentsInChildren<AudioSource>(true);
@@ -372,10 +392,13 @@ namespace FactoryEscape.EditorTools.Rooms
             Material signalLost,
             Material off,
             Material broken,
-            Material unknown
+            Material unknown,
+            Material rackMaterial
         )
         {
             var crt = LoadPrefab(CrtPrefabPath);
+            var surveillanceCamera = LoadPrefab(SurveillanceCameraPrefabPath);
+            var liveScreenRenderers = new List<Renderer>(4);
             var materials = new[]
             {
                 liveA,
@@ -398,8 +421,13 @@ namespace FactoryEscape.EditorTools.Rooms
                 "BROKEN",
                 "UNKNOWN",
             };
-            var xs = new[] { 1.55f, 3.95f, 6.35f, 8.75f };
-            var ys = new[] { 4.18f, 3.08f };
+            // Keep the surveillance wall visually dense: large CRTs sit in two tight rows
+            // directly above the control desks, leaving the server-rack side clear.
+            // The complete monitor wall is centered on the 12 m room instead of leaning left.
+            var xs = new[] { 2.75f, 4.9f, 7.05f, 9.2f };
+            var ys = new[] { 3.82f, 2.5f };
+
+            BuildMonitorRack(parent, rackMaterial, xs);
 
             var index = 0;
             for (var row = 0; row < 2; row++)
@@ -418,7 +446,7 @@ namespace FactoryEscape.EditorTools.Rooms
                         $"CCTV_Monitor_{index + 1:00}_{states[index]}",
                         new Vector3(xs[column], ys[row], 5.5f),
                         rotation,
-                        Vector3.one * 0.43f
+                        Vector3.one * 0.7f
                     );
                     ConfigureMonitorInstance(monitor, isBroken);
 
@@ -429,10 +457,14 @@ namespace FactoryEscape.EditorTools.Rooms
                         $"CCTV_Screen_{index + 1:00}_{states[index]}",
                         parent,
                         new Vector3(xs[column], ys[row], 5.05f),
-                        new Vector3(0.89f, 0.43f, 0.022f),
+                        new Vector3(1.42f, 0.68f, 0.022f),
                         materials[index]
                     );
                     var renderer = screen.GetComponent<Renderer>();
+                    if (index < 4)
+                    {
+                        liveScreenRenderers.Add(renderer);
+                    }
 
                     if (states[index] == "STATIC")
                     {
@@ -459,6 +491,68 @@ namespace FactoryEscape.EditorTools.Rooms
                     stateHook.transform.SetParent(screen.transform, false);
                     index++;
                 }
+            }
+
+            parent
+                .gameObject.AddComponent<SecurityRoomCctvSystem>()
+                .Configure(surveillanceCamera, liveScreenRenderers.ToArray());
+        }
+
+        private static void BuildMonitorRack(
+            Transform parent,
+            Material rackMaterial,
+            IReadOnlyList<float> monitorColumns
+        )
+        {
+            CreatePanel(
+                "MonitorWall_Backplate",
+                parent,
+                new Vector3(5.98f, 3.15f, 5.68f),
+                new Vector3(9.25f, 3.1f, 0.12f),
+                rackMaterial
+            );
+
+            foreach (var x in new[] { 1.65f, 3.83f, 5.98f, 8.13f, 10.3f })
+            {
+                CreatePanel(
+                    $"MonitorRack_Vertical_{x:0.00}",
+                    parent,
+                    new Vector3(x, 3.15f, 5.54f),
+                    new Vector3(0.075f, 3.25f, 0.12f),
+                    rackMaterial
+                );
+            }
+
+            foreach (var y in new[] { 1.78f, 3.15f, 4.5f })
+            {
+                CreatePanel(
+                    $"MonitorRack_Horizontal_{y:0.00}",
+                    parent,
+                    new Vector3(5.98f, y, 5.54f),
+                    new Vector3(9.4f, 0.08f, 0.12f),
+                    rackMaterial
+                );
+            }
+
+            CreatePanel(
+                "MonitorRack_LowerShelf",
+                parent,
+                new Vector3(5.98f, 1.72f, 5.28f),
+                new Vector3(9.45f, 0.1f, 0.62f),
+                rackMaterial
+            );
+
+            for (var index = 0; index < monitorColumns.Count; index++)
+            {
+                var x = monitorColumns[index];
+                CreateCable(
+                    parent,
+                    $"MonitorPowerCable_{index + 1:00}",
+                    new Vector3(x, 2.05f, 5.58f),
+                    new Vector3(x + (index % 2 == 0 ? -0.18f : 0.18f), 1.2f, 5.58f),
+                    0.012f,
+                    rackMaterial
+                );
             }
         }
 
@@ -554,51 +648,81 @@ namespace FactoryEscape.EditorTools.Rooms
                 for (var i = 0; i < pixels.Length; i++)
                 {
                     var value = (float)random.NextDouble();
-                    pixels[i] = new Color(value, value, value, 1f);
+                    var scanline = i / 256 % 3 == 0 ? 0.55f : 1f;
+                    pixels[i] = new Color(value * scanline, value * scanline, value * scanline, 1f);
                 }
+
+                DrawCctvOverlay(pixels, 256, 128, new Color(0.72f, 0.82f, 0.82f, 1f), false);
             }
             else if (mode == "LiveA" || mode == "LiveB")
             {
                 var tint =
                     mode == "LiveA"
-                        ? new Color(0.08f, 0.8f, 0.92f, 1f)
-                        : new Color(0.12f, 0.82f, 0.38f, 1f);
-                DrawLine(pixels, 256, 128, 18, 110, 128, 46, tint);
-                DrawLine(pixels, 256, 128, 238, 110, 128, 46, tint);
-                DrawLine(pixels, 256, 128, 58, 127, 112, 48, tint * 0.7f);
-                DrawLine(pixels, 256, 128, 198, 127, 144, 48, tint * 0.7f);
-                FillRect(pixels, 256, 128, 12, 10, 58, 5, tint * 0.8f);
-                FillRect(pixels, 256, 128, 190, 10, 52, 5, tint * 0.8f);
-                FillRect(pixels, 256, 128, 118, 42, 20, 46, tint * 0.45f);
+                        ? new Color(0.38f, 0.82f, 0.88f, 1f)
+                        : new Color(0.38f, 0.78f, 0.5f, 1f);
+                DrawSurveillanceFeed(pixels, 256, 128, tint, mode == "LiveB");
+                DrawCctvOverlay(pixels, 256, 128, tint, true);
             }
             else if (mode == "SignalLost")
             {
-                var warning = new Color(0.95f, 0.08f, 0.025f, 1f);
-                FillRect(pixels, 256, 128, 42, 54, 172, 20, warning * 0.75f);
-                DrawLine(pixels, 256, 128, 72, 24, 184, 104, warning);
-                DrawLine(pixels, 256, 128, 184, 24, 72, 104, warning);
+                var cold = new Color(0.35f, 0.48f, 0.5f, 1f);
+                DrawSurveillanceFeed(pixels, 256, 128, cold, false);
+                for (var band = 0; band < 7; band++)
+                {
+                    var y = 18 + band * 14 + random.Next(-3, 4);
+                    FillRect(
+                        pixels,
+                        256,
+                        128,
+                        0,
+                        y,
+                        256,
+                        random.Next(2, 6),
+                        new Color(0.02f, 0.02f, 0.02f, 1f)
+                    );
+                }
+
+                var warning = new Color(0.92f, 0.12f, 0.06f, 1f);
+                FillRect(pixels, 256, 128, 56, 53, 144, 18, new Color(0.03f, 0.005f, 0.004f, 1f));
+                DrawThickLine(pixels, 256, 128, 80, 57, 176, 67, warning, 2);
+                DrawThickLine(pixels, 256, 128, 176, 57, 80, 67, warning, 2);
+                DrawCctvOverlay(pixels, 256, 128, warning, false);
             }
             else if (mode == "Unknown")
             {
-                var red = new Color(0.95f, 0.02f, 0.01f, 1f);
-                FillRect(pixels, 256, 128, 112, 38, 32, 58, red * 0.4f);
-                FillRect(pixels, 256, 128, 94, 28, 68, 18, red * 0.55f);
-                FillRect(pixels, 256, 128, 86, 70, 24, 8, red);
-                FillRect(pixels, 256, 128, 146, 70, 24, 8, red);
+                var tint = new Color(0.62f, 0.24f, 0.2f, 1f);
+                DrawSurveillanceFeed(pixels, 256, 128, new Color(0.32f, 0.42f, 0.42f, 1f), true);
+
+                var shadow = new Color(0.005f, 0.004f, 0.004f, 1f);
+                FillRect(pixels, 256, 128, 121, 47, 14, 35, shadow);
+                FillRect(pixels, 256, 128, 116, 76, 24, 16, shadow);
+                DrawThickLine(pixels, 256, 128, 121, 49, 110, 25, shadow, 4);
+                DrawThickLine(pixels, 256, 128, 134, 49, 145, 25, shadow, 4);
+
+                DrawThickLine(pixels, 256, 128, 105, 22, 105, 98, tint, 1);
+                DrawThickLine(pixels, 256, 128, 150, 22, 150, 98, tint, 1);
+                DrawThickLine(pixels, 256, 128, 105, 22, 150, 22, tint, 1);
+                DrawThickLine(pixels, 256, 128, 105, 98, 150, 98, tint, 1);
+                DrawCctvOverlay(pixels, 256, 128, tint, true);
             }
             else if (mode == "Broken")
             {
-                var crack = new Color(0.75f, 0.86f, 0.9f, 1f);
+                var tint = new Color(0.34f, 0.46f, 0.48f, 1f);
+                DrawSurveillanceFeed(pixels, 256, 128, tint, false);
+                DrawCctvOverlay(pixels, 256, 128, tint, false);
+
+                var crack = new Color(0.82f, 0.9f, 0.92f, 1f);
                 foreach (
                     var target in new[]
                     {
                         new Vector2Int(18, 112),
                         new Vector2Int(236, 104),
                         new Vector2Int(220, 18),
+                        new Vector2Int(42, 16),
                     }
                 )
                 {
-                    DrawLine(pixels, 256, 128, 130, 64, target.x, target.y, crack);
+                    DrawThickLine(pixels, 256, 128, 130, 64, target.x, target.y, crack, 1);
                 }
             }
 
@@ -606,6 +730,124 @@ namespace FactoryEscape.EditorTools.Rooms
             texture.Apply(false, false);
             EditorUtility.SetDirty(texture);
             return texture;
+        }
+
+        private static void DrawSurveillanceFeed(
+            Color[] pixels,
+            int width,
+            int height,
+            Color tint,
+            bool alternateLayout
+        )
+        {
+            var dark = tint * 0.16f;
+            dark.a = 1f;
+            var mid = tint * 0.36f;
+            mid.a = 1f;
+            var bright = tint * 0.72f;
+            bright.a = 1f;
+
+            // Shadowy factory corridor: floor, ceiling and walls converge on a vanishing point.
+            FillRect(pixels, width, height, 0, 0, width, 42, dark);
+            FillRect(pixels, width, height, 0, 91, width, 37, dark * 0.75f);
+            DrawThickLine(pixels, width, height, 0, 18, 128, 62, mid, 2);
+            DrawThickLine(pixels, width, height, 255, 18, 128, 62, mid, 2);
+            DrawThickLine(pixels, width, height, 0, 112, 128, 62, mid, 2);
+            DrawThickLine(pixels, width, height, 255, 112, 128, 62, mid, 2);
+            DrawThickLine(pixels, width, height, 0, 42, 255, 42, bright, 1);
+            DrawThickLine(pixels, width, height, 0, 91, 255, 91, bright, 1);
+
+            // Repeating wall panels and door frames make the image read as an industrial camera feed.
+            foreach (var x in new[] { 16, 48, 81, 174, 207, 239 })
+            {
+                var towardCenter = x < 128 ? x + 18 : x - 18;
+                DrawThickLine(pixels, width, height, x, 42, towardCenter, 88, mid, 1);
+            }
+
+            var doorX = alternateLayout ? 156 : 112;
+            FillRect(pixels, width, height, doorX, 46, 30, 43, dark * 0.45f);
+            DrawThickLine(pixels, width, height, doorX, 46, doorX, 89, bright, 2);
+            DrawThickLine(pixels, width, height, doorX + 30, 46, doorX + 30, 89, bright, 2);
+            DrawThickLine(pixels, width, height, doorX, 89, doorX + 30, 89, bright, 2);
+
+            // Pipes and ceiling lamps.
+            DrawThickLine(pixels, width, height, 12, 102, 112, 78, mid, 3);
+            DrawThickLine(pixels, width, height, 244, 102, 148, 78, mid, 3);
+            FillRect(pixels, width, height, 68, 103, 22, 4, bright);
+            FillRect(pixels, width, height, 164, 103, 22, 4, bright);
+            FillRect(pixels, width, height, 119, 96, 18, 5, bright * 0.8f);
+        }
+
+        private static void DrawCctvOverlay(
+            Color[] pixels,
+            int width,
+            int height,
+            Color tint,
+            bool recording
+        )
+        {
+            var overlay = tint * 0.9f;
+            overlay.a = 1f;
+
+            // Corner brackets and pseudo telemetry bars.
+            DrawThickLine(pixels, width, height, 8, 8, 38, 8, overlay, 1);
+            DrawThickLine(pixels, width, height, 8, 8, 8, 22, overlay, 1);
+            DrawThickLine(pixels, width, height, width - 9, 8, width - 39, 8, overlay, 1);
+            DrawThickLine(pixels, width, height, width - 9, 8, width - 9, 22, overlay, 1);
+            DrawThickLine(pixels, width, height, 8, height - 9, 38, height - 9, overlay, 1);
+            DrawThickLine(pixels, width, height, 8, height - 9, 8, height - 23, overlay, 1);
+            DrawThickLine(
+                pixels,
+                width,
+                height,
+                width - 9,
+                height - 9,
+                width - 39,
+                height - 9,
+                overlay,
+                1
+            );
+            DrawThickLine(
+                pixels,
+                width,
+                height,
+                width - 9,
+                height - 9,
+                width - 9,
+                height - 23,
+                overlay,
+                1
+            );
+
+            FillRect(pixels, width, height, 15, 15, 34, 3, overlay);
+            FillRect(pixels, width, height, width - 84, 15, 69, 3, overlay);
+            FillRect(pixels, width, height, width - 71, height - 19, 56, 3, overlay);
+
+            if (recording)
+            {
+                var rec = new Color(1f, 0.08f, 0.04f, 1f);
+                FillRect(pixels, width, height, 15, height - 22, 7, 7, rec);
+                FillRect(pixels, width, height, 27, height - 20, 24, 3, overlay);
+            }
+        }
+
+        private static void DrawThickLine(
+            Color[] pixels,
+            int width,
+            int height,
+            int x0,
+            int y0,
+            int x1,
+            int y1,
+            Color color,
+            int thickness
+        )
+        {
+            for (var offset = -thickness; offset <= thickness; offset++)
+            {
+                DrawLine(pixels, width, height, x0 + offset, y0, x1 + offset, y1, color);
+                DrawLine(pixels, width, height, x0, y0 + offset, x1, y1 + offset, color);
+            }
         }
 
         private static void FillRect(
@@ -823,8 +1065,8 @@ namespace FactoryEscape.EditorTools.Rooms
                 "CCTV_CyanFill",
                 new Vector3(5.55f, 3.45f, 4.35f),
                 new Color(0.05f, 0.72f, 0.78f),
-                2.1f,
-                5.2f,
+                0.9f,
+                4.6f,
                 LightType.Point
             );
 
@@ -853,8 +1095,8 @@ namespace FactoryEscape.EditorTools.Rooms
                 "Desk_WarmPool",
                 new Vector3(3.0f, 2.3f, 4.2f),
                 new Color(1f, 0.43f, 0.16f),
-                0.75f,
-                3.2f,
+                0.38f,
+                3.0f,
                 LightType.Point
             );
 
@@ -1063,7 +1305,8 @@ namespace FactoryEscape.EditorTools.Rooms
             string name,
             Vector3 start,
             Vector3 end,
-            float radius
+            float radius,
+            Material overrideMaterial = null
         )
         {
             var cable = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -1085,9 +1328,11 @@ namespace FactoryEscape.EditorTools.Rooms
             }
 
             var renderer = cable.GetComponent<Renderer>();
-            var material = AssetDatabase.LoadAssetAtPath<Material>(
-                "Assets/ThirdParty/OfficeAndPoliceStation/Materials/Metal_Cleantiled.mat"
-            );
+            var material =
+                overrideMaterial
+                ?? AssetDatabase.LoadAssetAtPath<Material>(
+                    "Assets/ThirdParty/OfficeAndPoliceStation/Materials/Metal_Cleantiled.mat"
+                );
             if (material != null)
             {
                 renderer.sharedMaterial = material;
