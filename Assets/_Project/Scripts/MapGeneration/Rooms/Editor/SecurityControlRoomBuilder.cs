@@ -21,6 +21,8 @@ namespace FactoryEscape.EditorTools.Rooms
         private const string MaterialFolder = "Assets/_Project/Art/Materials/SecurityControlRoom";
         private const string ScreenTextureFolder =
             "Assets/_Project/Art/Materials/SecurityControlRoom/Screens";
+        private const string CctvStaticAudioPath =
+            "Assets/_Project/Audio/SFX/Environment/SecurityRoom_CRTStatic.wav";
 
         private const string CrtPrefabPath =
             "Assets/Pekdata/PekdataCRTMonitor/Prefabs/CRTMonitor.prefab";
@@ -403,23 +405,23 @@ namespace FactoryEscape.EditorTools.Rooms
             {
                 liveA,
                 liveB,
-                staticNoise,
-                signalLost,
                 liveA,
+                liveB,
+                staticNoise,
                 off,
                 broken,
-                unknown,
+                staticNoise,
             };
             var states = new[]
             {
                 "LIVE_A",
                 "LIVE_B",
+                "LIVE_C",
+                "LIVE_D",
                 "STATIC",
-                "SIGNAL_LOST",
-                "FLICKER",
                 "OFF",
                 "BROKEN",
-                "UNKNOWN",
+                "STATIC",
             };
             // Keep the surveillance wall visually dense: large CRTs sit in two tight rows
             // directly above the control desks, leaving the server-rack side clear.
@@ -460,13 +462,18 @@ namespace FactoryEscape.EditorTools.Rooms
                         new Vector3(1.42f, 0.68f, 0.022f),
                         materials[index]
                     );
+                    screen.transform.localRotation = Quaternion.Euler(
+                        rotation.x,
+                        rotation.y - 180f,
+                        rotation.z
+                    );
                     var renderer = screen.GetComponent<Renderer>();
                     if (index < 4)
                     {
                         liveScreenRenderers.Add(renderer);
                     }
 
-                    if (states[index] == "STATIC")
+                    if (index >= 4 && states[index] == "STATIC")
                     {
                         screen
                             .AddComponent<SecurityRoomScreenEffect>()
@@ -935,7 +942,7 @@ namespace FactoryEscape.EditorTools.Rooms
                 );
             }
 
-            InstantiateAndCenter(
+            var operatorChair01 = InstantiateAndCenter(
                 chair,
                 parent,
                 "OperatorChair_01",
@@ -943,7 +950,9 @@ namespace FactoryEscape.EditorTools.Rooms
                 new Vector3(0f, 180f, 0f),
                 Vector3.one
             );
-            InstantiateAndCenter(
+            ReplaceMeshCollidersWithBox(operatorChair01);
+
+            var operatorChair02 = InstantiateAndCenter(
                 chair,
                 parent,
                 "OperatorChair_02",
@@ -951,6 +960,7 @@ namespace FactoryEscape.EditorTools.Rooms
                 new Vector3(0f, 166f, 0f),
                 Vector3.one
             );
+            ReplaceMeshCollidersWithBox(operatorChair02);
 
             InstantiateAndCenter(
                 pc,
@@ -1105,14 +1115,17 @@ namespace FactoryEscape.EditorTools.Rooms
 
         private static void BuildAmbientAudio(Transform parent)
         {
-            CreateAudioSlot(
+            var staticAudio = CreateAudioSlot(
                 parent,
                 "SFX_CCTVStatic_01",
                 new Vector3(5.5f, 3.3f, 5.0f),
-                0.14f,
-                1.2f,
-                7f
+                0.10f,
+                1.5f,
+                10.5f
             );
+            var staticSource = staticAudio.GetComponent<AudioSource>();
+            staticSource.clip = AssetDatabase.LoadAssetAtPath<AudioClip>(CctvStaticAudioPath);
+            staticSource.playOnAwake = staticSource.clip != null;
             CreateAudioSlot(
                 parent,
                 "SFX_ServerFan_01",
@@ -1253,6 +1266,34 @@ namespace FactoryEscape.EditorTools.Rooms
             }
 
             return instance;
+        }
+
+        private static void ReplaceMeshCollidersWithBox(GameObject instance)
+        {
+            if (instance == null)
+            {
+                return;
+            }
+
+            var meshFilter = instance.GetComponent<MeshFilter>();
+            foreach (var meshCollider in instance.GetComponentsInChildren<MeshCollider>(true))
+            {
+                UnityEngine.Object.DestroyImmediate(meshCollider);
+            }
+
+            if (meshFilter == null || meshFilter.sharedMesh == null)
+            {
+                return;
+            }
+
+            var boxCollider = instance.GetComponent<BoxCollider>();
+            if (boxCollider == null)
+            {
+                boxCollider = instance.AddComponent<BoxCollider>();
+            }
+
+            boxCollider.center = meshFilter.sharedMesh.bounds.center;
+            boxCollider.size = meshFilter.sharedMesh.bounds.size;
         }
 
         private static GameObject CreatePanel(
