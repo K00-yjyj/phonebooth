@@ -203,7 +203,8 @@ deploy-frontend:
     IMAGE: game-web
   script:
     - test -f "$SERVER_DIR/postgres_password.txt" || { echo "러너에 $SERVER_DIR 볼륨이 없습니다. config.toml volumes 설정을 확인하세요."; exit 1; }
-    - mkdir -p "$SERVER_DIR/downloads"
+    - mkdir -p "$SERVER_DIR/downloads" "$SERVER_DIR/host-nginx"
+    - cp deploy/host-nginx/game-web.conf "$SERVER_DIR/host-nginx/game-web.conf"
     - docker build -t "$IMAGE:$CI_COMMIT_SHORT_SHA" -t "$IMAGE:latest" frontend
     - cp deploy/compose.yaml "$SERVER_DIR/compose.yaml"
     - WEB_IMAGE="$IMAGE:$CI_COMMIT_SHORT_SHA" docker compose -f "$SERVER_DIR/compose.yaml" up -d --no-deps web
