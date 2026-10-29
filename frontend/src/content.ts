@@ -1,12 +1,12 @@
-// 페이지 문구. 기획서(docs/design/game-design.md)의 핵심 경험과 네 기둥을 그대로 옮겼다.
+// 페이지 문구. 게임 규칙은 docs/design/game-design.md를 따른다.
 // 이미지는 docs/development/images 의 실제 플레이 화면을 WebP로 변환한 것이다(public/media/).
 import type { IconName } from './components/Icon';
 
 export const site = {
   name: 'PHONE BOOTH',
-  tagline: '서로 떨어져 있기 때문에 협력해야 하고, 협력하기 위해 위험한 장소를 찾아가야 합니다.',
+  tagline: '괴물을 피해 공장을 수리하고 탈출하세요.',
   description:
-    '폐쇄된 공장에 투입된 작업자들이 제한된 통신과 전화부스로 협력하고, 괴물을 피해 수리 임무를 마친 뒤 탈출하는 1~4인 협동 공포 탈출 게임입니다.',
+    'PHONE BOOTH는 폐쇄된 공장에서 수리 작업을 맡은 1~4명의 플레이어가 괴물을 피해 탈출하는 협동 공포 게임입니다. 공장 곳곳의 고장 난 설비를 고치고, 수리 목표를 채워 엘리베이터를 타고 나가야 합니다.',
   facts: [
     { label: '인원', value: '1~4인 협동' },
     { label: '플랫폼', value: 'Windows PC' },
@@ -17,12 +17,12 @@ export const site = {
 } as const;
 
 export const navLinks = [
-  { href: '/#about', label: '게임소개' },
-  { href: '/#notices', label: '공지사항' },
-  { href: '/#ranking', label: '랭킹' },
-  { href: '/#media', label: '미디어' },
-  { href: '/#guide', label: '가이드' },
-  { href: '/#download', label: '다운로드' },
+  { href: '/', label: '메인' },
+  { href: '/about', label: '게임소개' },
+  { href: '/notices', label: '공지사항' },
+  { href: '/ranking', label: '랭킹' },
+  { href: '/media', label: '미디어' },
+  { href: '/guide', label: '가이드' },
 ] as const;
 
 // 배포 파일이 생기면 downloadUrl 에 주소를 넣는다. null 이면 "준비 중"으로 표시한다.
@@ -33,23 +33,23 @@ export const release: { version: string | null; downloadUrl: string | null } = {
 
 export const pillars: { title: string; body: string; icon: IconName }[] = [
   {
-    title: '떨어져야 이긴다',
-    body: '수리 임무는 공장 곳곳에 흩어져 있습니다. 빨리 끝내려면 팀은 갈라져야 합니다.',
+    title: '흩어진 수리 장치',
+    body: '고장 난 설비는 여러 방과 층에 흩어져 있습니다. 팀원들과 역할을 나누면 여러 곳의 수리를 동시에 진행할 수 있습니다.',
     icon: 'split',
   },
   {
-    title: '연결에는 대가가 따른다',
-    body: '멀리 있는 팀원과 말할 유일한 방법은 전화부스. 소통은 위험한 장소에서만 가능합니다.',
+    title: '전화부스 통화',
+    body: '멀리 있는 팀원과는 전화부스로 통화합니다. 서로 다른 곳에서 찾은 비밀번호나 장치 정보를 주고받으며 수리를 진행하세요.',
     icon: 'phone',
   },
   {
-    title: '유용한 것은 시끄럽다',
-    body: '전화벨, 통화 소리, 편리한 장치일수록 괴물을 부릅니다.',
+    title: '소리를 쫓는 괴물',
+    body: '괴물은 전화벨과 통화 소리, 기계가 작동하는 소리를 듣고 다가옵니다. 작업 중에도 주변을 살피고, 위험할 때는 자리를 피해야 합니다.',
     icon: 'bolt',
   },
   {
-    title: '모르는 것이 무섭다',
-    body: '괴물과 팀원의 위치, 누가 죽었는지 알려 주지 않습니다. 침묵이 곧 공포입니다.',
+    title: '알 수 없는 팀원 상태',
+    body: '팀원의 위치나 생존 여부는 화면에 표시되지 않습니다. 직접 만나거나 전화로 연락해 상황을 확인해야 합니다.',
     icon: 'eye',
   },
 ];

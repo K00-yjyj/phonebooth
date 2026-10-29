@@ -35,8 +35,9 @@ services:
       db:
         condition: service_healthy
 
-    # DB 연결 코드는 아직 없다. 첫 API에서 이 값들로 datasource를 구성한다.
+    # prod 프로필은 PostgreSQL과 Docker secret의 비밀번호를 사용한다.
     environment:
+      SPRING_PROFILES_ACTIVE: prod
       DB_HOST: db
       DB_PORT: "5432"
       DB_NAME: game

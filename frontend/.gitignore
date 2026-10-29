@@ -7,3 +7,7 @@ coverage/
 !.env.example
 dist-ssr/
 *.local
+
+# 루트의 Python lib/ 제외 규칙에서 프런트엔드 소스를 보호한다.
+!src/lib/
+!src/lib/**

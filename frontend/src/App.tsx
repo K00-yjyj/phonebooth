@@ -1,19 +1,77 @@
-import { Route, Routes } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Footer } from './components/Footer';
 import { Nav } from './components/Nav';
 import { Home } from './pages/Home';
 import { Login } from './pages/Login';
 import { Signup } from './pages/Signup';
+import { GameInfo } from './pages/GameInfo';
+import { Notices } from './pages/Notices';
+import { NoticeDetail } from './pages/NoticeDetail';
+import { Rankings } from './pages/Rankings';
+import { MediaPage } from './pages/MediaPage';
+import { Guide } from './pages/Guide';
+import { DownloadPage } from './pages/DownloadPage';
+import { NotFound } from './pages/NotFound';
+import { navLinks, site } from './content';
+
+const legacyPaths: Record<string, string> = {
+  '#about': '/about',
+  '#notices': '/notices',
+  '#ranking': '/ranking',
+  '#media': '/media',
+  '#guide': '/guide',
+  '#download': '/download',
+  '#faq': '/guide#faq',
+};
+
+function RouteEffects() {
+  const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (pathname === '/' && legacyPaths[hash]) {
+      navigate(legacyPaths[hash], { replace: true });
+      return;
+    }
+    const title =
+      navLinks.find((link) => link.href === pathname)?.label ??
+      (pathname.startsWith('/notices/')
+        ? '공지사항'
+        : pathname === '/download'
+          ? '다운로드'
+          : pathname === '/login'
+            ? '로그인'
+            : pathname === '/signup'
+              ? '회원가입'
+              : '페이지 안내');
+    document.title = `${title} | ${site.name}`;
+    if (hash) {
+      document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  }, [pathname, search, hash, navigate]);
+  return null;
+}
 
 function App() {
   return (
     <>
+      <RouteEffects />
       <Nav />
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/about" element={<GameInfo />} />
+        <Route path="/notices" element={<Notices />} />
+        <Route path="/notices/:id" element={<NoticeDetail />} />
+        <Route path="/ranking" element={<Rankings />} />
+        <Route path="/media" element={<MediaPage />} />
+        <Route path="/guide" element={<Guide />} />
+        <Route path="/download" element={<DownloadPage />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
-        <Route path="*" element={<Home />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
       <Footer />
     </>

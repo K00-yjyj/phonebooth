@@ -18,7 +18,7 @@
 
 ## 한 일
 
-- S15P31E107-342 PHONE BOOTH 공식 사이트를 Tailwind CSS 4·React Router 포털 구조로 개편(계정 바·게임 시작 스킴 실행·키 비주얼·공지/업데이트/이벤트·소개·실제 스크린샷 갤러리·랭킹·가이드·다운로드·FAQ·로그인/회원가입 페이지), `api`/`useApi`/`AuthProvider` 공용 계층과 백엔드 API 계약 문서화, 게임 UI 폰트·강조색, 목업 데이터 없음(빈 상태)
+- S15P31E107-342 PHONE BOOTH 공식 사이트를 Tailwind CSS 4·React Router 포털 구조로 개편(계정 바·게임 시작 스킴 실행·키 비주얼·공지/업데이트/이벤트·소개·실제 스크린샷 갤러리·랭킹·가이드·다운로드·FAQ·로그인/회원가입 페이지, 메인 요약과 메뉴별 독립 경로·소식 상세·목록 페이지 이동), 공지/랭킹/메인 요약 JDBC 읽기 API·로컬 H2/배포 PostgreSQL 연결, `api`/`useApi`/`AuthProvider` 공용 계층과 백엔드 API 계약 문서화, 게임 UI 폰트·강조색, 목업 데이터 없음(빈 상태)
 - S15P31E107-337 게임 소개 사이트 1차 페이지(소개·네 기둥·다운로드 준비 중·실행 환경, 게임 UI 색), `frontend/Dockerfile`·Nginx 설정(SPA·/downloads/·/api/), compose `web` 서비스, CI `frontend-verify`·`frontend-image-check`·`deploy-frontend`
 - S15P31E107-336 백엔드 Docker Compose 배포와 역할 정리(로컬 훅 lint만, CI가 MR 테스트·이미지 빌드 게이트·배포): `backend/Dockerfile`, `deploy/compose.yaml`(기존 PostgreSQL `db` + `backend`), CI `deploy-backend`(develop 머지 시 이미지 빌드·compose up·health 확인), Actuator health와 테스트, `docs/development/deployment.md`
 - S15P31E107-333 React 19·Vite 8·TypeScript 5.9 프런트엔드 앱 뼈대 생성, 기존 ESLint·Prettier와 통합, `npm run lint`·`build` 통과

@@ -1,0 +1,107 @@
+import { after, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
+import { createServer } from 'vite';
+
+const server = await createServer({
+  server: { middlewareMode: true },
+  appType: 'custom',
+  cacheDir: 'node_modules/.vite-tests',
+});
+after(() => server.close());
+const { default: App } = await server.ssrLoadModule('/src/App.tsx');
+const { AuthProvider } = await server.ssrLoadModule('/src/lib/auth.tsx');
+const { Pagination } = await server.ssrLoadModule('/src/components/ui/Pagination.tsx');
+const { NoticeList } = await server.ssrLoadModule('/src/components/NoticeList.tsx');
+const { pageIndex } = await server.ssrLoadModule('/src/lib/site.ts');
+
+function render(path, component = createElement(App)) {
+  return renderToStaticMarkup(
+    createElement(
+      MemoryRouter,
+      { initialEntries: [path] },
+      createElement(AuthProvider, null, component),
+    ),
+  );
+}
+
+for (const [path, heading] of [
+  ['/', 'PHONE BOOTH'],
+  ['/about', '게임소개'],
+  ['/notices', '공지사항'],
+  ['/notices/1', '공지사항'],
+  ['/ranking', '랭킹'],
+  ['/media', '미디어'],
+  ['/guide', '플레이 가이드'],
+  ['/download', '다운로드'],
+  ['/unknown-page', '페이지를 찾을 수 없습니다.'],
+]) {
+  test(`${path} renders its own page`, () => {
+    const html = render(path);
+    const headings = [...html.matchAll(/<h1\b[^>]*>(.*?)<\/h1>/g)];
+    assert.equal(headings.length, 1);
+    assert.equal(headings[0][1], heading);
+    assert.doesNotMatch(html, /href="\/#/);
+  });
+}
+
+test('home contains previews and links without the full detail sections', () => {
+  const html = render('/');
+  for (const path of ['/about', '/notices', '/ranking', '/media', '/guide', '/download']) {
+    assert.ok(html.includes(`href="${path}"`));
+  }
+  assert.doesNotMatch(html, /id="(?:about|media|guide|download|faq)"/);
+  assert.match(html, /새 소식/);
+  assert.match(html, /탈출 랭킹/);
+});
+
+test('ranking navigation is active for the ranking page', () => {
+  const links = render('/ranking').match(/<a\b[^>]*>/g);
+  assert.ok(
+    links.some((link) => link.includes('href="/ranking"') && link.includes('aria-current="page"')),
+  );
+});
+
+test('pagination preserves the selected notice category', () => {
+  const html = render(
+    '/notices?type=update&page=2',
+    createElement(Pagination, { page: 1, totalPages: 3 }),
+  );
+  assert.match(html, /href="\/notices\?type=update&amp;page=1"/);
+  assert.match(html, /href="\/notices\?type=update&amp;page=3"/);
+});
+
+test('out of range pagination offers a direct return to the first page', () => {
+  const html = render('/notices?page=99', createElement(Pagination, { page: 98, totalPages: 2 }));
+  assert.match(html, /첫 페이지로/);
+  assert.match(html, /href="\/notices\?page=1"/);
+  assert.doesNotMatch(html, /99 \/ 2/);
+});
+
+test('notice links open details and titles are escaped', () => {
+  const html = render(
+    '/notices',
+    createElement(NoticeList, {
+      items: [
+        {
+          id: 42,
+          type: 'notice',
+          title: '<script>alert(1)</script>',
+          publishedAt: '2026-01-01T12:00:00Z',
+        },
+      ],
+    }),
+  );
+  assert.match(html, /href="\/notices\/42"/);
+  assert.match(html, /&lt;script&gt;/);
+  assert.doesNotMatch(html, /<script>/);
+});
+
+test('invalid URL page numbers fall back to the first page', () => {
+  for (const value of ['-1', '0', 'abc', '1.5', 'Infinity', '2147483648']) {
+    assert.equal(pageIndex(new URLSearchParams({ page: value })), 0);
+  }
+  assert.equal(pageIndex(new URLSearchParams({ page: '3' })), 2);
+});

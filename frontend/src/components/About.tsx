@@ -14,21 +14,22 @@ export function About() {
             className="w-full rounded-lg border border-white/10 object-cover shadow-2xl shadow-black/60"
           />
           <figcaption className="bg-ink/80 text-fog absolute bottom-4 left-4 rounded px-3 py-1.5 text-xs backdrop-blur">
-            멀리 있는 팀원과 말할 유일한 방법, 전화부스
+            다른 층의 팀원과 통화할 수 있는 전화부스
           </figcaption>
         </figure>
 
         <div>
           <Eyebrow>게임 소개</Eyebrow>
           <h2 className="font-display mt-3 text-3xl tracking-tight sm:text-4xl lg:text-5xl">
-            흩어져야 살고,
+            수리를 마치고
             <br />
-            모여야 들킨다
+            공장을 탈출하세요
           </h2>
           <p className="text-fog mt-6 leading-relaxed">{site.description}</p>
           <p className="text-fog mt-4 leading-relaxed">
-            전투도, 시간 제한도, 미니맵도 없습니다. 괴물은 쫓아내는 것이 아니라 피하는 것이고, 누가
-            살아 있는지는 전화기 너머 목소리로만 알 수 있습니다.
+            멀리 떨어진 팀원과는 전화부스로 대화할 수 있습니다. 수리에 필요한 정보를 전하거나 서로의
+            상황을 확인할 수 있지만, 전화벨과 통화 소리를 듣고 괴물이 찾아올 수도 있습니다. 괴물과
+            맞서 싸울 수는 없으니, 주변을 살피며 수리를 이어가야 합니다.
           </p>
         </div>
       </div>

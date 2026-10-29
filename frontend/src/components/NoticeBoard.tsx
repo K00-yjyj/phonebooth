@@ -1,77 +1,51 @@
-import { useState } from 'react';
+﻿import { Link, useSearchParams } from 'react-router-dom';
 import { useApi } from '../hooks/useApi';
-import { api } from '../lib/api';
+import { noticeTypes, pageIndex, siteApi } from '../lib/site';
+import { NoticeList } from './NoticeList';
 import { EmptyState } from './ui/EmptyState';
-import { Section } from './ui/Section';
-
-// 백엔드 계약: GET /api/notices?type=notice|update|event → Notice[]
-export type NoticeType = 'notice' | 'update' | 'event';
-export type Notice = { id: number; type: NoticeType; title: string; publishedAt: string };
-
-const tabs: { type: NoticeType; label: string }[] = [
-  { type: 'notice', label: '공지사항' },
-  { type: 'update', label: '업데이트' },
-  { type: 'event', label: '이벤트' },
-];
+import { Pagination } from './ui/Pagination';
 
 export function NoticeBoard() {
-  const [type, setType] = useState<NoticeType>('notice');
-  const state = useApi(() => api.get<Notice[]>(`/notices?type=${type}`), [type]);
+  const [params] = useSearchParams();
+  const type = noticeTypes.find((item) => item.value === params.get('type'))?.value;
+  const page = pageIndex(params);
+  const state = useApi(() => siteApi.notices(page, type), [page, type]);
+  const tabs = [{ value: undefined, label: '전체' }, ...noticeTypes];
 
   return (
-    <Section
-      id="notices"
-      eyebrow="소식"
-      title="공지사항 · 업데이트 · 이벤트"
-      className="bg-surface/50"
-    >
-      <div role="tablist" className="mt-8 flex gap-2 border-b border-white/10">
+    <div className="mx-auto max-w-7xl px-4 pb-20 sm:px-6">
+      <nav aria-label="소식 분류" className="flex border-b border-white/10">
         {tabs.map((tab) => (
-          <button
-            key={tab.type}
-            role="tab"
-            type="button"
-            aria-selected={type === tab.type}
-            onClick={() => setType(tab.type)}
-            className={`-mb-px border-b-2 px-4 py-3 text-sm font-semibold transition ${
-              type === tab.type
-                ? 'border-ember text-bone'
-                : 'text-fog hover:text-bone border-transparent'
-            }`}
+          <Link
+            key={tab.value ?? 'all'}
+            to={tab.value ? `?type=${tab.value}` : '/notices'}
+            aria-current={type === tab.value ? 'page' : undefined}
+            className={`-mb-px border-b-2 px-3 py-3 text-sm sm:px-5 ${type === tab.value ? 'border-ember text-bone font-semibold' : 'text-fog hover:text-bone border-transparent'}`}
           >
             {tab.label}
-          </button>
+          </Link>
         ))}
-      </div>
-
-      <div className="mt-2 min-h-48">
-        {state.status === 'loading' && <p className="text-fog py-10 text-sm">불러오는 중…</p>}
+      </nav>
+      <div className="min-h-64" aria-live="polite">
+        {state.status === 'loading' && (
+          <p className="text-fog py-12 text-center text-sm">불러오는 중…</p>
+        )}
         {state.status === 'error' && (
-          <EmptyState
-            title={
-              state.error.isNotImplemented
-                ? '아직 등록된 소식이 없습니다.'
-                : '소식을 불러오지 못했습니다.'
-            }
-            detail={state.error.isNotImplemented ? undefined : state.error.message}
-          />
+          <EmptyState title="소식을 불러오지 못했습니다." detail={state.error.message} />
         )}
         {state.status === 'ready' &&
-          (state.data.length === 0 ? (
-            <EmptyState title="아직 등록된 소식이 없습니다." />
+          (state.data.items.length ? (
+            <>
+              <p className="text-fog pt-6 pb-2 text-xs">총 {state.data.totalElements}건</p>
+              <NoticeList items={state.data.items} />
+            </>
           ) : (
-            <ul className="divide-y divide-white/5">
-              {state.data.map((notice) => (
-                <li key={notice.id} className="flex items-center justify-between gap-4 py-4">
-                  <span className="truncate">{notice.title}</span>
-                  <time dateTime={notice.publishedAt} className="text-fog shrink-0 text-xs">
-                    {new Date(notice.publishedAt).toLocaleDateString('ko-KR')}
-                  </time>
-                </li>
-              ))}
-            </ul>
+            <EmptyState
+              title={page > 0 ? '해당 페이지에 소식이 없습니다.' : '아직 등록된 소식이 없습니다.'}
+            />
           ))}
       </div>
-    </Section>
+      {state.status === 'ready' && <Pagination page={page} totalPages={state.data.totalPages} />}
+    </div>
   );
 }

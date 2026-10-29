@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { navLinks, site } from '../content';
 import { GameStartButton } from './GameStartButton';
 import { TopBar } from './TopBar';
@@ -20,20 +20,26 @@ export function Nav() {
         <ul className="text-fog hidden items-center gap-7 text-sm lg:flex">
           {navLinks.map((link) => (
             <li key={link.href}>
-              <a href={link.href} className="hover:text-bone transition">
+              <NavLink
+                to={link.href}
+                end={link.href === '/'}
+                className={({ isActive }) =>
+                  `border-b-2 py-3 transition ${isActive ? 'border-ember-light text-bone' : 'hover:text-bone border-transparent'}`
+                }
+              >
                 {link.label}
-              </a>
+              </NavLink>
             </li>
           ))}
         </ul>
 
         <div className="hidden items-center gap-2 lg:flex">
-          <a
-            href="/#download"
+          <Link
+            to="/download"
             className={buttonClass('secondary', 'px-4 py-2 text-sm backdrop-blur-none')}
           >
             다운로드
-          </a>
+          </Link>
           <GameStartButton className="[&_button]:px-5 [&_button]:py-2 [&_button]:text-sm [&_p]:hidden" />
         </div>
 
@@ -61,16 +67,26 @@ export function Nav() {
           <ul>
             {navLinks.map((link) => (
               <li key={link.href}>
-                <a
-                  href={link.href}
-                  className="hover:text-ember-light block py-2"
+                <NavLink
+                  to={link.href}
+                  end={link.href === '/'}
+                  className={({ isActive }) =>
+                    `block py-2 ${isActive ? 'text-ember-light' : 'hover:text-ember-light'}`
+                  }
                   onClick={() => setOpen(false)}
                 >
                   {link.label}
-                </a>
+                </NavLink>
               </li>
             ))}
           </ul>
+          <Link
+            to="/download"
+            className="hover:text-ember-light block py-2"
+            onClick={() => setOpen(false)}
+          >
+            다운로드
+          </Link>
           <GameStartButton className="mt-3" />
         </div>
       )}
