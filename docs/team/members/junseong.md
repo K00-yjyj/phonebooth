@@ -10,6 +10,7 @@
 - Git LFS 설정: `.gitattributes`, `docs/development/git-lfs.md`
 - 투명 미로 기믹방: `GlassMazeRoom_A`·`GlassMazeStation` 프리팹, `Missions/GlassMazeMission.cs`, `Rooms/Editor/GlassMazeRoomBuilder.cs`
 - 호러 키트 맵: `Prefabs/Rooms/HorrorKit/`(부품·변환 방·계단실), `Data/Rooms/RoomCatalog_Horror`, `Rooms/Editor/HorrorKit*.cs`
+- 플레이어·괴물 캐릭터 외형 모델: `Art/Models/`의 `BaseWorker*`·`ToolBelt`·`RustyHook`, `Prefabs/Players/BaseWorkerFullGearBoots/` (프리팹 동작·컴포넌트는 각 담당 영역)
 
 ## 한 일
 
@@ -24,3 +25,4 @@
 - S15P31E107-324 엘리베이터 문짝을 Office 팩 모델로 교체, 버튼판·둥근 버튼 불빛·층 표시등 추가, 방 사이 문지방 턱(문 벽 충돌체)과 계단실 천장이 위층 바닥 위로 솟는 턱 제거
 - S15P31E107-338 정보 교환형 정보 단말기 외형 개선(녹슨 함·빨간 숫자·칸 막대), 밸브 전용 단말기(`InfoTerminalValve`)에 목표 바늘 압력계·이름표·배관 추가
 - S15P31E107-347 시작 화면·설정·로비 배경음(씬이 바뀌어도 이어 틀고 게임 입장 시 페이드 아웃)과 메뉴 버튼 올리기·누르기 효과음
+- S15P31E107-325 Higgsfield 수리공 캐릭터(작업복·방독면과 후드·조끼·공구 벨트·갈고리·장갑·무릎 보호대·안전화)로 `NetworkPlayer.prefab`·`Monster.prefab` 외형 교체(컴포넌트·네트워크 ID 유지, 윤지·봉민 님 영역 외형만 교체)
