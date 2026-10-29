@@ -25,6 +25,15 @@ namespace FactoryEscape.Missions
         private Transform[] _plugs;
 
         [SerializeField]
+        private Transform[] _wireAnchors;
+
+        [SerializeField]
+        private GameObject[] _frayedEnds;
+
+        [SerializeField]
+        private AudioClip _warningClip;
+
+        [SerializeField]
         private Renderer _lamp;
         private MaterialPropertyBlock _lampProperties;
 
@@ -33,6 +42,8 @@ namespace FactoryEscape.Missions
         private readonly NetworkVariable<NetworkBehaviourReference> _mission = new();
         private readonly NetworkVariable<int> _side = new();
         private readonly NetworkVariable<int> _connected = new();
+        private readonly NetworkVariable<bool> _repaired = new();
+        private readonly NetworkVariable<bool> _failedAttempt = new();
         private readonly NetworkVariable<double> _lockedUntil = new();
         private readonly NetworkVariable<int> _heldWire = new(-1);
         private readonly NetworkVariable<ulong> _holder = new(ulong.MaxValue);
@@ -42,7 +53,9 @@ namespace FactoryEscape.Missions
         private bool _cablesInitialized;
         private string _lastStatus;
         private float _nextRefresh;
-        public bool Repaired =>
+        private Vector3[] _looseEnds;
+        public bool Repaired => _repaired.Value;
+        private bool AllConnected =>
             (_connected.Value & 7) != 0
             && ((_connected.Value >> 3) & 7) != 0
             && ((_connected.Value >> 6) & 7) != 0
@@ -50,6 +63,15 @@ namespace FactoryEscape.Missions
         public bool Locked => IsSpawned && NetworkManager.ServerTime.Time < _lockedUntil.Value;
         public int HeldWire => _heldWire.Value;
         public ulong Holder => _holder.Value;
+
+        private void Awake()
+        {
+            _looseEnds = new Vector3[_plugs.Length];
+            for (int wire = 0; wire < _plugs.Length; wire++)
+            {
+                _looseEnds[wire] = _plugs[wire].localPosition;
+            }
+        }
 
         internal void Bind(SwitchboardMission mission, int side)
         {
@@ -67,7 +89,19 @@ namespace FactoryEscape.Missions
                 && index >= 0
                 && index < (wire ? 4 : 6)
                 && (_holder.Value == ulong.MaxValue || _holder.Value == player.OwnerClientId)
-                && (wire ? ((_connected.Value >> (index * 3)) & 7) == 0 : IsHolding(player));
+                && (wire || (IsHolding(player) && !SocketOccupied(index + 1)));
+        }
+
+        private bool SocketOccupied(int socket)
+        {
+            for (int wire = 0; wire < 4; wire++)
+            {
+                if (((_connected.Value >> (wire * 3)) & 7) == socket)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         public bool IsHolding(FirstPersonPlayerController player) =>
@@ -107,6 +141,8 @@ namespace FactoryEscape.Missions
             }
             _holder.Value = player.OwnerClientId;
             _heldWire.Value = wire;
+            _connected.Value &= ~(7 << (wire * 3));
+            _failedAttempt.Value = false;
         }
 
         [Rpc(SendTo.Server)]
@@ -158,6 +194,7 @@ namespace FactoryEscape.Missions
                 || socket > 6
                 || Repaired
                 || Locked
+                || SocketOccupied(socket)
                 || _heldWire.Value != wire
                 || _holder.Value != rpcParams.Receive.SenderClientId
                 || ((_connected.Value >> (wire * 3)) & 7) != 0
@@ -188,9 +225,25 @@ namespace FactoryEscape.Missions
             {
                 return;
             }
-            if (mission.IsCorrect(_side.Value, wire, socket))
+            _connected.Value |= socket << (wire * 3);
+            Release();
+            if (!AllConnected)
             {
-                _connected.Value |= socket << (wire * 3);
+                return;
+            }
+            bool correct = true;
+            for (int candidate = 0; candidate < 4; candidate++)
+            {
+                correct &= mission.IsCorrect(
+                    _side.Value,
+                    candidate,
+                    (_connected.Value >> (candidate * 3)) & 7
+                );
+            }
+            _repaired.Value = correct;
+            _failedAttempt.Value = !correct;
+            if (correct)
+            {
                 mission.CheckComplete();
             }
             else
@@ -205,13 +258,12 @@ namespace FactoryEscape.Missions
                 );
                 AlarmRpc();
             }
-            Release();
         }
 
         [Rpc(SendTo.Everyone)]
         private void AlarmRpc()
         {
-            _speaker.PlayOneShot(MissionTones.Alarm);
+            _speaker.PlayOneShot(_warningClip != null ? _warningClip : MissionTones.Alarm);
         }
 
         private void Update()
@@ -232,21 +284,17 @@ namespace FactoryEscape.Missions
                 Release();
             }
             _nextRefresh = Time.unscaledTime + 0.1f;
-            string key = "switchboardSelect";
+            string key = "deviceConnecting";
             if (Repaired)
             {
-                key = "switchboardDone";
+                key = "deviceComplete";
             }
-            else if (Locked)
+            else if (_failedAttempt.Value)
             {
-                key = "switchboardLocked";
-            }
-            else if (_heldWire.Value >= 0)
-            {
-                key = "switchboardHolding";
+                key = "deviceError";
             }
             string label = LocalizationSettings.StringDatabase.GetLocalizedString("Frontend", key);
-            string status = $"{(_side.Value == 0 ? "A" : "B")} / {label}";
+            string status = label;
             if (_lastStatus != status)
             {
                 _status.text = status;
@@ -254,13 +302,14 @@ namespace FactoryEscape.Missions
             }
             _lampProperties ??= new MaterialPropertyBlock();
             Color lampColor = Repaired ? Color.green : new Color(0.9f, 0.45f, 0.04f);
-            if (Locked)
+            if (_failedAttempt.Value)
             {
                 lampColor = Color.red;
             }
             _lampProperties.SetColor("_BaseColor", lampColor);
             _lampProperties.SetColor("_EmissionColor", lampColor);
             _lamp.SetPropertyBlock(_lampProperties);
+            _status.color = lampColor;
             for (int wire = 0; wire < 4; wire++)
             {
                 int socket = (_connected.Value >> (wire * 3)) & 7;
@@ -271,7 +320,7 @@ namespace FactoryEscape.Missions
                 string text = socket > 0 ? $"{shape}\n→ {socket}" : shape;
                 _wireLabels[wire].text = text;
                 Color color = Color.white;
-                if (socket > 0)
+                if (Repaired)
                 {
                     color = Color.green;
                 }
@@ -324,30 +373,39 @@ namespace FactoryEscape.Missions
             for (int wire = 0; wire < 4; wire++)
             {
                 int socket = (_connected.Value >> (wire * 3)) & 7;
-                Vector3 start = new Vector3(-0.18f + wire * 0.12f, 1.10f, -0.38f);
-                Vector3 end = _controls[wire].transform.localPosition + Vector3.back * 0.06f;
-                Quaternion rotation = Quaternion.identity;
+                Vector3 start = _wireAnchors[wire].localPosition;
+                Vector3 end = _looseEnds[wire];
+                Quaternion rotation = Quaternion.Euler(0, 180f, wire * 7f - 10f);
                 if (socket > 0)
                 {
-                    end = _controls[4 + socket - 1].transform.localPosition + Vector3.back * 0.06f;
+                    rotation = Quaternion.identity;
+                    end =
+                        _plugs[wire]
+                            .parent.InverseTransformPoint(
+                                _controls[4 + socket - 1].transform.position
+                            )
+                        + Vector3.forward * 0.035f;
                 }
                 else if (wire == _heldWire.Value && _holdView != null)
                 {
-                    end = transform.InverseTransformPoint(
-                        _holdView.TransformPoint(new Vector3(-0.16f, -0.12f, 0.55f))
-                    );
+                    end = _plugs[wire]
+                        .parent.InverseTransformPoint(
+                            _holdView.TransformPoint(new Vector3(-0.16f, -0.12f, 0.55f))
+                        );
                     rotation =
-                        Quaternion.Inverse(transform.rotation)
+                        Quaternion.Inverse(_plugs[wire].parent.rotation)
                         * _holdView.rotation
                         * Quaternion.Euler(12f, 18f, 0f);
                 }
                 var plug = _plugs[wire];
                 plug.localPosition = Vector3.Lerp(plug.localPosition, end, blend);
                 plug.localRotation = Quaternion.Slerp(plug.localRotation, rotation, blend);
-                Vector3 cableEnd = plug.localPosition + plug.localRotation * Vector3.back * 0.085f;
-                Vector3 bendStart = start + new Vector3(0f, 0.16f, -0.18f);
+                _frayedEnds[wire].SetActive(socket == 0);
+                Vector3 cableEnd =
+                    plug.localPosition + plug.localRotation * Vector3.forward * 0.045f;
+                Vector3 bendStart = start + new Vector3(-0.02f, -0.14f, 0.10f);
                 Vector3 bendEnd =
-                    cableEnd + plug.localRotation * Vector3.back * 0.20f + Vector3.down * 0.16f;
+                    cableEnd + plug.localRotation * Vector3.forward * 0.10f + Vector3.down * 0.10f;
                 for (int point = 0; point < _wires[wire].positionCount; point++)
                 {
                     float t = point / (float)(_wires[wire].positionCount - 1);

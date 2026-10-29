@@ -14,7 +14,7 @@ namespace FactoryEscape.Networking
     // 플레이어 위치는 소유자가 정하므로 탑승자 순간 이동도 각 피어가 자기 플레이어에게 직접 한다.
     public class ElevatorSync : NetworkBehaviour
     {
-        // 닫기 버튼 뒤 출발까지(문 닫힘 약 1초 + 열기로 취소할 여유)와, 결과를 보여 주고 로비로 돌아가기까지.
+        // 닫기 버튼 뒤 출발까지(문 닫힘 약 1초 + 열기로 취소할 여유)와 결과 표시 시간.
         private const float DepartureDelaySeconds = 3f;
         private const float ResultSeconds = 7f;
 
@@ -26,6 +26,7 @@ namespace FactoryEscape.Networking
 
         private Coroutine _departure;
         private bool _roundEnding;
+        private bool _awaitingNextRound;
         private float _nextAllDeadCheck;
 
         [SerializeField]
@@ -238,7 +239,13 @@ namespace FactoryEscape.Networking
                 }
             }
 
-            ShowResults(escaped.ToArray(), true);
+            if (escaped.Count > 0)
+            {
+                ShowResults(escaped.ToArray(), true);
+                yield break;
+            }
+
+            ShowResults(System.Array.Empty<ulong>(), true);
             yield return new WaitForSeconds(ResultSeconds);
             NetworkManager.SceneManager.LoadScene(
                 NetworkSession.LobbySceneName,
@@ -248,6 +255,15 @@ namespace FactoryEscape.Networking
 
         private void ShowResults(ulong[] escaped, bool departed)
         {
+            _awaitingNextRound = escaped.Length > 0;
+            if (_awaitingNextRound)
+            {
+                RoundContinuation.Capture();
+            }
+            else
+            {
+                RoundContinuation.Clear();
+            }
             _departureAt.Value = 0d;
             var results = new List<RoundPlayerResult>();
             foreach (var client in NetworkManager.ConnectedClientsList)
@@ -279,13 +295,19 @@ namespace FactoryEscape.Networking
             results.Sort((first, second) => first.Member.Seat.CompareTo(second.Member.Seat));
             ShowResultsRpc(
                 results.ToArray(),
-                NetworkManager.ServerTime.Time + ResultSeconds,
-                departed
+                _awaitingNextRound ? 0d : NetworkManager.ServerTime.Time + ResultSeconds,
+                departed,
+                _awaitingNextRound
             );
         }
 
         [Rpc(SendTo.Everyone)]
-        private void ShowResultsRpc(RoundPlayerResult[] results, double returnAt, bool departed)
+        private void ShowResultsRpc(
+            RoundPlayerResult[] results,
+            double returnAt,
+            bool departed,
+            bool succeeded
+        )
         {
             if (departed)
             {
@@ -296,7 +318,34 @@ namespace FactoryEscape.Networking
                 }
             }
 
-            _resultScreen.Show(results, returnAt);
+            _resultScreen.Show(results, returnAt, succeeded);
+        }
+
+        public void RequestNextRound()
+        {
+            if (IsHost)
+            {
+                RequestNextRoundRpc();
+            }
+        }
+
+        [Rpc(SendTo.Server)]
+        private void RequestNextRoundRpc(RpcParams rpcParams = default)
+        {
+            if (
+                !_roundEnding
+                || !_awaitingNextRound
+                || rpcParams.Receive.SenderClientId != Unity.Netcode.NetworkManager.ServerClientId
+            )
+            {
+                return;
+            }
+
+            _awaitingNextRound = false;
+            NetworkManager.SceneManager.LoadScene(
+                NetworkSession.GameSceneName,
+                UnityEngine.SceneManagement.LoadSceneMode.Single
+            );
         }
 
         // 전원이 죽으면 판을 끝낸다. 출발 대기 중이면 출발 쪽이 결과를 낸다.

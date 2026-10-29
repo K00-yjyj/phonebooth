@@ -829,3 +829,6 @@ FodyWeavers.xsd
 # ML-Agents가 에이전트 씬을 Play할 때마다 만드는 타이머 기록
 /[Aa]ssets/ML-Agents/
 /[Aa]ssets/ML-Agents.meta
+
+# 서버 비밀번호 파일은 저장소에 두지 않는다(docs/development/deployment.md)
+deploy/*_password.txt

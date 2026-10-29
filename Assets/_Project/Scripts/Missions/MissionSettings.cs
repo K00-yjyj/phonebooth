@@ -98,21 +98,44 @@ namespace FactoryEscape.Missions
         private AudioClip _sirenLoop;
 
         public int Difficulty => _difficulty;
-        public int MaxMissions => CurrentLevel.MaxMissions;
+        public int MaxMissions => MaxMissionsFor(_difficulty);
 
         // 계약서에 적는 목표. 실제 목표는 EscapeTarget(placed)다.
-        public int PlannedEscapeTarget =>
-            Mathf.Min(CurrentLevel.EscapeTarget, CurrentLevel.MaxMissions);
+        public int PlannedEscapeTarget => PlannedEscapeTargetFor(_difficulty);
         public IReadOnlyList<Entry> Missions => _missions;
         public float RepairHoldSeconds => _repairHoldSeconds;
         public float MachineNoiseInterval => _machineNoiseInterval;
 
-        private Level CurrentLevel => _levels[Mathf.Clamp(_difficulty, 1, _levels.Length) - 1];
+        public int DifficultyForRound(int completedRounds)
+        {
+            return Mathf.Clamp(_difficulty + completedRounds, 1, _levels.Length);
+        }
+
+        public int MaxMissionsFor(int difficulty)
+        {
+            return LevelFor(difficulty).MaxMissions;
+        }
+
+        public int PlannedEscapeTargetFor(int difficulty)
+        {
+            var level = LevelFor(difficulty);
+            return Mathf.Min(level.EscapeTarget, level.MaxMissions);
+        }
+
+        private Level LevelFor(int difficulty)
+        {
+            return _levels[Mathf.Clamp(difficulty, 1, _levels.Length) - 1];
+        }
 
         // 이번 판의 탈출 목표. 맵 자리가 모자라 목표보다 적게 배치됐으면 배치 수만큼만 요구한다.
         public int EscapeTarget(int placed)
         {
-            return Mathf.Clamp(PlannedEscapeTarget, 0, Mathf.Max(placed, 0));
+            return EscapeTarget(placed, _difficulty);
+        }
+
+        public int EscapeTarget(int placed, int difficulty)
+        {
+            return Mathf.Clamp(PlannedEscapeTargetFor(difficulty), 0, Mathf.Max(placed, 0));
         }
 
         // completion은 완료/목표(0~1)다.

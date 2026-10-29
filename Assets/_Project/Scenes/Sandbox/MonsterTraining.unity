@@ -280,6 +280,7 @@ MonoBehaviour:
   _botPrefab: {fileID: 4937533409243268889, guid: 56133de8f4f574446a3d09b4519849f4, type: 3}
   _ventWaitSeconds: 5
   _episodeSeconds: 600
+  _missionSettings: {fileID: 11400000, guid: 370ea19fb20100344af1574f37747f47, type: 2}
 --- !u!4 &818686754
 Transform:
   m_ObjectHideFlags: 0
@@ -526,7 +527,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5c57097d9ce244409a9d4adf75376ce, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TempMapGenerator
-  _catalog: {fileID: 11400000, guid: da1749af54dfbfd4282edd75ef5daf13, type: 2}
+  _catalog: {fileID: 11400000, guid: c415f406309d79546926961fab16f23a, type: 2}
   _generateOnAwake: 0
   _fixedSeed: 0
 --- !u!4 &1549936054

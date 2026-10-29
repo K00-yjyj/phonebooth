@@ -20,7 +20,22 @@ MonoBehaviour:
   _staminaDrainPerSecond: 20
   _staminaRecoveryPerSecond: 20
   _minimumStaminaToResume: 30
-  _missionWeight: 4
+  _exhaustionCapPenalty: 0.1
+  _minimumStaminaCap: 0.5
+  _capRecoveryDelay: 30
+  _capRecoveryPerSecond: 0.01
+  _infoReadSeconds: 3
+  _phoneCallSeconds: 3
+  _valveWorkSeconds: 4
+  _keypadWorkSeconds: 4
+  _switchboardWorkSeconds: 8
+  _mazeSeconds: 15
+  _syncPrepSeconds: 4
+  _partHandleSeconds: 1
+  _mistakeChance: 0.2
+  _roleWaitSeconds: 60
+  _departWaitSeconds: 20
+  _missionWeight: 6
   _phoneWeight: 2
   _batteryWeight: 1
   _roomWeight: 2
@@ -40,6 +55,14 @@ MonoBehaviour:
   _fleeSeconds: 8
   _fleeStep: 12
   _restSeconds: {x: 10, y: 20}
+  _hideSeconds: {x: 10, y: 30}
+  _hideSearchRadius: 40
+  _hideMinDistance: 15
+  _sneakDistance: 20
+  _sneakMemorySeconds: 20
+  _voiceHearDistance: 12
+  _voiceLureChance: 0.6
+  _voiceLureCooldown: 15
   _talkSeconds: {x: 3, y: 8}
   _talkGapSeconds: {x: 10, y: 30}
   _caution: {x: 0.2, y: 0.9}

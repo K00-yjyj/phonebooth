@@ -5,6 +5,7 @@ using FactoryEscape.Networking;
 using FactoryEscape.UI;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
 namespace FactoryEscape.Player
@@ -122,6 +123,18 @@ namespace FactoryEscape.Player
         [SerializeField]
         private float _maximumPitch = 85f;
 
+        [Header("Model Height")]
+        // 프리팹 자세에서 발목 뼈가 양쪽 신발 밑창보다 높은 만큼(m). 발 높이 보정이 발목 대신 밑창을 바닥에 맞춘다.
+        // 모델 메시는 실행 중 읽을 수 없어서(Read/Write 꺼짐) 신발 메시로 잰 값을 넣는다. 0이면 기존처럼 발목을 맞춘다.
+        [SerializeField, Min(0f)]
+        private float _ankleAboveSole;
+
+        [Header("First Person Body")]
+        // 내 1인칭에서만 켜는 렌더러(발목 입구를 막은 신발 복사본). 원래 신발과 같은 다리 관절에 스킨돼
+        // 실제 발 위치와 애니메이션을 그대로 따르고, 내려다봐도 신발 안쪽이 보이지 않는다.
+        [SerializeField]
+        private Renderer[] _firstPersonOnlyRenderers = new Renderer[0];
+
         [Header("Spectator View")]
         [SerializeField, Min(1f)]
         private float _spectatorDistance = 3f;
@@ -188,6 +201,8 @@ namespace FactoryEscape.Player
         );
         private Coroutine _moveToPlayerStartRoutine;
         private Renderer[] _characterRenderers;
+        private ShadowCastingMode[] _characterShadowModes;
+        private bool _firstPersonBodyShown;
         private Transform _leftFoot;
         private Transform _rightFoot;
         private Transform _leftToes;
@@ -313,6 +328,12 @@ namespace FactoryEscape.Player
             if (_characterModel != null)
             {
                 _characterRenderers = _characterModel.GetComponentsInChildren<Renderer>(true);
+                _characterShadowModes = new ShadowCastingMode[_characterRenderers.Length];
+                for (int i = 0; i < _characterRenderers.Length; i++)
+                {
+                    _characterShadowModes[i] = _characterRenderers[i].shadowCastingMode;
+                }
+
                 if (_animator == null)
                 {
                     _animator = _characterModel.GetComponentInChildren<Animator>(true);
@@ -485,6 +506,18 @@ namespace FactoryEscape.Player
                 UpdateSpectatorCamera();
             }
 
+            // 래그돌은 몸의 SkinnedMeshRenderer를 모두 켜므로, 1인칭이 아닐 때 1인칭 전용 신발이 원래 신발과 겹치지 않게 다시 끈다.
+            if (!_firstPersonBodyShown)
+            {
+                foreach (Renderer firstPersonOnly in _firstPersonOnlyRenderers)
+                {
+                    if (firstPersonOnly != null && firstPersonOnly.enabled)
+                    {
+                        firstPersonOnly.enabled = false;
+                    }
+                }
+            }
+
             // 공중제비처럼 두 발이 뜨는 감정 표현도 있으므로 시작 전 높이를 유지한다.
             // 시체(래그돌)는 Animator를 끄고 물리가 뼈를 움직이므로 높이를 맞추면 몸 전체가 바닥 밑으로 끌려간다.
             if (
@@ -515,7 +548,7 @@ namespace FactoryEscape.Player
             }
 
             Vector3 modelPosition = _characterModel.transform.localPosition;
-            modelPosition.y -= lowestFoot + _characterController.skinWidth;
+            modelPosition.y -= lowestFoot - _ankleAboveSole + _characterController.skinWidth;
             _characterModel.transform.localPosition = modelPosition;
         }
 
@@ -912,7 +945,8 @@ namespace FactoryEscape.Player
             }
         }
 
-        // 내 몸은 1인칭에서 숨기고, 감정 표현의 3인칭 카메라에서만 보인다.
+        // 내 몸은 1인칭에서 1인칭 전용 신발만 남기고 숨기며, 감정 표현의 3인칭 카메라에서는 원래 전신이 보인다.
+        // 관전 중 가까이 붙은 다른 플레이어 모델은 내 것이 아니므로 신발까지 전부 숨긴다.
         public void SetCharacterVisible(bool visible)
         {
             if (_characterRenderers == null)
@@ -920,9 +954,19 @@ namespace FactoryEscape.Player
                 return;
             }
 
-            foreach (Renderer characterRenderer in _characterRenderers)
+            _firstPersonBodyShown = !visible && HasInputAuthority;
+            for (int i = 0; i < _characterRenderers.Length; i++)
             {
-                characterRenderer.enabled = visible;
+                Renderer characterRenderer = _characterRenderers[i];
+                bool firstPersonOnly =
+                    System.Array.IndexOf(_firstPersonOnlyRenderers, characterRenderer) >= 0;
+                characterRenderer.enabled = _firstPersonBodyShown
+                    ? firstPersonOnly
+                    : visible && !firstPersonOnly;
+                // 1인칭 손전등 빛은 카메라 바로 앞에서 켜지므로 1인칭 신발이 그림자를 드리우지 않게 한다.
+                characterRenderer.shadowCastingMode = firstPersonOnly
+                    ? ShadowCastingMode.Off
+                    : _characterShadowModes[i];
             }
         }
 

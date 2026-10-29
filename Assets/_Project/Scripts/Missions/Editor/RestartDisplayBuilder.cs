@@ -8,7 +8,7 @@ namespace FactoryEscape.Missions.Editor
 {
     public static class RestartDisplayBuilder
     {
-        private static readonly Color _green = new(.30f, 1f, .70f);
+        private static readonly Color _green = new(.12f, .55f, .18f);
 
         public static RestartDisplay Build(Transform root)
         {
@@ -40,7 +40,7 @@ namespace FactoryEscape.Missions.Editor
                 "Glass",
                 Vector2.zero,
                 new Vector2(1120, 400),
-                new Color(.012f, .036f, .028f)
+                new Color(.006f, .008f, .006f)
             );
             Block(
                 screen.transform,

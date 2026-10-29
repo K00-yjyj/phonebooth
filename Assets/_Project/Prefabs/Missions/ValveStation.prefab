@@ -1914,14 +1914,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 288649166
+  GlobalObjectIdHash: 913200914
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
   Ownership: 1
   AlwaysReplicateAsRoot: 0
   SynchronizeTransform: 1
-  m_InScenePlaced: 1
+  m_InScenePlaced: 0
   ActiveSceneSynchronization: 0
   SceneMigrationSynchronization: 0
   SpawnWithObservers: 1
@@ -1942,7 +1942,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Missions.ValveMission
   ShowTopMostFoldoutHeaderGroup: 1
-  _terminalPrefab: {fileID: 1706103949178259948, guid: ec08642a911fc1c409968a0e4e4e9ad4, type: 3}
+  _terminalPrefab: {fileID: 1706103949178259948, guid: 477df16165bc69e48906cff2c026ee17, type: 3}
   _lamp: {fileID: 7584115513481307133}
   _speaker: {fileID: 9145617600323862506}
   _maxPressure: 100

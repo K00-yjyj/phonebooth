@@ -6,7 +6,7 @@
 ## 맡은 영역
 
 - Spring Boot 백엔드: `backend/` (초기 설정 S15P31E107-328)
-- 웹 프런트엔드: `frontend/` (린트 기반 S15P31E107-328, React/Vite 앱 뼈대 S15P31E107-333)
+- 웹 프런트엔드(게임 소개 사이트): `frontend/` (린트 기반 S15P31E107-328, 앱 뼈대 333, 소개 페이지·배포 337)
 - 미션·기믹: `Assets/_Project/Scripts/Missions/`, `Prefabs/Missions/`, `Data/Missions/`
 - 네트워크 전반(세션·동기화): `Assets/_Project/Scripts/Networking/`
 - 멀티 방 상세 구현: `Bootstrap`, `Lobby` 씬
@@ -14,10 +14,13 @@
 - 기믹 구현
 - 사운드·음성: `Assets/_Project/Audio/`, `Assets/_Project/Scripts/Audio/`, `Assets/_Project/Scripts/Voice/`
 - 협업 규칙 문서: `AGENTS.md`, `docs/development/team-agreements.md`, `.agents/skills/`
-- GitLab CI·EC2 백엔드 러너: `.gitlab-ci.yml` (S15P31E107-330, 331, 332)
+- GitLab CI·EC2 백엔드 러너·배포: `.gitlab-ci.yml`, `deploy/`, `backend/Dockerfile` (S15P31E107-330, 331, 332, 336)
 
 ## 한 일
 
+- S15P31E107-342 PHONE BOOTH 공식 사이트를 Tailwind CSS 4·React Router 포털 구조로 개편(계정 바·게임 시작 스킴 실행·키 비주얼·공지/업데이트/이벤트·소개·실제 스크린샷 갤러리·랭킹·가이드·다운로드·FAQ·로그인/회원가입 페이지, 메인 요약과 메뉴별 독립 경로·소식 상세·목록 페이지 이동), 공지/랭킹/메인 요약 JDBC 읽기 API·로컬 H2/배포 PostgreSQL 연결, `api`/`useApi`/`AuthProvider` 공용 계층과 백엔드 API 계약 문서화, 게임 UI 폰트·강조색, 목업 데이터 없음(빈 상태)
+- S15P31E107-337 게임 소개 사이트 1차 페이지(소개·네 기둥·다운로드 준비 중·실행 환경, 게임 UI 색), `frontend/Dockerfile`·Nginx 설정(SPA·/downloads/·/api/), compose `web` 서비스, CI `frontend-verify`·`frontend-image-check`·`deploy-frontend`
+- S15P31E107-336 백엔드 Docker Compose 배포와 역할 정리(로컬 훅 lint만, CI가 MR 테스트·이미지 빌드 게이트·배포): `backend/Dockerfile`, `deploy/compose.yaml`(기존 PostgreSQL `db` + `backend`), CI `deploy-backend`(develop 머지 시 이미지 빌드·compose up·health 확인), Actuator health와 테스트, `docs/development/deployment.md`
 - S15P31E107-333 React 19·Vite 8·TypeScript 5.9 프런트엔드 앱 뼈대 생성, 기존 ESLint·Prettier와 통합, `npm run lint`·`build` 통과
 - S15P31E107-332 백엔드 검사 로컬 우선: 푸시 훅이 `gradlew lint test`로 단위 테스트까지 실행하고 CI `backend-verify`는 lint 제외·MR 수동·develop 자동의 대체 실행으로 전환, 실패 테스트 푸시 차단 훅 테스트 추가
 - S15P31E107-331 GitLab CI `backend-verify`: `backend/` 변경 MR·develop 푸시에서 `gradlew --no-daemon test bootJar` 실행(lint는 훅 전담), JUnit 보고서·JAR artifact 1주일 보관, LFS 본문 생략·Gradle 캐시, `runner-smoke`는 수동 전용으로 전환

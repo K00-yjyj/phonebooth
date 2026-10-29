@@ -3178,7 +3178,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.85, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6376909370948244832}
@@ -3200,6 +3200,7 @@ MonoBehaviour:
   _grip: {fileID: 6376909370948244832}
   _remoteScreenMaterial: {fileID: 2100000, guid: 7a5d1079c122fcd4dabcfe54b00ad1f8, type: 2}
   _screenSize: {x: 0.2948, y: 0.3752}
+  _referenceFrame: 1
 --- !u!1 &5615070988025289687
 GameObject:
   m_ObjectHideFlags: 0

@@ -16,6 +16,7 @@ using Adrenak.UniVoice.Filters;
 using Adrenak.UniVoice.Inputs;
 using Adrenak.UniVoice.Networks;
 using Adrenak.UniVoice.Outputs;
+using FactoryEscape.Escape;
 using FactoryEscape.Monster;
 using FactoryEscape.UI;
 using Unity.Netcode;
@@ -164,8 +165,9 @@ namespace FactoryEscape.Voice
         private void ApplyChannel(ulong clientId)
         {
             var state = VoiceChannelState.Instance;
-            bool dead = state != null && state.IsDead(clientId);
-            bool receivesAll = clientId == NetworkManager.ServerClientId;
+            bool resultVoice = EscapeResultScreen.IsSuccessfulResultShowing;
+            bool dead = !resultVoice && state != null && state.IsDead(clientId);
+            bool receivesAll = resultVoice || clientId == NetworkManager.ServerClientId;
             int id = (int)clientId;
             if (
                 _server.ClientVoiceSettings.TryGetValue(id, out var current)
@@ -362,7 +364,8 @@ namespace FactoryEscape.Voice
                 var channels = VoiceChannelState.Instance;
                 var network = NetworkManager.Singleton;
                 if (
-                    channels != null
+                    !EscapeResultScreen.IsSuccessfulResultShowing
+                    && channels != null
                     && network != null
                     && channels.AreInCall(network.LocalClientId, SpeakerId)
                 )

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using FactoryEscape.Monster;
+using FactoryEscape.Networking;
 using FactoryEscape.Player;
 using FactoryEscape.UI;
 using Unity.Netcode;
@@ -19,7 +20,7 @@ namespace FactoryEscape.Items
 
         // 가득 찬 배터리가 켜진 채로 다 닳는 시간(초).
         [SerializeField, Min(1f)]
-        private float _drainSeconds = 240f;
+        private float _drainSeconds = 100f;
 
         // 이 잔량(0~1) 아래면 어두워지고 깜빡이며 HUD가 배터리 부족을 알린다.
         [SerializeField, Range(0f, 1f)]
@@ -50,6 +51,10 @@ namespace FactoryEscape.Items
         public override void OnNetworkSpawn()
         {
             Instance = this;
+            if (IsServer)
+            {
+                RoundContinuation.RestoreFlashlights(this);
+            }
         }
 
         public override void OnNetworkDespawn()
@@ -82,6 +87,11 @@ namespace FactoryEscape.Items
         {
             int index = IndexOf(clientId);
             return index >= 0 ? ChargeAt(_rows[index], Now) : 1f;
+        }
+
+        internal void RestoreCharge(ulong clientId, float charge)
+        {
+            Store(clientId, false, Mathf.Clamp01(charge));
         }
 
         private double Now => NetworkManager.ServerTime.Time;

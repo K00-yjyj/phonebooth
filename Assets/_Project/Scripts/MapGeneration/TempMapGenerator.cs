@@ -54,7 +54,11 @@ public sealed class TempMapGenerator : MonoBehaviour
 
     private const string RecoveryItemKind = "RecoveryItemSpawnPoint"; // 정신력·스태미너 회복 아이템(캔) 자리
     private const string BatteryKind = "BatterySpawnPoint"; // 손전등 배터리 자리
-    private const int MaxItems = 8; // 회복 아이템 포함 아이템 자리 수
+
+    // 회복 아이템 포함 아이템 자리 수. 10×10칸 층 기준이고 층 넓이(가로×세로)에 비례해 늘린다.
+    private const float ItemsPerBaseArea = 9f;
+    private const int ItemBaseArea = 100;
+    private const int RecoveryItemsPerFloor = 3;
 
     // 전용 방에 딸린 미션 자리. 고르지 않고 방마다 모두 남기며, MissionDirector가 방과 같은 방향으로 스폰한다.
     private static readonly string[] _roomMissionKinds = { "GlassMazeSpawnPoint" };
@@ -1265,27 +1269,35 @@ public sealed class TempMapGenerator : MonoBehaviour
             }
         }
 
-        // 미션 자리는 후보를 모두 넘기고 MissionDirector가 판마다 개수를 골라 쓴다. 아이템 최대 8개, 괴물 1마리 (후보가 모자라면 있는 만큼만)
+        // 미션 자리는 후보를 모두 넘기고 MissionDirector가 판마다 개수를 골라 쓴다. 아이템은 층 넓이에 비례한 수, 괴물 1마리 (후보가 모자라면 있는 만큼만)
         chosen.AddRange(
             spawns.Where(s => s.Kind == "MissionSpawnPoint").Select(s => (s.Kind, s.Position))
         );
-        // 아이템 자리 중 층마다 1개를 정신력·스태미너 회복 아이템(캔)으로 쓰고, 나머지는 배터리 자리로 둔다.
+        // 아이템 자리 중 층마다 RecoveryItemsPerFloor개를 정신력·스태미너 회복 아이템(캔)으로 쓰고, 나머지는 배터리 자리로 둔다.
         // 배터리 모델이 없으면 예전처럼 일반 아이템 자리(초록 상자)로 둔다.
         var itemSpots = spawns.Where(s => s.Kind == "ItemSpawnPoint").ToList();
         for (int level = 0; level < Floors; level++)
         {
-            int index = itemSpots.FindIndex(s => s.Level == level);
-            if (index >= 0)
+            for (int i = 0; i < RecoveryItemsPerFloor; i++)
             {
+                int index = itemSpots.FindIndex(s => s.Level == level);
+                if (index < 0)
+                {
+                    break;
+                }
+
                 chosen.Add((RecoveryItemKind, itemSpots[index].Position));
                 itemSpots.RemoveAt(index);
             }
         }
 
         int recoveryCount = chosen.Count(c => c.Kind == RecoveryItemKind);
+        int maxItems = Mathf.RoundToInt(
+            ItemsPerBaseArea * layout.Width * layout.Depth / ItemBaseArea
+        );
         chosen.AddRange(
             itemSpots
-                .Take(MaxItems - recoveryCount)
+                .Take(maxItems - recoveryCount)
                 .Select(s =>
                     (catalog.BatteryItem != null ? BatteryKind : "ItemSpawnPoint", s.Position)
                 )

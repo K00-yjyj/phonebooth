@@ -41,6 +41,10 @@ namespace FactoryEscape.MapGeneration.Rooms.Editor
 
         private const float CeilingUnderY = 6f;
 
+        // 환경음이 들리는 방 상자. 방은 12x12, 바닥 0 ~ 천장 6 이라 중심은 (6, 3, 6) 이다.
+        private static readonly Vector3 _roomCenter = new Vector3(6f, 3f, 6f);
+        private static readonly Vector3 _roomHalfExtents = new Vector3(6f, 3.5f, 6f);
+
         private static readonly (string Source, string Replacement)[] _pipelineMaterials =
         {
             ("Valve_Yellow_01", "VR_Valve_Yellow_01"),
@@ -183,6 +187,7 @@ namespace FactoryEscape.MapGeneration.Rooms.Editor
                 && steam.loop
                 && steam.spatialBlend > 0.99f
                 && steam.GetComponent<AudioVolumeBinding>() != null
+                && steam.GetComponent<RoomBoundAmbience>() != null
                 && drip != null
                 && drip.clip == null
                 && !drip.playOnAwake;
@@ -702,7 +707,7 @@ namespace FactoryEscape.MapGeneration.Rooms.Editor
         private static void BuildAudio(Transform parent)
         {
             AudioClip clip = AssetDatabase.LoadAssetAtPath<AudioClip>(SteamClip);
-            CreateAudio(
+            AudioSource steam = CreateAudio(
                 parent,
                 "SFX_SteamLoop_01",
                 new Vector3(7.6f, 3.35f, 11.2f),
@@ -710,20 +715,27 @@ namespace FactoryEscape.MapGeneration.Rooms.Editor
                 true,
                 0.18f,
                 1.5f,
-                14f
+                7f
             );
-            // 방 안 어디에 서 있어도 같은 크기로 들리는 보일러실 암비언스.
-            // 방이 12x12 라 중앙에서 모서리까지 8.5m, minDistance 를 11 로 두면 실내는 감쇠가 없다.
-            CreateAudio(
+            // 방 전체에 깔리는 보일러실 암비언스.
+            // Unity 3D 오디오는 벽이 소리를 막지 않아서 반경이 곧 들리는 범위다.
+            // 방은 12x12, 중앙에서 벽까지 6m, 모서리까지 8.5m.
+            // min 6 / max 10 이면 실내는 또렷하고(모서리만 약간 감쇠) 벽 밖 4m 에서 끊긴다.
+            // 이전 값(11/30)은 옆 엘리베이터까지 들렸다.
+            AudioSource roomTone = CreateAudio(
                 parent,
                 "SFX_RoomTone_01",
                 new Vector3(6f, 2.6f, 6f),
                 clip,
                 true,
                 0.26f,
-                11f,
-                30f
+                6f,
+                10f
             );
+            // 반경만으로는 벽 밖으로 새는 걸 막을 수 없어서, 방 상자를 벗어나면 소리를 닫는다.
+            BindRoomBounds(steam);
+            BindRoomBounds(roomTone);
+
             CreateAudio(
                 parent,
                 "SFX_Drip_01",
@@ -736,7 +748,14 @@ namespace FactoryEscape.MapGeneration.Rooms.Editor
             );
         }
 
-        private static void CreateAudio(
+        // 소스가 방 중앙에 있지 않아도 되도록, 방 중심을 소스 기준 오프셋으로 넘긴다.
+        private static void BindRoomBounds(AudioSource source)
+        {
+            var ambience = source.gameObject.AddComponent<RoomBoundAmbience>();
+            ambience.Setup(_roomCenter - source.transform.localPosition, _roomHalfExtents);
+        }
+
+        private static AudioSource CreateAudio(
             Transform parent,
             string name,
             Vector3 position,
@@ -761,6 +780,7 @@ namespace FactoryEscape.MapGeneration.Rooms.Editor
             source.maxDistance = maxDistance;
             source.dopplerLevel = 0f;
             go.AddComponent<AudioVolumeBinding>();
+            return source;
         }
 
         private static void BuildHorrorLighting(Transform parent)

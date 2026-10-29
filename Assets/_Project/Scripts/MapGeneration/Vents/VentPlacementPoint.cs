@@ -38,6 +38,13 @@ namespace FactoryEscape.MapGeneration.Vents
         [SerializeField]
         private Transform _obstacleRoot;
 
+        // 이 자리를 막고 있는 벽. 봉인 철문이면 환풍구를 붙인 뒤 민짜 벽으로 바꾼다.
+        // 옆 방이 민짜 벽을 대주는 자리는 애초에 그 벽이 살아남아 바꿀 필요가 없다.
+        [SerializeField]
+        private Transform _doorWall;
+
+        public Transform DoorWall => _doorWall;
+
         public string StableId => _stableId;
         public int FloorIndex => _floorIndex;
         public Vector3 Position => transform.position;
@@ -47,11 +54,17 @@ namespace FactoryEscape.MapGeneration.Vents
         public Vector3 NavAccessPosition =>
             transform.TransformPoint(new Vector3(0f, 0f, _navAccessDistance));
 
-        public void Setup(string stableId, int floorIndex, Transform obstacleRoot)
+        public void Setup(
+            string stableId,
+            int floorIndex,
+            Transform obstacleRoot,
+            Transform doorWall
+        )
         {
             _obstacleRoot = obstacleRoot;
             _stableId = stableId;
             _floorIndex = floorIndex;
+            _doorWall = doorWall;
         }
 
         // 기하 검사만 한다. NavMesh가 아직 없는 에디터 빌드 시점에도 쓸 수 있어야 하기 때문이다.
@@ -70,6 +83,13 @@ namespace FactoryEscape.MapGeneration.Vents
             foreach (Collider obstacle in overlaps)
             {
                 if (obstacle == null || obstacle.transform.IsChildOf(transform))
+                {
+                    continue;
+                }
+
+                // 봉인 철문은 방 안쪽으로 튀어나와 있지만, 환풍구를 붙이면 민짜 벽으로 바뀐다.
+                // 곧 사라질 자기 자리 벽까지 세면 닫힌 문 후보의 절반가량이 떨어진다.
+                if (_doorWall != null && obstacle.transform.IsChildOf(_doorWall))
                 {
                     continue;
                 }

@@ -13,7 +13,7 @@ cd backend
 .\gradlew.bat bootRun
 ```
 
-기본 주소는 `http://localhost:8080`이다. 아직 API가 없어 루트(`/`) 요청은 404를 반환한다.
+기본 주소는 `http://localhost:8080`이다. `/actuator/health`는 배포 상태를 확인하고, 웹 콘텐츠 API는 아래 경로로 제공한다. 루트(`/`)는 404다.
 서버는 `Ctrl+C`로 종료한다.
 
 macOS/Linux에서는 `sh ./gradlew bootRun`을 사용한다.
@@ -25,7 +25,65 @@ macOS/Linux에서는 `sh ./gradlew bootRun`을 사용한다.
 ```
 
 실행 JAR은 `build/libs/backend-0.0.1-SNAPSHOT.jar`에 생성된다.
-DB, 인증, Unity 연동 API는 각 기능을 구현할 때 추가한다.
+
+## 웹 콘텐츠 API
+
+| 백엔드 직접 호출 | 웹에서 호출 | 내용 |
+| --- | --- | --- |
+| `GET /home` | `GET /api/home` | 최신 소식 5개와 랭킹 상위 5명 |
+| `GET /notices` | `GET /api/notices` | 소식 목록. 선택 type=notice/update/event, page=0, size=10 |
+| `GET /notices/{id}` | `GET /api/notices/{id}` | 본문을 포함한 소식 상세. 없는 글·미공개 예약 글은 404 |
+| `GET /rankings` | `GET /api/rankings` | 탈출 랭킹. page=0, size=20 |
+
+목록 응답은 `{ items, page, size, totalElements, totalPages }`다. page는 0 이상, size는 1~50이다. 잘못된 분류·페이지는 400이다. 공개일이 지난 글만 공개일·ID 내림차순으로 조회한다. 랭킹은 플레이 횟수가 1 이상인 기록만 탈출 횟수 내림차순으로 조회하며, 동률은 같은 순위(1, 1, 3)를 부여한다. 같은 순위 안에서는 playerId 순으로 고정한다. 상세 응답과 필드 계약은 `frontend/README.md`, `site/` DTO를 따른다.
+
+## 인증 API
+
+| 백엔드 직접 호출 | 내용 |
+| --- | --- |
+| `POST /auth/signup` | `{ email, nickname, password }` → 201 `{ token, user: { id, nickname, admin } }`. 중복 이메일·닉네임 409, 잘못된 입력 400 |
+| `POST /auth/login` | `{ email, password }` → `{ token, user }`. 틀리면 401 |
+| `GET /auth/me` | `Authorization: Bearer <token>`의 사용자. 없거나 만료면 401 |
+| `POST /auth/logout` | 해당 토큰의 세션 삭제, 204 |
+
+이메일은 소문자로 저장한다. 닉네임 2~12자, 비밀번호 8자 이상·72바이트 이하(BCrypt 한계). 비밀번호는 BCrypt 해시, 토큰은 무작위 값을 응답으로만 주고 DB에는 SHA-256 해시만 30일 보관한다. 다른 API는 아직 토큰을 요구하지 않는다.
+
+관리자: 시작 시 `app.admin.email`(기본 `admin@phonebooth.com`) 계정이 없으면 `app.admin.password`로 `is_admin = true` 계정(닉네임 `관리자`)을 만든다. 이미 있으면 건드리지 않는다. 로컬 기본 비밀번호는 `phonebooth`, 배포는 서버 `.env`의 `ADMIN_PASSWORD`이며 비어 있으면 만들지 않는다.
+
+## 공지 작성·자유게시판 API
+
+쓰기 요청은 `Authorization: Bearer <token>`이 필요하다. 없거나 만료면 401, 권한이 없으면 403, 없는 글은 404다.
+
+| 백엔드 직접 호출 | 권한 | 내용 |
+| --- | --- | --- |
+| `POST /notices`, `PUT /notices/{id}`, `DELETE /notices/{id}` | 관리자 | `{ type, title, content }`. 제목 1~200자, 내용 1~20000자. 작성 시 공개일은 지금 |
+| `GET /board/posts` | 누구나 | 목록 `{ id, title, authorNickname, commentCount, createdAt }`. page=0, size=20, 최신순 |
+| `GET /board/posts/{id}` | 누구나 | 본문과 댓글 목록(`comments`), `authorId` |
+| `POST /board/posts` | 회원 | `{ title, content }`. 제목 1~100자, 내용 1~5000자 |
+| `PUT /board/posts/{id}` | 작성자 | 같은 형식 |
+| `DELETE /board/posts/{id}` | 작성자·관리자 | 댓글도 함께 삭제 |
+| `POST /board/posts/{id}/comments` | 회원 | `{ content }` 1~1000자 |
+| `PUT /board/comments/{id}` | 작성자 | 같은 형식 |
+| `DELETE /board/comments/{id}` | 작성자·관리자 | |
+
+관리자도 남의 글·댓글은 수정하지 못하고 삭제만 한다.
+
+공지 등록은 위 API로 관리자만 한다. Unity 결과 수집 API는 아직 구현하지 않았다. 가짜 공지·랭킹은 넣지 않으며, 등록된 기록이 없으면 빈 목록을 반환한다.
+
+## DB
+
+- 로컬: H2 파일 `backend/data/phonebooth.mv.db`. `backend/`에서 실행하면 재시작해도 데이터를 유지한다. Git에서는 제외한다. H2 웹 콘솔은 노출하지 않는다.
+- 배포: compose의 `SPRING_PROFILES_ACTIVE=prod`가 PostgreSQL을 선택한다. `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`와 Docker secret `/run/secrets/db_password`를 사용한다. 비밀번호를 저장소·로그에 적지 않는다.
+- 테스트: `src/test/resources/application.properties`의 메모리 H2를 사용하며 테스트 데이터는 트랜잭션 종료 시 되돌린다. 운영·로컬 파일 DB를 건드리지 않는다.
+- `schema.sql`은 시작 시 없는 테이블·인덱스만 생성한다. 기존 데이터를 삭제하거나 초기 샘플을 삽입하지 않는다. 테이블 구조 변경이 필요해지면 별도 마이그레이션을 추가한다.
+- `site_notices`: id, type, title, content, published_at. `player_stats`: player_id, nickname, escapes, matches. `users`: id, email, nickname, password_hash, is_admin(기본 false), created_at. `user_sessions`: token_hash, user_id, expires_at. `board_posts`: id, user_id, title, content, created_at, updated_at. `board_comments`: id, post_id, user_id, content, created_at. 회원·글을 지우면 딸린 글·댓글도 지워진다(ON DELETE CASCADE). 플레이 기록의 식별자는 인증·게임 결과 수집 구현 시 동일한 player_id로 맞춘다.
+
+SQL 초기화와 설정 파일 로딩은 [Spring Boot 데이터 초기화](https://docs.spring.io/spring-boot/how-to/data-initialization.html), [외부 설정](https://docs.spring.io/spring-boot/reference/features/external-config.html)의 기본 기능을 사용한다.
+
+## 배포
+
+`develop` 머지 시 CI가 `Dockerfile`로 이미지를 만들어 EC2의 Docker Compose(`deploy/compose.yaml`)에 올린다.
+서버 구성·수동 배포·되돌리기는 `docs/development/deployment.md`를 본다.
 
 ## 코드 검사
 
@@ -37,5 +95,5 @@ Spotless(google-java-format AOSP, 4칸)와 Checkstyle(`config/checkstyle/checkst
 ```
 
 Git 훅이 커밋·푸시 때 같은 검사를 실행한다. 커밋 때는 자동 수정 후 재검사하고, 남은 오류가 있으면 중단한다.
-푸시 훅은 `lint test`로 단위 테스트까지 로컬에서 실행한다. GitLab CI(`.gitlab-ci.yml`의 `backend-verify`)는 대체 실행이다: `backend/` 변경이 있는 MR에서는 수동, `develop`·`master` 푸시에서는 자동으로 `test bootJar`를 실행하고 테스트 결과(JUnit)와 `build/libs/*.jar`를 1주일 보관한다. CI는 lint를 돌리지 않는다.
+훅은 lint만 하고 단위 테스트는 CI가 돌린다. GitLab CI(`.gitlab-ci.yml`의 `backend-verify`)는 `backend/` 변경이 있는 MR과 `develop`·`master` 푸시에서 자동으로 `test bootJar`를 실행하고(MR에서는 Docker 이미지 빌드 확인도) 테스트 결과(JUnit)와 `build/libs/*.jar`를 1주일 보관한다. CI는 lint를 돌리지 않는다.
 동작과 한계는 `docs/development/code-quality.md`의 Java·TypeScript 검사 절을 본다.

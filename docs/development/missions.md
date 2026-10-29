@@ -10,9 +10,9 @@
 2. 서버의 `MissionDirector`가 자리를 섞고, 현재 스테이지의 **최대 미션 수**만큼 미션을 놓는다. 자리마다 `MissionSettings`의 미션 목록에서 가중치로 종류를 고른다(인원 조건·판당 최대 개수·추가 자리 조건을 만족하는 것만).
 3. 탈출 목표는 스테이지의 **탈출 목표 개수**다. 맵 자리가 모자라 목표보다 적게 놓인 판에서만 놓인 수로 줄인다(경고 로그).
 4. 완료 수가 목표에 닿으면 모든 피어에서 `MissionDirector.EscapeUnlocked`가 한 번 발생하고, 서버가 닫혀 있던 시작 엘리베이터 문을 다시 연다.
-5. 시작 엘리베이터 안 닫기 버튼으로 출발한다. 3초 안에는 열기 버튼으로 취소할 수 있고, 출발 순간 칸 안에 산 사람만 탈출한다. 결과를 보여 준 뒤 모두 로비로 돌아간다(S15P31E107-129).
+5. 시작 엘리베이터 안 닫기 버튼으로 출발한다. 3초 안에는 열기 버튼으로 취소할 수 있고, 출발 순간 칸 안에 산 사람만 탈출한다. 탈출자가 있으면 전원에게 성공 결과를 보여 주고 방장이 이동 버튼을 누르면 로비 없이 새 맵의 시작 엘리베이터로 이어간다. 전멸·탈출자 0명은 결과 후 로비로 돌아간다. 성공마다 완료 목표가 4 → 6 → 8개로 오르고 이후 8개를 유지한다(S15P31E107-334, S15P31E107-344).
 
-맵 시드 20개 기준 미션 자리는 2~10개(평균 7.3개)다. 자리가 더 필요하면 방 프리팹의 `Points` 아래에 `MissionSpawnPoint_02`처럼 추가한다(맵 담당 확인 후).
+현재 호러 맵은 `RoomCatalog_Horror.MinMissionSpots`를 13으로 설정한다. 마지막 단계 미션 8개와 추가 단말기 최대 5곳을 확보하기 위한 값이다. 자리가 더 필요하면 방 프리팹의 `Points` 아래에 `MissionSpawnPoint_02`처럼 추가한다(맵 담당 확인 후).
 
 ## 밸런스 조정
 
@@ -20,9 +20,9 @@
 
 | 항목 | 뜻 | 기본값 |
 | --- | --- | --- |
-| `Difficulty` | 지금 쓰는 스테이지(1이 가장 쉬움) | 2 |
-| `Levels[n].MaxMissions` | 판마다 놓을 최대 미션 수 | 6 / 7 / 8 |
-| `Levels[n].EscapeTarget` | 탈출에 필요한 완료 수(로비 계약서에도 표시) | 3 / 4 / 5 |
+| `Difficulty` | 시작 스테이지. 실제 진행 단계는 서버 `MissionDirector.Difficulty`로 동기화 | 1 |
+| `Levels[n].MaxMissions` | 판마다 놓을 최대 미션 수 | 7 / 8 / 8 |
+| `Levels[n].EscapeTarget` | 탈출에 필요한 완료 수(로비 계약서에도 표시) | 4 / 6 / 8 |
 | `Missions` | 배치 후보 미션 목록(프리팹·가중치·판당 최대·최소 인원) | 일반 수리 1(최소 2인), 밸브 1(판당 2), 보안 코드 1(판당 1), 발전기 1(판당 1) |
 | `Info*` | 정보 교환형 공통: 통화 여유 20초, 이동 속도 3 m/s, 인원 계수 1.5/1.2/1.0/0.9, 실패 잠김 10초 | 기획서 값 |
 
@@ -43,6 +43,8 @@
 6. 프리팹을 `Assets/_Project/Settings/Networking/DefaultNetworkPrefabs.asset`에 등록한다. 빠지면 `MissionDirector`가 오류 로그를 남기고 목록에서 뺀다.
 7. `MissionSettings.asset`의 `Missions`에 항목을 추가한다(`Weight`, `MaxPerGame`, `MinPlayers`). 협동 미션은 `MinPlayers` 2.
 8. 로컬 호스트로 플레이해 배치·성공·실패·완료 집계를 확인한다. 콘솔의 `[MissionDirector]` 로그에 배치 수와 목표가 나온다.
+
+프리팹을 복사·재생성하면 저장된 `NetworkObject.GlobalObjectIdHash`와 씬 배치 플래그를 확인한다. `InfoTerminal`·`InfoTerminalValve`·`ValveStation`은 자체 에셋의 GlobalObjectId에 맞게 NGO 검증 후 저장하며, 임의 숫자를 넣거나 다른 프리팹의 ID를 복사하지 않는다. 등록 프리팹의 ID는 0이 아니고 서로 달라야 하며, Host/Client가 같은 목록·ID를 읽어야 한다. 중복이나 저장 전후 차이는 접속 시 `NetworkConfig mismatch`와 프리팹 등록 오류를 유발할 수 있다(S15P31E107-344).
 
 ### 다른 위치가 필요한 미션
 
@@ -66,11 +68,12 @@ public override bool AcceptsExtraSpot(Vector3 main, Vector3 candidate)
 
 1. `InfoText`(단말기에 보일 문자열)와 `ChangeInfo()`(서버에서 새 정보 고르기)를 구현한다.
 2. 조작 가능 조건은 `CanUseBase(player)`에 미션 조건을 더한다. 서버 판정에서 맞으면 `Complete()`, 틀리면 `Fail()`을 부른다. 매 프레임 처리는 `OnUpdate()`를 재정의한다(`Update`는 부모가 쓴다).
-3. 프리팹 루트 미션 컴포넌트에 `Terminal Prefab`(`Prefabs/Missions/InfoTerminal`), `Lamp`, `Speaker`(AudioSource)를 연결한다.
+3. 프리팹 루트 미션 컴포넌트에 `Terminal Prefab`(`Prefabs/Missions/InfoTerminal`), `Lamp`, `Speaker`(AudioSource)를 연결한다. 미션 전용 외형이 필요하면 단말기 프리팹을 복사해 따로 연결하고 `DefaultNetworkPrefabs`에도 등록한다(밸브는 `InfoTerminalValve`).
 
-## 밸브·압력 조절 (`ValveStation`, `InfoTerminal`)
+## 밸브·압력 조절 (`ValveStation`, `InfoTerminalValve`)
 
 - 정보 단말기는 밸브와 **다른 층**에 놓인다. 목표 압력(20~90, 직전 값과 15 이상 차이)과 다음 변경까지 남은 시간 막대를 보여 준다. 완료되면 `OK`.
+- 밸브 전용 단말기는 밸브와 같은 눈금판(0~100 bar)에 목표 바늘(`InfoTerminal._targetNeedle`)이 목표 압력을 가리킨다. 밸브 `_maxPressure`를 바꾸면 단말기 `_needleMax`도 같이 바꾼다.
 - 밸브 쪽: 바퀴에서 E를 누르고 있으면 압력이 초당 12 오르고, 배출 레버는 내린다. 손을 떼거나 시선이 벗어나면 멈춘다. 돌리는 동안 1.5초마다 기계 소음(15 m).
 - 확정 버튼: 목표와 3 이내면 완료, 아니면 경보 소음(30 m)과 10초 잠김(램프 빨강 깜빡임).
 - 밸브 쪽은 목표 숫자를 모른다. 목표가 바뀌면 딸깍 소리와 램프 노랑 깜빡임만 준다.

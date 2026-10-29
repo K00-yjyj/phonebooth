@@ -28,6 +28,7 @@ namespace FactoryEscape.Player
         private FirstPersonPlayerController _draggingPlayer;
         private PlayerRagdoll _ragdoll;
         private NavMeshObstacle _corpseObstacle;
+        private int? _initialHits;
 
         public event Action Changed;
         public event Action Recovered;
@@ -69,6 +70,12 @@ namespace FactoryEscape.Player
         // 늦게 접속한 피어는 초기 동기화에서 OnValueChanged가 오지 않으므로 사망 상태를 여기서 맞춘다.
         public override void OnNetworkSpawn()
         {
+            if (IsServer && _initialHits.HasValue)
+            {
+                _hits.Value = _initialHits.Value;
+                _initialHits = null;
+            }
+
             _draggerClientId.OnValueChanged += OnDraggerChanged;
             if (_isDead.Value)
             {
@@ -113,6 +120,12 @@ namespace FactoryEscape.Player
             _isDead.Value = true;
         }
 
+        // 서버 스포너가 새 플레이어를 스폰하기 전에 다음 판의 체력을 지정한다.
+        internal void InitializeForNextRound(int hits)
+        {
+            _initialHits = Mathf.Clamp(hits, 0, _settings.HitsToDie - 1);
+        }
+
         // 회복 아이템의 서버 판정에서만 호출한다. 사망한 플레이어는 되살리지 않는다.
         public bool TryRecover()
         {
@@ -136,13 +149,18 @@ namespace FactoryEscape.Player
             _hits.Value++;
             if (_hits.Value >= _settings.HitsToDie)
             {
-                // 부활은 없다.
                 _isDead.Value = true;
             }
         }
 
         private void OnHitsChanged(int previous, int current)
         {
+            // 다음 판의 초기 체력 설정에는 피격 모션과 타격음을 재생하지 않는다.
+            if (_initialHits.HasValue)
+            {
+                return;
+            }
+
             if (current > previous && _settings.HitSound != null)
             {
                 AudioSource.PlayClipAtPoint(

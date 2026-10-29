@@ -1,7 +1,9 @@
 using System.Collections.Generic;
+using FactoryEscape.Missions;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Localization.Components;
+using UnityEngine.Localization.SmartFormat.PersistentVariables;
 
 namespace FactoryEscape.UI
 {
@@ -34,18 +36,53 @@ namespace FactoryEscape.UI
         [SerializeField]
         private bool _horizontalFloors;
 
+        [SerializeField]
+        private PdaMissionPanel _missionPanel;
+
+        [SerializeField]
+        private TextMeshProUGUI _missionLabelTemplate;
+
+        [SerializeField]
+        private GameObject _missionPage;
+
+        [SerializeField]
+        private PdaFloorGraphic _missionTab;
+
+        [SerializeField]
+        private LocalizeStringEvent _title;
+
+        [SerializeField]
+        private GameObject[] _mapLegends;
+
         private readonly List<PdaFloorGraphic> _floors = new List<PdaFloorGraphic>();
+        private readonly List<Mission> _missionOrder = new();
+        private readonly List<PdaMissionMarker> _missions = new();
+        private readonly List<TextMeshProUGUI> _missionLabels = new();
+        private readonly StringVariable _pdaKey = new();
         private int _floor;
+        private int _floorCount = 1;
         private int _currentFloor = -1;
         private float _syncUntil;
 
         public Canvas Canvas => _canvas;
         public int Floor => _floor;
         public PdaMapGraphic Map => _map;
+        public bool IsMissionPage => _missionPage != null && _floor == _floorCount;
+
+        private void Awake()
+        {
+            _hint.StringReference.Add("pdaKey", _pdaKey);
+        }
 
         public void SelectFloor(int floor)
         {
             _floor = floor;
+        }
+
+        public void ScrollPage(int direction)
+        {
+            int count = _floorCount + (_missionPage != null ? 1 : 0);
+            _floor = (_floor + direction % count + count) % count;
         }
 
         public void ShowMapSync(bool upload = false)
@@ -78,13 +115,19 @@ namespace FactoryEscape.UI
                 _floors.Add(entry);
             }
 
+            bool missionPage = IsMissionPage;
+            _floorCount = floorCount;
             currentFloor = Mathf.Clamp(currentFloor, 0, floorCount - 1);
             if (_currentFloor != currentFloor)
             {
                 _currentFloor = currentFloor;
-                _floor = currentFloor;
+                if (!missionPage)
+                {
+                    _floor = currentFloor;
+                }
             }
-            _floor = Mathf.Clamp(_floor, 0, floorCount - 1);
+            _floor = Mathf.Clamp(_floor, 0, floorCount - (_missionPage != null ? 0 : 1));
+            missionPage = IsMissionPage;
             for (int floor = 0; floor < _floors.Count; floor++)
             {
                 var entry = _floors[floor];
@@ -96,10 +139,42 @@ namespace FactoryEscape.UI
                 }
             }
 
+            if (_missionPage != null)
+            {
+                _missionPage.SetActive(missionPage);
+                _missionTab.ShowMissions(missionPage);
+                _missionTab.transform.SetAsLastSibling();
+                SetText(_title, missionPage ? "pdaMissionTab" : "pdaTitle");
+                foreach (var legend in _mapLegends)
+                {
+                    legend.SetActive(!missionPage);
+                }
+            }
+
             var currentRoom = source.RoomAt(currentFloor, playerPosition);
             bool located = currentRoom != null && currentRoom.Explored;
+            _pdaKey.Value = GameSettings.FormatKey(GameSettings.GetKey(GameKeyAction.PdaToggle));
             SetText(_hint, holding ? "pdaReceiverHint" : "pdaCloseHint");
-            _map.Show(source, booths, _floor, playerPosition, playerForward, currentFloor, located);
+            ReadMissions(source);
+            _map.gameObject.SetActive(!missionPage);
+            if (!missionPage)
+            {
+                _map.Show(
+                    source,
+                    booths,
+                    _floor,
+                    playerPosition,
+                    playerForward,
+                    currentFloor,
+                    located,
+                    _missions
+                );
+                ShowMissionNumbers();
+            }
+            if (_missionPanel != null)
+            {
+                _missionPanel.Render(_missions, missionPage ? -1 : _floor);
+            }
 
             bool hasRooms = false;
             foreach (var room in source.Rooms)
@@ -113,8 +188,64 @@ namespace FactoryEscape.UI
             }
 
             _playerLabel.gameObject.SetActive(false);
-            _emptyMap.gameObject.SetActive(!hasRooms);
-            _syncStatus.gameObject.SetActive(Time.unscaledTime < _syncUntil);
+            _emptyMap.gameObject.SetActive(!missionPage && !hasRooms);
+            _syncStatus.gameObject.SetActive(!missionPage && Time.unscaledTime < _syncUntil);
+        }
+
+        private void ReadMissions(PdaMapSource source)
+        {
+            _missionOrder.Clear();
+            _missions.Clear();
+            foreach (var mission in Mission.All)
+            {
+                if (mission != null && mission.IsSpawned)
+                {
+                    _missionOrder.Add(mission);
+                }
+            }
+            // Spawn IDs keep the same mission number on every peer and after map exchange.
+            _missionOrder.Sort((a, b) => a.NetworkObjectId.CompareTo(b.NetworkObjectId));
+            for (int index = 0; index < _missionOrder.Count; index++)
+            {
+                var marker = new PdaMissionMarker(_missionOrder[index], index + 1);
+                var room = source.RoomAt(marker.Floor, marker.Position);
+                if (room != null && room.Explored)
+                {
+                    _missions.Add(marker);
+                }
+            }
+        }
+
+        private void ShowMissionNumbers()
+        {
+            if (_missionLabelTemplate == null)
+            {
+                return;
+            }
+            int count = 0;
+            foreach (var marker in _missions)
+            {
+                if (marker.Floor != _floor)
+                {
+                    continue;
+                }
+                if (count == _missionLabels.Count)
+                {
+                    _missionLabels.Add(Instantiate(_missionLabelTemplate, _map.transform));
+                }
+                var label = _missionLabels[count++];
+                label.gameObject.SetActive(true);
+                label.text = marker.Number.ToString("00");
+                label.color = marker.Completed
+                    ? new Color(0.5f, 0.62f, 0.54f)
+                    : new Color(0.73f, 0.84f, 0.77f);
+                label.rectTransform.anchoredPosition =
+                    _map.MissionPoint(marker.Position) + Vector2.down * 36f;
+            }
+            for (int index = count; index < _missionLabels.Count; index++)
+            {
+                _missionLabels[index].gameObject.SetActive(false);
+            }
         }
 
         private static void SetText(LocalizeStringEvent text, string key)

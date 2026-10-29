@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FactoryEscape.Audio;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.AI;
@@ -20,6 +21,9 @@ namespace FactoryEscape.Monster
         private const float ArrivalTolerance = 0.2f;
         private const float StareHold = 0.2f;
 
+        // 목소리 흉내가 "말하는 중"으로 보이는 시간.
+        private const float MimicSeconds = 3f;
+
         // 이보다 느리면 서 있던 것으로 보고 도주 방향을 쓰지 않는다. 앞선 지점은 이 거리 안에서만 걸을 수 있는 곳을 찾는다.
         private const float MinLeadSpeed = 0.5f;
         private const float LeadSampleDistance = 2f;
@@ -39,6 +43,11 @@ namespace FactoryEscape.Monster
         private NavMeshAgent _agent;
         private MonsterWaypoint _patrolWaypoint;
         private float _patrolPauseLeft;
+
+        // 학습 결정이 정한 매복 시간. 방에 도착하면 그만큼 서서 기다린다(보고 들으면 평소처럼 반응).
+        private float _ambushSeconds;
+        private float _mimicUntil;
+        private float _ignoreNoiseUntil;
 
         // 조사는 들은 소리 위치, 수색은 마지막 목격 위치.
         private Vector3 _focus;
@@ -73,6 +82,10 @@ namespace FactoryEscape.Monster
         // 공격 연출(애니메이션·소리)을 붙이는 곳.
         public event System.Action AttackStarted;
 
+        // 타격이 실제로 맞았을 때와 그 타격으로 죽였을 때. 학습 보상용.
+        public event System.Action TargetHit;
+        public event System.Action TargetKilled;
+
         // 학습 에이전트가 관측·보상에 쓴다. 소리가 난 방, 와서 확인한 방, 추격 시작.
         public event System.Action<MonsterWaypoint> NoiseHeard;
         public event System.Action<MonsterWaypoint> RoomChecked;
@@ -89,6 +102,9 @@ namespace FactoryEscape.Monster
 
         // 환풍구 안에서는 모델을 숨긴다. 소리 같은 연출도 이 값을 따른다.
         public bool IsVisible { get; private set; } = true;
+
+        // 목소리를 흉내 내는 중. 봇·플레이어 쪽에서 동료 단서로 착각하는 데 쓴다.
+        public bool IsMimicking => Time.time < _mimicUntil;
         public float AppearedTime => _appearedTime;
         public MonsterSettings Settings => _settings;
 
@@ -118,7 +134,8 @@ namespace FactoryEscape.Monster
         // 플레이어 실제 위치는 쓰지 않는다. 환풍구 안에서는 듣지도 않고 나올 때까지 계획을 바꾸지 않는다.
         public void HearNoise(Vector3 position)
         {
-            if (IsInVent)
+            // 자기가 낸 흉내 소리는 듣지 않는다.
+            if (IsInVent || Time.time < _ignoreNoiseUntil)
             {
                 return;
             }
@@ -332,9 +349,18 @@ namespace FactoryEscape.Monster
 
             if (HasArrived())
             {
-                _patrolPauseLeft = _settings.PatrolPause;
+                _patrolPauseLeft = Mathf.Max(_settings.PatrolPause, _ambushSeconds);
+                _ambushSeconds = 0f;
                 ForgetRoom(_patrolWaypoint);
             }
+        }
+
+        // 플레이어 목소리 흉내. 학습 씬에서는 Voice 소음 하나로 봇을 꾀고, 실제 재생은 음성 담당과 별도로 붙인다.
+        private void MimicVoice()
+        {
+            _mimicUntil = Time.time + MimicSeconds;
+            _ignoreNoiseUntil = Time.time + 0.2f;
+            NoiseEvents.Emit(NoiseType.Voice, transform.position, Floor);
         }
 
         private void MoveToNextWaypoint()
@@ -361,7 +387,7 @@ namespace FactoryEscape.Monster
         }
 
         // 고르는 사이에 소리를 듣거나 플레이어를 봐서 상태가 바뀌었으면 결과는 버린다.
-        private void OnRoomChosen(MonsterWaypoint room)
+        private void OnRoomChosen(PatrolChoice choice)
         {
             if (!_awaitingRoom || State != MonsterState.Patrol)
             {
@@ -369,10 +395,16 @@ namespace FactoryEscape.Monster
             }
 
             _awaitingRoom = false;
-            _patrolWaypoint = room;
-            if (room != null)
+            _patrolWaypoint = choice.Room;
+            _ambushSeconds = choice.AmbushSeconds;
+            if (choice.MimicVoice)
             {
-                MoveTo(room.Position);
+                MimicVoice();
+            }
+
+            if (choice.Room != null)
+            {
+                MoveTo(choice.Room.Position, choice.Vent);
             }
         }
 
@@ -462,6 +494,11 @@ namespace FactoryEscape.Monster
                 )
                 {
                     _chased.ReceiveAttack();
+                    TargetHit?.Invoke();
+                    if (!_chased.IsAlive)
+                    {
+                        TargetKilled?.Invoke();
+                    }
                 }
 
                 _attackPauseLeft = _settings.AttackRecovery;
@@ -592,9 +629,15 @@ namespace FactoryEscape.Monster
         // 목적지가 다른 층이면 가까운 환풍구로 들어가 목적지와 가까운 환풍구로 나온 뒤 이어서 간다.
         private void MoveTo(Vector3 destination)
         {
+            MoveTo(destination, VentPreference.Rule);
+        }
+
+        // 규칙: 다른 층이고 양쪽 층에 환풍구가 있으면 환풍구로 간다. 학습 결정은 걷기·환풍구를 직접 고를 수 있다.
+        private void MoveTo(Vector3 destination, VentPreference preference)
+        {
             _ventTravel = VentTravel.None;
             int targetFloor = _settings.FloorOf(destination);
-            if (targetFloor != Floor)
+            if (targetFloor != Floor && preference != VentPreference.Walk)
             {
                 MonsterVent entry = NearestVent(transform.position, Floor);
                 MonsterVent exit = NearestVent(destination, targetFloor);
@@ -610,6 +653,48 @@ namespace FactoryEscape.Monster
             }
 
             _agent.SetDestination(destination);
+        }
+
+        // 환풍구로 갈 때의 길이: 입구까지 + 출구에서 목적지까지 + 통과 시간만큼의 거리. 환풍구 경로가 없으면 -1.
+        public float VentRouteLength(Vector3 destination)
+        {
+            int targetFloor = _settings.FloorOf(destination);
+            if (targetFloor == Floor)
+            {
+                return -1f;
+            }
+
+            MonsterVent entry = NearestVent(transform.position, Floor);
+            MonsterVent exit = NearestVent(destination, targetFloor);
+            if (entry == null || exit == null)
+            {
+                return -1f;
+            }
+
+            return WalkLength(transform.position, entry.Position)
+                + WalkLength(exit.Position, destination)
+                + _settings.VentTravelTime * _settings.PatrolSpeed;
+        }
+
+        // NavMesh 경로 길이. 끊겨 있으면 직선거리.
+        private static float WalkLength(Vector3 from, Vector3 to)
+        {
+            var path = new NavMeshPath();
+            if (
+                !NavMesh.CalculatePath(from, to, NavMesh.AllAreas, path)
+                || path.status != NavMeshPathStatus.PathComplete
+            )
+            {
+                return Vector3.Distance(from, to);
+            }
+
+            float length = 0f;
+            for (int i = 1; i < path.corners.Length; i++)
+            {
+                length += Vector3.Distance(path.corners[i - 1], path.corners[i]);
+            }
+
+            return length;
         }
 
         private void UpdateVentTravel()

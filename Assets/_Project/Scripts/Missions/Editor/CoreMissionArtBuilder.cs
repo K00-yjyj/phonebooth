@@ -47,6 +47,16 @@ namespace FactoryEscape.Missions.Editor
         private static void Apply(string name, Action build, Action<GameObject> connect)
         {
             string path = "Assets/_Project/Prefabs/Missions/" + name + ".prefab";
+            ApplyFeedbackPrefab(path, build, connect);
+        }
+
+        private static void ApplyFeedbackPrefab(
+            string path,
+            Action build,
+            Action<GameObject> connect
+        )
+        {
+            string name = Path.GetFileNameWithoutExtension(path);
             var prefab = PrefabUtility.LoadPrefabContents(path);
             try
             {
@@ -62,22 +72,34 @@ namespace FactoryEscape.Missions.Editor
                 BakeStaticGeometry(name);
                 art.transform.SetParent(prefab.transform, false);
                 art.transform.localRotation = Quaternion.Euler(0, 180, 0);
-                var glow = new SerializedObject(prefab.GetComponent<ScanGlow>());
-                var meshes = _root
-                    .GetComponentsInChildren<MeshFilter>()
-                    .Where(m =>
-                        m.GetComponent<Renderer>() is { enabled: true } r
-                        && r.bounds.size.magnitude > .35f
-                    )
-                    .ToArray();
-                var list = glow.FindProperty("_glowMeshes");
-                list.arraySize = meshes.Length;
-                for (int i = 0; i < meshes.Length; i++)
+                var scanGlow = prefab.GetComponent<ScanGlow>();
+                if (scanGlow != null)
                 {
-                    list.GetArrayElementAtIndex(i).objectReferenceValue = meshes[i];
+                    var glow = new SerializedObject(scanGlow);
+                    var meshes = _root
+                        .GetComponentsInChildren<MeshFilter>()
+                        .Where(m =>
+                            m.GetComponent<TMP_Text>() == null
+                            && m.GetComponent<Renderer>() is { enabled: true } r
+                            && r.bounds.size.magnitude > .35f
+                        )
+                        .ToArray();
+                    var list = glow.FindProperty("_glowMeshes");
+                    list.arraySize = meshes.Length;
+                    for (int i = 0; i < meshes.Length; i++)
+                    {
+                        list.GetArrayElementAtIndex(i).objectReferenceValue = meshes[i];
+                    }
+                    glow.ApplyModifiedPropertiesWithoutUndo();
                 }
-                glow.ApplyModifiedPropertiesWithoutUndo();
-                PrefabUtility.SaveAsPrefabAsset(prefab, path);
+                var saved = PrefabUtility.SaveAsPrefabAsset(prefab, path);
+                var networkObject = saved.GetComponent<Unity.Netcode.NetworkObject>();
+                if (networkObject != null)
+                {
+                    networkObject.SendMessage("OnValidate", SendMessageOptions.DontRequireReceiver);
+                    EditorUtility.SetDirty(networkObject);
+                    PrefabUtility.SavePrefabAsset(saved);
+                }
             }
             finally
             {
@@ -100,6 +122,10 @@ namespace FactoryEscape.Missions.Editor
         private static void BodyCollider(GameObject prefab, Vector3 center, Vector3 size)
         {
             var collider = prefab.GetComponent<BoxCollider>();
+            if (collider == null)
+            {
+                collider = prefab.AddComponent<BoxCollider>();
+            }
             collider.center = center;
             collider.size = size;
         }

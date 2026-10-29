@@ -1,5 +1,6 @@
 using Adrenak.UniMic;
 using FactoryEscape.Audio;
+using FactoryEscape.Escape;
 using FactoryEscape.Monster;
 using FactoryEscape.UI;
 using Unity.Netcode;
@@ -93,6 +94,14 @@ namespace FactoryEscape.Voice
 
             // 플레이어별 볼륨은 받은 소리를 키울 때(ProximityVoice.PlaybackBoost) 이미 곱했다.
             float volume = GameSettings.Current.VoiceVolume;
+            if (EscapeResultScreen.IsSuccessfulResultShowing)
+            {
+                SetFilters(false, false);
+                _source.spatialBlend = 0f;
+                _source.volume = volume;
+                return;
+            }
+
             if (_speaker == null)
             {
                 _speaker = FindPlayer(_speakerId);
