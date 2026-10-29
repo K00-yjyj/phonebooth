@@ -369,7 +369,7 @@ namespace FactoryEscape.MapGeneration.Vents.Editor
                 );
                 VentPlacementPoint point = pointObject.AddComponent<VentPlacementPoint>();
                 // 단독 프로토타입 씬에는 GeneratedMap 이 없다. 씬 전체를 장애물로 본다.
-                point.Setup($"floor-{floorIndex}-{name}", floorIndex, null);
+                point.Setup($"floor-{floorIndex}-{name}", floorIndex, null, null);
             }
         }
 
