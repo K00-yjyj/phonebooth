@@ -3,7 +3,7 @@ import { release } from '../content';
 import { useGameLaunch } from '../hooks/useGameLaunch';
 import { useAuth } from '../lib/authContext';
 
-// 포털 히어로의 큰 "GAME START" 원형 버튼과 그 아래 다운로드 탭, 계정 상태. 공포 분위기(녹슨 테두리, 꺼질 듯한 조명).
+// 포털 히어로의 큰 "GAME START" 원형 버튼과 아래 다운로드 탭, 계정 상태. 공포 분위기(녹슨 테두리, 계속 퍼지는 붉은 파장).
 export function LaunchPanel() {
   const { start, notice } = useGameLaunch();
   const { user, logout } = useAuth();
@@ -11,12 +11,21 @@ export function LaunchPanel() {
 
   return (
     <div className="flex flex-col items-center">
-      <div className="group relative">
-        {/* 뒤쪽 붉은 빛. hover 때 커지며 깜빡인다. */}
-        <div
-          className="bg-ember/30 group-hover:animate-flicker group-hover:bg-ember-light/40 absolute inset-0 rounded-full blur-2xl transition duration-700 group-hover:scale-125"
+      <div className="group relative mb-4">
+        {/* 붉은 파장: 두 개의 링이 번갈아 퍼져 나간다. hover 때 더 밝아진다. */}
+        <span
+          className="animate-ripple border-ember-light/60 absolute inset-0 rounded-full border-2"
           aria-hidden="true"
         />
+        <span
+          className="animate-ripple border-ember-light/60 absolute inset-0 rounded-full border-2 [animation-delay:1.4s]"
+          aria-hidden="true"
+        />
+        <span
+          className="animate-flicker bg-ember/35 group-hover:bg-ember-light/45 absolute inset-0 rounded-full blur-2xl transition duration-500 group-hover:scale-125"
+          aria-hidden="true"
+        />
+
         <button
           type="button"
           onClick={start}
@@ -26,18 +35,19 @@ export function LaunchPanel() {
             className="border-ember-light/30 group-hover:border-ember-light/70 absolute inset-2 rounded-full border transition"
             aria-hidden="true"
           />
-          <span className="font-display text-2xl leading-none tracking-[0.15em] transition duration-300 group-hover:tracking-[0.25em] sm:text-3xl">
+          <span className="font-display text-2xl leading-none tracking-[0.15em] sm:text-3xl">
             GAME
           </span>
-          <span className="font-display mt-1 text-2xl leading-none tracking-[0.15em] transition duration-300 group-hover:tracking-[0.25em] sm:text-3xl">
+          <span className="font-display mt-1 text-2xl leading-none tracking-[0.15em] sm:text-3xl">
             START
           </span>
         </button>
 
+        {/* 메이플식 아래 탭. 원 테두리에 걸치도록 절반만 내린다. */}
         <a
           href={downloadHref}
           download={release.downloadUrl ? true : undefined}
-          className="border-ember/60 bg-ink text-bone/90 hover:border-ember-light hover:bg-ember hover:text-bone absolute -bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border px-5 py-1.5 text-xs font-semibold tracking-widest shadow-lg transition"
+          className="border-ember/60 bg-ink text-bone/90 hover:border-ember-light hover:bg-ember hover:text-bone absolute bottom-0 left-1/2 flex -translate-x-1/2 translate-y-1/2 items-center gap-1.5 rounded-full border px-5 py-1.5 text-xs font-semibold tracking-widest shadow-lg transition"
         >
           다운로드
           <svg
@@ -53,12 +63,12 @@ export function LaunchPanel() {
       </div>
 
       {notice && (
-        <p role="status" className="text-ember-light mt-8 max-w-xs text-center text-sm">
+        <p role="status" className="text-ember-light mt-6 max-w-xs text-center text-sm">
           {notice}
         </p>
       )}
 
-      <div className="mt-9 flex items-center gap-3 text-sm">
+      <div className="mt-6 flex items-center gap-3 text-sm">
         {user ? (
           <>
             <span className="text-fog">
