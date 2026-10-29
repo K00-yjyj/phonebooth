@@ -151,7 +151,7 @@ namespace FactoryEscape.UI
                 float scroll = Input.mouseScrollDelta.y;
                 if (scroll != 0f)
                 {
-                    _view.SelectFloor(_view.Floor + (scroll > 0f ? 1 : -1));
+                    _view.ScrollPage(scroll > 0f ? 1 : -1);
                     Refresh();
                 }
             }

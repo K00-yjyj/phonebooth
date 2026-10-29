@@ -80,7 +80,6 @@ namespace FactoryEscape.UI
             _texture.SetPixels32(pixels);
             _texture.Apply(false, true);
             surface.texture = _texture;
-            surface.color = Color.white;
             surface.raycastTarget = false;
             transform.SetAsLastSibling();
         }

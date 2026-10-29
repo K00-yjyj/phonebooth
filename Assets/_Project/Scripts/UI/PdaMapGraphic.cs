@@ -18,12 +18,14 @@ namespace FactoryEscape.UI
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class PdaMapGraphic : UnityEngine.UI.MaskableGraphic
     {
-        private static readonly Color _green = new Color(0.33f, 1f, 0.63f);
-        private static readonly Color _amber = new Color(1f, 0.78f, 0.28f);
+        private static readonly Color _green = new Color32(157, 191, 166, 255);
+        private static readonly Color _amber = new Color32(174, 151, 97, 255);
         private static readonly Color _red = new Color(1f, 0.24f, 0.18f);
         private static readonly Color _blue = new Color(0.4f, 0.7f, 1f);
         private PdaMapSource _source;
         private IReadOnlyList<PdaBoothMarker> _booths;
+        private IReadOnlyList<PdaMissionMarker> _missions;
+        private readonly List<Vector2> _missionPoints = new();
         private int _floor;
         private Vector3 _playerPosition;
         private Vector3 _playerForward;
@@ -39,23 +41,106 @@ namespace FactoryEscape.UI
             Vector3 playerPosition,
             Vector3 playerForward,
             int playerFloor,
-            bool located
+            bool located,
+            IReadOnlyList<PdaMissionMarker> missions = null
         )
         {
             _source = source;
             _booths = booths;
+            _missions = missions;
             _floor = floor;
             _playerPosition = playerPosition;
             _playerForward = playerForward;
             _playerFloor = playerFloor;
             _located = located;
             FindBounds();
+            PlaceMissionMarkers();
             SetVerticesDirty();
         }
 
         public Vector2 Project(Vector2 position)
         {
             return rectTransform.rect.center + (position - _world.center) * _scale;
+        }
+
+        public Vector2 MissionPoint(Vector3 position)
+        {
+            for (int index = 0; _missions != null && index < _missions.Count; index++)
+            {
+                if (_missions[index].Floor == _floor && _missions[index].Position == position)
+                {
+                    return _missionPoints[index];
+                }
+            }
+            return ClampMissionPoint(Project(new Vector2(position.x, position.z)));
+        }
+
+        private Vector2 ClampMissionPoint(Vector2 point)
+        {
+            Rect bounds = rectTransform.rect;
+            point.x = Mathf.Clamp(point.x, bounds.xMin + 38f, bounds.xMax - 38f);
+            point.y = Mathf.Clamp(point.y, bounds.yMin + 60f, bounds.yMax - 36f);
+            return point;
+        }
+
+        private void PlaceMissionMarkers()
+        {
+            _missionPoints.Clear();
+            if (_missions == null)
+            {
+                return;
+            }
+            for (int index = 0; index < _missions.Count; index++)
+            {
+                var mission = _missions[index];
+                Vector2 anchor = Project(new Vector2(mission.Position.x, mission.Position.z));
+                Vector2 point = ClampMissionPoint(anchor);
+                if (mission.Floor == _floor)
+                {
+                    for (int attempt = 0; attempt < 25; attempt++)
+                    {
+                        Vector2 offset = Vector2.zero;
+                        if (attempt > 0)
+                        {
+                            float angle = (attempt - 1) % 8 * Mathf.PI / 4f;
+                            float radius = ((attempt - 1) / 8 + 1) * 72f;
+                            offset = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+                        }
+                        point = ClampMissionPoint(anchor + offset);
+                        bool overlaps = false;
+                        for (int other = 0; other < index; other++)
+                        {
+                            if (
+                                _missions[other].Floor == _floor
+                                && (point - _missionPoints[other]).sqrMagnitude < 68f * 68f
+                            )
+                            {
+                                overlaps = true;
+                                break;
+                            }
+                        }
+                        if (!overlaps && _booths != null)
+                        {
+                            foreach (var booth in _booths)
+                            {
+                                Vector2 phone =
+                                    Project(new Vector2(booth.Position.x, booth.Position.z))
+                                    + Vector2.left * 28f;
+                                if (Known(booth) && (point - phone).sqrMagnitude < 54f * 54f)
+                                {
+                                    overlaps = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if (!overlaps)
+                        {
+                            break;
+                        }
+                    }
+                }
+                _missionPoints.Add(point);
+            }
         }
 
         protected override void OnPopulateMesh(UnityEngine.UI.VertexHelper mesh)
@@ -79,12 +164,12 @@ namespace FactoryEscape.UI
                 Box(
                     mesh,
                     Rect.MinMaxRect(min.x, min.y, max.x, max.y),
-                    new Color(0.04f, 0.22f, 0.12f, 0.65f)
+                    new Color(0.025f, 0.065f, 0.045f, 0.3f)
                 );
-                Line(mesh, min, new Vector2(max.x, min.y), roomColor, 2f);
-                Line(mesh, new Vector2(max.x, min.y), max, roomColor, 2f);
-                Line(mesh, max, new Vector2(min.x, max.y), roomColor, 2f);
-                Line(mesh, new Vector2(min.x, max.y), min, roomColor, 2f);
+                Line(mesh, min, new Vector2(max.x, min.y), roomColor, 3f);
+                Line(mesh, new Vector2(max.x, min.y), max, roomColor, 3f);
+                Line(mesh, max, new Vector2(min.x, max.y), roomColor, 3f);
+                Line(mesh, new Vector2(min.x, max.y), min, roomColor, 3f);
                 if (room.LabelKey == "pdaStairs")
                 {
                     Vector2 center = (min + max) * 0.5f;
@@ -125,6 +210,32 @@ namespace FactoryEscape.UI
                     continue;
                 }
                 DrawElevator(mesh, Project(room.Area.center));
+            }
+
+            if (_missions != null)
+            {
+                foreach (var mission in _missions)
+                {
+                    if (mission.Floor == _floor)
+                    {
+                        Vector2 anchor = Project(
+                            new Vector2(mission.Position.x, mission.Position.z)
+                        );
+                        Vector2 point = MissionPoint(mission.Position);
+                        if ((point - anchor).sqrMagnitude > 4f)
+                        {
+                            Line(mesh, anchor, point, new Color(0.3f, 0.4f, 0.34f, 0.7f), 1f);
+                        }
+                        PdaMissionIcon.Draw(
+                            mesh,
+                            mission.Kind,
+                            point,
+                            20f,
+                            mission.Completed,
+                            true
+                        );
+                    }
+                }
             }
 
             if (_booths == null)
@@ -205,51 +316,26 @@ namespace FactoryEscape.UI
             float facing = Mathf.Atan2(direction.y, direction.x);
             float halfAngle = 42f * Mathf.Deg2Rad;
             int start = mesh.currentVertCount;
-            mesh.AddVert(center, new Color(0.64f, 1f, 0.85f, 0.4f), Vector2.zero);
+            mesh.AddVert(center, new Color(0.78f, 0.88f, 0.81f, 0.24f), Vector2.zero);
             for (int segment = 0; segment <= Segments; segment++)
             {
                 float angle = facing - halfAngle + 2f * halfAngle * segment / Segments;
-                Vector2 edge = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 110f;
+                Vector2 edge = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 80f;
                 edge.x = Mathf.Clamp(edge.x, bounds.xMin, bounds.xMax);
                 edge.y = Mathf.Clamp(edge.y, bounds.yMin, bounds.yMax);
-                mesh.AddVert(edge, new Color(0.64f, 1f, 0.85f, 0f), Vector2.zero);
+                mesh.AddVert(edge, new Color(0.78f, 0.88f, 0.81f, 0f), Vector2.zero);
                 if (segment > 0)
                 {
                     mesh.AddTriangle(start, start + segment, start + segment + 1);
                 }
             }
-            Disc(mesh, center, 34f, new Color(0.55f, 1f, 0.8f, 0.2f), 0f);
-            Disc(mesh, center, 22f, new Color(0.7f, 1f, 0.88f, 0.42f), 0f);
-            Disc(mesh, center, 12f, new Color(0.7f, 1f, 0.88f), 1f);
-            Disc(mesh, center, 8f, new Color(1f, 0.98f, 0.9f), 1f);
-        }
-
-        private static void Disc(
-            UnityEngine.UI.VertexHelper mesh,
-            Vector2 center,
-            float radius,
-            Color tint,
-            float edgeAlpha
-        )
-        {
-            const int Segments = 32;
-            int start = mesh.currentVertCount;
-            mesh.AddVert(center, tint, Vector2.zero);
-            Color edgeTint = tint;
-            edgeTint.a = edgeAlpha;
-            for (int segment = 0; segment <= Segments; segment++)
-            {
-                float angle = segment * Mathf.PI * 2f / Segments;
-                mesh.AddVert(
-                    center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius,
-                    edgeTint,
-                    Vector2.zero
-                );
-                if (segment > 0)
-                {
-                    mesh.AddTriangle(start, start + segment, start + segment + 1);
-                }
-            }
+            Vector2 side = new Vector2(-direction.y, direction.x);
+            int arrow = mesh.currentVertCount;
+            Color white = new Color(0.9f, 0.95f, 0.91f);
+            mesh.AddVert(center + direction * 16f, white, Vector2.zero);
+            mesh.AddVert(center - direction * 10f + side * 10f, white, Vector2.zero);
+            mesh.AddVert(center - direction * 10f - side * 10f, white, Vector2.zero);
+            mesh.AddTriangle(arrow, arrow + 1, arrow + 2);
         }
 
         private static void DrawElevator(UnityEngine.UI.VertexHelper mesh, Vector2 center)
@@ -295,6 +381,10 @@ namespace FactoryEscape.UI
             bool first = true;
             foreach (var room in _source.Rooms)
             {
+                if (room.Floor != _floor)
+                {
+                    continue;
+                }
                 _world = first
                     ? room.Area
                     : Rect.MinMaxRect(
