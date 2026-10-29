@@ -66,11 +66,12 @@ public override bool AcceptsExtraSpot(Vector3 main, Vector3 candidate)
 
 1. `InfoText`(단말기에 보일 문자열)와 `ChangeInfo()`(서버에서 새 정보 고르기)를 구현한다.
 2. 조작 가능 조건은 `CanUseBase(player)`에 미션 조건을 더한다. 서버 판정에서 맞으면 `Complete()`, 틀리면 `Fail()`을 부른다. 매 프레임 처리는 `OnUpdate()`를 재정의한다(`Update`는 부모가 쓴다).
-3. 프리팹 루트 미션 컴포넌트에 `Terminal Prefab`(`Prefabs/Missions/InfoTerminal`), `Lamp`, `Speaker`(AudioSource)를 연결한다.
+3. 프리팹 루트 미션 컴포넌트에 `Terminal Prefab`(`Prefabs/Missions/InfoTerminal`), `Lamp`, `Speaker`(AudioSource)를 연결한다. 미션 전용 외형이 필요하면 단말기 프리팹을 복사해 따로 연결하고 `DefaultNetworkPrefabs`에도 등록한다(밸브는 `InfoTerminalValve`).
 
-## 밸브·압력 조절 (`ValveStation`, `InfoTerminal`)
+## 밸브·압력 조절 (`ValveStation`, `InfoTerminalValve`)
 
 - 정보 단말기는 밸브와 **다른 층**에 놓인다. 목표 압력(20~90, 직전 값과 15 이상 차이)과 다음 변경까지 남은 시간 막대를 보여 준다. 완료되면 `OK`.
+- 밸브 전용 단말기는 밸브와 같은 눈금판(0~100 bar)에 목표 바늘(`InfoTerminal._targetNeedle`)이 목표 압력을 가리킨다. 밸브 `_maxPressure`를 바꾸면 단말기 `_needleMax`도 같이 바꾼다.
 - 밸브 쪽: 바퀴에서 E를 누르고 있으면 압력이 초당 12 오르고, 배출 레버는 내린다. 손을 떼거나 시선이 벗어나면 멈춘다. 돌리는 동안 1.5초마다 기계 소음(15 m).
 - 확정 버튼: 목표와 3 이내면 완료, 아니면 경보 소음(30 m)과 10초 잠김(램프 빨강 깜빡임).
 - 밸브 쪽은 목표 숫자를 모른다. 목표가 바뀌면 딸깍 소리와 램프 노랑 깜빡임만 준다.

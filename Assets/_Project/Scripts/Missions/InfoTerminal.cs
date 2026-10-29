@@ -16,6 +16,14 @@ namespace FactoryEscape.Missions
         [SerializeField]
         private Transform _timeBar;
 
+        // 밸브 단말기처럼 정보가 숫자인 단말기만 쓴다. 비워 두면 바늘 없이 글자만 보인다.
+        [SerializeField]
+        private Transform _targetNeedle;
+
+        // 바늘 끝 눈금. 짝인 압력계(ValveMission._maxPressure)와 같은 값이어야 같은 위치를 가리킨다.
+        [SerializeField, Min(1f)]
+        private float _needleMax = 100f;
+
         private readonly NetworkVariable<NetworkBehaviourReference> _mission =
             new NetworkVariable<NetworkBehaviourReference>();
 
@@ -44,11 +52,28 @@ namespace FactoryEscape.Missions
             else
             {
                 _targetText.text = source.InfoText;
+                PointNeedle(source.InfoText);
                 double left = source.NextChange - NetworkManager.ServerTime.Time;
                 scale.x = source.Period > 0f ? Mathf.Clamp01((float)(left / source.Period)) : 0f;
             }
 
             _timeBar.localScale = scale;
+        }
+
+        // 밸브 압력계처럼 앞에서 볼 때 왼쪽 아래 0에서 시계 방향으로 270도 돈다.
+        // 단말기 앞면은 -Z라 밸브(앞면 +Z)와 각도 부호가 반대다.
+        private void PointNeedle(string info)
+        {
+            if (_targetNeedle == null || !float.TryParse(info, out float value))
+            {
+                return;
+            }
+
+            _targetNeedle.localRotation = Quaternion.Euler(
+                0f,
+                0f,
+                Mathf.Lerp(135f, -135f, Mathf.Clamp01(value / _needleMax))
+            );
         }
     }
 }
