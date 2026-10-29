@@ -955,6 +955,90 @@ MonoBehaviour:
     m_Key: hudRepairNeedsTeammate
     m_Metadata:
       m_Items: []
+  - m_Id: 4320175817691136
+    m_Key: pdaMissionGoal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548736
+    m_Key: pdaMissionProgress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548737
+    m_Key: pdaMissionEscapeReady
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548738
+    m_Key: pdaMissionPreparing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548739
+    m_Key: pdaMissionDiscovered
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548740
+    m_Key: pdaMissionEmpty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548741
+    m_Key: pdaMissionFloor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548742
+    m_Key: pdaMissionRepair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548743
+    m_Key: pdaMissionValve
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548744
+    m_Key: pdaMissionSecurityCode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548745
+    m_Key: pdaMissionGenerator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548746
+    m_Key: pdaMissionGlassMaze
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548747
+    m_Key: pdaMissionSwitchboard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548748
+    m_Key: pdaMissionRestart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548749
+    m_Key: pdaMissionOther
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548750
+    m_Key: pdaMissionWaiting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548751
+    m_Key: pdaMissionComplete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548752
+    m_Key: pdaMissionWorking
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548753
+    m_Key: pdaMissionParts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548754
+    m_Key: pdaMissionReady
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4578420268404736
+    m_Key: pdaMissionTab
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

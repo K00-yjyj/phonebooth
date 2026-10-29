@@ -15,6 +15,8 @@ namespace FactoryEscape.Escape
     // Gameplay의 각 피어에 하나씩 만들고, 서버가 확정해 보낸 결과만 표시한다.
     public sealed class EscapeResultScreen : MonoBehaviour
     {
+        private const float EscapeNoticeSeconds = 3f;
+
         public enum Outcome
         {
             Escaped,
@@ -43,10 +45,13 @@ namespace FactoryEscape.Escape
         private readonly List<RoundResultPlayerRow> _rows = new List<RoundResultPlayerRow>();
         private ElevatorSync _elevator;
         private ElevatorEntrySequence _entry;
+        private PdaController _pda;
         private RoundPlayerResult[] _results;
         private double _returnAt;
         private int _lastReturnSecond = -1;
         private int _lastWarningSecond = int.MinValue;
+        private float _escapeNoticeUntil;
+        private bool _escapeNoticeShown;
         private bool _showing;
 
         public static bool IsShowing { get; private set; }
@@ -112,6 +117,24 @@ namespace FactoryEscape.Escape
             RefreshWarning();
         }
 
+        private void LateUpdate()
+        {
+            if (!_warning.activeInHierarchy)
+            {
+                return;
+            }
+
+            if (_pda == null)
+            {
+                _pda = FindFirstObjectByType<PdaController>();
+            }
+
+            bool pdaOpen = _pda != null && _pda.IsOpen;
+            var warningRect = (RectTransform)_warning.transform;
+            warningRect.anchorMin = pdaOpen ? new Vector2(0.43f, 0.70f) : new Vector2(0.2f, 0.89f);
+            warningRect.anchorMax = pdaOpen ? new Vector2(0.84f, 0.78f) : new Vector2(0.8f, 0.97f);
+        }
+
         private void OnLocaleChanged(Locale locale)
         {
             _lastReturnSecond = -1;
@@ -156,22 +179,32 @@ namespace FactoryEscape.Escape
                 return;
             }
 
-            if (_entry == null)
+            if (!_escapeNoticeShown)
             {
-                _entry = FindFirstObjectByType<ElevatorEntrySequence>();
+                _escapeNoticeShown = true;
+                _escapeNoticeUntil = Time.unscaledTime + EscapeNoticeSeconds;
             }
 
-            if (_entry == null || _entry.IsInside(player.transform.position))
-            {
-                _warning.SetActive(false);
-                return;
-            }
-
-            _warning.SetActive(true);
             int remaining =
                 _elevator.DepartureAt > 0d
                     ? Mathf.Max(0, Mathf.CeilToInt((float)(_elevator.DepartureAt - NetworkTime)))
                     : -1;
+            bool openingNotice = remaining < 0 && Time.unscaledTime < _escapeNoticeUntil;
+            if (!openingNotice)
+            {
+                if (_entry == null)
+                {
+                    _entry = FindFirstObjectByType<ElevatorEntrySequence>();
+                }
+
+                if (remaining < 0 || _entry == null || _entry.IsInside(player.transform.position))
+                {
+                    _warning.SetActive(false);
+                    return;
+                }
+            }
+
+            _warning.SetActive(true);
             if (remaining == _lastWarningSecond)
             {
                 return;

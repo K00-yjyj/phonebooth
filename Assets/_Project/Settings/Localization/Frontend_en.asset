@@ -429,11 +429,10 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1721017172693000
-    m_Localized: '[WHEEL] Floor
-
-      [TAB] Close PDA'
+    m_Localized: '[WHEEL] Page    [{pdaKey}] Close PDA'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 313224911569813585
   - m_Id: 1721017172692999
     m_Localized: '{floor}01'
     m_Metadata:
@@ -864,7 +863,7 @@ MonoBehaviour:
       m_Items:
       - rid: 313224911569813585
   - m_Id: 3501622491287552
-    m_Localized: Escape doors open. Head to the elevator.
+    m_Localized: Escape doors are open.
     m_Metadata:
       m_Items: []
   - m_Id: 3529409478463488
@@ -1100,6 +1099,90 @@ MonoBehaviour:
       ANOTHER TEAMMATE MUST FINISH THE REPAIR'
     m_Metadata:
       m_Items: []
+  - m_Id: 4320175817691136
+    m_Localized: ESCAPE GOAL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548736
+    m_Localized: '{0}/{1} DONE'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548737
+    m_Localized: '{0}/{1} READY'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548738
+    m_Localized: PREPARING
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548739
+    m_Localized: DISCOVERED MISSIONS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548740
+    m_Localized: NO MISSIONS IN KNOWN AREAS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548741
+    m_Localized: F{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548742
+    m_Localized: General repair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548743
+    m_Localized: Valve control
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548744
+    m_Localized: Security code
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548745
+    m_Localized: Generator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548746
+    m_Localized: Glass maze
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548747
+    m_Localized: Switchboard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548748
+    m_Localized: Sync restart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548749
+    m_Localized: Mission
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548750
+    m_Localized: Waiting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548751
+    m_Localized: Complete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548752
+    m_Localized: In progress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548753
+    m_Localized: Parts {0}/{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548754
+    m_Localized: Ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4578420268404736
+    m_Localized: Missions
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -1163,3 +1246,4 @@ MonoBehaviour:
         - id: 3501622579367936
         - id: 3890963117969408
         - id: 3997867051782148
+        - id: 1721017172693000
