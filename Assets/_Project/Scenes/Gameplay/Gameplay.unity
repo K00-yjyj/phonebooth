@@ -755,7 +755,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Items.Flashlights
   ShowTopMostFoldoutHeaderGroup: 1
-  _drainSeconds: 240
+  _drainSeconds: 100
   _lowCharge: 0.2
   _modelPrefab: {fileID: 3943821654667522105, guid: cadbd0ca089c92343934a7b1ee97329e, type: 3}
   _holdOffset: {x: 0.2, y: -0.2, z: 0.55}

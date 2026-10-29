@@ -20,7 +20,7 @@ namespace FactoryEscape.Items
 
         // 가득 찬 배터리가 켜진 채로 다 닳는 시간(초).
         [SerializeField, Min(1f)]
-        private float _drainSeconds = 240f;
+        private float _drainSeconds = 100f;
 
         // 이 잔량(0~1) 아래면 어두워지고 깜빡이며 HUD가 배터리 부족을 알린다.
         [SerializeField, Range(0f, 1f)]
