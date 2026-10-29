@@ -2,10 +2,12 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using FactoryEscape.Audio;
+using FactoryEscape.Monster;
 using FactoryEscape.Networking;
 using Unity.Netcode;
 using Unity.Netcode.Components;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace FactoryEscape.Escape
 {
@@ -53,6 +55,20 @@ namespace FactoryEscape.Escape
 
         public int CurrentFloor => _currentFloor;
         public bool IsMoving { get; private set; }
+
+        // 학습 씬 봇이 칸을 찾아가 타는 데 쓴다. 0 = 1층.
+        public int FloorCount => _stops.Length;
+
+        public Vector3 BoardingCenter(int floor)
+        {
+            var area = _stops[floor].BoardingArea;
+            return area.transform.TransformPoint(area.center);
+        }
+
+        public bool IsDoorOpen(int floor)
+        {
+            return _stops[floor].Door.IsOpen;
+        }
 
         // 층 표시등이 보여 줄 층. 이동 중에는 층마다 걸리는 시간에 맞춰 한 층씩 넘어간다.
         public int DisplayedFloor
@@ -164,6 +180,12 @@ namespace FactoryEscape.Escape
                 MoveRider(rider, offset);
             }
 
+            // 학습 씬 봇(NavMeshAgent)도 함께 옮긴다. 사람 플레이어는 CharacterController라 위에서 옮겨진다.
+            foreach (var agent in FindAgentRiders(from.BoardingArea))
+            {
+                agent.Warp(agent.transform.position + offset);
+            }
+
             _currentFloor = targetFloor;
             LightFloor(targetFloor, false);
             if (to.Door.Audio != null)
@@ -264,6 +286,31 @@ namespace FactoryEscape.Escape
             {
                 stop.Lights[i].intensity = intensities[i];
             }
+        }
+
+        private static List<NavMeshAgent> FindAgentRiders(BoxCollider area)
+        {
+            var riders = new List<NavMeshAgent>();
+            var hits = Physics.OverlapBox(
+                area.transform.TransformPoint(area.center),
+                Vector3.Scale(area.size, area.transform.lossyScale) * 0.5f,
+                area.transform.rotation
+            );
+            foreach (var hit in hits)
+            {
+                // 플레이어 표시(MonsterTarget)가 있는 에이전트만. 괴물은 실제 게임처럼 타지 못한다.
+                var rider = hit.GetComponentInParent<NavMeshAgent>();
+                if (
+                    rider != null
+                    && rider.GetComponent<MonsterTarget>() != null
+                    && !riders.Contains(rider)
+                )
+                {
+                    riders.Add(rider);
+                }
+            }
+
+            return riders;
         }
 
         private static List<CharacterController> FindRiders(BoxCollider area)

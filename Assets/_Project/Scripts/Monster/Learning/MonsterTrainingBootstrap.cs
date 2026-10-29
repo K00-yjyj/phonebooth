@@ -96,16 +96,18 @@ namespace FactoryEscape.Monster.Learning
                 reason = "전원 사망";
             }
 
-            int decisions = 0;
-            int chases = 0;
+            string monster = "";
             if (_monster != null && _monster.TryGetComponent(out MonsterAgent agent))
             {
-                decisions = agent.DecisionCount;
-                chases = agent.ChaseCount;
+                monster =
+                    $"결정 {agent.DecisionCount}회, 추격 {agent.ChaseCount}회, 타격 {agent.HitCount}회, "
+                    + $"처치 {agent.KillCount}명, 미션 패널티 {agent.MissionPenaltyCount}회, "
+                    + $"매복 {agent.AmbushCount}회, 흉내 {agent.MimicCount}회, 환풍구 선택 {agent.VentChoiceCount}회, "
+                    + $"걷기 선택 {agent.WalkChoiceCount}회, 누적 보상 {agent.GetCumulativeReward():F2}, ";
             }
 
             Debug.Log(
-                $"[MonsterTraining] {_episode}판 끝, {reason}, {elapsed:F0}초, 결정 {decisions}회, 추격 {chases}회, "
+                $"[MonsterTraining] {_episode}판 끝, {reason}, {elapsed:F0}초, {monster}"
                     + $"미션 {_match.CompletedCount}/{_match.Target}, 탈출 {_match.EscapedCount}명, {_match.Stats}"
             );
         }

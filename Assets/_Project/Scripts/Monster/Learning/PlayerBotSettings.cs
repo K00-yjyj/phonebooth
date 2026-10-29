@@ -165,6 +165,37 @@ namespace FactoryEscape.Monster.Learning
         [SerializeField]
         private Vector2 _restSeconds = new Vector2(10f, 20f);
 
+        [Header("숨기: 괴물 시야가 닿지 않는 가까운 방으로 가서 가만히 있는다")]
+        // 숨어 있는 시간. 가까이서 소리가 나면 늘어난다.
+        [SerializeField]
+        private Vector2 _hideSeconds = new Vector2(10f, 30f);
+
+        // 숨을 자리를 찾는 반경.
+        [SerializeField]
+        private float _hideSearchRadius = 40f;
+
+        // 괴물 수색 범위(마지막 목격 + 8 m 앞) 밖이어야 한다.
+        [SerializeField]
+        private float _hideMinDistance = 15f;
+
+        // 최근에 본 괴물이 이 거리 안이면 달리지 않고 걷는다.
+        [SerializeField]
+        private float _sneakDistance = 20f;
+
+        [SerializeField]
+        private float _sneakMemorySeconds = 20f;
+
+        [Header("목소리에 끌리기: 동료가 부르거나 괴물이 흉내 내면 가 본다")]
+        [SerializeField]
+        private float _voiceHearDistance = 12f;
+
+        // 들었을 때 가 볼 확률. (0.5 + 동행 성향)을 곱한다.
+        [SerializeField, Range(0f, 1f)]
+        private float _voiceLureChance = 0.6f;
+
+        [SerializeField]
+        private float _voiceLureCooldown = 15f;
+
         [Header("말하기")]
         [SerializeField]
         private Vector2 _talkSeconds = new Vector2(3f, 8f);
@@ -231,6 +262,14 @@ namespace FactoryEscape.Monster.Learning
         public float FleeSeconds => _fleeSeconds;
         public float FleeStep => _fleeStep;
         public Vector2 RestSeconds => _restSeconds;
+        public Vector2 HideSeconds => _hideSeconds;
+        public float HideSearchRadius => _hideSearchRadius;
+        public float HideMinDistance => _hideMinDistance;
+        public float SneakDistance => _sneakDistance;
+        public float SneakMemorySeconds => _sneakMemorySeconds;
+        public float VoiceHearDistance => _voiceHearDistance;
+        public float VoiceLureChance => _voiceLureChance;
+        public float VoiceLureCooldown => _voiceLureCooldown;
         public Vector2 TalkSeconds => _talkSeconds;
         public Vector2 TalkGapSeconds => _talkGapSeconds;
         public Vector2 Caution => _caution;
