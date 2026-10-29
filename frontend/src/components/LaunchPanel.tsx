@@ -47,7 +47,7 @@ export function LaunchPanel() {
         <a
           href={downloadHref}
           download={release.downloadUrl ? true : undefined}
-          className="border-ember/60 bg-ink text-bone/90 hover:border-ember-light hover:bg-ember hover:text-bone absolute bottom-0 left-1/2 flex -translate-x-1/2 translate-y-1/2 items-center gap-1.5 rounded-full border px-5 py-1.5 text-xs font-semibold tracking-widest shadow-lg transition"
+          className="border-ember/60 bg-ink text-bone/90 hover:border-ember-light hover:bg-ember hover:text-bone absolute bottom-0 left-1/2 flex -translate-x-1/2 translate-y-1/2 items-center gap-1.5 rounded-full border px-5 py-1.5 text-xs font-semibold tracking-widest whitespace-nowrap shadow-lg transition"
         >
           다운로드
           <svg
