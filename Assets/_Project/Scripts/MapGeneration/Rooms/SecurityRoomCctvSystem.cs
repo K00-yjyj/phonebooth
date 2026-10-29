@@ -1,0 +1,434 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+
+namespace FactoryEscape.MapGeneration.Rooms
+{
+    /// <summary>
+    /// Connects the first four SecurityControlRoom screens to live views of rooms
+    /// after the procedural map has been created. Target room prefabs are never modified.
+    /// </summary>
+    public sealed class SecurityRoomCctvSystem : MonoBehaviour
+    {
+        private const string GeneratedMapName = "GeneratedMap";
+        private const int FeedWidth = 320;
+        private const int FeedHeight = 180;
+        private const float BindRetrySeconds = 1f;
+        private const int BindRetryCount = 30;
+        private const float RenderIntervalSeconds = 0.03f;
+
+        [SerializeField]
+        private GameObject _surveillanceCameraPrefab;
+
+        [SerializeField]
+        private Renderer[] _screenRenderers = Array.Empty<Renderer>();
+
+        private readonly List<Camera> _feedCameras = new();
+        private readonly List<GameObject> _cameraRigs = new();
+        private readonly List<RenderTexture> _renderTextures = new();
+        private readonly List<Material> _screenMaterials = new();
+        private Material[] _originalScreenMaterials = Array.Empty<Material>();
+        private Coroutine _bindingRoutine;
+        private Coroutine _renderRoutine;
+        private int _connectedFeedCount;
+
+        public void Configure(GameObject surveillanceCameraPrefab, Renderer[] screenRenderers)
+        {
+            _surveillanceCameraPrefab = surveillanceCameraPrefab;
+            _screenRenderers = screenRenderers ?? Array.Empty<Renderer>();
+        }
+
+        private void OnEnable()
+        {
+            if (!Application.isPlaying)
+            {
+                return;
+            }
+
+            _bindingRoutine = StartCoroutine(BindWhenMapIsReady());
+        }
+
+        private void OnDisable()
+        {
+            if (_bindingRoutine != null)
+            {
+                StopCoroutine(_bindingRoutine);
+                _bindingRoutine = null;
+            }
+
+            if (_renderRoutine != null)
+            {
+                StopCoroutine(_renderRoutine);
+                _renderRoutine = null;
+            }
+
+            CleanupFeeds();
+        }
+
+        private IEnumerator BindWhenMapIsReady()
+        {
+            for (var attempt = 0; attempt < BindRetryCount; attempt++)
+            {
+                var targets = FindFeedTargets();
+                if (targets.Count > _connectedFeedCount)
+                {
+                    BindFeeds(targets);
+                }
+
+                if (_connectedFeedCount >= Mathf.Min(4, _screenRenderers.Length))
+                {
+                    yield break;
+                }
+
+                yield return new WaitForSecondsRealtime(BindRetrySeconds);
+            }
+
+            if (_connectedFeedCount == 0)
+            {
+                Debug.Log(
+                    "[SecurityRoomCCTV] GeneratedMap에서 복도/배관실/기계실을 찾지 못해 "
+                        + "기존 정적 CCTV 화면을 유지합니다.",
+                    this
+                );
+            }
+        }
+
+        private List<Transform> FindFeedTargets()
+        {
+            var map = GameObject.Find(GeneratedMapName);
+            if (map == null)
+            {
+                return new List<Transform>();
+            }
+
+            var allRooms = map.GetComponentsInChildren<Transform>(true);
+            var result = new List<Transform>(4);
+
+            var corridors = allRooms
+                .Where(t => MatchesGeneratedRoomName(t.name, "Corridor_A"))
+                .OrderBy(t => (t.position - transform.position).sqrMagnitude)
+                .Take(2);
+            result.AddRange(corridors);
+
+            AddNearestRoom(allRooms, result, "ElevatorShaft_A");
+            AddNearestRoom(allRooms, result, "MachineRoom_A");
+
+            return result.Take(Mathf.Min(4, _screenRenderers.Length)).ToList();
+        }
+
+        private void AddNearestRoom(
+            IEnumerable<Transform> allRooms,
+            ICollection<Transform> result,
+            string roomName
+        )
+        {
+            var room = allRooms
+                .Where(t => MatchesGeneratedRoomName(t.name, roomName))
+                .OrderBy(t => (t.position - transform.position).sqrMagnitude)
+                .FirstOrDefault();
+            if (room != null && !result.Contains(room))
+            {
+                result.Add(room);
+            }
+        }
+
+        private static bool MatchesGeneratedRoomName(string objectName, string roomName)
+        {
+            return objectName.Equals(roomName, StringComparison.Ordinal)
+                || objectName.EndsWith("_" + roomName, StringComparison.Ordinal)
+                || objectName.StartsWith(roomName + "(", StringComparison.Ordinal);
+        }
+
+        private void BindFeeds(IReadOnlyList<Transform> targets)
+        {
+            CleanupFeeds();
+
+            if (_originalScreenMaterials.Length != _screenRenderers.Length)
+            {
+                _originalScreenMaterials = _screenRenderers
+                    .Select(renderer => renderer != null ? renderer.sharedMaterial : null)
+                    .ToArray();
+            }
+
+            var count = Mathf.Min(targets.Count, _screenRenderers.Length);
+            for (var index = 0; index < count; index++)
+            {
+                if (_screenRenderers[index] == null || targets[index] == null)
+                {
+                    continue;
+                }
+
+                var camera = CreateFeedCamera(targets[index], index);
+                var texture = CreateRenderTexture(index);
+                camera.targetTexture = texture;
+
+                var material = CreateScreenMaterial(_screenRenderers[index], texture, index);
+                _screenRenderers[index].material = material;
+
+                _feedCameras.Add(camera);
+                _renderTextures.Add(texture);
+                _screenMaterials.Add(material);
+            }
+
+            _connectedFeedCount = _feedCameras.Count;
+            if (_connectedFeedCount > 0)
+            {
+                _renderRoutine = StartCoroutine(RenderFeeds());
+                Debug.Log(
+                    $"[SecurityRoomCCTV] 실시간 CCTV {_connectedFeedCount}개 연결: "
+                        + string.Join(", ", targets.Take(_connectedFeedCount).Select(t => t.name)),
+                    this
+                );
+            }
+        }
+
+        private Camera CreateFeedCamera(Transform room, int feedIndex)
+        {
+            var bounds = CalculateRoomBounds(room);
+            GetCameraPose(room, bounds, feedIndex, out var position, out var lookTarget);
+
+            var rig = new GameObject($"SecurityCCTV_{feedIndex + 1:00}_{room.name}");
+            // Keep the feed stable when a target room animates, such as the elevator shaft.
+            rig.transform.SetParent(transform, true);
+            rig.transform.position = position;
+            rig.transform.rotation = CreateLevelLookRotation(position, lookTarget);
+            _cameraRigs.Add(rig);
+
+            if (_surveillanceCameraPrefab != null)
+            {
+                var shell = Instantiate(_surveillanceCameraPrefab, rig.transform);
+                shell.name = "SurveillanceCamera_Model";
+                shell.transform.localPosition = Vector3.zero;
+                shell.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                shell.transform.localScale = Vector3.one * 1.45f;
+
+                foreach (var collider in shell.GetComponentsInChildren<Collider>(true))
+                {
+                    collider.enabled = false;
+                }
+
+                foreach (var body in shell.GetComponentsInChildren<Rigidbody>(true))
+                {
+                    body.isKinematic = true;
+                    body.useGravity = false;
+                    body.detectCollisions = false;
+                }
+            }
+
+            var cameraObject = new GameObject("LiveFeedCamera");
+            cameraObject.transform.SetParent(rig.transform, false);
+            cameraObject.transform.localPosition = new Vector3(0f, 0f, 0.08f);
+            cameraObject.transform.localRotation = Quaternion.identity;
+
+            var camera = cameraObject.AddComponent<Camera>();
+            camera.enabled = false;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.005f, 0.008f, 0.009f, 1f);
+            camera.fieldOfView = 66f;
+            camera.nearClipPlane = 0.08f;
+            camera.farClipPlane = Mathf.Max(24f, bounds.size.magnitude * 2.5f);
+            camera.allowHDR = false;
+            camera.allowMSAA = false;
+            camera.useOcclusionCulling = true;
+            camera.depth = -20f;
+            var cameraData = camera.GetUniversalAdditionalCameraData();
+            cameraData.renderShadows = false;
+            cameraData.antialiasing = AntialiasingMode.None;
+            return camera;
+        }
+
+        private static void GetCameraPose(
+            Transform room,
+            Bounds bounds,
+            int feedIndex,
+            out Vector3 position,
+            out Vector3 lookTarget
+        )
+        {
+            if (MatchesGeneratedRoomName(room.name, "ElevatorShaft_A"))
+            {
+                position = room.TransformPoint(new Vector3(3f, 1.9f, 1.4f));
+                lookTarget = room.TransformPoint(new Vector3(3f, 1.45f, 4.6f));
+                return;
+            }
+
+            var xSign = feedIndex % 2 == 0 ? -1f : 1f;
+            var zSign = feedIndex < 2 ? -1f : 1f;
+            var cameraHeight = Mathf.Clamp(
+                room.position.y + 2.1f,
+                bounds.min.y + 1.6f,
+                bounds.max.y - 0.5f
+            );
+            var targetHeight = Mathf.Clamp(
+                room.position.y + 1.35f,
+                bounds.min.y + 1.1f,
+                bounds.max.y - 0.8f
+            );
+            position = new Vector3(
+                bounds.center.x + bounds.extents.x * 0.42f * xSign,
+                cameraHeight,
+                bounds.center.z + bounds.extents.z * 0.42f * zSign
+            );
+            lookTarget = new Vector3(bounds.center.x, targetHeight, bounds.center.z);
+        }
+
+        private static Quaternion CreateLevelLookRotation(Vector3 position, Vector3 target)
+        {
+            var direction = (target - position).normalized;
+            var horizontalLength = new Vector2(direction.x, direction.z).magnitude;
+            var yaw = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
+            var pitch = -Mathf.Atan2(direction.y, horizontalLength) * Mathf.Rad2Deg;
+            return Quaternion.Euler(pitch, yaw, 0f);
+        }
+
+        private static Bounds CalculateRoomBounds(Transform room)
+        {
+            var renderers = room.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0)
+            {
+                return new Bounds(room.position + Vector3.up * 2.5f, new Vector3(6f, 5f, 6f));
+            }
+
+            var bounds = renderers[0].bounds;
+            for (var index = 1; index < renderers.Length; index++)
+            {
+                bounds.Encapsulate(renderers[index].bounds);
+            }
+
+            return bounds;
+        }
+
+        private static RenderTexture CreateRenderTexture(int feedIndex)
+        {
+            var texture = new RenderTexture(FeedWidth, FeedHeight, 16, RenderTextureFormat.ARGB32)
+            {
+                name = $"SecurityCCTV_Feed_{feedIndex + 1:00}",
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp,
+                useMipMap = false,
+                autoGenerateMips = false,
+            };
+            texture.Create();
+            return texture;
+        }
+
+        private static Material CreateScreenMaterial(
+            Renderer renderer,
+            RenderTexture texture,
+            int feedIndex
+        )
+        {
+            var baseMaterial = renderer.sharedMaterial;
+            var material =
+                baseMaterial != null
+                    ? new Material(baseMaterial)
+                    : new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            material.name = $"SecurityCCTV_Live_{feedIndex + 1:00} (Runtime)";
+            SetTextureIfSupported(material, "_BaseMap", texture);
+            SetTextureIfSupported(material, "_MainTex", texture);
+            SetTextureIfSupported(material, "_EmissionMap", texture);
+
+            if (material.HasProperty("_BaseColor"))
+            {
+                material.SetColor("_BaseColor", new Color(0.62f, 0.78f, 0.8f, 1f));
+            }
+
+            if (material.HasProperty("_Color"))
+            {
+                material.SetColor("_Color", new Color(0.62f, 0.78f, 0.8f, 1f));
+            }
+
+            if (material.HasProperty("_EmissionColor"))
+            {
+                material.EnableKeyword("_EMISSION");
+                material.SetColor("_EmissionColor", new Color(0.28f, 0.42f, 0.44f, 1f));
+            }
+
+            return material;
+        }
+
+        private static void SetTextureIfSupported(
+            Material material,
+            string property,
+            Texture texture
+        )
+        {
+            if (material.HasProperty(property))
+            {
+                material.SetTexture(property, texture);
+                material.SetTextureScale(property, new Vector2(1f, -1f));
+                material.SetTextureOffset(property, new Vector2(0f, 1f));
+            }
+        }
+
+        private IEnumerator RenderFeeds()
+        {
+            var index = 0;
+            while (_feedCameras.Count > 0)
+            {
+                var camera = _feedCameras[index % _feedCameras.Count];
+                if (camera != null && camera.targetTexture != null)
+                {
+                    camera.Render();
+                }
+
+                index++;
+                yield return new WaitForSecondsRealtime(RenderIntervalSeconds);
+            }
+        }
+
+        private void CleanupFeeds()
+        {
+            if (_renderRoutine != null)
+            {
+                StopCoroutine(_renderRoutine);
+                _renderRoutine = null;
+            }
+
+            if (_originalScreenMaterials.Length == _screenRenderers.Length)
+            {
+                for (var index = 0; index < _screenRenderers.Length; index++)
+                {
+                    if (_screenRenderers[index] != null)
+                    {
+                        _screenRenderers[index].sharedMaterial = _originalScreenMaterials[index];
+                    }
+                }
+            }
+
+            foreach (var rig in _cameraRigs)
+            {
+                if (rig != null)
+                {
+                    Destroy(rig);
+                }
+            }
+
+            foreach (var texture in _renderTextures)
+            {
+                if (texture != null)
+                {
+                    texture.Release();
+                    Destroy(texture);
+                }
+            }
+
+            foreach (var material in _screenMaterials)
+            {
+                if (material != null)
+                {
+                    Destroy(material);
+                }
+            }
+
+            _feedCameras.Clear();
+            _cameraRigs.Clear();
+            _renderTextures.Clear();
+            _screenMaterials.Clear();
+            _connectedFeedCount = 0;
+        }
+    }
+}
