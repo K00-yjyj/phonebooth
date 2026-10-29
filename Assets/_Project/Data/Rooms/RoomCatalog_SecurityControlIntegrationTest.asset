@@ -1,0 +1,137 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ae5922e4aad91f144ba8414528873108, type: 3}
+  m_Name: RoomCatalog_SecurityControlIntegrationTest
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.MapGeneration.RoomCatalog
+  _rooms:
+  - {fileID: 2145778395504911289, guid: 152dd56914c8a6c42bb91c6748ada49f, type: 3}
+  - {fileID: 6213388137102349436, guid: 30cc64b346c00a645a457de2274c66b4, type: 3}
+  - {fileID: 7095397493901263004, guid: a8faee06dd76fe543bb07545da9366f7, type: 3}
+  - {fileID: 6313248155805858148, guid: 1a66f273fbe61ae4491b711a00ce7983, type: 3}
+  - {fileID: 1161844853355931103, guid: fe8b600e7a94c414987c730e8c59031f, type: 3}
+  - {fileID: 1226252529920000877, guid: 477182f291bf3f8459f5bf9df0fc44b1, type: 3}
+  - {fileID: 9179698975029716921, guid: b9e7d3ac28fee18498430790bc96bebb, type: 3}
+  - {fileID: 5400030018547318422, guid: c34ec2b87ebc8cb46881d60a56b17be8, type: 3}
+  - {fileID: 6801270262361958814, guid: da40e3b073cf7f94a80e25874a5b33c1, type: 3}
+  - {fileID: 5059241356841351391, guid: b6fb52c31e8c2c2408fcaffb2a3b3639, type: 3}
+  - {fileID: 6633826130708310740, guid: b4f65aac545944246b42f30479ed898f, type: 3}
+  - {fileID: 4780684295833931949, guid: 6b0647e92adf4e346a1b134d3f4d57ef, type: 3}
+  - {fileID: 4130569253781049098, guid: cb5fe582b8440a74a919855f9aac74e6, type: 3}
+  - {fileID: 943399962348768930, guid: 7beb312bb411c9146821e3311bf363a0, type: 3}
+  - {fileID: 5852371360995322944, guid: 5fdb42dc0baf9cf4ca80e37d005c2f8e, type: 3}
+  _clutter:
+  - Prefab: {fileID: 6510002860779600562, guid: e7f8898c5958a7f43b39b83eaaa749a8, type: 3}
+    Weight: 1.2
+    FreeRotation: 1
+  - Prefab: {fileID: 709283428438376634, guid: 194a9b985f96fe747b62f60536aceca3, type: 3}
+    Weight: 1
+    FreeRotation: 1
+  - Prefab: {fileID: 3150545221539723374, guid: 5ebef4c67957f2343835ea191032b68a, type: 3}
+    Weight: 0.8
+    FreeRotation: 0
+  - Prefab: {fileID: 2115255720494298017, guid: 04293ee540f06fa4e8f35443bd7e7d7b, type: 3}
+    Weight: 0.6
+    FreeRotation: 1
+  - Prefab: {fileID: 6028480384094401675, guid: 71949b050050a2e4ea814bdfefeeb79a, type: 3}
+    Weight: 0.4
+    FreeRotation: 0
+  - Prefab: {fileID: 7348332532292754712, guid: dd47e71d476392c45912b5c3c1465ace, type: 3}
+    Weight: 0.4
+    FreeRotation: 0
+  - Prefab: {fileID: 439239393980121046, guid: 1e3974e3db8c48c41b2604d2478e7e9e, type: 3}
+    Weight: 1
+    FreeRotation: 1
+  - Prefab: {fileID: 387364091424724237, guid: aedebdaeae12a6743b39120d2f5156b0, type: 3}
+    Weight: 1
+    FreeRotation: 0
+  - Prefab: {fileID: 4921675115321883647, guid: e2fdcaac11701fe438724a8a8b3a76c5, type: 3}
+    Weight: 0.6
+    FreeRotation: 0
+  - Prefab: {fileID: 1102363584748082429, guid: 528f6c40ba01da34f96f492e501fd927, type: 3}
+    Weight: 0.7
+    FreeRotation: 0
+  - Prefab: {fileID: 8170962087039567002, guid: 126b2c575cf932341a8f0414ccd5b254, type: 3}
+    Weight: 0.4
+    FreeRotation: 0
+  _clutterPerCell: 1.5
+  _noClutterRooms:
+  - {fileID: 6633826130708310740, guid: b4f65aac545944246b42f30479ed898f, type: 3}
+  - {fileID: 6801270262361958814, guid: da40e3b073cf7f94a80e25874a5b33c1, type: 3}
+  - {fileID: 5059241356841351391, guid: b6fb52c31e8c2c2408fcaffb2a3b3639, type: 3}
+  - {fileID: 5400030018547318422, guid: c34ec2b87ebc8cb46881d60a56b17be8, type: 3}
+  - {fileID: 5852371360995322944, guid: 5fdb42dc0baf9cf4ca80e37d005c2f8e, type: 3}
+  _layouts:
+  - Name: Square
+    Weight: 1
+    Width: 14
+    Depth: 14
+    MinRooms: 9
+    MaxRooms: 13
+    MinLoops: 1
+    MaxLoops: 2
+    TelephonesPerFloor: 2
+  - Name: LargeSquare
+    Weight: 1
+    Width: 16
+    Depth: 16
+    MinRooms: 12
+    MaxRooms: 16
+    MinLoops: 1
+    MaxLoops: 2
+    TelephonesPerFloor: 2
+  - Name: Long
+    Weight: 1
+    Width: 22
+    Depth: 10
+    MinRooms: 10
+    MaxRooms: 14
+    MinLoops: 1
+    MaxLoops: 2
+    TelephonesPerFloor: 2
+  _roomRules:
+  - Room: {fileID: 6801270262361958814, guid: da40e3b073cf7f94a80e25874a5b33c1, type: 3}
+    Weight: 1
+    MinPerMap: 0
+    MaxPerMap: 1
+  - Room: {fileID: 5059241356841351391, guid: b6fb52c31e8c2c2408fcaffb2a3b3639, type: 3}
+    Weight: 1
+    MinPerMap: 0
+    MaxPerMap: 1
+  - Room: {fileID: 6633826130708310740, guid: b4f65aac545944246b42f30479ed898f, type: 3}
+    Weight: 1
+    MinPerMap: 1
+    MaxPerMap: 1
+  - Room: {fileID: 4780684295833931949, guid: 6b0647e92adf4e346a1b134d3f4d57ef, type: 3}
+    Weight: 1
+    MinPerMap: 0
+    MaxPerMap: 0
+  - Room: {fileID: 4130569253781049098, guid: cb5fe582b8440a74a919855f9aac74e6, type: 3}
+    Weight: 1
+    MinPerMap: 0
+    MaxPerMap: 2
+  - Room: {fileID: 943399962348768930, guid: 7beb312bb411c9146821e3311bf363a0, type: 3}
+    Weight: 0.8
+    MinPerMap: 0
+    MaxPerMap: 2
+  - Room: {fileID: 5852371360995322944, guid: 5fdb42dc0baf9cf4ca80e37d005c2f8e, type: 3}
+    Weight: 1
+    MinPerMap: 1
+    MaxPerMap: 1
+  _minMissionSpots: 8
+  _closedDoorWall: {fileID: 8042440897023739962, guid: 76027e48b8ca6ff41873fbb7eb917e27, type: 3}
+  _plainWall: {fileID: 3605698273465608939, guid: e033fbe75907c534aa81dbc8abb51eb9, type: 3}
+  _markerMaterial: {fileID: 2100000, guid: 1e8f0df0a94a96b43be21e27786f2b68, type: 2}
+  _recoveryItem: {fileID: 2588616344386064687, guid: 091c40835fc7ae44ba18d6d34a022afa, type: 3}
+  _recoveryScale: 1.8
+  _batteryItem: {fileID: 7180474826093858418, guid: 305be5e0fdd8efe4ba012079676d5c7c, type: 3}
+  _batteryScale: 0.7
+  _itemOutline: {fileID: 2100000, guid: f7233af0721f92a4a8638667db0e11af, type: 2}
