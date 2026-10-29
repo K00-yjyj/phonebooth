@@ -316,7 +316,19 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1038391116652544
-    m_Localized: "Article 1 (Site) The worker shall work in the closed factory.\n\nArticle 2 (Repairs) The worker shall repair {0} zones.\n\nArticle 3 (Leaving) After the repairs, the worker leaves by the elevator they arrived in.\n\nArticle 4 (Liability) The company is not liable for anything that happens during work."
+    m_Localized: 'Article 1 (Site) The worker shall work in the closed factory.
+
+
+      Article
+      2 (Repairs) The worker shall repair {0} zones.
+
+
+      Article 3 (Leaving)
+      After the repairs, the worker leaves by the elevator they arrived in.
+
+
+      Article
+      4 (Liability) The company is not liable for anything that happens during work.'
     m_Metadata:
       m_Items: []
   - m_Id: 1038391179567104
@@ -1169,6 +1181,74 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 4578420268404736
     m_Localized: Missions
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431878201344
+    m_Localized: CONNECTING
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338688
+    m_Localized: COMPLETE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338689
+    m_Localized: ERROR
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338690
+    m_Localized: CALL CONNECTED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338691
+    m_Localized: CALL REQUIRED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338692
+    m_Localized: HOLD TO REPAIR
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338693
+    m_Localized: ENTER 4 DIGITS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338694
+    m_Localized: CONNECT ALL 4 TO CHECK
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338695
+    m_Localized: KEEP CALL / PRESS TOGETHER
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338696
+    m_Localized: 5 SEC FROM FIRST PRESS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338697
+    m_Localized: A PRESSED / B WAITING
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338698
+    m_Localized: A WAITING / B PRESSED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338699
+    m_Localized: WAIT FOR PARTNER
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338700
+    m_Localized: PRESS NOW
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338701
+    m_Localized: CONNECT THE A/B PHONES
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4648193316556800
+    m_Localized: CALL OFFLINE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4648193354305536
+    m_Localized: PRESS TOGETHER
     m_Metadata:
       m_Items: []
   - m_Id: 4601245393948672

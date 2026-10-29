@@ -38,9 +38,9 @@ namespace FactoryEscape.Missions
             0x7f,
             0x6f,
         };
-        private static readonly Color _green = new(.30f, 1f, .70f);
-        private static readonly Color _amber = new(1f, .65f, .22f);
-        private static readonly Color _dark = new(.025f, .085f, .055f);
+        private static readonly Color _green = new(.12f, .9f, .18f);
+        private static readonly Color _red = new(1f, .12f, .025f);
+        private static readonly Color _dark = new(.035f, .008f, .004f);
         public TMP_Text Status => _state;
 
         public void Show(
@@ -49,7 +49,8 @@ namespace FactoryEscape.Missions
             int firstSide,
             bool completed,
             float remaining,
-            float window
+            float window,
+            bool callConnected = true
         )
         {
             bool ready = preparations == 15;
@@ -59,17 +60,21 @@ namespace FactoryEscape.Missions
             {
                 key = "restartDone";
             }
+            else if (!callConnected)
+            {
+                key = "deviceCallRequired";
+            }
             else if (counting)
             {
-                key = "restartDisplaySync";
+                key = firstSide == side ? "restartWaitPartner" : "restartPressNow";
             }
             else if (ready)
             {
-                key = "restartDisplayReady";
+                key = "restartPressTogether";
             }
             _header.text = side == 0 ? "MCC / A     DRIVE CONTROL" : "MCC / B     PRESSURE CONTROL";
             _state.text = Localize(key);
-            Color color = ready || completed ? _green : _amber;
+            Color color = completed ? _green : _red;
             _state.color = color;
             string a = Localize(
                 (preparations & 3) == 3 ? "restartChannelReady" : "restartChannelWait"
@@ -78,7 +83,25 @@ namespace FactoryEscape.Missions
                 (preparations & 12) == 12 ? "restartChannelReady" : "restartChannelWait"
             );
             _channels.text = $"A  {a}     B  {b}";
-            _footer.text = Localize(counting ? "restartDisplayCountdown" : "restartDisplayLink");
+            if (counting)
+            {
+                _channels.text =
+                    firstSide == 0 ? Localize("restartAPressed") : Localize("restartBPressed");
+            }
+            string footer = callConnected ? "deviceCallConnected" : "restartCallPartner";
+            if (counting)
+            {
+                footer = "restartDisplayCountdown";
+            }
+            else if (ready)
+            {
+                footer = "restartHardwareWindow";
+            }
+            if (completed)
+            {
+                footer = "deviceComplete";
+            }
+            _footer.text = Localize(footer);
             int ticks = Mathf.Clamp(Mathf.CeilToInt((counting ? remaining : window) * 10f), 0, 999);
             if (completed)
             {
@@ -92,7 +115,7 @@ namespace FactoryEscape.Missions
                     1 => 10,
                     _ => 1,
                 };
-                int mask = ready || completed ? _digits[(ticks / divisor) % 10] : 0x40;
+                int mask = _digits[(ticks / divisor) % 10];
                 for (int segment = 0; segment < 7; segment++)
                 {
                     _segments[digit * 7 + segment].color =

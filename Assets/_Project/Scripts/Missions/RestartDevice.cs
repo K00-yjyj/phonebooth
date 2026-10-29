@@ -26,6 +26,14 @@ namespace FactoryEscape.Missions
 
         [SerializeField]
         private Renderer _readyLamp;
+
+        [SerializeField]
+        private TMP_Text _callStatus;
+
+        [SerializeField]
+        private Renderer _buttonRing;
+
+        private MaterialPropertyBlock _ringProperties;
         private MaterialPropertyBlock _lampProperties;
         private readonly NetworkVariable<NetworkBehaviourReference> _mission = new();
         private readonly NetworkVariable<NetworkObjectReference> _phone = new();
@@ -33,6 +41,41 @@ namespace FactoryEscape.Missions
         private float _nextRefresh;
         public static IReadOnlyList<RestartDevice> All => _all;
         public int Side => _side.Value;
+        public SynchronizedRestartMission Mission =>
+            _mission.Value.TryGet(out SynchronizedRestartMission mission) ? mission : null;
+        private TelephoneBooth Phone =>
+            _phone.Value.TryGet(out var phone) ? phone.GetComponent<TelephoneBooth>() : null;
+
+        public bool CallConnected
+        {
+            get
+            {
+                var phone = Phone;
+                var mission = Mission;
+                if (phone == null || mission == null || phone.State != BoothState.InCall)
+                {
+                    return false;
+                }
+                foreach (var partner in _all)
+                {
+                    if (partner == this || partner.Side == Side || partner.Mission != mission)
+                    {
+                        continue;
+                    }
+                    var peer = partner.Phone;
+                    return peer != null
+                        && peer.State == BoothState.InCall
+                        && phone.Peer == peer
+                        && peer.Peer == phone
+                        && phone.Holder != TelephoneBooth.NoClient
+                        && peer.Holder != TelephoneBooth.NoClient
+                        && phone.Holder != peer.Holder;
+                }
+                return false;
+            }
+        }
+
+        internal bool IsCallOperator(ulong playerId) => CallConnected && Phone.Holder == playerId;
 
         public bool BelongsTo(TelephoneBooth phone) =>
             _phone.Value.TryGet(out var value) && phone != null && value == phone.NetworkObject;
@@ -80,6 +123,9 @@ namespace FactoryEscape.Missions
                 !IsSpawned
                 || player == null
                 || player.IsDead
+                || step < 0
+                || step > 2
+                || !IsCallOperator(player.OwnerClientId)
                 || !_mission.Value.TryGet(out SynchronizedRestartMission mission)
                 || mission.IsCompleted
             )
@@ -166,7 +212,8 @@ namespace FactoryEscape.Missions
                     mission.FirstSide,
                     mission.IsCompleted,
                     Mathf.Max(0f, (float)(mission.Deadline - NetworkManager.ServerTime.Time)),
-                    mission.RestartWindow
+                    mission.RestartWindow,
+                    CallConnected
                 );
             }
             else
@@ -179,6 +226,30 @@ namespace FactoryEscape.Missions
             _lampProperties.SetColor("_BaseColor", lampColor);
             _lampProperties.SetColor("_EmissionColor", lampColor);
             _readyLamp.SetPropertyBlock(_lampProperties);
+            if (_callStatus != null)
+            {
+                _callStatus.text = LocalizationSettings.StringDatabase.GetLocalizedString(
+                    "Frontend",
+                    CallConnected ? "deviceCallConnected" : "deviceCallOffline"
+                );
+                _callStatus.color = CallConnected ? Color.green : new Color(1f, .4f, .05f);
+            }
+            if (_buttonRing != null)
+            {
+                _ringProperties ??= new MaterialPropertyBlock();
+                Color ring = mission.IsCompleted ? Color.green : new Color(.04f, .04f, .03f);
+                if (!mission.IsCompleted && mission.Preparations == 15 && CallConnected)
+                {
+                    ring = new Color(1f, .48f, .03f);
+                    if (mission.FirstSide >= 0 && mission.FirstSide != Side)
+                    {
+                        ring *= .65f + .35f * Mathf.Sin(Time.unscaledTime * 9f);
+                    }
+                }
+                _ringProperties.SetColor("_BaseColor", ring);
+                _ringProperties.SetColor("_EmissionColor", ring * 1.5f);
+                _buttonRing.SetPropertyBlock(_ringProperties);
+            }
             for (int step = 0; step < 3; step++)
             {
                 string label = step == 2 ? "interactionRestart" : "restartStep" + (Side * 2 + step);

@@ -1039,6 +1039,74 @@ MonoBehaviour:
     m_Key: pdaMissionTab
     m_Metadata:
       m_Items: []
+  - m_Id: 4635431878201344
+    m_Key: deviceConnecting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338688
+    m_Key: deviceComplete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338689
+    m_Key: deviceError
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338690
+    m_Key: deviceCallConnected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338691
+    m_Key: deviceCallRequired
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338692
+    m_Key: deviceHoldRepair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338693
+    m_Key: deviceEnterCode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338694
+    m_Key: deviceConnectAll
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338695
+    m_Key: restartHardwareCall
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338696
+    m_Key: restartHardwareWindow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338697
+    m_Key: restartAPressed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338698
+    m_Key: restartBPressed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338699
+    m_Key: restartWaitPartner
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338700
+    m_Key: restartPressNow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338701
+    m_Key: restartCallPartner
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4648193316556800
+    m_Key: deviceCallOffline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4648193354305536
+    m_Key: restartPressTogether
+    m_Metadata:
+      m_Items: []
   - m_Id: 4601245393948672
     m_Key: roundSuccess
     m_Metadata:

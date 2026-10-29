@@ -12,8 +12,18 @@ namespace FactoryEscape.Missions
         [SerializeField]
         private int _step;
         public RestartDevice Device => _device;
-        public InteractionInstruction Instruction =>
-            new(_step == 2 ? "interactionRestart" : "restartStep" + (_device.Side * 2 + _step));
+        public InteractionInstruction Instruction
+        {
+            get
+            {
+                var mission = _device.Mission;
+                bool needsCall = mission != null && !mission.IsCompleted && !_device.CallConnected;
+                return new(
+                    _step == 2 ? "interactionRestart" : "restartStep" + (_device.Side * 2 + _step),
+                    unavailableEntry: needsCall ? "deviceCallRequired" : null
+                );
+            }
+        }
 
         public bool CanInteract(FirstPersonPlayerController player) =>
             _device.CanUse(player, _step);

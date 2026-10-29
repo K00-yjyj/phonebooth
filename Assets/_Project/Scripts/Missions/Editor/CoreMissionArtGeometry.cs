@@ -23,6 +23,7 @@ namespace FactoryEscape.Missions.Editor
 
         private static void PrepareGeometry()
         {
+            _workLamp = null;
             System.IO.Directory.CreateDirectory(Models);
             AssetDatabase.Refresh();
             _olive = Weathered("Worn olive enamel", new Color(.53f, .64f, .43f));
@@ -96,7 +97,11 @@ namespace FactoryEscape.Missions.Editor
             };
             var protectedRoots = _root
                 .GetComponentsInChildren<Transform>(true)
-                .Where(t => movable.Contains(t.name))
+                .Where(t =>
+                    movable.Contains(t.name)
+                    || t.name.StartsWith("Feedback moving", StringComparison.Ordinal)
+                    || t.name.StartsWith("Feedback housing", StringComparison.Ordinal)
+                )
                 .ToArray();
             var filters = _root
                 .GetComponentsInChildren<MeshFilter>(true)
@@ -349,7 +354,10 @@ namespace FactoryEscape.Missions.Editor
         private static void WorkLight(Vector3 p)
         {
             Box("Inspection lamp bracket", p + V(0, .035f, -.055f), V(.18f, .05f, .13f), _olive);
-            var warm = Mat("Warm work lamp", new Color(.8f, .38f, .08f), .7f);
+            var warm =
+                _workLamp != null
+                    ? _workLamp
+                    : Mat("Warm work lamp", new Color(.8f, .38f, .08f), .7f);
             Disk("Inspection lamp glass", p, .105f, .06f, warm);
             Ring("Lamp guard rim", p + V(0, 0, .04f), .13f, _steel);
             for (int i = -1; i <= 1; i++)
