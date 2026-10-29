@@ -14,6 +14,7 @@ DB 연결 코드와 게임 파일(zip) 배포는 아직 없다(후속 티켓).
 
 사이트도 같은 흐름이다. `frontend-verify`가 `npm ci`·lint·`npm run build`로 `dist/`를 만들고, `deploy-frontend`가 `frontend/Dockerfile`(`nginx:1.27-alpine` + `dist/` + `frontend/nginx/default.conf`)로 `game-web:<짧은 SHA>` 이미지를 만들어 `web` 서비스만 교체한 뒤 `http://localhost/` 응답을 확인한다. `frontend/`, `deploy/`, `.gitlab-ci.yml`이 바뀐 `develop` 푸시에서 실행한다.
 머지 전 MR 파이프라인에서는 `backend-verify`(테스트·JAR)·`backend-image-check`(이미지 빌드만), `frontend-verify`(lint·빌드)·`frontend-image-check`가 자동으로 돌며, GitLab 설정 **Settings → Merge requests → Pipelines must succeed**를 켜 두면 실패한 MR은 머지할 수 없다.
+이 설정 때문에 파이프라인이 아예 없는 MR은 머지 버튼이 열리지 않는다. 그래서 `mr-check` 작업이 모든 MR에서 몇 초간 돌아 파이프라인을 만든다. Unity만 바꾼 MR은 이 작업 하나만 보이면 정상이다.
 
 ## 서버 구성(EC2)
 
