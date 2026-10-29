@@ -26,6 +26,34 @@
   --color-bone: #efe9e8;
   --font-sans: 'Nanum Gothic', system-ui, 'Segoe UI', 'Malgun Gothic', sans-serif;
   --font-display: 'Special Elite', 'Nanum Gothic', system-ui, sans-serif;
+
+  /* 꺼질 듯 깜빡이는 조명. 게임 시작 버튼 뒤 빛에 쓴다. */
+  --animate-flicker: flicker 1.6s steps(1, end) infinite;
+  @keyframes flicker {
+    0%,
+    19%,
+    21%,
+    23%,
+    80%,
+    100% {
+      opacity: 1;
+    }
+    20%,
+    22% {
+      opacity: 0.35;
+    }
+    81%,
+    84% {
+      opacity: 0.6;
+    }
+  }
+}
+
+/* 움직임을 줄인 사용자에게는 깜빡임을 끈다. */
+@media (prefers-reduced-motion: reduce) {
+  .group:hover .group-hover\:animate-flicker {
+    animation: none;
+  }
 }
 
 html {
