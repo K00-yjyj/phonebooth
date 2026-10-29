@@ -1,28 +1,29 @@
 import { site } from '../content';
+import { BoothVisual } from './BoothVisual';
 import { LaunchPanel } from './LaunchPanel';
 import { Eyebrow } from './ui/Section';
 
-// 키 비주얼: 괴물 시점의 공장 복도(실제 플레이 화면). 오른쪽(모바일은 아래)에 게임 시작 패널.
+// 게임 표지와 같은 구성: 공장 배경(PhoneboothMenuBackdrop) 위에 붉은 전화부스, 그 아래 게임 시작 패널.
 export function Hero() {
   return (
     <section id="top" className="relative flex min-h-svh items-end overflow-hidden">
       <img
-        src="/media/hero-corridor.webp"
+        src="/media/title-backdrop.webp"
         alt=""
-        className="absolute inset-0 size-full object-cover object-center"
+        className="absolute inset-0 size-full object-cover object-[70%_center]"
         fetchPriority="high"
       />
       <div
-        className="from-ink via-ink/70 to-ink/20 absolute inset-0 bg-gradient-to-t"
+        className="from-ink via-ink/75 to-ink/40 absolute inset-0 bg-gradient-to-t"
         aria-hidden="true"
       />
       <div
-        className="from-ink/80 absolute inset-0 bg-gradient-to-r via-transparent to-transparent"
+        className="from-ink/90 via-ink/40 absolute inset-0 bg-gradient-to-r to-transparent"
         aria-hidden="true"
       />
 
-      <div className="relative mx-auto grid w-full max-w-7xl grid-cols-1 items-end gap-12 px-4 pt-40 pb-14 sm:px-6 sm:pb-20 lg:grid-cols-[1fr_auto]">
-        <div>
+      <div className="relative mx-auto grid w-full max-w-7xl grid-cols-1 items-end gap-10 px-4 pt-36 pb-14 sm:px-6 sm:pb-20 lg:grid-cols-[1.1fr_1fr] lg:gap-6">
+        <div className="pb-6">
           <Eyebrow>1~4인 협동 공포 탈출</Eyebrow>
           <h1 className="font-display mt-4 max-w-4xl text-5xl leading-[0.95] tracking-tight sm:text-7xl lg:text-8xl">
             {site.name}
@@ -41,8 +42,11 @@ export function Hero() {
           </dl>
         </div>
 
-        <div className="justify-self-center pb-2 lg:justify-self-end lg:pr-6">
-          <LaunchPanel />
+        <div className="relative mx-auto w-full max-w-md lg:max-w-lg">
+          <BoothVisual className="-mb-16 sm:-mb-20" />
+          <div className="relative flex justify-center">
+            <LaunchPanel />
+          </div>
         </div>
       </div>
     </section>
