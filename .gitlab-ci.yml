@@ -68,6 +68,39 @@ backend-verify:
     - if: $CI_PIPELINE_SOURCE == "push" && ($CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master")
     - if: $CI_PIPELINE_SOURCE == "web"
 
+# 프런트엔드 lint·빌드. dist/ 를 artifact로 남겨 이미지 빌드와 배포에 쓴다.
+frontend-verify:
+  stage: verify
+  tags:
+    - backend-linux
+  image: node:22-alpine
+  variables:
+    GIT_LFS_SKIP_SMUDGE: "1"
+    GIT_DEPTH: "1"
+    GIT_SUBMODULE_STRATEGY: none
+    npm_config_cache: "$CI_PROJECT_DIR/.npm"
+  cache:
+    key: frontend-npm
+    paths:
+      - .npm/
+  script:
+    - cd frontend
+    - npm ci --prefer-offline
+    - npm run lint
+    - npm run build
+  artifacts:
+    expire_in: 1 week
+    paths:
+      - frontend/dist/
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - frontend/**/*
+        - deploy/**/*
+        - .gitlab-ci.yml
+    - if: $CI_PIPELINE_SOURCE == "push" && ($CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master")
+    - if: $CI_PIPELINE_SOURCE == "web"
+
 # MR에서 Dockerfile이 깨지지 않았는지 이미지 빌드만 해 본다. 배포는 하지 않는다.
 backend-image-check:
   stage: verify
@@ -87,6 +120,27 @@ backend-image-check:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       changes:
         - backend/**/*
+        - deploy/**/*
+        - .gitlab-ci.yml
+
+frontend-image-check:
+  stage: verify
+  tags:
+    - backend-linux
+  image: docker:28-cli
+  needs:
+    - frontend-verify
+  variables:
+    GIT_LFS_SKIP_SMUDGE: "1"
+    GIT_DEPTH: "1"
+    GIT_SUBMODULE_STRATEGY: none
+  script:
+    - docker build -t "game-web:mr-$CI_MERGE_REQUEST_IID" frontend
+    - docker image rm "game-web:mr-$CI_MERGE_REQUEST_IID" >/dev/null
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - frontend/**/*
         - deploy/**/*
         - .gitlab-ci.yml
 
@@ -110,7 +164,7 @@ deploy-backend:
     - test -f "$SERVER_DIR/postgres_password.txt" || { echo "러너에 $SERVER_DIR 볼륨이 없습니다. config.toml volumes 설정을 확인하세요."; exit 1; }
     - docker build -t "$IMAGE:$CI_COMMIT_SHORT_SHA" -t "$IMAGE:latest" backend
     - cp deploy/compose.yaml "$SERVER_DIR/compose.yaml"
-    - BACKEND_IMAGE="$IMAGE:$CI_COMMIT_SHORT_SHA" docker compose -f "$SERVER_DIR/compose.yaml" up -d --remove-orphans
+    - BACKEND_IMAGE="$IMAGE:$CI_COMMIT_SHORT_SHA" docker compose -f "$SERVER_DIR/compose.yaml" up -d --no-deps db backend
     # 백엔드 컨테이너 네트워크 안에서 health를 확인한다. JRE 이미지에는 curl이 없다.
     - |
       for i in $(seq 1 30); do
@@ -128,6 +182,47 @@ deploy-backend:
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "develop"
       changes:
         - backend/**/*
+        - deploy/**/*
+        - .gitlab-ci.yml
+    - if: $CI_PIPELINE_SOURCE == "web"
+      when: manual
+
+# develop 머지마다 게임 소개 사이트(Nginx 이미지)를 같은 compose 프로젝트에 배포한다.
+deploy-frontend:
+  stage: deploy
+  tags:
+    - backend-linux
+  image: docker:28-cli
+  needs:
+    - frontend-verify
+  variables:
+    GIT_LFS_SKIP_SMUDGE: "1"
+    GIT_DEPTH: "1"
+    GIT_SUBMODULE_STRATEGY: none
+    SERVER_DIR: /home/ubuntu/game-server
+    IMAGE: game-web
+  script:
+    - test -f "$SERVER_DIR/postgres_password.txt" || { echo "러너에 $SERVER_DIR 볼륨이 없습니다. config.toml volumes 설정을 확인하세요."; exit 1; }
+    - mkdir -p "$SERVER_DIR/downloads"
+    - docker build -t "$IMAGE:$CI_COMMIT_SHORT_SHA" -t "$IMAGE:latest" frontend
+    - cp deploy/compose.yaml "$SERVER_DIR/compose.yaml"
+    - WEB_IMAGE="$IMAGE:$CI_COMMIT_SHORT_SHA" docker compose -f "$SERVER_DIR/compose.yaml" up -d --no-deps web
+    - |
+      for i in $(seq 1 15); do
+        if docker run --rm --network container:game-server-web-1 curlimages/curl:8.11.1 -sfo /dev/null http://localhost/; then
+          echo "배포 완료: $IMAGE:$CI_COMMIT_SHORT_SHA"; exit 0
+        fi
+        sleep 2
+      done
+      echo "사이트 응답 실패. 컨테이너 로그:"; docker logs --tail 50 game-server-web-1; exit 1
+  after_script:
+    - docker image prune -f >/dev/null 2>&1 || true
+  environment:
+    name: develop-ec2
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "develop"
+      changes:
+        - frontend/**/*
         - deploy/**/*
         - .gitlab-ci.yml
     - if: $CI_PIPELINE_SOURCE == "web"

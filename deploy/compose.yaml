@@ -1,5 +1,5 @@
 # EC2 /home/ubuntu/game-server/compose.yaml 의 원본. CI(deploy-backend)가 이 파일을 서버로 복사해 적용한다.
-# 서버 폴더에는 이 파일 외에 postgres_password.txt(비밀번호, 저장소에 없음)와 데이터 볼륨이 있다.
+# 서버 폴더에는 이 파일 외에 postgres_password.txt(비밀번호, 저장소에 없음), downloads/(게임 파일), 데이터 볼륨이 있다.
 # 수동 적용·되돌리기는 docs/development/deployment.md 참고.
 name: game-server
 
@@ -48,6 +48,21 @@ services:
 
     ports:
       - "8080:8080"
+
+  web:
+    # 게임 소개 사이트(frontend/Dockerfile). 되돌릴 때는 WEB_IMAGE=game-web:<짧은 SHA>.
+    image: ${WEB_IMAGE:-game-web:latest}
+    restart: unless-stopped
+
+    depends_on:
+      - backend
+
+    # 게임 파일 zip을 서버 downloads/ 에 두면 /downloads/<파일명> 으로 내려받는다.
+    volumes:
+      - ./downloads:/usr/share/nginx/downloads:ro
+
+    ports:
+      - "80:80"
 
 volumes:
   pg_data:

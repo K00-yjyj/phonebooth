@@ -1,6 +1,6 @@
 # 프런트엔드
 
-React 19 + Vite 8 + TypeScript 5.9 앱이다. 아직 화면은 자리 표시 문구 하나뿐이며 백엔드 연동 API는 없다.
+React 19 + Vite 8 + TypeScript 5.9로 만든 게임 소개 사이트다. 소개·특징·다운로드(준비 중)·실행 환경을 한 페이지에 보여 준다. 백엔드 연동은 아직 없다.
 
 ## 설치
 
@@ -31,3 +31,9 @@ npm run lint:fix   # Prettier 적용 후 eslint --fix
 
 Git 훅이 커밋·푸시 때 같은 검사를 실행한다. 커밋 때는 자동 수정 후 재검사하고, 남은 오류가 있으면 중단한다.
 동작과 한계는 `docs/development/code-quality.md`의 Java·TypeScript 검사 절을 본다.
+GitLab CI는 `frontend/` 변경 MR에서 `npm ci`·lint·build와 Docker 이미지 빌드를 확인한다.
+
+## 배포
+
+`develop` 머지 시 CI가 `Dockerfile`(Nginx + `dist/` + `nginx/default.conf`)로 이미지를 만들어 EC2 Docker Compose의 `web` 서비스(80 포트)에 올린다.
+절차·되돌리기는 `docs/development/deployment.md`를 본다. 게임 파일 다운로드 링크는 파일 위치가 정해지면 `src/App.tsx`의 다운로드 구역에 연결한다.
