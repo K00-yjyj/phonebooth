@@ -18,6 +18,24 @@ namespace FactoryEscape.Audio
 
         private AudioSource _source;
         private float _baseVolume;
+        private float _externalMultiplier = 1f;
+
+        // 설정 볼륨 위에 더 곱하고 싶은 쪽이 쓴다. 볼륨을 직접 쓰면 설정 슬라이더가
+        // 덮여 버리므로, 이 배율만 바꾸고 실제 적용은 여기서 한다.
+        public float ExternalMultiplier
+        {
+            get => _externalMultiplier;
+            set
+            {
+                if (Mathf.Approximately(_externalMultiplier, value))
+                {
+                    return;
+                }
+
+                _externalMultiplier = value;
+                ApplyVolume();
+            }
+        }
 
         private void Awake()
         {
@@ -49,7 +67,7 @@ namespace FactoryEscape.Audio
                 volume = settings.VoiceVolume;
             }
 
-            _source.volume = _baseVolume * volume;
+            _source.volume = _baseVolume * volume * _externalMultiplier;
         }
     }
 }
