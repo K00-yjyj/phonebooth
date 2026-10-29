@@ -175,7 +175,7 @@ cd frontend && npm run lint:fix
 Unity C# 검사는 기존과 같이 검사만 하고 자동 수정하지 않는다. `Assets/**/*.cs` 변경이 없으면 .NET 도구를 실행하지 않는다.
 
 **푸시(pre-push)**: 원격에 아직 없는 각 커밋에서 `backend/`·`frontend/`가 **부모 커밋과 달라진 경우에만** 그 커밋의 폴더 내용을 내보내 검사한다(자동 수정 없음). 같은 내용의 폴더는 한 번만 검사한다.
-`backend/`는 푸시 때 `gradlew lint test`로 **단위 테스트까지** 실행한다. 커밋 때는 lint만 한다. 실패한 테스트는 `PlayerTest > healthStartsAtTen() FAILED`처럼 출력된다.
+훅은 커밋·푸시 모두 lint만 한다. 단위 테스트는 GitLab CI가 MR에서 실행한다(아래 참고).
 C# 검사처럼 중간 커밋의 오류를 나중 커밋에서 고쳤어도 그 중간 커밋을 처음 전송하면 차단한다. 훅은 기존 커밋을 고치지 않으므로 마지막 커밋이면 `git commit --amend`, 그 전 커밋이면 `git rebase -i`로 해당 커밋을 고친 뒤 다시 푸시한다.
 Git LFS 업로드(`git lfs pre-push`)는 검사 통과 후 기존과 같이 실행한다.
 
@@ -196,7 +196,7 @@ dotnet build tools/unity-lint/UnityLint.csproj
 python -m unittest discover -s tools/unity-lint/tests -v
 ```
 
-로컬 훅은 `--no-verify`나 Git 설정 변경으로 우회할 수 있다. 같은 검사를 두 번 하지 않도록 lint·test는 로컬 훅이 맡고, GitLab CI의 `backend-verify`(`.gitlab-ci.yml`)는 `backend/` 변경이 있는 MR과 `develop`·`master` 푸시에서 자동으로 `gradlew test bootJar`를 실행해 JUnit 결과와 JAR artifact를 남기고, MR에서는 `backend-image-check`가 Docker 이미지 빌드까지 확인한다. GitLab 설정 'Pipelines must succeed'를 켜면 실패한 MR은 머지되지 않는다. CI는 lint를 돌리지 않는다.
+로컬 훅은 `--no-verify`나 Git 설정 변경으로 우회할 수 있다. 역할을 나눠 lint는 로컬 훅이, 테스트·빌드·배포는 CI가 맡는다. GitLab CI의 `backend-verify`(`.gitlab-ci.yml`)는 `backend/` 변경이 있는 MR과 `develop`·`master` 푸시에서 자동으로 `gradlew test bootJar`를 실행해 JUnit 결과와 JAR artifact를 남기고, MR에서는 `backend-image-check`가 Docker 이미지 빌드까지 확인한다. GitLab 설정 'Pipelines must succeed'를 켜면 실패한 MR은 머지되지 않는다. CI는 lint를 돌리지 않는다.
 lint 통과 후에도 팀 Unity 버전에서 컴파일·플레이를 확인하고, 하지 못한 검증은 MR에 미검증으로 적는다.
 
 ## 출처
