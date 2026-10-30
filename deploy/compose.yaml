@@ -45,6 +45,8 @@ services:
       DB_PASSWORD_FILE: /run/secrets/db_password
       # 관리자 계정(admin@phonebooth.com) 첫 생성용. 서버 폴더 .env의 ADMIN_PASSWORD. 없으면 관리자를 만들지 않는다.
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # 게임 exe 실행 허용. 서버 폴더 .env에 GAME_OPEN=false를 넣고 backend를 다시 띄우면 베타 exe가 시작화면에서 막힌다.
+      APP_GAME_OPEN: ${GAME_OPEN:-true}
 
     secrets:
       - db_password
