@@ -108,6 +108,9 @@ namespace FactoryEscape.Monster
         public int Floor => _settings.FloorOf(transform.position);
         public bool IsInVent => _ventTravel == VentTravel.Inside;
 
+        // 방 선택을 맡겨 두고 답을 기다리는 중인지. 시간 초과나 상태 변화로 접은 뒤 늦게 온 답을 걸러 낸다.
+        public bool IsAwaitingRoomChoice => _awaitingRoom && State == MonsterState.Patrol;
+
         // 환풍구 안에서는 모델을 숨긴다. 소리 같은 연출도 이 값을 따른다.
         public bool IsVisible { get; private set; } = true;
 

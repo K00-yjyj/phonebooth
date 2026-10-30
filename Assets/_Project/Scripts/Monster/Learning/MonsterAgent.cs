@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using FactoryEscape.Audio;
 using FactoryEscape.Missions;
 using Unity.MLAgents;
 using Unity.MLAgents.Actuators;
@@ -16,7 +17,7 @@ namespace FactoryEscape.Monster.Learning
     // Behavior Parameters: 이름 MonsterRoomChoice, 관측 76(후보 8칸 × 9 + 공통 4), 이산 행동 가지 [8, 3, 2, 3].
     // Monster.prefab에 붙어 학습 씬(트레이너 연결)과 게임(서버에서 .onnx 추론)에 같이 쓰인다. 클라이언트에서는 꺼진다.
     // 보상 값은 학습 서버의 환경 파라미터(mission_penalty, hit_reward, kill_reward, escape_penalty, mission_obs)로 덮어쓸 수 있다.
-    [RequireComponent(typeof(MonsterBrain))]
+    [RequireComponent(typeof(MonsterBrain), typeof(MonsterHearing))]
     public sealed class MonsterAgent : Agent, IPatrolRoomChooser
     {
         public const int Slots = 8;
@@ -32,8 +33,10 @@ namespace FactoryEscape.Monster.Learning
         private const float EpisodeScale = 600f;
         private const float PlayerCount = 4f;
 
-        // 미션 자리에서 이 거리 안에 산 플레이어가 있으면 "작업 중"으로 본다. 학습 씬과 게임이 같은 규칙을 쓴다.
-        private const float MissionActiveRadius = 5f;
+        // 괴물이 최근 이 시간 안에 미션 자리 근처(이 거리)에서 작업 소리를 들었으면 "작업 중"으로 본다.
+        // 플레이어 위치를 직접 보지 않고 괴물이 실제로 들은 것만 쓴다. 기계 소리 간격(1.5초)보다 넉넉히 둔다.
+        private const float WorkNoiseWindow = 10f;
+        private const float WorkNoiseRadius = 5f;
 
         [SerializeField]
         private float _chaseReward = 1f;
@@ -75,6 +78,8 @@ namespace FactoryEscape.Monster.Learning
         private readonly bool[] _slotHasMission = new bool[Slots];
         private readonly bool[] _slotMissionActive = new bool[Slots];
         private readonly List<Vector3> _missionSpots = new List<Vector3>();
+        private readonly Queue<(Vector3 Position, float Time)> _workNoises =
+            new Queue<(Vector3 Position, float Time)>();
 
         [Header("행동 확장(S15P31E107-356). 끄면 행동 마스크로 막아 1차 모델과 같은 행동만 한다")]
         [SerializeField]
@@ -175,6 +180,7 @@ namespace FactoryEscape.Monster.Learning
         protected override void OnEnable()
         {
             base.OnEnable();
+            GetComponent<MonsterHearing>().Heard += OnHeard;
             MonsterBrain brain = GetComponent<MonsterBrain>();
             brain.NoiseHeard += OnNoiseHeard;
             brain.RoomChecked += OnRoomChecked;
@@ -185,6 +191,7 @@ namespace FactoryEscape.Monster.Learning
 
         protected override void OnDisable()
         {
+            GetComponent<MonsterHearing>().Heard -= OnHeard;
             MonsterBrain brain = GetComponent<MonsterBrain>();
             brain.TargetHit -= OnTargetHit;
             brain.TargetKilled -= OnTargetKilled;
@@ -248,7 +255,7 @@ namespace FactoryEscape.Monster.Learning
                 && _path.status == NavMeshPathStatus.PathComplete;
         }
 
-        // 후보 방마다 미션 자리가 있는지, 그 자리 근처에 산 플레이어가 있는지. 미션 자리는 가장 가까운 방에 속한 것으로 본다.
+        // 후보 방마다 미션 자리가 있는지, 괴물이 그 자리에서 작업 소리를 최근 들었는지. 미션 자리는 가장 가까운 방에 속한 것으로 본다.
         // 자리 목록은 학습 씬이면 TrainingMatch의 역할 자리, 게임이면 스폰된 Mission의 위치다. 두 쪽이 같은 규칙으로 계산해야
         // 학습 때 본 입력과 게임에서 받는 입력이 같다.
         private void FillMissionSlots(IReadOnlyList<MonsterWaypoint> rooms)
@@ -270,7 +277,7 @@ namespace FactoryEscape.Monster.Learning
                 }
 
                 _slotHasMission[slot] = true;
-                if (HasAliveTargetNear(spot))
+                if (HeardWorkNear(spot))
                 {
                     _slotMissionActive[slot] = true;
                 }
@@ -311,21 +318,36 @@ namespace FactoryEscape.Monster.Learning
             }
         }
 
-        private static bool HasAliveTargetNear(Vector3 spot)
+        private bool HeardWorkNear(Vector3 spot)
         {
-            foreach (MonsterTarget target in MonsterTarget.Active)
+            while (_workNoises.Count > 0 && Time.time - _workNoises.Peek().Time > WorkNoiseWindow)
             {
-                if (
-                    target.IsAlive
-                    && (target.Position - spot).sqrMagnitude
-                        <= MissionActiveRadius * MissionActiveRadius
-                )
+                _workNoises.Dequeue();
+            }
+
+            foreach ((Vector3 position, float _) in _workNoises)
+            {
+                if ((position - spot).sqrMagnitude <= WorkNoiseRadius * WorkNoiseRadius)
                 {
                     return true;
                 }
             }
 
             return false;
+        }
+
+        // 발소리·목소리는 미션 작업 소리가 아니다. 기계·전화·경보만 남긴다.
+        private void OnHeard(NoiseEvent noise)
+        {
+            if (
+                noise.Type == NoiseType.Machine
+                || noise.Type == NoiseType.PhoneRing
+                || noise.Type == NoiseType.PhoneCall
+                || noise.Type == NoiseType.Alarm
+            )
+            {
+                _workNoises.Enqueue((noise.Position, Time.time));
+            }
         }
 
         private static MonsterWaypoint NearestRoom(
@@ -493,8 +515,15 @@ namespace FactoryEscape.Monster.Learning
             actionMask.SetActionEnabled(3, 2, _useVentChoice && anyVent);
         }
 
+        // 시간 초과나 추격 시작으로 괴물이 이미 접은 결정은 실행되지 않으므로 세지도, 보상·벌점을 주지도 않는다.
         public override void OnActionReceived(ActionBuffers actions)
         {
+            if (!_brain.IsAwaitingRoomChoice)
+            {
+                _chosen = null;
+                return;
+            }
+
             DecisionCount++;
             MonsterWaypoint room = _slots[actions.DiscreteActions[0]];
             if (room != null && _recentPicks.Contains(room))
