@@ -16,6 +16,7 @@ const { AuthProvider } = await server.ssrLoadModule('/src/lib/auth.tsx');
 const { Pagination } = await server.ssrLoadModule('/src/components/ui/Pagination.tsx');
 const { NoticeList } = await server.ssrLoadModule('/src/components/NoticeList.tsx');
 const { pageIndex, splitContent } = await server.ssrLoadModule('/src/lib/site.ts');
+const { compareVersions, latestRelease } = await server.ssrLoadModule('/src/lib/release.ts');
 
 function render(path, component = createElement(App)) {
   return renderToStaticMarkup(
@@ -128,4 +129,23 @@ test('signup asks for the password twice', () => {
   assert.match(html, /name="password"/);
   assert.match(html, /name="passwordConfirm"/);
   assert.match(html, /비밀번호 확인/);
+});
+
+test('설치본 목록에서 가장 높은 전체 패키지 버전을 고른다', () => {
+  // 실제 vpk pack 결과 순서(새 버전이 앞, 차이 패키지 포함)
+  const assets = [
+    { Version: '1.0.2-beta.2', Type: 'Full', Size: 2 },
+    { Version: '1.0.2-beta.2', Type: 'Delta', Size: 1 },
+    { Version: '1.0.2-beta.1', Type: 'Full', Size: 3 },
+  ];
+  assert.deepEqual(latestRelease(assets), {
+    version: '1.0.2-beta.2',
+    downloadUrl: '/downloads/PhoneBooth-win-Setup.exe',
+    sizeBytes: 2,
+  });
+  assert.deepEqual(latestRelease([...assets].reverse())?.version, '1.0.2-beta.2');
+  assert.equal(latestRelease([]), null);
+  assert.ok(compareVersions('1.0.2', '1.0.2-beta.2') > 0);
+  assert.ok(compareVersions('1.0.2-beta.10', '1.0.2-beta.2') > 0);
+  assert.ok(compareVersions('1.0.10', '1.0.9') > 0);
 });
