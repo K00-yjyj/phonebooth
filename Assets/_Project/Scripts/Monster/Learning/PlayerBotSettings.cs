@@ -22,6 +22,10 @@ namespace FactoryEscape.Monster.Learning
         [SerializeField]
         private float _runNoiseDistance = 2.2f;
 
+        // 웅크려 이동하면 발소리를 내지 않는다(FirstPersonPlayerController와 같게).
+        [SerializeField]
+        private float _crouchSpeed = 1.5f;
+
         [Header("스태미너 (NetworkPlayer.prefab과 같게)")]
         [SerializeField]
         private float _maximumStamina = 100f;
@@ -56,8 +60,14 @@ namespace FactoryEscape.Monster.Learning
         [SerializeField]
         private float _phoneWeight = 2f;
 
+        // 배터리·회복 캔 자리. 빈 칸이 있을 때만 고른다.
         [SerializeField]
         private float _batteryWeight = 1f;
+
+        // 다쳤는데 캔이 없거나 손전등이 거의 닳았는데 배터리가 없을 때 그 아이템 자리를 고르는 가중치.
+        // 배터리는 손전등 사용 성향을 곱한다.
+        [SerializeField]
+        private float _urgentItemWeight = 6f;
 
         [SerializeField]
         private float _roomWeight = 2f;
@@ -108,6 +118,19 @@ namespace FactoryEscape.Monster.Learning
         // 탈출 때 첫 봇이 엘리베이터에 탄 뒤 나머지를 기다리는 최대 시간.
         [SerializeField]
         private float _departWaitSeconds = 20f;
+
+        [Header("아이템·손전등 (Flashlights·RecoveryItemUse와 같게)")]
+        // 완충 배터리가 켜진 채로 다 닳는 시간. 다 닳으면 꺼지고 켤 수 없다.
+        [SerializeField]
+        private float _flashlightDrainSeconds = 100f;
+
+        // 이 잔량 아래면(HUD 배터리 부족 경고) 배터리가 있을 때 갈아 끼운다.
+        [SerializeField, Range(0f, 1f)]
+        private float _reloadBelowCharge = 0.2f;
+
+        // 맞거나 숨은 뒤 회복 캔을 쓰기까지 머뭇거리는 시간.
+        [SerializeField]
+        private Vector2 _recoverDelaySeconds = new Vector2(2f, 10f);
 
         [Header("작업")]
         [SerializeField]
@@ -223,6 +246,7 @@ namespace FactoryEscape.Monster.Learning
         public float RunSpeed => _runSpeed;
         public float WalkNoiseDistance => _walkNoiseDistance;
         public float RunNoiseDistance => _runNoiseDistance;
+        public float CrouchSpeed => _crouchSpeed;
         public float MaximumStamina => _maximumStamina;
         public float StaminaDrainPerSecond => _staminaDrainPerSecond;
         public float StaminaRecoveryPerSecond => _staminaRecoveryPerSecond;
@@ -234,7 +258,11 @@ namespace FactoryEscape.Monster.Learning
         public float MissionWeight => _missionWeight;
         public float PhoneWeight => _phoneWeight;
         public float BatteryWeight => _batteryWeight;
+        public float UrgentItemWeight => _urgentItemWeight;
         public float RoomWeight => _roomWeight;
+        public float FlashlightDrainSeconds => _flashlightDrainSeconds;
+        public float ReloadBelowCharge => _reloadBelowCharge;
+        public Vector2 RecoverDelaySeconds => _recoverDelaySeconds;
         public float InfoReadSeconds => _infoReadSeconds;
         public float PhoneCallSeconds => _phoneCallSeconds;
         public float ValveWorkSeconds => _valveWorkSeconds;
