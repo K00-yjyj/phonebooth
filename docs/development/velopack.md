@@ -68,7 +68,7 @@
 1. EC2 러너(`backend-linux`)가 GameCI 이미지 `unityci/editor:ubuntu-6000.3.26f1-windows-mono-3.2.2`로 그 master 커밋을 받는다(LFS 포함). 작업 폴더와 `Library`는 다음 배포에서 재사용한다.
 2. `tools/ci/game-release/next-version.sh`가 서버 `releases.win.json`에서 버전을 정한다. 최신이 베타(`1.0.2-beta.5`)면 `1.0.2`, 정식이면 patch +1. minor·major를 올릴 때는 파이프라인 변수 `GAME_VERSION`을 준다.
 3. `build-windows.sh`가 `WindowsReleaseBuild.Build`(Windows 64비트, Mono, 빌드 목록의 켜진 씬)로 `Builds/Velopack/PhoneBooth/`에 빌드하고 Burst 디버그 폴더를 지운다.
-4. `publish-velopack.sh`가 서버의 이전 전체 패키지를 받아 `vpk [win] pack`(packId `PhoneBooth`, 채널 `win`)으로 전체·delta 패키지와 Setup.exe를 만들고, 패키지 → 설치 파일 → `releases.win.json` 순서로 `mv`해 올린다. 사이트 버튼과 설치본 자동 업데이트가 이 목록을 읽는다.
+4. `publish-velopack.sh`가 서버의 이전 전체 패키지를 받아 `vpk [win] pack`(packId `PhoneBooth`, 채널 `win`)으로 전체 패키지와 Setup.exe를 만들고(이미지의 zstd 1.4.8이 작은 파일에서 실패해 delta는 만들지 않는다. 업데이트도 전체 패키지를 받는다), 패키지 → 설치 파일 → `releases.win.json` 순서로 `mv`해 올린다. 사이트 버튼과 설치본 자동 업데이트가 이 목록을 읽는다.
 
 필요한 설정(한 번):
 

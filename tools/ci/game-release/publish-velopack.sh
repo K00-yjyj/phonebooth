@@ -14,10 +14,6 @@ export DOTNET_ROOT="$CI_PROJECT_DIR/.dotnet"
 export PATH="$DOTNET_ROOT:$DOTNET_ROOT/tools:$PATH"
 # ICU가 없는 이미지에서도 vpk가 뜨게 한다.
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
-# Linux의 vpk는 차이 패키지(delta)를 만들 때 시스템 zstd를 쓴다. GameCI 이미지에는 없다.
-if ! command -v zstd >/dev/null; then
-  apt-get update -qq && apt-get install -y -qq zstd >/dev/null
-fi
 if ! command -v dotnet >/dev/null; then
   curl -sSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
   bash /tmp/dotnet-install.sh --channel 8.0 --install-dir "$DOTNET_ROOT"
@@ -27,12 +23,15 @@ if [ "$(vpk --help 2>/dev/null | grep -o 'Velopack CLI [0-9.]*' || true)" != "Ve
   dotnet tool install --tool-path "$DOTNET_ROOT/tools" vpk --version "$vpk_version"
 fi
 
-# 이전 전체 패키지와 목록을 받아 와야 차이 패키지(delta)와 이어지는 releases.win.json이 만들어진다.
+# 이전 목록을 받아 와야 이력이 이어지는 releases.win.json이 만들어진다.
+# 차이 패키지(delta)는 만들지 않는다. Linux vpk는 시스템 zstd로 만드는데 이미지(Ubuntu 22.04)의 zstd 1.4.8은
+# 수십 바이트 파일(Addressables catalog.hash)에서 "Parameter is out of bound"로 실패한다(1.5.5는 성공).
+# 그래서 업데이트도 전체 패키지를 받는다.
 rm -rf "$releases"
 mkdir -p "$releases"
 # download는 [win]이 있어도 Linux에서 linux 채널을 찾으므로 채널을 직접 준다. 못 찾으면 경고만 내고 성공한다.
 vpk "[win]" download local --channel win --path "$DOWNLOADS_DIR" --outputDir "$releases"
-vpk "[win]" pack --channel win --runtime win-x64 --packId PhoneBooth --packVersion "$RELEASE_VERSION" \
+vpk "[win]" pack --channel win --runtime win-x64 --delta none --packId PhoneBooth --packVersion "$RELEASE_VERSION" \
   --packTitle "PHONE BOOTH" --packAuthors S15P31E107 --packDir Builds/Velopack/PhoneBooth \
   --mainExe S15P31E107.exe --outputDir "$releases"
 test -f "$releases/PhoneBooth-$RELEASE_VERSION-full.nupkg" || { echo "새 전체 패키지가 없습니다."; exit 1; }
