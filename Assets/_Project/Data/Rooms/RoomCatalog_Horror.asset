@@ -76,7 +76,7 @@ MonoBehaviour:
     MaxRooms: 13
     MinLoops: 1
     MaxLoops: 2
-    TelephonesPerFloor: 2
+    TelephonesPerFloor: 3
   - Name: LargeSquare
     Weight: 1
     Width: 16
@@ -85,7 +85,7 @@ MonoBehaviour:
     MaxRooms: 16
     MinLoops: 1
     MaxLoops: 2
-    TelephonesPerFloor: 2
+    TelephonesPerFloor: 3
   - Name: Long
     Weight: 1
     Width: 22
@@ -94,7 +94,7 @@ MonoBehaviour:
     MaxRooms: 14
     MinLoops: 1
     MaxLoops: 2
-    TelephonesPerFloor: 2
+    TelephonesPerFloor: 3
   _roomRules:
   - Room: {fileID: 6801270262361958814, guid: da40e3b073cf7f94a80e25874a5b33c1, type: 3}
     Weight: 1
