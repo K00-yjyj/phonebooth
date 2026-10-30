@@ -16,6 +16,7 @@ MonoBehaviour:
   _runSpeed: 5.5
   _walkNoiseDistance: 1.6
   _runNoiseDistance: 2.2
+  _crouchSpeed: 1.5
   _maximumStamina: 110
   _staminaDrainPerSecond: 20
   _staminaRecoveryPerSecond: 20
@@ -38,7 +39,11 @@ MonoBehaviour:
   _missionWeight: 6
   _phoneWeight: 2
   _batteryWeight: 1
+  _urgentItemWeight: 6
   _roomWeight: 2
+  _flashlightDrainSeconds: 100
+  _reloadBelowCharge: 0.2
+  _recoverDelaySeconds: {x: 2, y: 10}
   _workSeconds: {x: 10, y: 40}
   _lingerSeconds: {x: 3, y: 10}
   _machineInterval: 1.5
