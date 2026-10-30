@@ -29,7 +29,7 @@ namespace FactoryEscape.Audio
         private float _voiceRadius = 15f;
 
         [SerializeField]
-        private float _alarmRadius = 30f;
+        private float _alarmRadius = 60f;
 
         [SerializeField, Range(0f, 1f)]
         private float _floorAttenuation = 0.35f;
