@@ -44,8 +44,12 @@ namespace FactoryEscape.Voice
         private const float PhoneLowCutHz = 300f;
         private const float PhoneHighCutHz = 3400f;
 
-        // 벽·닫힌 문 너머 먹먹한 소리. 말을 알아듣는 대역(1~2 kHz)은 남겨 너무 작게 느껴지지 않게 한다.
-        private const float MuffledHighCutHz = 2000f;
+        // 벽·닫힌 문·바닥 너머 먹먹한 소리. 말소리 윤곽만 남기고 단어는 잘 안 들리게 1 kHz 위를 자른다.
+        private const float MuffledHighCutHz = 1000f;
+
+        // 먹먹한 소리는 거리 감쇠와 별도로 이만큼(약 -10 dB) 줄인다. 거리만으로는 벽 너머 3 m가 -0.6 dB라 그대로 들렸다.
+        // 열린 문으로 돌아가는 길이 더 크게 들리면 그쪽을 고르므로 문이 열려 있으면 줄지 않는다.
+        private const float MuffledVolume = 0.3f;
 
         private ulong _speakerId;
         private MonsterSettings _monsterSettings;
@@ -152,15 +156,20 @@ namespace FactoryEscape.Voice
             transform.position = path.ApparentPosition + Vector3.up * MouthHeight;
             SetFilters(false, path.Muffled);
             _source.spatialBlend = 1f;
-            _source.volume = volume * DistanceVolume(path.EffectiveDistance);
+            _source.volume = volume * PathVolume(path);
         }
 
-        private static float DistanceVolume(float distance)
+        private static float PathVolume(SoundRoomGraph.SoundPath path)
         {
-            float t = Mathf.InverseLerp(FullVolumeDistance, HearingDistance, distance);
-            return 1f - t * t;
+            float t = Mathf.InverseLerp(
+                FullVolumeDistance,
+                HearingDistance,
+                path.EffectiveDistance
+            );
+            return (1f - t * t) * (path.Muffled ? MuffledVolume : 1f);
         }
 
+        // 벽·바닥을 뚫는 직선과 통로로 돌아가는 길 중 더 크게 들리는 쪽을 쓴다.
         // 맵이 없으면(테스트 씬) 층 감쇠만 반영한 직선으로 잰다.
         private static SoundRoomGraph.SoundPath TracePath(
             Vector3 speaker,
@@ -171,7 +180,16 @@ namespace FactoryEscape.Voice
             var graph = SoundRoomGraph.Current;
             if (graph != null)
             {
-                return graph.Trace(speaker, listener, floorGap, OtherFloorFactor);
+                var direct = graph.Trace(
+                    speaker,
+                    listener,
+                    floorGap,
+                    OtherFloorFactor,
+                    out var route
+                );
+                return route.HasValue && PathVolume(route.Value) > PathVolume(direct)
+                    ? route.Value
+                    : direct;
             }
 
             return new SoundRoomGraph.SoundPath

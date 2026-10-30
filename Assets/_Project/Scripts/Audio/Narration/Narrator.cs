@@ -24,7 +24,6 @@ namespace FactoryEscape.Audio.Narration
         private const float SubtitleWidth = 1100f;
         private const float DeathPollSeconds = 0.5f;
         private const int MaxQueued = 4;
-        private const string AccentColor = "#88322C";
 
         private struct Request
         {
@@ -350,9 +349,8 @@ namespace FactoryEscape.Audio.Narration
         private void ShowSubtitle(string text, bool korean)
         {
             string speaker = korean ? _script.SpeakerKorean : _script.SpeakerEnglish;
-            _text.text = string.IsNullOrEmpty(speaker)
-                ? text
-                : $"<color={AccentColor}>[{speaker}]</color>\n{text}";
+            _text.text = string.IsNullOrEmpty(speaker) ? text : $"[{speaker}]\n{text}";
+            ApplyShadow();
 
             Vector2 size = _text.GetPreferredValues(_text.text, SubtitleWidth, 0f);
             _panelRect.sizeDelta = new Vector2(
@@ -361,6 +359,19 @@ namespace FactoryEscape.Audio.Narration
                 size.y + 32f
             );
             _panel.SetActive(true);
+        }
+
+        // 손전등에 비친 밝은 벽 위에서도 읽히도록 번진 검은 외곽선을 그림자처럼 두른다(타자기 셰이더엔 Underlay가 없다).
+        // 언어별 폰트가 바뀌면 머티리얼이 기본값으로 돌아가므로 띄울 때마다 다시 넣는다.
+        // TMP의 outlineWidth 속성은 이전 값과 같으면 머티리얼에 다시 쓰지 않으므로 머티리얼에 직접 넣는다.
+        private void ApplyShadow()
+        {
+            var material = _text.fontMaterial;
+            material.SetColor(ShaderUtilities.ID_OutlineColor, Color.black);
+            material.SetFloat(ShaderUtilities.ID_OutlineWidth, 0.2f);
+            material.SetFloat(ShaderUtilities.ID_OutlineSoftness, 0.3f);
+            material.SetFloat(ShaderUtilities.ID_FaceDilate, 0.15f);
+            _text.UpdateMeshPadding();
         }
 
         private void CreateSubtitle()
@@ -380,11 +391,8 @@ namespace FactoryEscape.Audio.Narration
             _panelRect.SetParent(root.transform, false);
             _panelRect.anchorMin = _panelRect.anchorMax = new Vector2(0.5f, 0f);
             _panelRect.pivot = new Vector2(0.5f, 0f);
-            // 아래쪽 HUD(핫바·조작 안내) 위에 둔다.
-            _panelRect.anchoredPosition = new Vector2(0f, 360f);
-            var background = _panel.AddComponent<Image>();
-            background.color = new Color(0f, 0f, 0f, 0.6f);
-            background.raycastTarget = false;
+            // 핫바(HUDCanvas 기준 위쪽 끝 y=152) 바로 위에 둔다.
+            _panelRect.anchoredPosition = new Vector2(0f, 172f);
 
             var label = new GameObject("Text");
             var labelRect = label.AddComponent<RectTransform>();
@@ -397,7 +405,8 @@ namespace FactoryEscape.Audio.Narration
             _text.font = TMP_Settings.defaultFontAsset;
             _text.fontSize = 30f;
             _text.alignment = TextAlignmentOptions.Center;
-            _text.color = new Color(0.86f, 0.84f, 0.8f);
+            // 배경 상자 없이 어두운 화면 위에 바로 띄우므로 흰 글자 하나로 쓴다.
+            _text.color = Color.white;
             _text.textWrappingMode = TextWrappingModes.Normal;
             _text.raycastTarget = false;
             label.AddComponent<LocalizedFontBinding>();
