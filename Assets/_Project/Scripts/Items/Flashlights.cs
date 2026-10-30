@@ -130,13 +130,14 @@ namespace FactoryEscape.Items
                 ToggleRpc();
             }
 
+            int selected = HotbarView.SelectedSlot;
             if (
                 Input.GetKeyDown(GameSettings.GetKey(GameKeyAction.FlashlightReload))
                 && GetCharge(me) < 1f
-                && HasBattery(me)
+                && IsBatterySlot(me, selected)
             )
             {
-                ReloadRpc(HotbarView.SelectedSlot);
+                ReloadRpc(selected);
             }
         }
 
@@ -154,9 +155,9 @@ namespace FactoryEscape.Items
             Store(sender, !row.IsOn && charge > 0f, charge);
         }
 
-        // 고른 칸이 배터리면 그 칸을, 아니면 앞쪽 첫 배터리를 써서 가득 채운다.
+        // 숫자 키로 고른 칸이 배터리일 때만 그 배터리로 가득 채운다. 다른 칸의 배터리는 쓰지 않는다.
         [Rpc(SendTo.Server)]
-        private void ReloadRpc(int preferredSlot, RpcParams rpcParams = default)
+        private void ReloadRpc(int slot, RpcParams rpcParams = default)
         {
             ulong sender = rpcParams.Receive.SenderClientId;
             if (!IsAlive(sender))
@@ -165,8 +166,7 @@ namespace FactoryEscape.Items
             }
 
             var inventories = Inventories.Instance;
-            int slot = FindBatterySlot(sender, preferredSlot);
-            if (inventories == null || slot < 0 || !inventories.TryTake(sender, slot, out _))
+            if (!IsBatterySlot(sender, slot) || !inventories.TryTake(sender, slot, out _))
             {
                 return;
             }
@@ -323,39 +323,13 @@ namespace FactoryEscape.Items
             model.HoldIn(wrist, knuckle, aim, animator);
         }
 
-        private int FindBatterySlot(ulong clientId, int preferredSlot)
+        // 재장전 입력·안내·서버 판정이 함께 쓴다.
+        public static bool IsBatterySlot(ulong clientId, int slot)
         {
             var inventories = Inventories.Instance;
-            if (inventories == null)
-            {
-                return -1;
-            }
-
-            if (
-                inventories.TryGetSlot(clientId, preferredSlot, out var preferred)
-                && preferred == ItemKind.Battery
-            )
-            {
-                return preferredSlot;
-            }
-
-            for (int slot = 0; slot < Inventories.SlotCount; slot++)
-            {
-                if (
-                    inventories.TryGetSlot(clientId, slot, out var kind)
-                    && kind == ItemKind.Battery
-                )
-                {
-                    return slot;
-                }
-            }
-
-            return -1;
-        }
-
-        private bool HasBattery(ulong clientId)
-        {
-            return FindBatterySlot(clientId, 0) >= 0;
+            return inventories != null
+                && inventories.TryGetSlot(clientId, slot, out var kind)
+                && kind == ItemKind.Battery;
         }
 
         private bool IsAlive(ulong clientId)
