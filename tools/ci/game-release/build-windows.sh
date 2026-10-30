@@ -2,7 +2,8 @@
 # GameCI 이미지(unityci/editor:*-windows-mono-*) 안에서 Unity 라이선스를 활성화하고
 # Windows 64비트 Mono 빌드를 Builds/Velopack/PhoneBooth/ 에 만든다.
 # 라이선스는 CI 변수로 받는다: Pro·Build Server면 UNITY_SERIAL·UNITY_EMAIL·UNITY_PASSWORD,
-# Personal이면 UNITY_LICENSE(로컬에서 활성화한 Unity_lic.ulf 전체 내용).
+# Personal이면 UNITY_EMAIL·UNITY_PASSWORD. UNITY_LICENSE(Unity_lic.ulf 내용)도 받지만
+# Unity 6은 다른 기기에서 만든 ulf를 기기 정보가 달라 거부한다.
 set -euo pipefail
 
 : "${RELEASE_VERSION:?RELEASE_VERSION이 필요합니다}"
@@ -20,10 +21,20 @@ return_license() {
     -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" || true
 }
 
+# Personal을 계정으로 활성화하고 끝나면 반납한다. 컨테이너마다 새 기기로 잡혀 반납하지 않으면 활성화 수가 찬다.
+licensing_client=/opt/unity/Editor/Data/Resources/Licensing/Client/Unity.Licensing.Client
+deactivate_personal() {
+  "$licensing_client" --deactivate-all --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" || true
+}
+
 if [ -n "${UNITY_SERIAL:-}" ]; then
   unity-editor -batchmode -nographics -quit -logFile - \
     -serial "$UNITY_SERIAL" -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD"
   trap return_license EXIT
+elif [ -n "${UNITY_EMAIL:-}" ] && [ -n "${UNITY_PASSWORD:-}" ]; then
+  # Unity 6은 다른 기기에서 만든 ulf를 기기 정보가 달라 거부한다. 계정 로그인으로 이 컨테이너에 활성화한다.
+  "$licensing_client" --activate-all --include-personal --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD"
+  trap deactivate_personal EXIT
 elif [ -n "${UNITY_LICENSE:-}" ]; then
   # GitLab Masked 변수는 한 줄만 받으므로 ulf(XML)를 Base64로 넣는다. 원문 XML도 받는다.
   mkdir -p "$HOME/.local/share/unity3d/Unity"
@@ -33,7 +44,7 @@ elif [ -n "${UNITY_LICENSE:-}" ]; then
     *) printf '%s' "$UNITY_LICENSE" | base64 -d > "$ulf" ;;
   esac
 else
-  echo "Unity 라이선스 변수(UNITY_SERIAL 또는 UNITY_LICENSE)가 없습니다. GitLab Settings → CI/CD → Variables에 등록하세요."
+  echo "Unity 라이선스 변수(UNITY_EMAIL·UNITY_PASSWORD, UNITY_SERIAL 또는 UNITY_LICENSE)가 없습니다. GitLab Settings → CI/CD → Variables에 등록하세요."
   exit 1
 fi
 

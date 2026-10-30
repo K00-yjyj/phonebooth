@@ -72,7 +72,7 @@
 
 필요한 설정(한 번):
 
-- GitLab **Settings → CI/CD → Variables**에 Unity 라이선스. Personal은 `UNITY_LICENSE`(Hub로 활성화한 `Unity_lic.ulf`를 Base64로 바꾼 한 줄), Pro·Build Server는 `UNITY_SERIAL`·`UNITY_EMAIL`·`UNITY_PASSWORD`. Masked로 등록하고, 첫 확인이 끝나면 Protected로 바꾼다.
+- GitLab **Settings → CI/CD → Variables**에 Unity 라이선스. Personal은 `UNITY_EMAIL`·`UNITY_PASSWORD`(Unity 계정, 2단계 인증 끔). 작업마다 컨테이너에 활성화하고 끝나면 반납한다. 다른 PC에서 만든 `Unity_lic.ulf`(`UNITY_LICENSE`)는 Unity 6이 기기 정보가 달라 거부한다, Pro·Build Server는 `UNITY_SERIAL`·`UNITY_EMAIL`·`UNITY_PASSWORD`. Masked로 등록하고, 첫 확인이 끝나면 Protected로 바꾼다.
 - 러너 `config.toml`은 웹 배포와 같은 `/home/ubuntu/game-server` 볼륨을 쓰므로 바꿀 것이 없다.
 
 주의:
