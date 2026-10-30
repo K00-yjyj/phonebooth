@@ -82,6 +82,38 @@ export const steps = [
   },
 ] as const;
 
+// 게임 기본 키(Assets/_Project/Scripts/UI/GameSettingsData.cs, Settings/Resources/ControlActions). 게임에서 바꾸면 여기도 맞춘다.
+export const controls: { group: string; items: { keys: string[]; action: string }[] }[] = [
+  {
+    group: '이동',
+    items: [
+      { keys: ['W', 'A', 'S', 'D'], action: '이동' },
+      { keys: ['마우스'], action: '시점 돌리기' },
+      { keys: ['L SHIFT'], action: '달리기' },
+      { keys: ['L CTRL'], action: '웅크리기 (설정에서 누르고 있기/전환 선택)' },
+    ],
+  },
+  {
+    group: '조사·도구',
+    items: [
+      { keys: ['E'], action: '상호작용 (문·장치·전화부스) · 캔 마시기' },
+      { keys: ['1', '2', '3', '4'], action: '들고 있는 칸 바꾸기' },
+      { keys: ['F'], action: '손전등 켜기·끄기' },
+      { keys: ['R'], action: '손전등 배터리 갈기' },
+      { keys: ['TAB'], action: 'PDA 지도 열기·닫기 (휠로 확대)' },
+    ],
+  },
+  {
+    group: '그 밖에',
+    items: [
+      { keys: ['T'], action: '감정 표현 휠' },
+      { keys: ['ESC'], action: '일시정지·설정' },
+      { keys: ['A', 'D'], action: '관전 중 이전·다음 사람' },
+      { keys: ['F'], action: '관전 중 길게 눌러 괴물 시점' },
+    ],
+  },
+];
+
 export const requirements = [
   { label: '운영체제', value: 'Windows 10 / 11 (64비트)' },
   { label: '네트워크', value: '인터넷 연결 (온라인 협동, 참가 코드로 입장)' },
