@@ -1,0 +1,157 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ae5922e4aad91f144ba8414528873108, type: 3}
+  m_Name: RoomCatalog_Office
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.MapGeneration.RoomCatalog
+  _rooms:
+  - {fileID: 7914175791671248337, guid: 5ccab46245910374eb4f8de3013d8f98, type: 3}
+  - {fileID: 6753937853231385532, guid: e63753a87b0b03d42b308bd4f96a8e5f, type: 3}
+  - {fileID: 1643114212647774893, guid: f5b213e8ca6277b43bd47bb6c217c069, type: 3}
+  - {fileID: 7100981792998803904, guid: 180f36039ca95e14c85e080b985f293f, type: 3}
+  - {fileID: 3647924188194210491, guid: fbd1fb96e59922248a81d681b50ef4e5, type: 3}
+  - {fileID: 7410610369452971709, guid: 91211a94f3b808d46b55ba7f4321cfb9, type: 3}
+  - {fileID: 1088217796391999227, guid: c21813b170b9dff46a688a5378cc7d3f, type: 3}
+  - {fileID: 4910551222693004160, guid: 106bb8f766ea74e4296dc3dc0f8ca2d6, type: 3}
+  - {fileID: 5760368753881461890, guid: d29c7210a5587514d9179cbdf6e9ebe5, type: 3}
+  - {fileID: 4115764059700182508, guid: 0a73f05498bbf3c4fb0cfcb15c0b2b3d, type: 3}
+  - {fileID: 1804831071062665343, guid: 30f3dabb6cd79e54897217c618512953, type: 3}
+  - {fileID: 357789969947250117, guid: 0233795f83ae35b45bff7d0e0946890b, type: 3}
+  - {fileID: 1029063893762361449, guid: efd5b2fc59a4bfd4da48c9cc2c12bc78, type: 3}
+  - {fileID: 8896116145658892504, guid: 3ba8a4c06404cff4fb347688b5d97e20, type: 3}
+  _clutter:
+  - Prefab: {fileID: 6666727426171881883, guid: 8b932f9f340ca5444b82aa743cb4fb17, type: 3}
+    Weight: 1
+    FreeRotation: 0
+  - Prefab: {fileID: 7308129232381558356, guid: 2baf8b18725a22649aaaa54cb27d37d5, type: 3}
+    Weight: 0.8
+    FreeRotation: 0
+  - Prefab: {fileID: 2367720572662760380, guid: 625f87511d0134e4ea6ecfc999f0915b, type: 3}
+    Weight: 1
+    FreeRotation: 1
+  - Prefab: {fileID: 7818483438909152660, guid: 7976f6bce7b199d42a3c7f87f43f7f97, type: 3}
+    Weight: 0.8
+    FreeRotation: 1
+  - Prefab: {fileID: 1390045809595534875, guid: afad0cefaffbe9d46add34bc9622921c, type: 3}
+    Weight: 0.5
+    FreeRotation: 0
+  - Prefab: {fileID: 1007356134144450581, guid: 2ae79707ed2adcf42a792e5b9e5c44b1, type: 3}
+    Weight: 0.4
+    FreeRotation: 0
+  - Prefab: {fileID: 7642680230726004162, guid: b0090e626c1d27c4690b632c22c5dd9f, type: 3}
+    Weight: 0.4
+    FreeRotation: 0
+  - Prefab: {fileID: 6652756239428888442, guid: 2e6f8b83a03e2394b9a35b19ed6bc49f, type: 3}
+    Weight: 0.3
+    FreeRotation: 0
+  - Prefab: {fileID: 6858569597691017045, guid: bd7220df7cb5ae046b0c87ff7da1cd9d, type: 3}
+    Weight: 0.3
+    FreeRotation: 0
+  - Prefab: {fileID: 7226561847469557815, guid: 9ad092e6b19533044b0c19a9c2332667, type: 3}
+    Weight: 0.4
+    FreeRotation: 0
+  - Prefab: {fileID: 6645721531741552697, guid: b00f7c335d595f14991ae76d9440e6ca, type: 3}
+    Weight: 0.2
+    FreeRotation: 0
+  - Prefab: {fileID: 2465038171161837081, guid: 5de823e860227d544a4241199aea541f, type: 3}
+    Weight: 0.2
+    FreeRotation: 0
+  - Prefab: {fileID: 7135705213288364462, guid: fe3acd130d3fd534a8b0cf191ed173ef, type: 3}
+    Weight: 0.8
+    FreeRotation: 0
+  - Prefab: {fileID: 1649352773784908895, guid: 9a41957b41e9c5b4c97fffece5ea9b9d, type: 3}
+    Weight: 0.6
+    FreeRotation: 0
+  - Prefab: {fileID: 4703769970539228240, guid: 8d101b7fd528d9f4bbb4a7d9ee3e4972, type: 3}
+    Weight: 0.6
+    FreeRotation: 1
+  - Prefab: {fileID: 9084186541890706391, guid: a187bbcf3e53f974fbc496d8936548d6, type: 3}
+    Weight: 0.5
+    FreeRotation: 1
+  - Prefab: {fileID: 6601566601415138646, guid: 9b99285c90ebc354d9b3cddb9d215988, type: 3}
+    Weight: 0.3
+    FreeRotation: 1
+  - Prefab: {fileID: 8055645495960187960, guid: 79e8e02254b0d584ea8381ef5216595c, type: 3}
+    Weight: 0.5
+    FreeRotation: 1
+  - Prefab: {fileID: 4513738709933670917, guid: 348e876da73fdb142bf4e516f932eea2, type: 3}
+    Weight: 0.3
+    FreeRotation: 0
+  - Prefab: {fileID: 8307503352686254234, guid: f4ffbd23a3333494e8f05bedeecbc88e, type: 3}
+    Weight: 0.2
+    FreeRotation: 0
+  _clutterPerCell: 1.5
+  _noClutterRooms:
+  - {fileID: 1804831071062665343, guid: 30f3dabb6cd79e54897217c618512953, type: 3}
+  - {fileID: 5760368753881461890, guid: d29c7210a5587514d9179cbdf6e9ebe5, type: 3}
+  - {fileID: 4115764059700182508, guid: 0a73f05498bbf3c4fb0cfcb15c0b2b3d, type: 3}
+  _layouts:
+  - Name: Square
+    Weight: 1
+    Width: 14
+    Depth: 14
+    MinRooms: 9
+    MaxRooms: 13
+    MinLoops: 1
+    MaxLoops: 2
+    TelephonesPerFloor: 2
+  - Name: LargeSquare
+    Weight: 1
+    Width: 16
+    Depth: 16
+    MinRooms: 12
+    MaxRooms: 16
+    MinLoops: 1
+    MaxLoops: 2
+    TelephonesPerFloor: 2
+  - Name: Long
+    Weight: 1
+    Width: 22
+    Depth: 10
+    MinRooms: 10
+    MaxRooms: 14
+    MinLoops: 1
+    MaxLoops: 2
+    TelephonesPerFloor: 2
+  _roomRules:
+  - Room: {fileID: 5760368753881461890, guid: d29c7210a5587514d9179cbdf6e9ebe5, type: 3}
+    Weight: 1
+    MinPerMap: 0
+    MaxPerMap: 1
+  - Room: {fileID: 4115764059700182508, guid: 0a73f05498bbf3c4fb0cfcb15c0b2b3d, type: 3}
+    Weight: 1
+    MinPerMap: 0
+    MaxPerMap: 1
+  - Room: {fileID: 1804831071062665343, guid: 30f3dabb6cd79e54897217c618512953, type: 3}
+    Weight: 1
+    MinPerMap: 1
+    MaxPerMap: 1
+  - Room: {fileID: 357789969947250117, guid: 0233795f83ae35b45bff7d0e0946890b, type: 3}
+    Weight: 1
+    MinPerMap: 0
+    MaxPerMap: 0
+  - Room: {fileID: 1029063893762361449, guid: efd5b2fc59a4bfd4da48c9cc2c12bc78, type: 3}
+    Weight: 1
+    MinPerMap: 0
+    MaxPerMap: 2
+  - Room: {fileID: 8896116145658892504, guid: 3ba8a4c06404cff4fb347688b5d97e20, type: 3}
+    Weight: 0.8
+    MinPerMap: 0
+    MaxPerMap: 2
+  _minMissionSpots: 13
+  _closedDoorWall: {fileID: 8214005189500504838, guid: 807893cc9f6f45148bd7c2987255bdab, type: 3}
+  _plainWall: {fileID: 1272975501679415115, guid: b0b837c3cbf1e734691e6f6ebd028961, type: 3}
+  _markerMaterial: {fileID: 2100000, guid: 1e8f0df0a94a96b43be21e27786f2b68, type: 2}
+  _recoveryItem: {fileID: 2588616344386064687, guid: 091c40835fc7ae44ba18d6d34a022afa, type: 3}
+  _recoveryScale: 1.8
+  _batteryItem: {fileID: 7180474826093858418, guid: 305be5e0fdd8efe4ba012079676d5c7c, type: 3}
+  _batteryScale: 0.7
+  _itemOutline: {fileID: 2100000, guid: f7233af0721f92a4a8638667db0e11af, type: 2}
