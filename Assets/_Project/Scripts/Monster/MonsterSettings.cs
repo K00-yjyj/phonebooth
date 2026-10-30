@@ -43,6 +43,16 @@ namespace FactoryEscape.Monster
         [SerializeField]
         private float _patrolPause = 2f;
 
+        // 탈출이 열리면 순찰 방을 고를 때마다 이 확률로 탈출구(시작 엘리베이터)가 있는 층의 방 중에서 고른다.
+        // 1이면 그 층에만 머물러 탈출이 너무 어려워지므로 나머지는 평소 순찰(학습 결정 포함)에 맡긴다.
+        [SerializeField, Range(0f, 1f)]
+        private float _exitPatrolChance = 0.7f;
+
+        // 탈출구 층 안에서는 탈출구에서 걸어서 이 거리만큼 멀어질 때마다 뽑힐 비중이 1/2, 1/3로 준다.
+        // 층 전체를 돌되 탈출구 근처를 더 자주 들른다.
+        [SerializeField]
+        private float _exitPatrolFalloff = 15f;
+
         [Header(
             "소음 기억: 들은 소리마다 가까운 방의 관심도를 올리고, 순찰 때 관심도 높은 방을 더 자주 고른다"
         )]
@@ -177,6 +187,8 @@ namespace FactoryEscape.Monster
         public float TiredChaseSpeed => _tiredChaseSpeed;
         public float SearchSpeed => _searchSpeed;
         public float PatrolPause => _patrolPause;
+        public float ExitPatrolChance => _exitPatrolChance;
+        public float ExitPatrolFalloff => _exitPatrolFalloff;
         public float InterestPerNoise => _interestPerNoise;
         public float MaxInterest => _maxInterest;
         public float InterestDecay => _interestDecay;
