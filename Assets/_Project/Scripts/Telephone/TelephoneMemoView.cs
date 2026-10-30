@@ -8,6 +8,8 @@ namespace FactoryEscape.Telephone
 {
     public sealed class TelephoneMemoView : MonoBehaviour
     {
+        public const float TabHeight = 96f;
+
         [SerializeField]
         private RectTransform _mapTab;
 
@@ -21,7 +23,31 @@ namespace FactoryEscape.Telephone
         private TMP_Text _text;
         private TelephoneBooth _phone;
         private Camera _camera;
-        public bool IsOpen => _content.activeSelf;
+        private RectTransform _map;
+        private float _mapBottom;
+        private float _mapTop;
+        private bool _available;
+        public bool IsOpen => _available && _content.activeSelf;
+
+        public void BindMap(RectTransform map)
+        {
+            if (_map == map)
+            {
+                return;
+            }
+            _map = map;
+            _mapBottom = _map
+                .parent.InverseTransformPoint(
+                    _map.TransformPoint(new Vector3(0f, _map.rect.yMin, 0f))
+                )
+                .y;
+            _mapTop = _map
+                .parent.InverseTransformPoint(
+                    _map.TransformPoint(new Vector3(0f, _map.rect.yMax, 0f))
+                )
+                .y;
+            RefreshAvailability(true);
+        }
 
         public void OpenPhone(TelephoneBooth phone, Camera camera)
         {
@@ -29,19 +55,89 @@ namespace FactoryEscape.Telephone
             _camera = camera;
             _content.SetActive(false);
             _text.text = string.Empty;
-            gameObject.SetActive(true);
+            RefreshAvailability(true);
         }
 
         public void ClosePhone()
         {
             _text.text = string.Empty;
             _content.SetActive(false);
+            _phone = null;
+            _available = false;
             gameObject.SetActive(false);
+        }
+
+        public void ShowMap()
+        {
+            _content.SetActive(false);
+        }
+
+        public bool IsTabUnderCursor()
+        {
+            return _available
+                && (
+                    RectTransformUtility.RectangleContainsScreenPoint(
+                        _mapTab,
+                        Input.mousePosition,
+                        _camera
+                    )
+                    || RectTransformUtility.RectangleContainsScreenPoint(
+                        _memoTab,
+                        Input.mousePosition,
+                        _camera
+                    )
+                );
+        }
+
+        private void RefreshAvailability(bool force = false)
+        {
+            bool available = false;
+            foreach (var note in SwitchboardNote.All)
+            {
+                if (note != null && note.IsSpawned && note.BelongsTo(_phone))
+                {
+                    available = true;
+                    break;
+                }
+            }
+            if (!force && _available == available)
+            {
+                return;
+            }
+            _available = available;
+            if (!available)
+            {
+                _content.SetActive(false);
+                _text.text = string.Empty;
+            }
+            gameObject.SetActive(available);
+            if (_map == null)
+            {
+                return;
+            }
+            var parent = (RectTransform)_map.parent;
+            float top = Mathf.Min(_mapTop, parent.rect.yMax - 32f);
+            if (available)
+            {
+                var rect = (RectTransform)transform;
+                float tabsBottom = parent
+                    .InverseTransformPoint(
+                        rect.TransformPoint(new Vector3(0f, rect.rect.yMax - TabHeight, 0f))
+                    )
+                    .y;
+                top = Mathf.Min(top, tabsBottom - 16f);
+            }
+            float height = Mathf.Max(1f, top - _mapBottom);
+            _map.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+            var position = _map.localPosition;
+            position.y = _mapBottom + height * _map.pivot.y;
+            _map.localPosition = position;
         }
 
         public bool HandleInput()
         {
-            if (!Input.GetMouseButtonDown(0))
+            RefreshAvailability();
+            if (!Input.GetMouseButtonDown(0) || !IsTabUnderCursor())
             {
                 return IsOpen;
             }
@@ -53,7 +149,7 @@ namespace FactoryEscape.Telephone
                 )
             )
             {
-                _content.SetActive(false);
+                ShowMap();
                 return true;
             }
             if (

@@ -11,6 +11,7 @@ namespace FactoryEscape.UI
         Generator,
         GlassMaze,
         Switchboard,
+        TelephoneLine,
         Other,
     }
 
@@ -25,11 +26,14 @@ namespace FactoryEscape.UI
         public bool Completed => Mission != null && Mission.IsCompleted;
 
         public PdaMissionMarker(Mission mission, int number)
+            : this(mission, number, mission.transform.position) { }
+
+        public PdaMissionMarker(Mission mission, int number, Vector3 position)
         {
             Mission = mission;
             Number = number;
-            Floor = mission.Floor;
-            Position = mission.transform.position;
+            Floor = MissionDirector.Instance.FloorOf(position);
+            Position = position;
             Kind = mission switch
             {
                 RepairMission => PdaMissionKind.Repair,
@@ -38,6 +42,10 @@ namespace FactoryEscape.UI
                 GeneratorMission => PdaMissionKind.Generator,
                 GlassMazeMission => PdaMissionKind.GlassMaze,
                 SwitchboardMission => PdaMissionKind.Switchboard,
+                // The new mission is developed separately and is not yet part of this branch.
+                _ when mission.GetType().FullName
+                        == "FactoryEscape.Missions.TelephoneLineMission" =>
+                    PdaMissionKind.TelephoneLine,
                 _ => PdaMissionKind.Other,
             };
         }
@@ -51,13 +59,14 @@ namespace FactoryEscape.UI
         {
             return kind switch
             {
-                PdaMissionKind.Repair => new Color32(143, 180, 186, 255),
-                PdaMissionKind.Valve => new Color32(147, 173, 145, 255),
-                PdaMissionKind.SecurityCode => new Color32(203, 173, 128, 255),
-                PdaMissionKind.Generator => new Color32(196, 160, 126, 255),
-                PdaMissionKind.GlassMaze => new Color32(163, 158, 187, 255),
-                PdaMissionKind.Switchboard => new Color32(164, 173, 160, 255),
-                _ => new Color32(155, 175, 163, 255),
+                PdaMissionKind.Repair => new Color32(240, 232, 210, 255),
+                PdaMissionKind.Valve => new Color32(66, 178, 215, 255),
+                PdaMissionKind.SecurityCode => new Color32(255, 216, 74, 255),
+                PdaMissionKind.Generator => new Color32(64, 153, 255, 255),
+                PdaMissionKind.GlassMaze => new Color32(169, 155, 221, 255),
+                PdaMissionKind.Switchboard => new Color32(183, 222, 98, 255),
+                PdaMissionKind.TelephoneLine => new Color32(240, 95, 85, 255),
+                _ => new Color32(84, 255, 161, 255),
             };
         }
     }

@@ -380,12 +380,36 @@ namespace FactoryEscape.Missions.Editor
             rect.anchorMax = Vector2.one;
             rect.offsetMin = rect.offsetMax = Vector2.zero;
             var view = root.AddComponent<TelephoneMemoView>();
-            UiBox(rect, "Tab header", new Vector2(0, 340), new Vector2(1400, 170));
-            var map = UiBox(rect, "Map tab", new Vector2(-400, 335), new Vector2(350, 105));
-            var memo = UiBox(rect, "Memo tab", new Vector2(180, 335), new Vector2(700, 105));
-            Localize(Text(map, "", Vector2.zero, new Vector2(340, 100), 37), "serviceMapTab");
-            Localize(Text(memo, "", Vector2.zero, new Vector2(680, 100), 37), "serviceMemoTab");
-            var content = UiBox(rect, "Memo content", new Vector2(0, -80), new Vector2(1360, 680));
+            float tabHeight = TelephoneMemoView.TabHeight;
+            var header = UiBox(
+                rect,
+                "Tab header",
+                new Vector2(0, -tabHeight * 0.5f),
+                new Vector2(1400, tabHeight)
+            );
+            var map = UiBox(
+                rect,
+                "Map tab",
+                new Vector2(-350, -tabHeight * 0.5f),
+                new Vector2(700, 64)
+            );
+            var memo = UiBox(
+                rect,
+                "Memo tab",
+                new Vector2(350, -tabHeight * 0.5f),
+                new Vector2(700, 64)
+            );
+            foreach (var tab in new[] { header, map, memo })
+            {
+                tab.anchorMin = tab.anchorMax = new Vector2(0.5f, 1f);
+            }
+            Localize(Text(map, "", Vector2.zero, new Vector2(680, 60), 34), "serviceMapTab");
+            Localize(Text(memo, "", Vector2.zero, new Vector2(680, 60), 34), "serviceMemoTab");
+            var content = UiBox(rect, "Memo content", Vector2.zero, Vector2.zero);
+            content.anchorMin = Vector2.zero;
+            content.anchorMax = Vector2.one;
+            content.offsetMin = new Vector2(20, 16);
+            content.offsetMax = new Vector2(-20, -tabHeight - 16);
             var text = Text(content, "", Vector2.zero, new Vector2(1240, 620), 40);
             text.alignment = TextAlignmentOptions.TopLeft;
             Set(view, "_mapTab", map);

@@ -21,7 +21,7 @@ namespace FactoryEscape.Telephone
         private const float FocusSeconds = 0.25f;
         private const float FloorHeight = 9f;
 
-        // PdaMapGraphic이 부스 표시를 그리는 자리: 투영 지점에서 왼쪽 28, 원 반지름 19.
+        // PdaMapGraphic의 네모 전화기 표시와 같은 중심·클릭 반경을 쓴다.
         private const float MarkerOffsetX = -28f;
         private const float MarkerHitRadius = 26f;
         private const float RefreshInterval = 0.1f;
@@ -65,6 +65,7 @@ namespace FactoryEscape.Telephone
         private Bounds _screenBounds;
         private float _focusAmount;
         private float _nextRefresh;
+        private Vector2 _lastMapSize;
 
         private void Update()
         {
@@ -190,6 +191,7 @@ namespace FactoryEscape.Telephone
                 {
                     _memo = Instantiate(_memoPrefab, _view.transform);
                     SetLayer(_memo.transform, gameObject.layer);
+                    _memo.BindMap(_view.Map.rectTransform);
                 }
             }
 
@@ -285,9 +287,11 @@ namespace FactoryEscape.Telephone
             {
                 return;
             }
-            if (Time.unscaledTime >= _nextRefresh)
+            var mapSize = _view.Map.rectTransform.rect.size;
+            if (Time.unscaledTime >= _nextRefresh || mapSize != _lastMapSize)
             {
                 _nextRefresh = Time.unscaledTime + RefreshInterval;
+                _lastMapSize = mapSize;
                 Render();
             }
 

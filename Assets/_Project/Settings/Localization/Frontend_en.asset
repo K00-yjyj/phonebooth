@@ -1062,7 +1062,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 4320175922548743
-    m_Localized: Valve control
+    m_Localized: Pressure Control
     m_Metadata:
       m_Items: []
   - m_Id: 4320175922548744
@@ -1078,7 +1078,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 4320175922548747
-    m_Localized: Switchboard
+    m_Localized: Wire Connection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548748
+    m_Localized: Phone Booth Repair
     m_Metadata:
       m_Items: []
   - m_Id: 4320175922548749
@@ -1147,6 +1151,42 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 4601245452668930
     m_Localized: "Awaiting clearance for the next sector\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4963668361678848
+    m_Localized: Info
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4963668420399104
+    m_Localized: Device
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4963668420399105
+    m_Localized: Info
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4963668420399106
+    m_Localized: Device
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4963668420399107
+    m_Localized: Switchboard A
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4963668420399108
+    m_Localized: Switchboard B
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4963668420399109
+    m_Localized: Phone booth A
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4963668420399110
+    m_Localized: Phone booth B
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4963668420399111
+    m_Localized: "\u2014"
     m_Metadata:
       m_Items: []
   references:
