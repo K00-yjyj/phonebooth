@@ -31,16 +31,13 @@ namespace FactoryEscape.Missions.Editor
             _black = Material("Rubber", new Color(0.025f, 0.035f, 0.035f));
             _amber = Material("Amber", new Color(0.9f, 0.55f, 0.12f));
             AddStrings();
-            var remote = Panel(false);
             var note = Note();
             var main = Panel(true);
             var mission = main.GetComponent<SwitchboardMission>();
-            Set(mission, "_remotePanelPrefab", remote.GetComponent<SwitchboardPanel>());
             Set(mission, "_notePrefab", note.GetComponent<SwitchboardNote>());
             EditorUtility.SetDirty(main);
             PrefabUtility.SavePrefabAsset(main);
             Register(main, true);
-            Register(remote, false);
             Register(note, false);
             var memo = Memo();
             const string PhonePath = "Assets/_Project/Prefabs/Telephone/TelephoneBooth.prefab";
@@ -59,9 +56,7 @@ namespace FactoryEscape.Missions.Editor
                 PrefabUtility.UnloadPrefabContents(phone);
             }
             AssetDatabase.SaveAssets();
-            Debug.Log(
-                "[SwitchboardBuilder] Registered mission, remote panel, note and phone memo view."
-            );
+            Debug.Log("[SwitchboardBuilder] Registered mission, note and phone memo view.");
         }
 
         private static GameObject Panel(bool main)

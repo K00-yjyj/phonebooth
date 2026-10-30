@@ -237,11 +237,7 @@ namespace FactoryEscape.Missions
             bool correct = true;
             for (int candidate = 0; candidate < 4; candidate++)
             {
-                correct &= mission.IsCorrect(
-                    _side.Value,
-                    candidate,
-                    (_connected.Value >> (candidate * 3)) & 7
-                );
+                correct &= mission.IsCorrect(candidate, (_connected.Value >> (candidate * 3)) & 7);
             }
             _repaired.Value = correct;
             _failedAttempt.Value = !correct;

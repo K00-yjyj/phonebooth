@@ -54,7 +54,7 @@ MonoBehaviour:
   _infoTravelSpeed: 3
   _infoPlayerFactors:
   - 0
-  - 1.5
+  - 3
   - 1.2
   - 1
   - 0.9

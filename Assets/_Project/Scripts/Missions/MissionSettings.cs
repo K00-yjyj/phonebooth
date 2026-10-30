@@ -87,7 +87,7 @@ namespace FactoryEscape.Missions
 
         // 인원 수별 계수. 인덱스가 인원 수라 0번은 쓰지 않는다.
         [SerializeField]
-        private float[] _infoPlayerFactors = { 0f, 1.5f, 1.2f, 1f, 0.9f };
+        private float[] _infoPlayerFactors = { 0f, 3f, 1.2f, 1f, 0.9f };
 
         // 정보 교환형 실패(오입력) 시 조작이 막히는 시간. 경보 소음(NoiseType.Alarm)도 함께 난다.
         [SerializeField, Min(0f)]
