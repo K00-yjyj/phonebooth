@@ -61,6 +61,28 @@
 | 1.0.2-beta.1 | `develop` 7d44a704(베타 서버 확인 S15P31E107-392 포함) | 2026-10-30 |
 | 1.0.2-beta.2 | S15P31E107-394 브랜치(GAME START 주소 등록·자동 업데이트) | 2026-10-30 |
 
+## master 자동 배포 (game-release)
+
+`develop → master` 머지마다 CI `game-release`가 위 수동 절차를 대신한다. 웹(프런트·백엔드)은 `develop`에서만 배포한다.
+
+1. EC2 러너(`backend-linux`)가 GameCI 이미지 `unityci/editor:ubuntu-6000.3.26f1-windows-mono-3.2.2`로 그 master 커밋을 받는다(LFS 포함). 작업 폴더와 `Library`는 다음 배포에서 재사용한다.
+2. `tools/ci/game-release/next-version.sh`가 서버 `releases.win.json`에서 버전을 정한다. 최신이 베타(`1.0.2-beta.5`)면 `1.0.2`, 정식이면 patch +1. minor·major를 올릴 때는 파이프라인 변수 `GAME_VERSION`을 준다.
+3. `build-windows.sh`가 `WindowsReleaseBuild.Build`(Windows 64비트, Mono, 빌드 목록의 켜진 씬)로 `Builds/Velopack/PhoneBooth/`에 빌드하고 Burst 디버그 폴더를 지운다.
+4. `publish-velopack.sh`가 서버의 이전 전체 패키지를 받아 `vpk [win] pack`(packId `PhoneBooth`, 채널 `win`)으로 전체·delta 패키지와 Setup.exe를 만들고, 패키지 → 설치 파일 → `releases.win.json` 순서로 `mv`해 올린다. 사이트 버튼과 설치본 자동 업데이트가 이 목록을 읽는다.
+
+필요한 설정(한 번):
+
+- GitLab **Settings → CI/CD → Variables**에 Unity 라이선스. Personal은 `UNITY_LICENSE`(Hub로 활성화한 `Unity_lic.ulf`를 Base64로 바꾼 한 줄), Pro·Build Server는 `UNITY_SERIAL`·`UNITY_EMAIL`·`UNITY_PASSWORD`. Masked로 등록하고, 첫 확인이 끝나면 Protected로 바꾼다.
+- 러너 `config.toml`은 웹 배포와 같은 `/home/ubuntu/game-server` 볼륨을 쓰므로 바꿀 것이 없다.
+
+주의:
+
+- 첫 빌드는 `Library`가 없어 에셋 전체를 임포트하므로 오래 걸린다(제한 3시간). EC2는 4코어·15 GB·스왑 없음이고 DB·백엔드와 같은 서버라, 빌드 중 메모리가 모자라면 서비스 컨테이너가 OOM으로 꺼질 수 있다.
+- 작업 브랜치에서 파이프라인을 수동 실행(Build → Pipelines → Run pipeline)하면 `GAME_RELEASE_DRY_RUN=1`로 빌드·패키징까지만 하고 서버에 올리지 않는다.
+- Linux에서 만든 Setup.exe는 서명이 없고(기존과 같음) 이전 목록 중 마지막 전체 패키지만 이어서 남긴다. 오래된 `.nupkg`는 서버에 남으므로 디스크가 차면 직접 지운다.
+- 수동 베타 업로드도 같은 `win` 채널에 올라가 정식 사용자에게 배포된다. master 배포와 섞지 않는다.
+- 되돌리기: 문제 버전보다 큰 버전으로 이전 커밋을 다시 배포한다(`GAME_VERSION`). Velopack은 낮은 버전으로 내려가지 않는다.
+
 ## 사이트 다운로드·GAME START·자동 업데이트 (S15P31E107-394)
 
 - **다운로드**: 사이트(`frontend/src/lib/release.ts`)가 `/downloads/releases.win.json`에서 마지막 전체 패키지 버전·크기를 읽어 버튼에 보여 주고 `PhoneBooth-win-Setup.exe`를 내려받게 한다. 목록이 없으면 "준비 중"으로 보인다. 새 버전을 올리면 사이트는 다시 배포하지 않아도 바뀐다.

@@ -1,5 +1,5 @@
-# GitLab CI. 백엔드 전용이다. Unity 빌드는 라이선스·캐시 문제로 CI에 두지 않는다.
-# 러너: EC2의 ec2-backend-runner(태그 backend-linux, docker executor).
+# GitLab CI. develop은 백엔드·사이트 배포, master는 Unity Windows 게임 빌드·Velopack 배포(game-release)만 한다.
+# 러너: EC2의 ec2-backend-runner(태그 backend-linux, docker executor). 게임 빌드도 GameCI 이미지로 같은 러너에서 한다.
 # Jira 연동과 MR 템플릿은 .gitlab/ 아래 설정과 브랜치명 티켓 키로 동작하며 이 파일과 무관하다.
 
 stages:
@@ -25,7 +25,7 @@ runner-smoke:
     - javac -version
     - echo "runner=$CI_RUNNER_DESCRIPTION tags=$CI_RUNNER_TAGS"
   rules:
-    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH != "master"
       when: manual
       allow_failure: true
 
@@ -49,7 +49,7 @@ mr-check:
 
 # 백엔드 테스트·빌드. lint는 커밋·푸시 훅이 맡고 CI는 test·bootJar만 한다.
 # backend/ 변경이 있는 MR에서 자동으로 돌아 머지 게이트가 된다(GitLab 설정 'Pipelines must succeed' 필요).
-# develop·master 푸시에서도 실행해 배포용 JAR를 남긴다.
+# develop 푸시에서도 실행해 배포용 JAR를 남긴다. master는 웹을 다시 배포하지 않으므로 돌리지 않는다.
 backend-verify:
   stage: verify
   tags:
@@ -83,8 +83,8 @@ backend-verify:
         - backend/**/*
         - deploy/**/*
         - .gitlab-ci.yml
-    - if: $CI_PIPELINE_SOURCE == "push" && ($CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master")
-    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "develop"
+    - if: $CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH != "master"
 
 # 프런트엔드 lint·페이지 검사·빌드. dist/ 를 artifact로 남겨 이미지 빌드와 배포에 쓴다.
 frontend-verify:
@@ -117,8 +117,8 @@ frontend-verify:
         - frontend/**/*
         - deploy/**/*
         - .gitlab-ci.yml
-    - if: $CI_PIPELINE_SOURCE == "push" && ($CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master")
-    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "develop"
+    - if: $CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH != "master"
 
 # MR에서 Dockerfile이 깨지지 않았는지 이미지 빌드만 해 본다. 배포는 하지 않는다.
 backend-image-check:
@@ -203,7 +203,7 @@ deploy-backend:
         - backend/**/*
         - deploy/**/*
         - .gitlab-ci.yml
-    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH != "master"
       when: manual
 
 # develop 머지마다 게임 소개 사이트(Nginx 이미지)를 같은 compose 프로젝트에 배포한다.
@@ -245,5 +245,47 @@ deploy-frontend:
         - frontend/**/*
         - deploy/**/*
         - .gitlab-ci.yml
+    - if: $CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH != "master"
+      when: manual
+
+# master 머지(develop → master)마다 그 커밋을 Windows 64비트(Mono)로 빌드해 Velopack으로 패키징하고
+# 서버 downloads/ 에 올린다. 사이트 다운로드 버튼과 설치본 자동 업데이트는 같은 releases.win.json을 읽으므로
+# 사이트를 다시 배포하지 않아도 새 버전이 보인다. 절차·라이선스 변수·되돌리기는 docs/development/velopack.md.
+game-release:
+  stage: deploy
+  tags:
+    - backend-linux
+  # ProjectSettings/ProjectVersion.txt 의 에디터 버전과 맞춘다. 버전을 올리면 이 태그도 바꾼다.
+  image: unityci/editor:ubuntu-6000.3.26f1-windows-mono-3.2.2
+  # Library가 없는 첫 빌드는 에셋 전체 임포트로 오래 걸린다.
+  timeout: 3h
+  # 두 master 배포가 같은 작업 폴더와 downloads/ 를 동시에 쓰지 않게 한 번에 하나만 돌린다.
+  resource_group: game-release
+  variables:
+    # 웹 작업(LFS 생략·얕은 clone)과 작업 폴더를 나눠 LFS 본문과 Unity Library를 이 작업만 쓴다.
+    GIT_CLONE_PATH: $CI_BUILDS_DIR/unity-windows/$CI_PROJECT_NAME
+    GIT_STRATEGY: fetch
+    GIT_DEPTH: "1"
+    GIT_SUBMODULE_STRATEGY: none
+    # Library(임포트 캐시)와 .dotnet(vpk)은 다음 배포에서 재사용한다.
+    GIT_CLEAN_FLAGS: -ffdx -e Library/ -e .dotnet/
+    DOWNLOADS_DIR: /home/ubuntu/game-server/downloads
+  script:
+    - test -f "$DOWNLOADS_DIR/releases.win.json" || { echo "러너에 $DOWNLOADS_DIR 볼륨이 없습니다. config.toml volumes 설정을 확인하세요."; exit 1; }
+    - RELEASE_VERSION=$(bash tools/ci/game-release/next-version.sh "$DOWNLOADS_DIR/releases.win.json")
+    - export RELEASE_VERSION
+    - echo "배포 버전 $RELEASE_VERSION ($CI_COMMIT_SHORT_SHA)"
+    - bash tools/ci/game-release/build-windows.sh
+    - bash tools/ci/game-release/publish-velopack.sh
+  environment:
+    name: game-release
+    url: https://k15e107.p.ssafy.io/download
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "master"
+    - if: $CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == "master"
+      when: manual
+    # 다른 브랜치에서 수동 실행하면 빌드·패키징까지만 하고 서버에는 올리지 않는다(첫 설정 확인용).
     - if: $CI_PIPELINE_SOURCE == "web"
       when: manual
+      variables:
+        GAME_RELEASE_DRY_RUN: "1"

@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# GameCI 이미지(unityci/editor:*-windows-mono-*) 안에서 Unity 라이선스를 활성화하고
+# Windows 64비트 Mono 빌드를 Builds/Velopack/PhoneBooth/ 에 만든다.
+# 라이선스는 CI 변수로 받는다: Pro·Build Server면 UNITY_SERIAL·UNITY_EMAIL·UNITY_PASSWORD,
+# Personal이면 UNITY_LICENSE(로컬에서 활성화한 Unity_lic.ulf 전체 내용).
+set -euo pipefail
+
+: "${RELEASE_VERSION:?RELEASE_VERSION이 필요합니다}"
+build_dir=Builds/Velopack/PhoneBooth
+
+# LFS 본문 대신 포인터 파일이 체크아웃되면 Unity는 오류 없이 빈 텍스처·음원으로 빌드한다. 미리 막는다.
+pointers=$(git ls-files -z -- '*.png' '*.wav' '*.fbx' | head -z -n 50 \
+  | xargs -0 -r grep -l -m1 '^version https://git-lfs.github.com/spec' 2>/dev/null || true)
+if [ -n "$pointers" ]; then
+  echo "LFS 본문을 받지 못했습니다(포인터 파일):"; echo "$pointers" | head -5; exit 1
+fi
+
+return_license() {
+  unity-editor -batchmode -nographics -quit -logFile - -returnlicense \
+    -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" || true
+}
+
+if [ -n "${UNITY_SERIAL:-}" ]; then
+  unity-editor -batchmode -nographics -quit -logFile - \
+    -serial "$UNITY_SERIAL" -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD"
+  trap return_license EXIT
+elif [ -n "${UNITY_LICENSE:-}" ]; then
+  # GitLab Masked 변수는 한 줄만 받으므로 ulf(XML)를 Base64로 넣는다. 원문 XML도 받는다.
+  mkdir -p "$HOME/.local/share/unity3d/Unity"
+  ulf="$HOME/.local/share/unity3d/Unity/Unity_lic.ulf"
+  case "$UNITY_LICENSE" in
+    "<"*) printf '%s' "$UNITY_LICENSE" > "$ulf" ;;
+    *) printf '%s' "$UNITY_LICENSE" | base64 -d > "$ulf" ;;
+  esac
+else
+  echo "Unity 라이선스 변수(UNITY_SERIAL 또는 UNITY_LICENSE)가 없습니다. GitLab Settings → CI/CD → Variables에 등록하세요."
+  exit 1
+fi
+
+rm -rf "$build_dir"
+unity-editor -batchmode -nographics -logFile - \
+  -projectPath "$CI_PROJECT_DIR" -buildTarget Win64 \
+  -executeMethod WindowsReleaseBuild.Build -releaseVersion "$RELEASE_VERSION"
+
+test -f "$build_dir/S15P31E107.exe" || { echo "빌드 결과 exe가 없습니다."; exit 1; }
+# 배포 금지 디버그 정보. 패키지에 들어가지 않게 지운다.
+rm -rf "$build_dir"/*_BurstDebugInformation_DoNotShip
+du -sh "$build_dir"
