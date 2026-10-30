@@ -1,8 +1,10 @@
-import { release, requirements } from '../content';
+import { requirements } from '../content';
+import { useRelease } from '../hooks/useRelease';
 import { Button, ButtonLink } from './ui/Button';
 import { Eyebrow, Section } from './ui/Section';
 
 export function Download() {
+  const release = useRelease();
   return (
     <Section id="download">
       <div className="border-ember/40 from-ember/25 via-surface to-surface relative overflow-hidden rounded-xl border bg-gradient-to-br p-6 sm:p-12">
@@ -13,19 +15,22 @@ export function Download() {
               공장에 들어갈 준비
             </h2>
             <p className="text-fog mt-5 max-w-lg leading-relaxed">
-              {release.downloadUrl
-                ? '설치 파일을 받아 실행하면 바로 플레이할 수 있습니다.'
+              {release
+                ? '설치 파일을 받아 실행하면 설치가 끝나는 대로 게임이 켜집니다. 다음부터는 사이트의 GAME START 버튼으로 바로 실행되고, 새 버전은 게임이 알아서 받습니다.'
                 : '설치 파일을 받아 실행하면 바로 플레이할 수 있습니다. 지금은 테스트 빌드를 준비하고 있으며, 공개되는 즉시 이곳에서 받을 수 있습니다.'}
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-              {release.downloadUrl ? (
+              {release ? (
                 <ButtonLink href={release.downloadUrl} download>
-                  Windows용 다운로드{release.version ? ` · ${release.version}` : ''}
+                  Windows용 다운로드 · {release.version}
                 </ButtonLink>
               ) : (
                 <Button disabled>Windows용 다운로드 · 준비 중</Button>
               )}
-              <span className="text-fog text-sm">무료 · 한국어 · 1~4인</span>
+              <span className="text-fog text-sm">
+                무료 · 한국어 · 1~4인
+                {release && ` · ${Math.round(release.sizeBytes / 1024 / 1024)} MB`}
+              </span>
             </div>
           </div>
 

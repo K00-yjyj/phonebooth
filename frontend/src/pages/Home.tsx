@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom';
 import { Hero } from '../components/Hero';
 import { NoticeList } from '../components/NoticeList';
 import { RankingTable } from '../components/RankingTable';
-import { release } from '../content';
 import { useApi } from '../hooks/useApi';
+import { useRelease } from '../hooks/useRelease';
 import { siteApi } from '../lib/site';
 
 function Preview({ title, to, children }: { title: string; to: string; children: ReactNode }) {
@@ -27,6 +27,7 @@ function Preview({ title, to, children }: { title: string; to: string; children:
 
 export function Home() {
   const state = useApi(siteApi.home);
+  const release = useRelease();
   const status =
     state.status === 'loading'
       ? '불러오는 중…'
@@ -130,7 +131,7 @@ export function Home() {
             >
               <h2 className="font-bold">Windows 다운로드</h2>
               <p className="text-fog mt-2 text-sm">
-                {release.downloadUrl ? '설치 파일 받기 →' : '테스트 빌드 준비 중 →'}
+                {release ? `설치 파일 받기 · ${release.version} →` : '테스트 빌드 준비 중 →'}
               </p>
             </Link>
           </div>

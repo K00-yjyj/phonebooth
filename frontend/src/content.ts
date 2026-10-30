@@ -27,12 +27,6 @@ export const navLinks = [
   { href: '/guide', label: '가이드' },
 ] as const;
 
-// 배포 파일이 생기면 downloadUrl 에 주소를 넣는다. null 이면 "준비 중"으로 표시한다.
-export const release: { version: string | null; downloadUrl: string | null } = {
-  version: null,
-  downloadUrl: null,
-};
-
 export const pillars: { title: string; body: string; icon: IconName }[] = [
   {
     title: '흩어진 수리 장치',

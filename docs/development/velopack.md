@@ -59,9 +59,15 @@
 | 버전 | 기준 커밋 | 올린 날 |
 | --- | --- | --- |
 | 1.0.2-beta.1 | `develop` 7d44a704(베타 서버 확인 S15P31E107-392 포함) | 2026-10-30 |
+| 1.0.2-beta.2 | S15P31E107-394 브랜치(GAME START 주소 등록·자동 업데이트) | 2026-10-30 |
+
+## 사이트 다운로드·GAME START·자동 업데이트 (S15P31E107-394)
+
+- **다운로드**: 사이트(`frontend/src/lib/release.ts`)가 `/downloads/releases.win.json`에서 마지막 전체 패키지 버전·크기를 읽어 버튼에 보여 주고 `PhoneBooth-win-Setup.exe`를 내려받게 한다. 목록이 없으면 "준비 중"으로 보인다. 새 버전을 올리면 사이트는 다시 배포하지 않아도 바뀐다.
+- **GAME START**: 설치·업데이트 때 `VelopackStartup`이 `HKCU\Software\Classes\phonebooth`에 `"<설치 폴더>\current\S15P31E107.exe" "%1"`을 등록하고, 제거 때 지운다. 사이트 버튼은 `phonebooth://play`를 연다. 프로젝트가 .NET Standard 프로필이라 레지스트리는 `reg.exe`로 쓴다.
+- **자동 업데이트**: 설치본은 켜질 때 백그라운드에서 `https://k15e107.p.ssafy.io/downloads/`를 확인해 새 버전을 받아 두고, 다음 실행 때 Velopack이 적용한다. 1.0.2-beta.1에는 이 기능이 없어 beta.2를 한 번 새로 설치해야 한다.
+- 위 코드는 `UNITY_STANDALONE_WIN && !UNITY_EDITOR` 안이라 에디터 컴파일로는 검사되지 않는다. 고치면 Windows 빌드까지 해서 확인한다.
 
 ## 다음 단계
 
-1. 게임이 켜질 때 `https://k15e107.p.ssafy.io/downloads/`에서 새 버전을 확인하고 받는 코드(`UpdateManager`)를 넣는다. 지금 설치본은 업데이트를 확인하지 않는다.
-2. 설치 시 `phonebooth://play` 주소를 Windows에 등록하고 제거 시 해제한다(Velopack 설치·제거 훅). 사이트 GAME START 버튼이 이 주소를 쓴다.
-3. 사이트 다운로드 페이지를 `downloads/PhoneBooth-win-Setup.exe`로 연결한다.
+1. 코드 서명 인증서를 붙여 설치할 때 SmartScreen 경고를 없앤다.
