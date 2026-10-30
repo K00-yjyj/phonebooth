@@ -44,6 +44,10 @@ namespace FactoryEscape.Monster
         private MonsterWaypoint _patrolWaypoint;
         private float _patrolPauseLeft;
 
+        // 추격 스태미너. 전속력으로 쫓는 동안 줄고 바닥나면 지친 속도로 쫓는다. 플레이어와 달리 누적 페널티는 없다.
+        private float _chaseStamina;
+        private bool _chaseTired;
+
         // 학습 결정이 정한 매복 시간. 방에 도착하면 그만큼 서서 기다린다(보고 들으면 평소처럼 반응).
         private float _ambushSeconds;
         private float _mimicUntil;
@@ -105,6 +109,9 @@ namespace FactoryEscape.Monster
 
         // 목소리를 흉내 내는 중. 봇·플레이어 쪽에서 동료 단서로 착각하는 데 쓴다.
         public bool IsMimicking => Time.time < _mimicUntil;
+
+        public float ChaseStamina => _chaseStamina;
+        public bool IsChaseTired => _chaseTired;
         public float AppearedTime => _appearedTime;
         public MonsterSettings Settings => _settings;
 
@@ -112,6 +119,7 @@ namespace FactoryEscape.Monster
         {
             _agent = GetComponent<NavMeshAgent>();
             _renderers = GetComponentsInChildren<Renderer>();
+            _chaseStamina = _settings.ChaseStamina;
         }
 
         private void Start()
@@ -219,7 +227,7 @@ namespace FactoryEscape.Monster
             if (State != MonsterState.Chase)
             {
                 State = MonsterState.Chase;
-                _agent.speed = _settings.ChaseSpeed;
+                _agent.speed = _chaseTired ? _settings.TiredChaseSpeed : _settings.ChaseSpeed;
                 _stareTimeLeft = 0f;
                 _attackWindupLeft = 0f;
                 _attackPauseLeft = 0f;
@@ -243,6 +251,7 @@ namespace FactoryEscape.Monster
         private void Update()
         {
             CoolInterest();
+            UpdateChaseStamina();
             if (UpdateStare())
             {
                 return;
@@ -474,6 +483,43 @@ namespace FactoryEscape.Monster
             }
 
             return nearest;
+        }
+
+        // 전속력 추격 중에만 줄고, 그 밖(순찰·조사·수색·지친 추격·공격 동작)에는 찬다.
+        // 바닥나면 지친 속도로 쫓다가 기준만큼 차면 다시 전속력. 플레이어 110·탈진 페널티와 짝을 이루는 괴물 100·페널티 없음.
+        private void UpdateChaseStamina()
+        {
+            bool sprinting =
+                State == MonsterState.Chase
+                && !_chaseTired
+                && _attackWindupLeft <= 0f
+                && _attackPauseLeft <= 0f
+                && !IsInVent;
+            if (sprinting)
+            {
+                _chaseStamina -= _settings.ChaseStaminaDrainPerSecond * Time.deltaTime;
+                if (_chaseStamina <= 0f)
+                {
+                    _chaseStamina = 0f;
+                    _chaseTired = true;
+                    _agent.speed = _settings.TiredChaseSpeed;
+                }
+
+                return;
+            }
+
+            _chaseStamina = Mathf.Min(
+                _settings.ChaseStamina,
+                _chaseStamina + _settings.ChaseStaminaRecoveryPerSecond * Time.deltaTime
+            );
+            if (_chaseTired && _chaseStamina >= _settings.ChaseStaminaToResume)
+            {
+                _chaseTired = false;
+                if (State == MonsterState.Chase)
+                {
+                    _agent.speed = _settings.ChaseSpeed;
+                }
+            }
         }
 
         private void UpdateChase()
