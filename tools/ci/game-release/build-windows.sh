@@ -33,8 +33,19 @@ if [ -n "${UNITY_SERIAL:-}" ]; then
   trap return_license EXIT
 elif [ -n "${UNITY_EMAIL:-}" ] && [ -n "${UNITY_PASSWORD:-}" ]; then
   # Unity 6은 다른 기기에서 만든 ulf를 기기 정보가 달라 거부한다. 계정 로그인으로 이 컨테이너에 활성화한다.
-  "$licensing_client" --activate-all --include-personal --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD"
   trap deactivate_personal EXIT
+  status=0
+  "$licensing_client" --activate-all --include-personal --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" \
+    || status=$?
+  # batchmode 빌드에는 headless 권한이 필요하다. 없으면 Unity가 원인 없이 "라이선스 없음"만 남기므로 여기서 멈춘다.
+  if ! "$licensing_client" --showEntitlements 2>&1 | grep -q 'com.unity.editor.headless'; then
+    echo "Unity 계정 활성화 실패(종료 코드 $status). 받은 권한 목록:"
+    "$licensing_client" --showEntitlements 2>&1 | tail -n 20 || true
+    echo "라이선스 클라이언트 로그:"
+    tail -n 40 "$HOME/.config/unity3d/Unity/Unity.Licensing.Client.log" 2>/dev/null \
+      | grep -v -i -E 'password|token' || true
+    exit 1
+  fi
 elif [ -n "${UNITY_LICENSE:-}" ]; then
   # GitLab Masked 변수는 한 줄만 받으므로 ulf(XML)를 Base64로 넣는다. 원문 XML도 받는다.
   mkdir -p "$HOME/.local/share/unity3d/Unity"
