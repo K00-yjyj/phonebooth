@@ -15,7 +15,7 @@ const { default: App } = await server.ssrLoadModule('/src/App.tsx');
 const { AuthProvider } = await server.ssrLoadModule('/src/lib/auth.tsx');
 const { Pagination } = await server.ssrLoadModule('/src/components/ui/Pagination.tsx');
 const { NoticeList } = await server.ssrLoadModule('/src/components/NoticeList.tsx');
-const { pageIndex } = await server.ssrLoadModule('/src/lib/site.ts');
+const { pageIndex, splitContent } = await server.ssrLoadModule('/src/lib/site.ts');
 
 function render(path, component = createElement(App)) {
   return renderToStaticMarkup(
@@ -36,8 +36,8 @@ for (const [path, heading] of [
   ['/board', '자유게시판'],
   ['/board/1', '자유게시판'],
   ['/board/write', '글쓰기'],
+  ['/gallery', '갤러리'],
   ['/ranking', '랭킹'],
-  ['/media', '미디어'],
   ['/guide', '플레이 가이드'],
   ['/download', '다운로드'],
   ['/unknown-page', '페이지를 찾을 수 없습니다.'],
@@ -53,7 +53,7 @@ for (const [path, heading] of [
 
 test('home contains previews and links without the full detail sections', () => {
   const html = render('/');
-  for (const path of ['/about', '/notices', '/ranking', '/media', '/guide', '/download']) {
+  for (const path of ['/about', '/notices', '/ranking', '/gallery', '/guide', '/download']) {
     assert.ok(html.includes(`href="${path}"`));
   }
   assert.doesNotMatch(html, /id="(?:about|media|guide|download|faq)"/);
@@ -108,4 +108,17 @@ test('invalid URL page numbers fall back to the first page', () => {
     assert.equal(pageIndex(new URLSearchParams({ page: value })), 0);
   }
   assert.equal(pageIndex(new URLSearchParams({ page: '3' })), 2);
+});
+
+test('inline image lines become images only for uploaded board images', () => {
+  const url = '/board/images/0f8fad5b-d9cb-469f-a165-70867728950e.png';
+  assert.deepEqual(splitContent(`앞 문단\n![](${url})\n뒤 문단`), [
+    { kind: 'text', text: '앞 문단' },
+    { kind: 'image', url },
+    { kind: 'text', text: '뒤 문단' },
+  ]);
+  // 외부 주소나 다른 경로는 이미지로 바꾸지 않고 글자 그대로 둔다.
+  for (const line of ['![](https://evil.example/x.png)', '![](/board/images/../x.png)']) {
+    assert.deepEqual(splitContent(line), [{ kind: 'text', text: line }]);
+  }
 });

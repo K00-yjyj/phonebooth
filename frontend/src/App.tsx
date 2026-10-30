@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Footer } from './components/Footer';
 import { Nav } from './components/Nav';
 import { Home } from './pages/Home';
@@ -9,7 +9,6 @@ import { GameInfo } from './pages/GameInfo';
 import { Notices } from './pages/Notices';
 import { NoticeDetail } from './pages/NoticeDetail';
 import { Rankings } from './pages/Rankings';
-import { MediaPage } from './pages/MediaPage';
 import { Guide } from './pages/Guide';
 import { DownloadPage } from './pages/DownloadPage';
 import { NotFound } from './pages/NotFound';
@@ -17,13 +16,14 @@ import { NoticeWrite } from './pages/NoticeWrite';
 import { Board } from './pages/Board';
 import { BoardPost } from './pages/BoardPost';
 import { BoardWrite } from './pages/BoardWrite';
+import { Gallery } from './pages/Gallery';
 import { navLinks, site } from './content';
 
 const legacyPaths: Record<string, string> = {
   '#about': '/about',
   '#notices': '/notices',
   '#ranking': '/ranking',
-  '#media': '/media',
+  '#media': '/gallery',
   '#guide': '/guide',
   '#download': '/download',
   '#faq': '/guide#faq',
@@ -77,8 +77,10 @@ function App() {
         <Route path="/board/write" element={<BoardWrite />} />
         <Route path="/board/:id" element={<BoardPost />} />
         <Route path="/board/:id/edit" element={<BoardWrite />} />
+        <Route path="/gallery" element={<Gallery />} />
         <Route path="/ranking" element={<Rankings />} />
-        <Route path="/media" element={<MediaPage />} />
+        {/* 미디어는 갤러리로 합쳤다. 예전 링크는 갤러리로 보낸다. */}
+        <Route path="/media" element={<Navigate to="/gallery" replace />} />
         <Route path="/guide" element={<Guide />} />
         <Route path="/download" element={<DownloadPage />} />
         <Route path="/login" element={<Login />} />

@@ -1,5 +1,6 @@
 // 페이지 문구. 게임 규칙은 docs/design/game-design.md를 따른다.
 // 이미지는 docs/development/images 의 실제 플레이 화면을 WebP로 변환한 것이다(public/media/).
+// media 는 갤러리의 공식 스크린샷이다.
 import type { IconName } from './components/Icon';
 
 export const site = {
@@ -21,8 +22,8 @@ export const navLinks = [
   { href: '/about', label: '게임소개' },
   { href: '/notices', label: '공지사항' },
   { href: '/board', label: '자유게시판' },
+  { href: '/gallery', label: '갤러리' },
   { href: '/ranking', label: '랭킹' },
-  { href: '/media', label: '미디어' },
   { href: '/guide', label: '가이드' },
 ] as const;
 
