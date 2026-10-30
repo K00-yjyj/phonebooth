@@ -10,6 +10,7 @@
 - Git LFS 설정: `.gitattributes`, `docs/development/git-lfs.md`
 - 투명 미로 기믹방: `GlassMazeRoom_A`·`GlassMazeStation` 프리팹, `Missions/GlassMazeMission.cs`, `Rooms/Editor/GlassMazeRoomBuilder.cs`
 - 호러 키트 맵: `Prefabs/Rooms/HorrorKit/`(부품·변환 방·계단실), `Data/Rooms/RoomCatalog_Horror`, `Rooms/Editor/HorrorKit*.cs`
+- 오피스 키트 맵: `Prefabs/Rooms/OfficeKit/`(부품·변환 방), `Data/Rooms/RoomCatalog_Office`, `Rooms/Editor/OfficeKitMapBuilder.cs`
 - 플레이어·괴물 캐릭터 외형 모델: `Art/Models/`의 `BaseWorker*`·`ToolBelt`·`RustyHook`, `Prefabs/Players/BaseWorkerFullGearBoots/` (프리팹 동작·컴포넌트는 각 담당 영역)
 
 ## 한 일
@@ -30,3 +31,4 @@
 - S15P31E107-354 웹 자유게시판(글·댓글, 수정은 작성자·삭제는 작성자와 관리자)과 관리자 전용 공지 작성·수정·삭제(성웅 님 영역 웹·백엔드)
 - S15P31E107-364 환풍구 후보 검사가 교체될 자기 자리 철문에 막히던 문제 수정, 민짜 벽이 없는 복도는 다른 방 벽을 복제(300판 기준 12개 채움 178→266판, 0개 판 제거, 수원 님 영역 환풍구 코드)
 - S15P31E107-365 스테이지별 최대 미션 수 7/8/8→9/10/10(성웅 님 영역 `MissionSettings`), 맵 아이템 수 1.5배(Square 18·Long 20·LargeSquare 23개)와 회복 캔 층당 3개
+- S15P31E107-372 오피스 팩으로 맵 테마 추가(호러 방 14종 배치 그대로 벽·바닥·천장 교체, 4m 천장·형광등·사무 가구 잡동사니, `OfficeKitMapBuilder`·`RoomCatalog_Office`), `Gameplay` 맵 생성기가 판마다 시드로 공장·오피스를 반반 선택(성웅 님 영역 씬 설정 5줄)

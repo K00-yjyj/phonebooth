@@ -147,8 +147,21 @@ public sealed class TempMapGenerator : MonoBehaviour
         public OpenDoor Partner;
     }
 
+    // 판마다 시드로 고르는 맵 테마(공장·오피스 등). 다른 테마와 비교한 뽑힐 확률이 Weight다.
+    [System.Serializable]
+    private sealed class CatalogChoice
+    {
+        public RoomCatalog Catalog;
+
+        [Min(0f)]
+        public float Weight = 1f;
+    }
+
     [SerializeField]
-    private RoomCatalog _catalog;
+    private RoomCatalog _catalog; // 테마 목록이 비어 있을 때 쓰는 기본 카탈로그
+
+    [SerializeField]
+    private CatalogChoice[] _catalogChoices = System.Array.Empty<CatalogChoice>();
 
     [SerializeField]
     private bool _generateOnAwake; // 혼자 테스트하는 씬(ProcGenTest)에서만 켠다
@@ -185,7 +198,7 @@ public sealed class TempMapGenerator : MonoBehaviour
     internal static void Generate(int seed, bool bakeNavMesh)
     {
         var generator = _instance != null ? _instance : FindAnyObjectByType<TempMapGenerator>();
-        var catalog = generator != null ? generator._catalog : null;
+        var catalog = generator != null ? generator.PickCatalog(seed) : null;
         if (catalog == null || catalog.ClosedDoorWall == null || catalog.PlainWall == null)
         {
             Debug.LogError(
@@ -229,7 +242,7 @@ public sealed class TempMapGenerator : MonoBehaviour
                 {
                     Build(catalog, layout, rooms, doors, random, bakeNavMesh, out var spawnReport);
                     Debug.Log(
-                        $"[TempMapGenerator] seed={seed + attempt} (시도 {attempt + 1}회) 맵 종류 {layout.Name} {layout.Width}x{layout.Depth}칸\n{report}{spawnReport}"
+                        $"[TempMapGenerator] seed={seed + attempt} (시도 {attempt + 1}회) 테마 {catalog.name} 맵 종류 {layout.Name} {layout.Width}x{layout.Depth}칸\n{report}{spawnReport}"
                     );
                     return;
                 }
@@ -243,6 +256,38 @@ public sealed class TempMapGenerator : MonoBehaviour
         Debug.LogError(
             $"[TempMapGenerator] seed={seed}부터 모든 맵 종류로 {MaxAttempts}회씩 시도했지만 맵 생성 실패"
         );
+    }
+
+    // 테마도 시드로 골라 모든 피어가 같은 테마를 만든다.
+    private RoomCatalog PickCatalog(int seed)
+    {
+        var choices = _catalogChoices
+            .Where(c => c != null && c.Catalog != null && c.Weight > 0f)
+            .ToList();
+        if (choices.Count == 0)
+        {
+            return _catalog;
+        }
+
+        // 시드는 접속 시각이라 판마다 조금씩만 다르고, System.Random의 첫 값은 비슷한 시드끼리 비슷하게 나온다.
+        // 그대로 쓰면 테마가 번갈아 나오거나 한쪽으로 몰리므로 시드를 해시로 섞는다(murmur3 마무리 단계).
+        uint hash = unchecked((uint)seed * 0x9E3779B1u);
+        hash ^= hash >> 16;
+        hash = unchecked(hash * 0x85EBCA6Bu);
+        hash ^= hash >> 13;
+        hash = unchecked(hash * 0xC2B2AE35u);
+        hash ^= hash >> 16;
+        double pick = hash / 4294967296.0 * choices.Sum(c => c.Weight);
+        foreach (var choice in choices)
+        {
+            pick -= choice.Weight;
+            if (pick < 0)
+            {
+                return choice.Catalog;
+            }
+        }
+
+        return choices[choices.Count - 1].Catalog;
     }
 
     // 가중치에 비례해 고른 맵 종류를 맨 앞에 두고, 나머지는 목록 순서대로 뒤에 둔다.
