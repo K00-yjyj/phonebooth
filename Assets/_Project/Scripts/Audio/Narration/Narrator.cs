@@ -7,6 +7,7 @@ using FactoryEscape.Networking;
 using FactoryEscape.Player;
 using FactoryEscape.UI;
 using TMPro;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Localization.Settings;
 using UnityEngine.SceneManagement;
@@ -49,8 +50,11 @@ namespace FactoryEscape.Audio.Narration
         private bool _announcedStart;
         private bool _announcedLastSurvivor;
         private bool _roundOver;
+        private bool _localDead;
+        private int _aliveCount;
         private float _nextWrongInputAt;
         private float _nextDeathPoll;
+        private float _nextAliveCountAt;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void HookSceneLoads()
@@ -130,6 +134,16 @@ namespace FactoryEscape.Audio.Narration
                 _nextDeathPoll = Time.time + DeathPollSeconds;
                 PollDeaths();
             }
+
+            float interval = _script.AliveCountIntervalSeconds;
+            if (_announcedStart && !_roundOver && interval > 0f && Time.time >= _nextAliveCountAt)
+            {
+                _nextAliveCountAt = Time.time + interval;
+                if (_aliveCount > 0)
+                {
+                    Enqueue(NarrationCue.AliveCount, _aliveCount);
+                }
+            }
         }
 
         private void OnEntryDoorOpened()
@@ -140,6 +154,7 @@ namespace FactoryEscape.Audio.Narration
             }
 
             _announcedStart = true;
+            _nextAliveCountAt = Time.time + _script.AliveCountIntervalSeconds;
             var director = MissionDirector.Instance;
             bool nextZone =
                 director != null && director.Difficulty > director.Settings.DifficultyForRound(0);
@@ -199,6 +214,15 @@ namespace FactoryEscape.Audio.Narration
                 return;
             }
 
+            // 내가 죽으면 하던 안내를 끊고, 이후로는 결과 안내만 듣는다.
+            bool localDead = IsLocalPlayerDead();
+            if (localDead && !_localDead)
+            {
+                Interrupt();
+            }
+
+            _localDead = localDead;
+
             var players = FindObjectsByType<PlayerHealth>(FindObjectsSortMode.None);
             int alive = 0;
             bool lost = false;
@@ -223,6 +247,7 @@ namespace FactoryEscape.Audio.Narration
                 _alive[player] = isAlive;
             }
 
+            _aliveCount = alive;
             if (!lost || alive == 0)
             {
                 return;
@@ -238,8 +263,24 @@ namespace FactoryEscape.Audio.Narration
             Enqueue(NarrationCue.WorkerLost);
         }
 
+        private static bool IsLocalPlayerDead()
+        {
+            var network = NetworkManager.Singleton;
+            var player = network != null ? network.LocalClient?.PlayerObject : null;
+            return player != null
+                && player.TryGetComponent(out PlayerHealth health)
+                && health.IsDead;
+        }
+
+        // 생존 인원 안내는 completed 자리에 생존 인원을 넣는다(대사 {0}, 녹음 Count).
         private void Enqueue(NarrationCue cue, int completed = 0, int target = 0)
         {
+            bool result = cue == NarrationCue.EscapeSucceeded || cue == NarrationCue.EscapeFailed;
+            if (_localDead && !result)
+            {
+                return;
+            }
+
             // 같은 안내가 밀려 있으면 최신 값으로 바꾼다.
             _queue.RemoveAll(request => request.Cue == cue);
             if (_queue.Count >= MaxQueued)

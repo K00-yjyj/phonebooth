@@ -236,7 +236,8 @@ namespace FactoryEscape.UI
                             point,
                             20f,
                             mission.Completed,
-                            true
+                            true,
+                            false
                         );
                     }
                 }

@@ -13,5 +13,6 @@ namespace FactoryEscape.Audio.Narration
         LastSurvivor,
         EscapeSucceeded,
         EscapeFailed,
+        AliveCount,
     }
 }

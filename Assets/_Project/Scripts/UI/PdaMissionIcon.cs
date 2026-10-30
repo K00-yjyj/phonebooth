@@ -37,13 +37,19 @@ namespace FactoryEscape.UI
             Vector2 center,
             float radius,
             bool completed,
-            bool marker = false
+            bool marker = false,
+            bool check = true
         )
         {
             Color tint = PdaMissionMarker.Tint(kind);
             if (completed)
             {
-                tint *= new Color(0.82f, 0.82f, 0.82f, 1f);
+                tint = PdaMissionMarker.CompletedColor(tint);
+                // 체크 없이 그리는 지도 표식은 더 어둡게 해서 밝기만으로 구분되게 한다.
+                if (!check)
+                {
+                    tint *= new Color(0.7f, 0.7f, 0.7f, 1f);
+                }
             }
             if (marker)
             {
@@ -215,12 +221,19 @@ namespace FactoryEscape.UI
                     break;
             }
 
-            if (completed)
+            // 흐린 아이콘 위 한가운데에 큰 체크를 그린다. 어두운 테두리를 먼저 깔아 어느 색 위에서도 보이게 한다.
+            if (completed && check)
             {
-                Vector2 tick = center + new Vector2(1.1f, -0.7f) * radius;
+                var outline = new Color(0.01f, 0.03f, 0.02f);
                 var checkColor = new Color(0.54f, 1f, 0.73f);
-                Stroke(mesh, tick, radius, -0.2f, 0f, -0.03f, -0.2f, checkColor, width);
-                Stroke(mesh, tick, radius, -0.03f, -0.2f, 0.35f, 0.25f, checkColor, width);
+                float checkWidth = width * 1.6f;
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    Color color = pass == 0 ? outline : checkColor;
+                    float stroke = pass == 0 ? checkWidth * 1.9f : checkWidth;
+                    Stroke(mesh, center, radius, -0.6f, 0.02f, -0.16f, -0.45f, color, stroke);
+                    Stroke(mesh, center, radius, -0.16f, -0.45f, 0.66f, 0.55f, color, stroke);
+                }
             }
         }
 

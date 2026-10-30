@@ -275,9 +275,10 @@ namespace FactoryEscape.UI
                 var label = _missionLabels[count++];
                 label.gameObject.SetActive(true);
                 label.text = marker.Number.ToString("00");
+                var labelColor = new Color(0.33f, 1f, 0.63f);
                 label.color = marker.Completed
-                    ? new Color(0.27f, 0.82f, 0.52f)
-                    : new Color(0.33f, 1f, 0.63f);
+                    ? PdaMissionMarker.CompletedColor(labelColor)
+                    : labelColor;
                 label.rectTransform.anchoredPosition =
                     _map.MissionPoint(marker.Position) + Vector2.down * 36f;
             }

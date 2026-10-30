@@ -4,7 +4,7 @@ using UnityEngine;
 namespace FactoryEscape.Audio.Narration
 {
     // 안내 방송 대본과 재생 설정. Resources/Narration 에셋 하나만 읽는다.
-    // 대사의 {0}은 완료한 작업 수, {1}은 목표 수, {2}는 남은 작업 수로 바뀐다.
+    // 대사의 {0}은 완료한 작업 수, {1}은 목표 수, {2}는 남은 작업 수로 바뀐다. 생존 인원 안내는 {0}이 생존 인원이다.
     [CreateAssetMenu(menuName = "Factory Escape/Narration Script", fileName = "Narration")]
     public sealed class NarrationScript : ScriptableObject
     {
@@ -67,6 +67,10 @@ namespace FactoryEscape.Audio.Narration
         [SerializeField, Min(0f)]
         private float _wrongInputCooldownSeconds = 20f;
 
+        // 문이 열린 뒤 이 간격마다 생존 인원을 안내한다. 0이면 하지 않는다.
+        [SerializeField, Min(0f)]
+        private float _aliveCountIntervalSeconds = 60f;
+
         [SerializeField]
         private Line[] _lines = Array.Empty<Line>();
 
@@ -80,6 +84,7 @@ namespace FactoryEscape.Audio.Narration
         public float GapSeconds => _gapSeconds;
         public int ProgressEvery => _progressEvery;
         public float WrongInputCooldownSeconds => _wrongInputCooldownSeconds;
+        public float AliveCountIntervalSeconds => _aliveCountIntervalSeconds;
 
         public static NarrationScript Load()
         {

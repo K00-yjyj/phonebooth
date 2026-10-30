@@ -7,6 +7,7 @@ using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace FactoryEscape.UI
@@ -14,8 +15,17 @@ namespace FactoryEscape.UI
     // 로비 화면. 왼쪽은 참가 코드·닉네임·음성 볼륨, 오른쪽은 계약서와 인원수만큼의 도장 칸이다.
     public sealed class LobbyView : MonoBehaviour
     {
+        private const string SettingsSceneName = "Settings";
+
+        // 설정 씬 캔버스를 로비 화면 위에 그린다.
+        private const int SettingsSortingOrder = 100;
+
         [SerializeField]
         private LobbyRoster _roster;
+
+        // 설정 씬은 자기 EventSystem을 가져서, 설정이 열린 동안에는 로비 것을 꺼 둔다.
+        [SerializeField]
+        private GameObject _eventSystem;
 
         [Header("Players")]
         [SerializeField]
@@ -36,6 +46,9 @@ namespace FactoryEscape.UI
         [SerializeField]
         private Button _leaveButton;
 
+        [SerializeField]
+        private Button _settingsButton;
+
         [Header("Contract")]
         [SerializeField]
         private TMP_Text _title;
@@ -51,6 +64,7 @@ namespace FactoryEscape.UI
         private Button _startButton;
 
         private readonly List<LobbyPlayerRow> _rows = new List<LobbyPlayerRow>();
+        private bool _settingsOpen;
 
         private void Start()
         {
@@ -61,6 +75,9 @@ namespace FactoryEscape.UI
             LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
             _copyButton.onClick.AddListener(CopyJoinCode);
             _leaveButton.onClick.AddListener(Leave);
+            _settingsButton.onClick.AddListener(OpenSettings);
+            SceneManager.sceneLoaded += OnSceneLoaded;
+            SceneManager.sceneUnloaded += OnSceneUnloaded;
             for (var i = 0; i < _stampSlots.Length; i++)
             {
                 var index = i;
@@ -79,6 +96,57 @@ namespace FactoryEscape.UI
             }
 
             LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            SceneManager.sceneUnloaded -= OnSceneUnloaded;
+        }
+
+        // 로비는 네트워크 세션 중이라 씬을 바꾸면 안 된다. 설정 씬을 로비 위에 겹쳐 연다.
+        private void OpenSettings()
+        {
+            if (_settingsOpen)
+            {
+                return;
+            }
+
+            _settingsOpen = true;
+            _eventSystem.SetActive(false);
+            SceneManager.LoadSceneAsync(SettingsSceneName, LoadSceneMode.Additive);
+        }
+
+        // 설정 씬 카메라의 AudioListener가 로비 카메라 것과 겹치지 않게 끈다.
+        private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (scene.name != SettingsSceneName || mode != LoadSceneMode.Additive)
+            {
+                return;
+            }
+
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                foreach (var listener in root.GetComponentsInChildren<AudioListener>())
+                {
+                    listener.enabled = false;
+                }
+
+                foreach (var canvas in root.GetComponentsInChildren<Canvas>())
+                {
+                    if (canvas.isRootCanvas)
+                    {
+                        canvas.sortingOrder = SettingsSortingOrder;
+                    }
+                }
+            }
+        }
+
+        private void OnSceneUnloaded(Scene scene)
+        {
+            if (scene.name != SettingsSceneName || !_settingsOpen)
+            {
+                return;
+            }
+
+            _settingsOpen = false;
+            _eventSystem.SetActive(true);
         }
 
         private void OnLocaleChanged(Locale locale)
@@ -127,6 +195,7 @@ namespace FactoryEscape.UI
             _joinCode.text = string.Format(Translate("contractJoinCode"), NetworkSession.JoinCode);
             _copyButton.GetComponentInChildren<TMP_Text>().text = Translate("contractCopy");
             _leaveButton.GetComponentInChildren<TMP_Text>().text = Translate("lobbyLeave");
+            _settingsButton.GetComponentInChildren<TMP_Text>().text = Translate("settings");
             _playerCount.text = string.Format(
                 Translate("contractPlayers"),
                 _roster.Members.Count,
