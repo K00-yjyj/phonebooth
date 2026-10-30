@@ -16,6 +16,14 @@ namespace FactoryEscape.Audio
         private const float InventoryLossDelay = 0.2f;
         private const float ExhaustedBreathSeconds = 1.5f;
 
+        // 원격 피어는 스태미나를 네트워크 틱마다 받고 프레임이 끊기면 한 번에 많이 회복돼, 0인 순간을 놓칠 수 있다.
+        // 달리기 소모(초당 20) 기준 약 0.25초 전부터 탈진으로 본다.
+        private const float ExhaustedStaminaRatio = 0.05f;
+
+        // 이만큼 회복하면 숨소리를 줄여 끈다. 탈진 페널티 최저 상한(50%)보다 낮아야 항상 닿는다.
+        private const float RecoveredStaminaRatio = 0.45f;
+        private const float BreathFadeSeconds = 2f;
+
         // FirstPersonPlayerController 의 WalkNoiseDistance / RunNoiseDistance 와 같은 값.
         // 한쪽만 바꾸면 들리는 발소리와 괴물이 듣는 소음이 어긋난다.
         private const float WalkStrideDistance = 1.6f;
@@ -79,6 +87,7 @@ namespace FactoryEscape.Audio
         private AudioSource _footstepSource;
         private AudioSource _localSource;
         private AudioSource _breathingSource;
+        private AudioVolumeBinding _breathingVolume;
 
         private bool _wasDead;
         private bool _wasChased;
@@ -93,6 +102,8 @@ namespace FactoryEscape.Audio
         private float _inventoryLossAt;
         private bool _recoveringFromExhaustion;
         private float _exhaustedAt;
+        private bool _breathFading;
+        private float _breathFadeAt;
         private Vector3 _lastFootstepPosition;
         private bool _footstepTracking;
         private float _distanceSinceFootstep;
@@ -111,6 +122,7 @@ namespace FactoryEscape.Audio
             _footstepSource.maxDistance = 24f;
             _localSource = CreateSource("PlayerSfxLocal", 0f);
             _breathingSource = CreateSource("PlayerSfxBreathing", 1f);
+            _breathingVolume = _breathingSource.GetComponent<AudioVolumeBinding>();
         }
 
         private void OnEnable()
@@ -427,6 +439,7 @@ namespace FactoryEscape.Audio
             PlayOneShot(_worldSource, _itemDropClip);
         }
 
+        // 달리기 입력은 복제되지 않고 스태미나만 복제된다. 관전자를 포함한 모든 피어가 같은 소리를 듣도록 스태미나만 본다.
         private void UpdateBreathing()
         {
             if (_controller.IsDead)
@@ -436,11 +449,22 @@ namespace FactoryEscape.Audio
             }
 
             float staminaRatio = _controller.StaminaRatio;
-            if (!_recoveringFromExhaustion && staminaRatio <= EmptyChargeThreshold)
+            if (staminaRatio <= ExhaustedStaminaRatio)
             {
-                _recoveringFromExhaustion = true;
-                _exhaustedAt = Time.unscaledTime;
-                PlayLoop(_breathingSource, _exhaustedBreathClip);
+                // 회복 중에 다시 탈진하면 거친 숨부터 다시 시작한다.
+                if (
+                    !_recoveringFromExhaustion
+                    || _breathFading
+                    || _breathingSource.clip == _recoveryBreathClip
+                )
+                {
+                    _recoveringFromExhaustion = true;
+                    _breathFading = false;
+                    _exhaustedAt = Time.unscaledTime;
+                    _breathingVolume.ExternalMultiplier = 1f;
+                    PlayLoop(_breathingSource, _exhaustedBreathClip);
+                }
+
                 return;
             }
 
@@ -449,15 +473,26 @@ namespace FactoryEscape.Audio
                 return;
             }
 
-            if (_controller.IsSprinting || staminaRatio >= 0.999f)
+            if (!_breathFading && staminaRatio >= RecoveredStaminaRatio)
             {
-                StopBreathing();
-                return;
+                _breathFading = true;
+                _breathFadeAt = Time.unscaledTime;
+            }
+
+            if (_breathFading)
+            {
+                float fade = (Time.unscaledTime - _breathFadeAt) / BreathFadeSeconds;
+                if (fade >= 1f)
+                {
+                    StopBreathing();
+                    return;
+                }
+
+                _breathingVolume.ExternalMultiplier = 1f - fade;
             }
 
             if (
-                staminaRatio > EmptyChargeThreshold
-                && Time.unscaledTime - _exhaustedAt >= ExhaustedBreathSeconds
+                Time.unscaledTime - _exhaustedAt >= ExhaustedBreathSeconds
                 && _breathingSource.clip != _recoveryBreathClip
             )
             {
@@ -468,8 +503,10 @@ namespace FactoryEscape.Audio
         private void StopBreathing()
         {
             _recoveringFromExhaustion = false;
+            _breathFading = false;
             _breathingSource.Stop();
             _breathingSource.clip = null;
+            _breathingVolume.ExternalMultiplier = 1f;
         }
 
         private static void PlayOneShot(AudioSource source, AudioClip clip)
