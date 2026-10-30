@@ -138,6 +138,7 @@ namespace FactoryEscape.MapGeneration.Vents
 
             var selectedByFloor = new List<List<VentPlacementPoint>>();
             var shortfalls = new List<string>();
+            var emptyFloors = new List<string>();
             foreach (IGrouping<int, VentPlacementPoint> floor in floors)
             {
                 List<VentPlacementPoint> candidates = floor.ToList();
@@ -171,19 +172,15 @@ namespace FactoryEscape.MapGeneration.Vents
                     }
                 }
 
-                // 목표 개수를 못 채워도 있는 만큼 깐다. 예전에는 한 층이라도 모자라면 전부 실패로
-                // 처리해서 맵에 환풍구가 0개가 됐고, 괴물 이동 기믹이 통째로 죽었다.
+                // 목표 개수를 못 채워도 있는 만큼 깐다. 한 층이 0개여도 맵 전체를 버리지 않는다.
+                // 예전에는 여기서 return false 를 해서 맵의 환풍구가 통째로 0개가 됐고,
+                // 괴물 이동 기믹과 AI 학습이 같이 죽었다.
                 // ConnectAdjacentFloors 가 next[slot % next.Count] 로 묶으므로 층당 1개면 연결된다.
                 if (selected.Count == 0)
                 {
-                    report =
-                        $"Seed {seed}, {floor.Key}층: 유효 환풍구 지점이 하나도 없습니다. "
-                        + string.Join(" | ", failures);
-                    LastReport = report;
-                    return false;
+                    emptyFloors.Add($"{floor.Key}층 ({string.Join(" | ", failures)})");
                 }
-
-                if (selected.Count < _ventsPerFloor)
+                else if (selected.Count < _ventsPerFloor)
                 {
                     shortfalls.Add(
                         $"{floor.Key}층 {selected.Count}/{_ventsPerFloor} "
@@ -221,22 +218,44 @@ namespace FactoryEscape.MapGeneration.Vents
                 modulesByFloor.Add(modules);
             }
 
-            ConnectAdjacentFloors(modulesByFloor);
-            _seed = seed;
-
-            if (checkNavAccess && !VerifyMonsterAccess(modulesByFloor, out string accessReason))
+            if (checkNavAccess)
             {
-                // 남겨 두면 괴물이 NavMesh 밖으로 Warp해 기존 오류가 그대로 재발한다.
+                int dropped = DropUnreachable(modulesByFloor, out string droppedDetail);
+                if (dropped > 0)
+                {
+                    shortfalls.Add($"NavMesh 밖이라 제외한 {dropped}개 ({droppedDetail})");
+                }
+            }
+
+            // 빈 층은 연결 고리에서 빼야 한다. next.Count 가 0 이면 나눗셈에서 터진다.
+            List<List<VentModule>> connectable = modulesByFloor
+                .Where(modules => modules.Count > 0)
+                .ToList();
+            if (connectable.Count < 2)
+            {
                 ClearGenerated();
-                report = $"Seed {seed}: {accessReason}";
+                report =
+                    $"Seed {seed}: 환풍구가 있는 층이 {connectable.Count}개뿐이라 "
+                    + "층간 연결을 만들 수 없습니다.";
                 LastReport = report;
                 return false;
             }
+
+            ConnectAdjacentFloors(connectable);
+            _seed = seed;
 
             report = BuildReport(seed, modulesByFloor, checkNavAccess);
             if (shortfalls.Count > 0)
             {
                 report += $"\n  목표 미달 층: {string.Join(" / ", shortfalls)}";
+            }
+
+            if (emptyFloors.Count > 0)
+            {
+                report += $"\n  환풍구가 없는 층: {string.Join(" / ", emptyFloors)}";
+
+                // 괴물이 그 층에서는 환풍구를 못 쓴다. 조용히 지나가면 안 된다.
+                Debug.LogError($"[VentPlacement] {report}");
             }
 
             LastReport = report;
@@ -284,26 +303,40 @@ namespace FactoryEscape.MapGeneration.Vents
         }
 
         // 괴물은 MonsterVent 위치로 걸어와 같은 위치로 Warp한다. 그 자리가 NavMesh 밖이면 경로가 끊긴다.
-        private static bool VerifyMonsterAccess(
+        // 예전에는 하나라도 걸리면 ClearGenerated 로 전부 지웠다. 멀쩡한 환풍구까지 사라져
+        // 맵이 0개가 됐다. 이제는 걸린 것만 걷어내고 나머지는 남긴다.
+        private static int DropUnreachable(
             IReadOnlyList<List<VentModule>> floors,
-            out string reason
+            out string detail
         )
         {
+            var removed = new List<string>();
             foreach (List<VentModule> modules in floors)
             {
-                foreach (VentModule module in modules)
+                for (int i = modules.Count - 1; i >= 0; i--)
                 {
+                    VentModule module = modules[i];
                     Vector3 access = module.MonsterAccessPosition;
-                    if (!NavMesh.SamplePosition(access, out _, 0.3f, NavMesh.AllAreas))
+                    if (NavMesh.SamplePosition(access, out _, 0.3f, NavMesh.AllAreas))
                     {
-                        reason = $"{module.name}의 괴물 진입 지점이 NavMesh 밖입니다({access:F2}).";
-                        return false;
+                        continue;
+                    }
+
+                    removed.Add($"{module.name} {access:F2}");
+                    modules.RemoveAt(i);
+                    if (Application.isPlaying)
+                    {
+                        Destroy(module.gameObject);
+                    }
+                    else
+                    {
+                        DestroyImmediate(module.gameObject);
                     }
                 }
             }
 
-            reason = string.Empty;
-            return true;
+            detail = string.Join(" | ", removed);
+            return removed.Count;
         }
 
         private static string BuildReport(
