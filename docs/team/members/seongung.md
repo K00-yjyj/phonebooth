@@ -14,6 +14,7 @@
 - 기믹 구현
 - 사운드·음성: `Assets/_Project/Audio/`, `Assets/_Project/Scripts/Audio/`, `Assets/_Project/Scripts/Voice/`
 - 협업 규칙 문서: `AGENTS.md`, `docs/development/team-agreements.md`, `.agents/skills/`
+- 매치 로그 수집(괴물 학습 데이터): `Assets/_Project/Scripts/Telemetry/`, `backend/.../telemetry/` (S15P31E107-370)
 - GitLab CI·EC2 백엔드 러너·배포: `.gitlab-ci.yml`, `deploy/`, `backend/Dockerfile` (S15P31E107-330, 331, 332, 336)
 
 ## 한 일
@@ -61,3 +62,4 @@
 - S15P31E107-197 기능 간 약속·임시 파일 관리 문서 추가
 - S15P31E107-190, S15P31E107-192 Jira 연동·MR 규칙 정리
 - 폴더 구조 설계, Git 규칙, Claude·Codex 공용 스킬과 MCP 설정
+- S15P31E107-370 괴물 학습용 매치 로그: 호스트가 위치(평소 0.5초·추격 0.2초)·소음·괴물 상태·피격·사망·판 결과를 할당 없이 기록해 gzip으로 백엔드 `POST /telemetry/matches`에 자동 업로드(실패 시 다음 실행 재시도), 백엔드는 형식·1 MB·디스크 여유 확인 뒤 서버 `telemetry/` 파일로 저장

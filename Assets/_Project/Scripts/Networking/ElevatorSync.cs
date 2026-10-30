@@ -37,6 +37,9 @@ namespace FactoryEscape.Networking
 
         public double DepartureAt => _departureAt.Value;
 
+        // 서버에서 판 결과가 정해질 때 한 번 발생한다. 탈출한 클라이언트 ID와 엘리베이터 출발 여부. 매치 로그가 받는다.
+        public event System.Action<ulong[], bool> ResultsShown;
+
         public static ElevatorSync Instance { get; private set; }
 
         public override void OnNetworkSpawn()
@@ -293,6 +296,7 @@ namespace FactoryEscape.Networking
             }
 
             results.Sort((first, second) => first.Member.Seat.CompareTo(second.Member.Seat));
+            ResultsShown?.Invoke(escaped, departed);
             ShowResultsRpc(
                 results.ToArray(),
                 _awaitingNextRound ? 0d : NetworkManager.ServerTime.Time + ResultSeconds,
