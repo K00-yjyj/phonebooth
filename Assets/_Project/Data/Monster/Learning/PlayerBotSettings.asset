@@ -44,6 +44,7 @@ MonoBehaviour:
   _flashlightDrainSeconds: 100
   _reloadBelowCharge: 0.2
   _recoverDelaySeconds: {x: 2, y: 10}
+  _continuedWoundedChance: 0.5
   _workSeconds: {x: 10, y: 40}
   _lingerSeconds: {x: 3, y: 10}
   _machineInterval: 1.5

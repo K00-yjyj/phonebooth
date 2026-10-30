@@ -65,6 +65,8 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-357 괴물 학습 환풍구 선택 행동(걷기·환풍구·규칙)과 환풍구 경로 길이·걸어갈 수 있음 관측(76개)
 - S15P31E107-360 괴물 추격 스태미너(100, 소모·회복 20/초, 30에서 복귀, 지치면 3 m/s)와 추격 속도 5.5 m/s (`MonsterBrain`, `MonsterSettings`, 기획서 괴물 표)
 - S15P31E107-369 학습 봇 아이템 줍기·회복 캔 사용·손전등 배터리 소모와 교체·웅크리기 (`PlayerBot`, `PlayerBotSettings`, `TrainingMatch` 통계)
+- S15P31E107-374 학습 모델 게임 적용(`Monster.prefab`에 `MonsterAgent`, `MonsterTrainee` 삭제)과 미션 관측 어댑터(`Mission.All`·`MissionDirector` 읽기), 방 선택 응답 없을 때 규칙 복귀
+- S15P31E107-375 학습 판 난이도 1~3 무작위·봇 1~4명·판 길이 1200초, 재추격 보상 0.25배, 봇 피격 경직 0.45초 (`MonsterTrainingBootstrap`, `TrainingMatch`, `MonsterAgent`, `PlayerBot`, `PlayerHealth` 오프라인 초기 체력)
 
 ## 작업 메모
 

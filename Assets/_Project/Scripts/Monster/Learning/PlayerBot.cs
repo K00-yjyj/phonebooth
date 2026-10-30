@@ -39,6 +39,9 @@ namespace FactoryEscape.Monster.Learning
         private const float SightCheckInterval = 0.25f;
         private const float EyeHeight = 1.6f;
 
+        // 실제 컨트롤러의 피격 모션 동안 입력이 막히는 시간(FirstPersonPlayerController).
+        private const float HitStunSeconds = 0.45f;
+
         // 가장 긴 맵(132 m)을 걸어서 건너는 시간보다 넉넉하게. 넘기면 길이 막힌 것으로 본다.
         private const float TravelTimeoutSeconds = 120f;
         private const float PathRetrySeconds = 3f;
@@ -125,6 +128,7 @@ namespace FactoryEscape.Monster.Learning
         private bool _wantsFlashlight;
         private float _recoverAt;
         private bool _crouching;
+        private float _stunUntil;
 
         public static IReadOnlyList<PlayerBot> Active => _active;
         public PlayerBotSettings Settings => _settings;
@@ -1028,7 +1032,11 @@ namespace FactoryEscape.Monster.Learning
                 _exhausted = false;
             }
 
-            if (_crouching)
+            if (Time.time < _stunUntil)
+            {
+                _agent.speed = 0f;
+            }
+            else if (_crouching)
             {
                 _agent.speed = _settings.CrouchSpeed;
             }
@@ -1059,9 +1067,11 @@ namespace FactoryEscape.Monster.Learning
         }
 
         // 맞으면 보이든 말든 도망친다. 두 번째 공격이면 PlayerHealth가 먼저 사망 처리하고 에이전트를 끄므로 도망치지 않는다.
+        // 맞으면 실제 플레이어처럼 잠깐 굳었다가 도망친다.
         private void OnAttacked()
         {
             _recoverAt = Time.time + Roll(_settings.RecoverDelaySeconds);
+            _stunUntil = Time.time + HitStunSeconds;
             if (!_health.IsDead && FindMonster())
             {
                 StartFlee(_monster.transform);
