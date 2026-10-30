@@ -75,6 +75,15 @@ namespace FactoryEscape.Escape
         // 닫기 버튼을 눌러 출발 대기 중이다. 이때만 열기 버튼으로 취소할 수 있다.
         public bool IsDeparting => _departing;
 
+        // 입장 연출이 끝나 시작 엘리베이터 문이 처음 열린 순간. 모든 피어에서 각자 발생한다. 안내 방송이 받는다.
+        public static event System.Action EntryDoorOpened;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetSession()
+        {
+            EntryDoorOpened = null;
+        }
+
         private void Awake()
         {
             // 혼자 플레이(PlayerSpawner가 없는 씬)에서도 연출을 볼 수 있게 네트워크가 없으면 Start에서 바로 시작한다.
@@ -226,6 +235,7 @@ namespace FactoryEscape.Escape
             }
 
             _door.Open();
+            EntryDoorOpened?.Invoke();
 
             var network = NetworkManager.Singleton;
             bool decides = network == null || !network.IsListening || network.IsServer;

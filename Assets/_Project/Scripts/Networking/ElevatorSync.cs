@@ -40,6 +40,9 @@ namespace FactoryEscape.Networking
         // 서버에서 판 결과가 정해질 때 한 번 발생한다. 탈출한 클라이언트 ID와 엘리베이터 출발 여부. 매치 로그가 받는다.
         public event System.Action<ulong[], bool> ResultsShown;
 
+        // 모든 피어에서 결과 화면을 띄울 때 발생한다. 성공(1명 이상 탈출) 여부. 안내 방송이 받는다.
+        public event System.Action<bool> ResultsDisplayed;
+
         public static ElevatorSync Instance { get; private set; }
 
         public override void OnNetworkSpawn()
@@ -323,6 +326,7 @@ namespace FactoryEscape.Networking
             }
 
             _resultScreen.Show(results, returnAt, succeeded);
+            ResultsDisplayed?.Invoke(succeeded);
         }
 
         public void RequestNextRound()
