@@ -637,7 +637,7 @@ namespace FactoryEscape.Missions.Editor
                     "이 전화기에 등록된 메모가 없습니다.\n전화부스 앞에서 메모를 주워 주세요.",
                     "NO NOTE REGISTERED HERE.\nCOLLECT THE NOTE IN FRONT OF THIS BOOTH.",
                 },
-                { "serviceNoteTitle", "상대편 배전반", "PARTNER SWITCHBOARD" },
+                { "serviceNoteTitle", "배전반", "SWITCHBOARD" },
                 {
                     "serviceNoteOnlyHere",
                     "이 전화기에서만 확인 가능 · 통화로 전달하세요",

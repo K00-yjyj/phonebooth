@@ -2,6 +2,7 @@ using System.Text;
 using FactoryEscape.Missions;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Localization;
 using UnityEngine.Localization.Components;
 using UnityEngine.Localization.Settings;
 
@@ -29,7 +30,28 @@ namespace FactoryEscape.Telephone
         private float _mapTop;
         private bool _available;
         private TelephoneLineView _line;
+        private bool _hasNote;
+        private int _noteCode;
+        private int _noteSide;
+        private int _noteFloor;
         public bool IsOpen => _available && _content.activeSelf;
+
+        private void OnEnable()
+        {
+            LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
+        }
+
+        private void OnDisable()
+        {
+            LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
+            ClearNote();
+            _text.text = string.Empty;
+        }
+
+        private void OnLocaleChanged(Locale locale)
+        {
+            RefreshText();
+        }
 
         public void BindMap(RectTransform map)
         {
@@ -56,6 +78,7 @@ namespace FactoryEscape.Telephone
             _phone = phone;
             _camera = camera;
             _line = line;
+            ClearNote();
             _content.SetActive(false);
             _text.text = string.Empty;
             RefreshAvailability(true);
@@ -63,6 +86,7 @@ namespace FactoryEscape.Telephone
 
         public void ClosePhone()
         {
+            ClearNote();
             _text.text = string.Empty;
             _content.SetActive(false);
             _phone = null;
@@ -90,10 +114,8 @@ namespace FactoryEscape.Telephone
                 return;
             }
             _content.SetActive(true);
-            _text.text = LocalizationSettings.StringDatabase.GetLocalizedString(
-                "Frontend",
-                "serviceNoteMissing"
-            );
+            ClearNote();
+            RefreshText();
             foreach (var note in SwitchboardNote.All)
             {
                 if (note.Collected && note.BelongsTo(_phone))
@@ -142,6 +164,7 @@ namespace FactoryEscape.Telephone
                 .StringReference.SetReference("Frontend", repair ? "lineTab" : "serviceMemoTab");
             if (!available)
             {
+                ClearNote();
                 _content.SetActive(false);
                 _text.text = string.Empty;
             }
@@ -207,6 +230,35 @@ namespace FactoryEscape.Telephone
             {
                 return;
             }
+            _hasNote = true;
+            _noteCode = code;
+            _noteSide = side;
+            _noteFloor = floor;
+            RefreshText();
+        }
+
+        private void ClearNote()
+        {
+            _hasNote = false;
+            _noteCode = 0;
+            _noteSide = 0;
+            _noteFloor = 0;
+        }
+
+        private void RefreshText()
+        {
+            if (!IsOpen)
+            {
+                return;
+            }
+            if (!_hasNote)
+            {
+                _text.text = LocalizationSettings.StringDatabase.GetLocalizedString(
+                    "Frontend",
+                    "serviceNoteMissing"
+                );
+                return;
+            }
             var text = new StringBuilder();
             text.Append(
                 LocalizationSettings.StringDatabase.GetLocalizedString(
@@ -214,7 +266,7 @@ namespace FactoryEscape.Telephone
                     "serviceNoteTitle"
                 )
             );
-            text.Append($"  {floor + 1}F / {(side == 0 ? "A" : "B")}\n\n");
+            text.Append($"  {_noteFloor + 1}F / {(_noteSide == 0 ? "A" : "B")}\n\n");
             for (int wire = 0; wire < 4; wire++)
             {
                 text.Append(
@@ -223,7 +275,7 @@ namespace FactoryEscape.Telephone
                         "wireShape" + wire
                     )
                 );
-                text.Append($"     →     {(code >> (wire * 3)) & 7}\n");
+                text.Append($"     →     {(_noteCode >> (wire * 3)) & 7}\n");
             }
             text.Append("\n");
             text.Append(
