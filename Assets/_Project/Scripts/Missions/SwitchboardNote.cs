@@ -119,9 +119,9 @@ namespace FactoryEscape.Missions
                 return;
             }
             ReceiveNoteRpc(
-                mission.NoteCode(_side),
+                mission.NoteCode(),
                 _side,
-                mission.PanelFloor(_side),
+                mission.PanelFloor(),
                 RpcTarget.Single(sender, RpcTargetUse.Temp)
             );
         }

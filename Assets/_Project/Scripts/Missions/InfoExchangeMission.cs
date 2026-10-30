@@ -146,7 +146,7 @@ namespace FactoryEscape.Missions
                 _period.Value = InfoExchange.Period(
                     _terminalPosition,
                     transform.position,
-                    NetworkManager.ConnectedClientsIds.Count
+                    AlivePlayerCount()
                 );
                 _nextChange.Value = ServerNow + _period.Value;
                 _infoVersion.Value++;
@@ -154,6 +154,25 @@ namespace FactoryEscape.Missions
 
             OnUpdate();
             UpdateLamp();
+        }
+
+        // 주기마다 다시 센다. 죽은 사람은 정보를 전해 줄 수 없으므로 살아 남은 인원 기준으로 시간을 준다.
+        private int AlivePlayerCount()
+        {
+            int alive = 0;
+            foreach (var client in NetworkManager.ConnectedClientsList)
+            {
+                if (
+                    client.PlayerObject != null
+                    && client.PlayerObject.TryGetComponent<PlayerHealth>(out var health)
+                    && !health.IsDead
+                )
+                {
+                    alive++;
+                }
+            }
+
+            return Mathf.Max(alive, 1);
         }
 
         private void OnInfoChanged(int previous, int current)
