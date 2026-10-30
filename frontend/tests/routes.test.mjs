@@ -122,3 +122,10 @@ test('inline image lines become images only for uploaded board images', () => {
     assert.deepEqual(splitContent(line), [{ kind: 'text', text: line }]);
   }
 });
+
+test('signup asks for the password twice', () => {
+  const html = render('/signup');
+  assert.match(html, /name="password"/);
+  assert.match(html, /name="passwordConfirm"/);
+  assert.match(html, /비밀번호 확인/);
+});
