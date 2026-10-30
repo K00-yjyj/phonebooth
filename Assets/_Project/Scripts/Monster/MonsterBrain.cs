@@ -29,6 +29,10 @@ namespace FactoryEscape.Monster
         // 방 선택을 맡긴 뒤 이 시간 안에 답이 없으면(모델 불일치 등) 규칙대로 고른다. 안 그러면 영원히 서 있는다.
         private const float RoomChoiceTimeoutSeconds = 2f;
 
+        // 부스 앞 자리에 이만큼 가까우면 도착으로 본다. 마지막으로 본 지점이 부스에서 이 거리 안이어야 숨은 것을 안다.
+        private const float BoothStandTolerance = 0.4f;
+        private const float BoothMemoryDistance = 3f;
+
         // 이보다 느리면 서 있던 것으로 보고 도주 방향을 쓰지 않는다. 앞선 지점은 이 거리 안에서만 걸을 수 있는 곳을 찾는다.
         private const float MinLeadSpeed = 0.5f;
         private const float LeadSampleDistance = 2f;
@@ -83,6 +87,15 @@ namespace FactoryEscape.Monster
         private float _attackWindupLeft;
         private float _attackPauseLeft;
 
+        // 쫓던 플레이어가 숨은 전화부스. 이번 추격에서 한 번 기다린 부스는 다시 닫혀도 바로 연다.
+        private TelephoneBooth _siegeBooth;
+        private TelephoneBoothDoor _siegeDoor;
+        private TelephoneBooth _waitedBooth;
+        private Vector3 _siegeStand;
+        private float _boothStareLeft;
+        private float _boothDoorLeft;
+        private bool _boothDoorOpened;
+
         // 알아채는 중에는 멈춰 서서 그쪽을 본다. 보고가 끊기면 잠시 뒤 하던 이동을 이어 간다.
         private Vector3 _starePoint;
         private float _stareTimeLeft;
@@ -95,6 +108,9 @@ namespace FactoryEscape.Monster
 
         // 공격 연출(애니메이션·소리)을 붙이는 곳.
         public event System.Action AttackStarted;
+
+        // 전화부스 문을 여는 동작을 시작할 때. 애니메이션이 받는다.
+        public event System.Action BoothDoorOpening;
 
         // 타격이 실제로 맞았을 때와 그 타격으로 죽였을 때. 학습 보상용.
         public event System.Action TargetHit;
@@ -248,6 +264,7 @@ namespace FactoryEscape.Monster
                 _attackWindupLeft = 0f;
                 _attackPauseLeft = 0f;
                 _agent.isStopped = false;
+                _waitedBooth = null;
                 ChaseStarted?.Invoke();
             }
         }
@@ -586,6 +603,7 @@ namespace FactoryEscape.Monster
         {
             bool sprinting =
                 State == MonsterState.Chase
+                && _siegeBooth == null
                 && !_chaseTired
                 && _attackWindupLeft <= 0f
                 && _attackPauseLeft <= 0f
@@ -657,6 +675,11 @@ namespace FactoryEscape.Monster
                 _agent.isStopped = false;
             }
 
+            if (UpdateBoothSiege())
+            {
+                return;
+            }
+
             if (
                 _chased == null
                 || !_chased.IsAlive
@@ -678,6 +701,139 @@ namespace FactoryEscape.Monster
 
             // 보이는 동안은 플레이어 위치, 놓친 뒤에는 마지막으로 보거나 들은 지점으로 간다.
             _agent.SetDestination(_focus);
+        }
+
+        // 쫓던 플레이어가 문을 닫은 부스 안에 있으면 문 앞에 서서 응시하며 기다렸다가 문을 연다.
+        // 유리·문에 시야가 막혀도 들어가는 것을 쫓아왔으므로 계속 노리고, 문이 열리면 평소 추격(공격)으로 돌아간다.
+        private bool UpdateBoothSiege()
+        {
+            // 문 여는 동작 중에는 문이 열린 뒤에도 동작이 끝날 때까지 서 있는다.
+            if (_boothDoorLeft > 0f)
+            {
+                _boothDoorLeft -= Time.deltaTime;
+                if (
+                    !_boothDoorOpened
+                    && _settings.BoothDoorMotion - _boothDoorLeft >= _settings.BoothDoorPull
+                )
+                {
+                    _boothDoorOpened = true;
+                    _siegeDoor.OpenByMonster();
+                    _waitedBooth = _siegeBooth;
+                }
+
+                if (_boothDoorLeft > 0f)
+                {
+                    return true;
+                }
+
+                EndBoothSiege();
+                return false;
+            }
+
+            TelephoneBooth booth = ClosedBoothHolding(_chased);
+            if (booth == null)
+            {
+                EndBoothSiege();
+                return false;
+            }
+
+            if (booth != _siegeBooth)
+            {
+                _siegeBooth = booth;
+                _siegeDoor = booth.GetComponentInChildren<TelephoneBoothDoor>();
+                _siegeStand = BoothStandPoint(booth);
+                _boothStareLeft = booth == _waitedBooth ? 0f : _settings.BoothStareSeconds;
+            }
+
+            _lastSeenTime = Time.time;
+            _focus = _chased.Position;
+            Vector3 toStand = _siegeStand - transform.position;
+            toStand.y = 0f;
+            if (toStand.sqrMagnitude > BoothStandTolerance * BoothStandTolerance)
+            {
+                _agent.isStopped = false;
+                _agent.SetDestination(_siegeStand);
+                return true;
+            }
+
+            _agent.isStopped = true;
+            FaceTowards(booth.transform.position);
+            if (_boothStareLeft > 0f)
+            {
+                _boothStareLeft -= Time.deltaTime;
+                return true;
+            }
+
+            _boothDoorLeft = _settings.BoothDoorMotion;
+            _boothDoorOpened = false;
+            BoothDoorOpening?.Invoke();
+            return true;
+        }
+
+        private void EndBoothSiege()
+        {
+            if (_siegeBooth == null)
+            {
+                return;
+            }
+
+            _siegeBooth = null;
+            _siegeDoor = null;
+            _boothDoorLeft = 0f;
+            _agent.isStopped = false;
+        }
+
+        // 마지막으로 보거나 들은 지점이 부스 근처일 때만 숨은 것을 안다. 멀리서 들어간 부스까지 꿰뚫어 보지 않는다.
+        private TelephoneBooth ClosedBoothHolding(MonsterTarget target)
+        {
+            if (target == null || !target.IsAlive)
+            {
+                return null;
+            }
+
+            foreach (TelephoneBooth booth in TelephoneBooth.All)
+            {
+                if (!booth.IsInside(target.Position))
+                {
+                    continue;
+                }
+
+                TelephoneBoothDoor door = booth.GetComponentInChildren<TelephoneBoothDoor>();
+                bool known =
+                    (_focus - booth.transform.position).sqrMagnitude
+                    <= BoothMemoryDistance * BoothMemoryDistance;
+                return door != null && !door.IsOpen && known ? booth : null;
+            }
+
+            return null;
+        }
+
+        private Vector3 BoothStandPoint(TelephoneBooth booth)
+        {
+            Vector3 front =
+                booth.transform.position + booth.transform.forward * _settings.BoothStandDistance;
+            return NavMesh.SamplePosition(
+                front,
+                out NavMeshHit hit,
+                LeadSampleDistance,
+                NavMesh.AllAreas
+            )
+                ? hit.position
+                : front;
+        }
+
+        private void FaceTowards(Vector3 point)
+        {
+            Vector3 toPoint = point - transform.position;
+            toPoint.y = 0f;
+            if (toPoint.sqrMagnitude > 0.001f)
+            {
+                transform.rotation = Quaternion.RotateTowards(
+                    transform.rotation,
+                    Quaternion.LookRotation(toPoint),
+                    _settings.StareTurnSpeed * Time.deltaTime
+                );
+            }
         }
 
         // 놓친 플레이어가 달리던 방향으로 앞선 지점부터 찾는다. 서 있었거나 그 지점이 걸을 수 없으면 마지막 목격 위치.

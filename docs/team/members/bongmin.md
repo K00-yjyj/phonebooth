@@ -67,6 +67,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-369 학습 봇 아이템 줍기·회복 캔 사용·손전등 배터리 소모와 교체·웅크리기 (`PlayerBot`, `PlayerBotSettings`, `TrainingMatch` 통계)
 - S15P31E107-374 학습 모델 게임 적용(`Monster.prefab`에 `MonsterAgent`, `MonsterTrainee` 삭제)과 미션 관측 어댑터(`Mission.All`·`MissionDirector` 읽기), 방 선택 응답 없을 때 규칙 복귀
 - S15P31E107-375 학습 판 난이도 1~3 무작위·봇 1~4명·판 길이 1200초, 재추격 보상 0.25배, 봇 피격 경직 0.45초 (`MonsterTrainingBootstrap`, `TrainingMatch`, `MonsterAgent`, `PlayerBot`, `PlayerHealth` 오프라인 초기 체력)
+- S15P31E107-390 전화부스에 숨은 플레이어를 문 앞에서 10초 응시 후 문 열기 동작으로 열고 공격(`MonsterBrain`, `Monster.controller` OpenDoor, `TelephoneBooth.IsInside` 공개·`TelephoneBoothDoor.OpenByMonster` 추가, 유정 님 영역)
 - S15P31E107-381 학습 판 봇 수 가중치 4명 80%({1, 1, 2, 16}, `MonsterTrainingBootstrap`, `MonsterTraining.unity`)
 - S15P31E107-388 미션 오입력 경보 청각 반경 30 m → 60 m(실효 거리 기준으로 같은 층 방 0~2개에서만 들리던 문제, `NoiseSettings.asset`)
 - S15P31E107-389 탈출 해금 뒤 괴물이 70% 확률로 탈출구 층을 순찰하고 그 층에서는 탈출구 근처를 더 자주 들름(`MonsterBrain`, `MonsterSettings`)

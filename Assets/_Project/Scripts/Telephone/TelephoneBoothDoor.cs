@@ -98,6 +98,15 @@ namespace FactoryEscape.Telephone
             }
         }
 
+        // 괴물이 문 여는 동작 중에 서버에서 부른다. 열림은 NetworkVariable로 모든 피어에 퍼진다.
+        public void OpenByMonster()
+        {
+            if (IsServer)
+            {
+                _open.Value = true;
+            }
+        }
+
         public bool CanInteract(FirstPersonPlayerController player) =>
             IsSpawned && player != null && !player.IsDead;
 

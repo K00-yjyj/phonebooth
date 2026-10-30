@@ -120,6 +120,23 @@ namespace FactoryEscape.Monster
         [SerializeField]
         private float _attackRecovery = 2f;
 
+        [Header(
+            "전화부스: 쫓던 플레이어가 문을 닫고 숨으면 문 앞에서 응시하다가 문을 열고 공격한다"
+        )]
+        [SerializeField]
+        private float _boothStareSeconds = 10f;
+
+        // 문 여는 동작 길이와 그중 문이 실제로 열리는 시점. Monster.controller의 OpenDoor 배속·구간과 맞춘다.
+        [SerializeField]
+        private float _boothDoorMotion = 1.8f;
+
+        [SerializeField]
+        private float _boothDoorPull = 1.1f;
+
+        // 부스 중심에서 문 쪽(앞)으로 이만큼 나간 자리에 선다. 문을 열면 공격 거리 안에 들어오도록 잡았다.
+        [SerializeField]
+        private float _boothStandDistance = 1.15f;
+
         [Header("시야")]
         [SerializeField]
         private float _viewAngle = 110f;
@@ -206,6 +223,10 @@ namespace FactoryEscape.Monster
         public float AttackHitRange => _attackHitRange;
         public float AttackWindup => _attackWindup;
         public float AttackRecovery => _attackRecovery;
+        public float BoothStareSeconds => _boothStareSeconds;
+        public float BoothDoorMotion => _boothDoorMotion;
+        public float BoothDoorPull => _boothDoorPull;
+        public float BoothStandDistance => _boothStandDistance;
         public float ViewAngle => _viewAngle;
         public float ViewDistance => _viewDistance;
         public float EyeHeight => _eyeHeight;
