@@ -19,6 +19,7 @@
 
 ## 한 일
 
+- S15P31E107-382 Velopack Unity 적용 검증: netstandard2.0 `Velopack.dll`과 씬 이전 시작 처리(`VelopackStartup`), Windows 플레이어 컴파일·개발 빌드 실행에서 예외 없이 동작 확인, `docs/development/velopack.md`
 - S15P31E107-379 회원가입 비밀번호 확인 입력(다르면 요청 없이 차단), 백엔드 8080을 서버 내부(`127.0.0.1`)에만 열어 외부 직접 접속 차단
 - S15P31E107-367 자유게시판 글·댓글 좋아요(회원당 대상마다 한 번, `board_likes`)와 새로고침 없는 좋아요·댓글 갱신, 글 상세 가독성 정리, 본문 중간 이미지(끌어다 놓기·붙여넣기, `POST /board/images`), 미디어를 합친 갤러리(공식 스크린샷 + 회원 스크린샷·팬아트 업로드·분류·확대, `board_posts.category`·`image_name` 컬럼, `uploads` 볼륨), 게임 분위기 404 페이지
 - S15P31E107-342 PHONE BOOTH 공식 사이트를 Tailwind CSS 4·React Router 포털 구조로 개편(계정 바·게임 시작 스킴 실행·키 비주얼·공지/업데이트/이벤트·소개·실제 스크린샷 갤러리·랭킹·가이드·다운로드·FAQ·로그인/회원가입 페이지, 메인 요약과 메뉴별 독립 경로·소식 상세·목록 페이지 이동), 공지/랭킹/메인 요약 JDBC 읽기 API·로컬 H2/배포 PostgreSQL 연결, `api`/`useApi`/`AuthProvider` 공용 계층과 백엔드 API 계약 문서화, 게임 UI 폰트·강조색, 목업 데이터 없음(빈 상태)
