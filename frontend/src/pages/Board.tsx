@@ -3,9 +3,11 @@ import { Page } from '../components/ui/Page';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Pagination } from '../components/ui/Pagination';
 import { buttonClass } from '../components/ui/buttonClass';
+import { Icon } from '../components/Icon';
 import { useApi } from '../hooks/useApi';
 import { useAuth } from '../lib/authContext';
-import { boardApi, formatDate, pageIndex } from '../lib/site';
+import { boardApi, firstInlineImage, formatDate, imageSrc, pageIndex } from '../lib/site';
+import type { PostSummary } from '../lib/site';
 
 export function Board() {
   const { user } = useAuth();
@@ -47,6 +49,11 @@ export function Board() {
                       className="group flex items-center gap-3 py-4 sm:gap-5"
                     >
                       <span className="group-hover:text-ember-light min-w-0 flex-1 truncate text-sm transition">
+                        {thumbnail(post) && (
+                          <span className="text-fog mr-1.5 text-xs" aria-label="사진 있음">
+                            [사진]
+                          </span>
+                        )}
                         {post.title}
                         {post.commentCount > 0 && (
                           <span className="text-ember-light ml-2 text-xs">
@@ -54,6 +61,26 @@ export function Board() {
                           </span>
                         )}
                       </span>
+                      {post.likeCount > 0 && (
+                        <span
+                          className={`inline-flex shrink-0 items-center gap-1 text-xs ${post.liked ? 'text-ember-light' : 'text-fog'}`}
+                          aria-label={`좋아요 ${post.likeCount}`}
+                        >
+                          <Icon
+                            name="heart"
+                            className={`size-3.5 ${post.liked ? 'fill-current' : ''}`}
+                          />
+                          {post.likeCount}
+                        </span>
+                      )}
+                      {thumbnail(post) && (
+                        <img
+                          src={imageSrc(thumbnail(post) ?? '')}
+                          alt=""
+                          loading="lazy"
+                          className="size-11 shrink-0 rounded border border-white/10 object-cover"
+                        />
+                      )}
                       <span className="text-fog w-24 shrink-0 truncate text-right text-xs">
                         {post.authorNickname}
                       </span>
@@ -74,4 +101,9 @@ export function Board() {
       </div>
     </Page>
   );
+}
+
+// 목록 썸네일: 대표 이미지가 없으면 본문의 첫 이미지.
+function thumbnail(post: PostSummary) {
+  return post.imageUrl ?? firstInlineImage(post.content);
 }

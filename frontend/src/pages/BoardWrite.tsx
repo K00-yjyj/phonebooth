@@ -1,12 +1,14 @@
 import { Link, useParams } from 'react-router-dom';
+import { ImageDropzone } from '../components/ImageDropzone';
 import { PostEditor } from '../components/PostEditor';
 import { Page } from '../components/ui/Page';
 import { EmptyState } from '../components/ui/EmptyState';
 import { useApi } from '../hooks/useApi';
 import { useAuth } from '../lib/authContext';
-import { boardApi } from '../lib/site';
+import { boardApi, imageSrc } from '../lib/site';
 
 // /board/write 는 새 글, /board/:id/edit 는 수정.
+// 자유게시판 글은 내용 중간에 이미지를 넣고, 갤러리 글(스크린샷·팬아트)은 대표 이미지 하나와 짧은 설명이다.
 export function BoardWrite() {
   const { id } = useParams();
   const { user } = useAuth();
@@ -38,23 +40,35 @@ export function BoardWrite() {
         (state.data && state.data.authorId !== user.id ? (
           <EmptyState title="본인 글만 수정할 수 있습니다." />
         ) : (
-          <PostEditor
-            initial={state.data}
-            maxTitle={100}
-            maxContent={5000}
-            cancelTo={id ? `/board/${id}` : '/board'}
-            onSubmit={async (form) => {
-              const input = {
-                title: String(form.get('title')),
-                content: String(form.get('content')),
-              };
-              const saved = id
-                ? await boardApi.updatePost(id, input)
-                : await boardApi.createPost(input);
-              return `/board/${saved.id}`;
-            }}
-          />
+          <Editor id={id} post={state.data} />
         ))}
     </Page>
+  );
+}
+
+function Editor({ id, post }: { id?: string; post?: Awaited<ReturnType<typeof boardApi.post>> }) {
+  const gallery = !!post && post.category !== 'free';
+  return (
+    <PostEditor
+      initial={post}
+      maxTitle={100}
+      maxContent={gallery ? 200 : 5000}
+      cancelTo={id ? `/board/${id}` : '/board'}
+      inlineImages={!gallery}
+      footer={
+        gallery && (
+          <div>
+            <span className="text-fog text-xs tracking-widest uppercase">이미지</span>
+            <div className="mt-1.5">
+              <ImageDropzone initialUrl={post.imageUrl ? imageSrc(post.imageUrl) : null} required />
+            </div>
+          </div>
+        )
+      }
+      onSubmit={async (form) => {
+        const saved = id ? await boardApi.updatePost(id, form) : await boardApi.createPost(form);
+        return `/board/${saved.id}`;
+      }}
+    />
   );
 }

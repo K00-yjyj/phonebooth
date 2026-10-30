@@ -7,4 +7,6 @@ public record Comment(
         String content,
         String authorId,
         String authorNickname,
+        long likeCount,
+        boolean liked,
         OffsetDateTime createdAt) {}

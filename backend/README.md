@@ -57,16 +57,20 @@ macOS/Linux에서는 `sh ./gradlew bootRun`을 사용한다.
 | 백엔드 직접 호출 | 권한 | 내용 |
 | --- | --- | --- |
 | `POST /notices`, `PUT /notices/{id}`, `DELETE /notices/{id}` | 관리자 | `{ type, title, content }`. 제목 1~200자, 내용 1~20000자. 작성 시 공개일은 지금 |
-| `GET /board/posts` | 누구나 | 목록 `{ id, title, authorNickname, commentCount, createdAt }`. page=0, size=20, 최신순 |
-| `GET /board/posts/{id}` | 누구나 | 본문과 댓글 목록(`comments`), `authorId` |
-| `POST /board/posts` | 회원 | `{ title, content }`. 제목 1~100자, 내용 1~5000자 |
-| `PUT /board/posts/{id}` | 작성자 | 같은 형식 |
-| `DELETE /board/posts/{id}` | 작성자·관리자 | 댓글도 함께 삭제 |
+| `GET /board/posts` | 누구나 | 목록 `{ id, category, title, content, authorId, authorNickname, imageUrl, commentCount, likeCount, liked, createdAt }`. category=free(기본)/screenshot/fanart/gallery(스크린샷+팬아트), page=0, size=20, 최신순. 토큰을 보내면 `liked`가 내 좋아요 여부, 없으면 false |
+| `GET /board/posts/{id}` | 누구나 | 본문, `imageUrl`, 댓글 목록(`comments`, 댓글마다 `likeCount`·`liked`), `likeCount`, `liked` |
+| `POST /board/posts` | 회원 | multipart form `category`(free·screenshot·fanart), `title`, `content`, `image`(선택). 자유게시판은 제목 1~100자·내용 1~5000자, 갤러리는 이미지 필수·설명 1~200자이며 제목을 비우면 설명 첫 줄을 쓴다 |
+| `PUT /board/posts/{id}` | 작성자 | multipart form `title`, `content`, `image`(바꿀 때), `removeImage=true`(떼기, 갤러리 글은 불가) |
+| `DELETE /board/posts/{id}` | 작성자·관리자 | 댓글·좋아요·대표 이미지 파일도 함께 삭제 |
+| `GET /board/posts/{id}/image` | 누구나 | 대표 이미지. `imageUrl`에 파일명(v)이 붙어 오래 캐시한다 |
+| `POST /board/images` | 회원 | 본문 중간 이미지 업로드(multipart `image`) → 201 `{ url }`. 본문에 `![](url)` 한 줄로 넣으면 그 자리에 보인다. 파일만 저장한다 |
+| `GET /board/images/{name}` | 누구나 | 본문 이미지. 저장 규칙(UUID.확장자)이 아닌 이름은 404 |
+| `PUT/DELETE /board/posts/{id}/like`, `PUT/DELETE /board/comments/{id}/like` | 회원 | 글·댓글 좋아요·취소. 회원당 대상마다 한 번이며 중복 요청은 그대로 둔다. 응답 `{ likeCount, liked }` |
 | `POST /board/posts/{id}/comments` | 회원 | `{ content }` 1~1000자 |
 | `PUT /board/comments/{id}` | 작성자 | 같은 형식 |
 | `DELETE /board/comments/{id}` | 작성자·관리자 | |
 
-관리자도 남의 글·댓글은 수정하지 못하고 삭제만 한다.
+관리자도 남의 글·댓글은 수정하지 못하고 삭제만 한다. 이미지는 JPG·PNG·WEBP·GIF 5MB 이하만 받고(넘으면 400, 요청 전체 6MB), `app.uploads.dir`(로컬 `./uploads`, 배포 compose `uploads` 볼륨 `/app/uploads`)에 무작위 이름으로 저장한다. 본문 이미지는 글을 지워도 파일이 남는다.
 
 공지 등록은 위 API로 관리자만 한다. Unity 결과 수집 API는 아직 구현하지 않았다. 가짜 공지·랭킹은 넣지 않으며, 등록된 기록이 없으면 빈 목록을 반환한다.
 
@@ -76,7 +80,7 @@ macOS/Linux에서는 `sh ./gradlew bootRun`을 사용한다.
 - 배포: compose의 `SPRING_PROFILES_ACTIVE=prod`가 PostgreSQL을 선택한다. `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`와 Docker secret `/run/secrets/db_password`를 사용한다. 비밀번호를 저장소·로그에 적지 않는다.
 - 테스트: `src/test/resources/application.properties`의 메모리 H2를 사용하며 테스트 데이터는 트랜잭션 종료 시 되돌린다. 운영·로컬 파일 DB를 건드리지 않는다.
 - `schema.sql`은 시작 시 없는 테이블·인덱스만 생성한다. 기존 데이터를 삭제하거나 초기 샘플을 삽입하지 않는다. 테이블 구조 변경이 필요해지면 별도 마이그레이션을 추가한다.
-- `site_notices`: id, type, title, content, published_at. `player_stats`: player_id, nickname, escapes, matches. `users`: id, email, nickname, password_hash, is_admin(기본 false), created_at. `user_sessions`: token_hash, user_id, expires_at. `board_posts`: id, user_id, title, content, created_at, updated_at. `board_comments`: id, post_id, user_id, content, created_at. 회원·글을 지우면 딸린 글·댓글도 지워진다(ON DELETE CASCADE). 플레이 기록의 식별자는 인증·게임 결과 수집 구현 시 동일한 player_id로 맞춘다.
+- `site_notices`: id, type, title, content, published_at. `player_stats`: player_id, nickname, escapes, matches. `users`: id, email, nickname, password_hash, is_admin(기본 false), created_at. `user_sessions`: token_hash, user_id, expires_at. `board_posts`: id, user_id, title, content, category(free·screenshot·fanart, 기본 free), image_name, image_type, created_at, updated_at. 기존 DB에는 시작 시 `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`로 컬럼을 더한다. `board_comments`: id, post_id, user_id, content, created_at. `board_likes`: id, user_id, post_id 또는 comment_id(둘 중 하나만). 글·댓글 좋아요를 한 테이블에 둔다. 회원·글을 지우면 딸린 글·댓글·좋아요도 지워진다(ON DELETE CASCADE). 플레이 기록의 식별자는 인증·게임 결과 수집 구현 시 동일한 player_id로 맞춘다.
 
 SQL 초기화와 설정 파일 로딩은 [Spring Boot 데이터 초기화](https://docs.spring.io/spring-boot/how-to/data-initialization.html), [외부 설정](https://docs.spring.io/spring-boot/reference/features/external-config.html)의 기본 기능을 사용한다.
 

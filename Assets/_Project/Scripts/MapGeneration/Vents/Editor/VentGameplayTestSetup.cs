@@ -181,7 +181,7 @@ namespace FactoryEscape.MapGeneration.Vents.Editor
             var placerObject = new GameObject("VentGameplayPlacer");
             var placer = placerObject.AddComponent<VentGameplayPlacer>();
             var serializedPlacer = new SerializedObject(placer);
-            serializedPlacer.FindProperty("_ventsPerFloor").intValue = 2;
+            serializedPlacer.FindProperty("_ventsPerFloor").intValue = 4;
             serializedPlacer.FindProperty("_floorHeight").floatValue = 9f;
             serializedPlacer.FindProperty("_mode").enumValueIndex = 0;
             serializedPlacer.ApplyModifiedPropertiesWithoutUndo();

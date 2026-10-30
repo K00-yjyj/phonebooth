@@ -495,6 +495,10 @@ namespace FactoryEscape.Player
                     }
                 }
             }
+            else
+            {
+                UpdateHitReaction();
+            }
 
             UpdateCrouchShape(IsCrouching);
         }
@@ -1505,14 +1509,9 @@ namespace FactoryEscape.Player
 
         private void UpdateAnimationState()
         {
-            if (_hitReactionPlaying)
+            if (UpdateHitReaction())
             {
-                if (Time.time < _hitReactionUntil)
-                {
-                    return;
-                }
-
-                _hitReactionPlaying = false;
+                return;
             }
 
             byte nextAnimation = IdleAnimation;
@@ -1544,6 +1543,28 @@ namespace FactoryEscape.Player
             {
                 _animator.CrossFade(_corpseCarryState, 0.12f);
             }
+        }
+
+        // 피격 모션 상태에는 나가는 전이가 없어서, 끝나면 모든 피어에서 현재 이동 상태로 직접 되돌린다.
+        // 되돌리지 않으면 다른 플레이어 화면에서 피격 마지막 자세로 멈춘 채 미끄러진다.
+        private bool UpdateHitReaction()
+        {
+            if (!_hitReactionPlaying)
+            {
+                return false;
+            }
+
+            if (Time.time < _hitReactionUntil)
+            {
+                return true;
+            }
+
+            _hitReactionPlaying = false;
+            _animator?.CrossFade(
+                _isCarryingCorpse ? _corpseCarryState : GetLocomotionState(_localAnimation),
+                0.12f
+            );
+            return false;
         }
 
         private static int GetLocomotionState(byte animation)

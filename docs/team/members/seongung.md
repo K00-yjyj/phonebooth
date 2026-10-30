@@ -19,6 +19,7 @@
 
 ## 한 일
 
+- S15P31E107-367 자유게시판 글·댓글 좋아요(회원당 대상마다 한 번, `board_likes`)와 새로고침 없는 좋아요·댓글 갱신, 글 상세 가독성 정리, 본문 중간 이미지(끌어다 놓기·붙여넣기, `POST /board/images`), 미디어를 합친 갤러리(공식 스크린샷 + 회원 스크린샷·팬아트 업로드·분류·확대, `board_posts.category`·`image_name` 컬럼, `uploads` 볼륨), 게임 분위기 404 페이지
 - S15P31E107-342 PHONE BOOTH 공식 사이트를 Tailwind CSS 4·React Router 포털 구조로 개편(계정 바·게임 시작 스킴 실행·키 비주얼·공지/업데이트/이벤트·소개·실제 스크린샷 갤러리·랭킹·가이드·다운로드·FAQ·로그인/회원가입 페이지, 메인 요약과 메뉴별 독립 경로·소식 상세·목록 페이지 이동), 공지/랭킹/메인 요약 JDBC 읽기 API·로컬 H2/배포 PostgreSQL 연결, `api`/`useApi`/`AuthProvider` 공용 계층과 백엔드 API 계약 문서화, 게임 UI 폰트·강조색, 목업 데이터 없음(빈 상태)
 - S15P31E107-337 게임 소개 사이트 1차 페이지(소개·네 기둥·다운로드 준비 중·실행 환경, 게임 UI 색), `frontend/Dockerfile`·Nginx 설정(SPA·/downloads/·/api/), compose `web` 서비스, CI `frontend-verify`·`frontend-image-check`·`deploy-frontend`
 - S15P31E107-336 백엔드 Docker Compose 배포와 역할 정리(로컬 훅 lint만, CI가 MR 테스트·이미지 빌드 게이트·배포): `backend/Dockerfile`, `deploy/compose.yaml`(기존 PostgreSQL `db` + `backend`), CI `deploy-backend`(develop 머지 시 이미지 빌드·compose up·health 확인), Actuator health와 테스트, `docs/development/deployment.md`
@@ -63,3 +64,4 @@
 - S15P31E107-190, S15P31E107-192 Jira 연동·MR 규칙 정리
 - 폴더 구조 설계, Git 규칙, Claude·Codex 공용 스킬과 MCP 설정
 - S15P31E107-370 괴물 학습용 매치 로그: 호스트가 위치(평소 0.5초·추격 0.2초)·소음·괴물 상태·피격·사망·판 결과를 할당 없이 기록해 gzip으로 백엔드 `POST /telemetry/matches`에 자동 업로드(실패 시 다음 실행 재시도), 백엔드는 형식·1 MB·디스크 여유 확인 뒤 서버 `telemetry/` 파일로 저장
+- S15P31E107-377 한영 UI 폰트 타자기 질감 적용: Special Elite와 어울리는 송명(OFL) 한글 고정 폰트 `Frontend-Korean-Typewriter`, SDF 침식·잉크 빠짐 TMP 셰이더(굵게·외곽선 지원, 작은 글자는 마모 생략), `FrontendFonts` 한국어 UI·Special Elite 재질·TMP 기본/전역 대체 폰트 연결

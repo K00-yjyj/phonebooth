@@ -98,7 +98,7 @@ export function Home() {
             <span className="mt-5 inline-block text-xs">자세히 보기 →</span>
           </Link>
           <Link
-            to="/media"
+            to="/gallery"
             className="group border-line bg-surface relative isolate overflow-hidden rounded-lg border p-6"
           >
             <img
@@ -111,7 +111,7 @@ export function Home() {
               className="from-ink/90 absolute inset-0 -z-10 bg-gradient-to-t to-transparent"
               aria-hidden="true"
             />
-            <span className="text-ember-light text-xs font-semibold">미디어</span>
+            <span className="text-ember-light text-xs font-semibold">갤러리</span>
             <h2 className="mt-4 text-xl font-bold">게임 속 공장 둘러보기</h2>
             <p className="text-bone/70 mt-3 text-sm">실제 플레이 스크린샷</p>
             <span className="mt-5 inline-block text-xs">스크린샷 보기 →</span>

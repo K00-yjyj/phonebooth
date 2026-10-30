@@ -22,7 +22,8 @@ export class ApiError extends Error {
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   headers.set('Accept', 'application/json');
-  if (init.body !== undefined) {
+  // FormData는 브라우저가 multipart 경계를 포함한 Content-Type을 직접 붙인다.
+  if (init.body !== undefined && !(init.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json');
   }
   const token = readToken();
@@ -47,6 +48,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 async function readErrorMessage(response: Response) {
+  if (response.status === 413) {
+    return '올린 파일이 너무 큽니다. 이미지는 5MB 이하만 올릴 수 있습니다.';
+  }
   try {
     const body = (await response.json()) as { message?: string; detail?: string; error?: string };
     return body.message ?? body.detail ?? body.error ?? `요청 실패 (${response.status})`;
@@ -61,5 +65,8 @@ export const api = {
     request<T>(path, { method: 'POST', body: JSON.stringify(body) }),
   put: <T>(path: string, body: unknown) =>
     request<T>(path, { method: 'PUT', body: JSON.stringify(body) }),
-  delete: (path: string) => request<void>(path, { method: 'DELETE' }),
+  // 파일이 있는 폼(이미지 업로드)은 FormData 그대로 보낸다.
+  postForm: <T>(path: string, form: FormData) => request<T>(path, { method: 'POST', body: form }),
+  putForm: <T>(path: string, form: FormData) => request<T>(path, { method: 'PUT', body: form }),
+  delete: <T = void>(path: string) => request<T>(path, { method: 'DELETE' }),
 };

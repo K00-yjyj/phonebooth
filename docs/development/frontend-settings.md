@@ -45,7 +45,7 @@ PDA 화면과 조작 기능이 아직 구현되지 않았으므로 실제 PDA �
 - 번역: `Assets/_Project/Settings/Localization/Frontend_en.asset`, `Frontend_ko.asset`.
 - 폰트: `Assets/_Project/UI/Fonts/Frontend-English.asset`, `Frontend-Korean.asset`.
 - 새 TMP 텍스트에는 `LocalizedFontBinding`을 붙이고 `LocalizeStringEvent`를 번역 키에 연결한다. 문자열 변경 이벤트는 해당 TMP 텍스트의 `text`에 연결한다.
-- 한국어 폰트는 Nanum Gothic이며 라이선스는 같은 폴더의 `NanumGothic-OFL.txt`에 있다.
+- 한국어 UI 폰트는 송명(Song Myung, `Fonts/Typewriter/SongMyung-OFL.txt`)이고, 송명에 없는 글자와 PDA는 Nanum Gothic(`NanumGothic-OFL.txt`)을 쓴다. 두 언어 모두 타자기 질감 셰이더를 쓴다(S15P31E107-377).
 - 번역과 폰트 테이블 변경 후 Addressables 콘텐츠를 다시 빌드한다.
 - 시작화면의 언어 이름은 두 언어에서 항상 읽을 수 있도록 한국어 폰트를 고정 사용한다. `GameSettings.SaveLanguage`는 언어만 저장하며 다른 미저장 설정은 저장하지 않는다.
 
