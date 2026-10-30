@@ -11,6 +11,7 @@ namespace FactoryEscape.Monster
     {
         private static readonly int _speedId = Animator.StringToHash("Speed");
         private static readonly int _attackId = Animator.StringToHash("Attack");
+        private static readonly int _openDoorId = Animator.StringToHash("OpenDoor");
 
         // 순간이동(환풍구 출구, Warp) 같은 큰 이동은 걸음으로 치지 않는다.
         [SerializeField]
@@ -36,11 +37,13 @@ namespace FactoryEscape.Monster
         private void OnEnable()
         {
             _brain.AttackStarted += PlayAttack;
+            _brain.BoothDoorOpening += PlayOpenDoor;
         }
 
         private void OnDisable()
         {
             _brain.AttackStarted -= PlayAttack;
+            _brain.BoothDoorOpening -= PlayOpenDoor;
         }
 
         private void Update()
@@ -70,16 +73,26 @@ namespace FactoryEscape.Monster
             _animator.SetFloat(_speedId, _speed);
         }
 
-        // 공격은 서버의 괴물 AI에서만 시작된다. 트리거는 NetworkAnimator로 보내야 클라이언트에도 보인다.
+        // 공격·문 열기는 서버의 괴물 AI에서만 시작된다. 트리거는 NetworkAnimator로 보내야 클라이언트에도 보인다.
         private void PlayAttack()
+        {
+            SetTrigger(_attackId);
+        }
+
+        private void PlayOpenDoor()
+        {
+            SetTrigger(_openDoorId);
+        }
+
+        private void SetTrigger(int id)
         {
             if (_networkAnimator != null && _networkAnimator.IsSpawned)
             {
-                _networkAnimator.SetTrigger(_attackId);
+                _networkAnimator.SetTrigger(id);
                 return;
             }
 
-            _animator.SetTrigger(_attackId);
+            _animator.SetTrigger(id);
         }
     }
 }

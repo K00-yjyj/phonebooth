@@ -437,7 +437,8 @@ namespace FactoryEscape.Telephone
             return IsInside(player.transform.position);
         }
 
-        private bool IsInside(Vector3 position)
+        // 괴물도 쫓던 플레이어가 부스 안에 숨었는지 이걸로 본다.
+        public bool IsInside(Vector3 position)
         {
             return _useBounds.Contains(transform.InverseTransformPoint(position));
         }
