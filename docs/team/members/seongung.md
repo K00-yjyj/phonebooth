@@ -64,3 +64,4 @@
 - S15P31E107-190, S15P31E107-192 Jira 연동·MR 규칙 정리
 - 폴더 구조 설계, Git 규칙, Claude·Codex 공용 스킬과 MCP 설정
 - S15P31E107-370 괴물 학습용 매치 로그: 호스트가 위치(평소 0.5초·추격 0.2초)·소음·괴물 상태·피격·사망·판 결과를 할당 없이 기록해 gzip으로 백엔드 `POST /telemetry/matches`에 자동 업로드(실패 시 다음 실행 재시도), 백엔드는 형식·1 MB·디스크 여유 확인 뒤 서버 `telemetry/` 파일로 저장
+- S15P31E107-377 한영 UI 폰트 타자기 질감 적용: Special Elite와 어울리는 송명(OFL) 한글 고정 폰트 `Frontend-Korean-Typewriter`, SDF 침식·잉크 빠짐 TMP 셰이더(굵게·외곽선 지원, 작은 글자는 마모 생략), `FrontendFonts` 한국어 UI·Special Elite 재질·TMP 기본/전역 대체 폰트 연결

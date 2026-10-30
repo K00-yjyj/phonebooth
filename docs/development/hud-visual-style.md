@@ -38,7 +38,7 @@ InventoryHUD는 전체 화면 크기의 빈 컨테이너다. 기존 HotbarView�
 ## 폰트와 리소스
 
 기존 `Frontend` 문자열 테이블과 `FrontendFonts/UI` 폰트 연결을 유지한다.
-한국어는 `Frontend-Korean-Static`, 영어는 기존 `Frontend-SpecialElite`를 사용한다.
+한국어는 `Frontend-Korean-Typewriter`, 영어는 기존 `Frontend-SpecialElite`를 사용한다. 두 폰트 모두 타자기 질감 셰이더를 쓴다(S15P31E107-377).
 새 폰트·폰트 아틀라스·머티리얼·셰이더·애니메이션은 추가하지 않는다.
 
 직접 구성한 단순 도형 이미지 3개를 `Assets/_Project/UI/Sprites/`에 추가한다.
