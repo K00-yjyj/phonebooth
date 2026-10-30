@@ -24,6 +24,9 @@ namespace FactoryEscape.Monster
         // 목소리 흉내가 "말하는 중"으로 보이는 시간.
         private const float MimicSeconds = 3f;
 
+        // 방 선택을 맡긴 뒤 이 시간 안에 답이 없으면(모델 불일치 등) 규칙대로 고른다. 안 그러면 영원히 서 있는다.
+        private const float RoomChoiceTimeoutSeconds = 2f;
+
         // 이보다 느리면 서 있던 것으로 보고 도주 방향을 쓰지 않는다. 앞선 지점은 이 거리 안에서만 걸을 수 있는 곳을 찾는다.
         private const float MinLeadSpeed = 0.5f;
         private const float LeadSampleDistance = 2f;
@@ -82,6 +85,7 @@ namespace FactoryEscape.Monster
         // 붙어 있으면 등장 초반 뒤의 순찰 방은 이쪽이 고른다. 고르는 동안 괴물은 제자리에서 기다린다.
         private IPatrolRoomChooser _roomChooser;
         private bool _awaitingRoom;
+        private float _awaitingRoomSince;
 
         // 공격 연출(애니메이션·소리)을 붙이는 곳.
         public event System.Action AttackStarted;
@@ -342,6 +346,19 @@ namespace FactoryEscape.Monster
         {
             if (_awaitingRoom)
             {
+                if (Time.time - _awaitingRoomSince < RoomChoiceTimeoutSeconds)
+                {
+                    return;
+                }
+
+                Debug.LogWarning("[MonsterBrain] 방 선택 응답이 없어 규칙대로 고릅니다.");
+                _awaitingRoom = false;
+                _patrolWaypoint = PickPatrolWaypoint();
+                if (_patrolWaypoint != null)
+                {
+                    MoveTo(_patrolWaypoint.Position);
+                }
+
                 return;
             }
 
@@ -382,6 +399,7 @@ namespace FactoryEscape.Monster
                 if (_candidates.Count > 0)
                 {
                     _awaitingRoom = true;
+                    _awaitingRoomSince = Time.time;
                     _agent.ResetPath();
                     _roomChooser.Choose(_candidates, OnRoomChosen);
                     return;

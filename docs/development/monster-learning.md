@@ -14,8 +14,8 @@
 
 파이프라인(학습 씬 → 서버 학습 → .onnx → 추론)을 끝까지 확인하는 최소 버전이다. 아래 초안과 다른 점만 적는다.
 
-- 연결: `MonsterBrain`이 `IPatrolRoomChooser`(`Scripts/Monster/IPatrolRoomChooser.cs`)가 붙어 있으면 순찰 방을 그쪽에 맡긴다. 처음엔 등장 180초 뒤부터였으나, 판 96%가 그 전에 봇 전원 사망으로 끝나 결정이 거의 없어서 초반 조우 규칙과 함께 없앴다(S15P31E107-293). 등장 직후부터 고른다. 고르는 동안 제자리에서 기다리고, 그사이 상태가 바뀌면 결과를 버린다. `RoomPickMode` 스위치 대신 컴포넌트가 있는지로 정한다. `Monster.prefab`에는 없어서 게임 동작은 그대로다.
-- 학습 씬 괴물: `Prefabs/Monsters/Learning/MonsterTrainee.prefab`(`Monster.prefab` 변형 + `MonsterAgent` + Behavior Parameters `MonsterRoomChoice`).
+- 연결: `MonsterBrain`이 `IPatrolRoomChooser`(`Scripts/Monster/IPatrolRoomChooser.cs`)가 붙어 있으면 순찰 방을 그쪽에 맡긴다. 처음엔 등장 180초 뒤부터였으나, 판 96%가 그 전에 봇 전원 사망으로 끝나 결정이 거의 없어서 초반 조우 규칙과 함께 없앴다(S15P31E107-293). 등장 직후부터 고른다. 고르는 동안 제자리에서 기다리고, 그사이 상태가 바뀌면 결과를 버린다. `RoomPickMode` 스위치 대신 컴포넌트가 있는지로 정한다. 처음엔 학습 씬 전용 변형 `MonsterTrainee.prefab`에만 있었고, S15P31E107-374부터 `Monster.prefab`에 직접 붙어 게임에서도 모델로 고른다(아래 "게임 적용").
+- 학습 씬 괴물: `Monster.prefab` 그대로(`MonsterAgent` + Behavior Parameters `MonsterRoomChoice`, 모델 `Data/Monster/Learning/MonsterRoomChoice.onnx`). 트레이너가 붙으면 학습, 아니면 모델 추론, 모델이 없으면 Heuristic.
 - 관측 43개: 후보 8칸(관심도 > 0인 방 중 높은 순 4 + 나머지 경로 짧은 순) × 경로 거리/120 m, 같은 층, 관심도/최대, 최근 60초 소음 횟수/10, 마지막 확인 뒤 시간/300초(없으면 1) + 공통 3개(등장 뒤 시간/600초, 생존자/4, 마지막 추격 뒤 시간/300초).
 - 보상: 추격 시작 +1.0, 등장 180초 안 첫 추격 +0.5(한 번), 결정 사이 시간 −0.002/초, 직전 3번 안에 고른 방 −0.2. 판이 시간으로 끝나면 `EpisodeInterrupted`, 전원 사망이면 `EndEpisode`.
 - `MonsterBrain`이 내는 이벤트: `NoiseHeard(방)`, `RoomChecked(방)`, `ChaseStarted`.
@@ -81,6 +81,16 @@
 - 층 이동 엘리베이터 탑승(`RidePhase`): 역할 자리나 탈출 자리로 걸어갈 수 없고 층이 다르면 칸 앞으로 가서(`BoardingCenter`, 문이 닫혀 있어 경로가 문 앞에서 끊겨도 출발) `RequestFloor`로 부르고, 문이 열리면 타서 목적 층을 누른다. 문이 열린 직후 문턱 장애물이 한 프레임 늦게 사라지므로 0.5초마다 재시도한다. 칸이 움직일 때 `ElevatorShaft`가 탑승 범위 안의 `NavMeshAgent`(플레이어 표시 `MonsterTarget`가 있는 것만, 괴물 제외)도 `Warp`로 옮긴다(준성 님 파일, `team-agreements.md`에 기록). 90초 안에 못 타면 포기한다.
 - 측정(배속 10, Heuristic): 탑승 수정 전 12판은 탈출 2판(231초·435초), 완료 평균 1.83/4. 탑승 수정 후 10판은 탈출 1판(562초), 완료 평균 2.5/4(346 때 1.75), 판 길이 평균 380초, 엘리베이터 탑승 실패 2건. 역할 포기 원인은 여전히 출발 시 길 막힘(계단·엘리베이터로도 못 가는 자리)이 가장 많다. 생존력의 목표치는 사람 플레이테스트의 탈출 성공률이어야 하며 아직 없다.
 
+### 게임 적용과 미션 관측 어댑터 (S15P31E107-374)
+
+학습한 모델이 게임에서 전혀 쓰이지 않던 것(`Monster.prefab`에 에이전트 없음)과, 미션 관측이 학습 씬 `TrainingMatch`에만 의존해 게임에서는 0으로 들어가던 것을 고쳤다.
+
+- `Monster.prefab`에 `MonsterAgent`·`BehaviorParameters`(이름 `MonsterRoomChoice`, 관측 76, 가지 [8, 3, 2, 3], Behavior Type Default, 모델 `MonsterRoomChoice.onnx`)를 붙였다. 학습 빌드는 트레이너가 붙어 학습하고, 게임 호스트는 같은 컴포넌트로 추론한다. 클라이언트에서는 `MonsterAgent.Initialize`가 자신을 끈다(괴물 판단은 서버만). `MonsterTrainee.prefab`은 지웠고 학습 씬 부트스트랩도 `Monster.prefab`을 쓴다.
+- 미션 관측(칸당 "미션 자리 있음"·"작업 중", 공통 "완료/목표")의 자리 목록은 학습 씬이면 `TrainingMatch` 역할 자리, 게임이면 `Mission.All`의 위치다. "작업 중"은 두 쪽 다 **자리 5 m 안에 산 플레이어(`MonsterTarget`)가 있음**으로 같은 규칙을 쓴다(전엔 학습 씬에서만 "봇이 역할을 맡음"이었다). 진행도는 게임에서 `MissionDirector.Completed/Target`. 게임은 미션 본체 위치만 알고 정보 교환형의 읽기 자리·부스는 모르므로, 학습 씬 역할 자리와 완전히 같지는 않다.
+- 모델이 응답을 못 주면(관측·행동 크기 불일치 등) 괴물이 방 선택을 영원히 기다리던 것을 `MonsterBrain`이 2초 뒤 규칙대로 고르게 했다. 경고 로그 `[MonsterBrain] 방 선택 응답이 없어 규칙대로 고릅니다.`가 뜨면 모델과 Behavior Parameters를 확인한다.
+- 시작 로그 `[MonsterAgent] 모델 MonsterRoomChoice, 동작 Default, 관측 76`로 어떤 모델이 붙었는지 본다.
+- 관측 규칙이 바뀌었으므로(작업 중 판정) 이전 모델과 비교하려면 다시 학습해야 한다.
+
 ### 봇 아이템·손전등·웅크리기 (S15P31E107-369)
 
 봇이 실제 플레이어와 다르게 아이템을 못 줍고 못 쓰던 것을 실제 규칙(`ItemPickup`·`RecoveryItemUse`·`Flashlights`·`FirstPersonPlayerController`)에 맞췄다. 아이템 오브젝트는 전부 NetworkBehaviour라 오프라인 학습 씬에서 못 쓰므로, 봇은 맵 생성기가 놓은 아이템 모델(`SpawnMarkers`의 `BatterySpawnPoint`·`RecoveryItemSpawnPoint`)을 직접 줍고 `SetActive(false)`로 숨긴다(`ItemPickup`이 주운 뒤 하는 것과 같음). 수치는 `PlayerBotSettings`의 "아이템·손전등" 항목.
@@ -103,9 +113,9 @@ MonsterBrain ──MoveToNextWaypoint()──▶ IPatrolRoomPicker.Pick(후보 �
                                            └─ LearnedRoomPicker     MonsterAgent(ML-Agents) + .onnx
 ```
 
-- `MonsterSettings`에 `RoomPickMode`(Heuristic / BeliefMap / Learned)를 두고 `MonsterBrain.Start`에서 하나를 만든다. 기본값은 Heuristic이라 머지해도 기존 동작이 바뀌지 않는다.
-- `LearnedRoomPicker`는 `Agent`를 상속한 `MonsterAgent`를 감싼다. ML-Agents는 `RequestDecision()` 다음 프레임에 행동을 주므로, 선택이 끝날 때까지 `MonsterBrain`은 제자리에서 기다린다(한 프레임, 사람 눈에는 안 보인다).
-- 학습(Linux 서버 빌드)과 게임(호스트에서 추론) 모두 같은 `MonsterAgent`를 쓴다. 게임에서는 `Behavior Type: Inference Only`, 모델은 `Data/Monster/Learning/MonsterRoomChoice.onnx`.
+- (초안) `MonsterSettings`에 `RoomPickMode`(Heuristic / BeliefMap / Learned)를 두는 안이었으나, 실제 구현은 `MonsterAgent` 컴포넌트가 붙어 있는지로 정한다(v1 구현 참고).
+- ML-Agents는 `RequestDecision()` 다음 프레임에 행동을 주므로, 선택이 끝날 때까지 `MonsterBrain`은 제자리에서 기다린다(한 프레임, 사람 눈에는 안 보인다). 2초 안에 답이 없으면 규칙대로 고른다.
+- 학습(Linux 서버 빌드)과 게임(호스트에서 추론) 모두 `Monster.prefab`의 같은 `MonsterAgent`를 쓴다. Behavior Type은 Default(트레이너가 없으면 모델 추론), 모델은 `Data/Monster/Learning/MonsterRoomChoice.onnx`.
 
 ## 결정 시점
 
