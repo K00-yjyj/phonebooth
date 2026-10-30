@@ -25,8 +25,49 @@
 - IL2CPP로 바꾸면 다시 검증한다. 이번 결과는 Mono 기준이다.
 - 에디터가 스크립트 변경을 다 반영하지 않은 상태에서 빌드하면 미션 프리팹 스크립트가 빠져 실행 직후 `sharedassets0.assets is corrupted`로 꺼질 수 있다. Velopack과 무관하다. Assets 새로고침(Ctrl+R) 후 컴파일이 끝나면 다시 빌드한다.
 
+## 설치본 만들어 서버에 올리기 (S15P31E107-393)
+
+결과물은 EC2 `game-server/downloads/`에 두고 `https://k15e107.p.ssafy.io/downloads/`로 내려받는다.
+
+| 파일 | 용도 |
+| --- | --- |
+| `PhoneBooth-win-Setup.exe` | 설치기. `%LocalAppData%\PhoneBooth`에 깔고 바로 실행한다 |
+| `PhoneBooth-win-Portable.zip` | 설치 없이 풀어서 실행 |
+| `PhoneBooth-<버전>-full.nupkg`, `releases.win.json`, `RELEASES`, `assets.win.json` | 업데이트용 패키지와 목록. 다음 버전부터 자동 업데이트가 읽는다 |
+
+1. 최신 `develop`에서 Unity 컴파일이 끝난 뒤 Windows 64비트로 빌드한다. 출력은 Git이 제외하는 `Builds/Velopack/PhoneBooth/S15P31E107.exe`.
+2. `S15P31E107_BurstDebugInformation_DoNotShip` 폴더는 빌드 폴더 밖으로 옮긴다(배포 금지 디버그 정보).
+3. 패키징한다. `packId`를 바꾸면 기존 설치본이 업데이트를 못 받으므로 `PhoneBooth`로 고정한다. 버전은 이전보다 커야 한다.
+
+   ```sh
+   cd Builds/Velopack
+   vpk pack --packId PhoneBooth --packVersion <버전> --packTitle "PHONE BOOTH" --packAuthors S15P31E107 \
+     --packDir PhoneBooth --mainExe S15P31E107.exe --outputDir Releases
+   ```
+
+   다음 버전은 `--outputDir`을 같은 `Releases`로 두면 이전 패키지와 비교한 차이 패키지(delta)도 만든다.
+4. 서버에 올린다(`~/.ssh/config`의 `ec2`). `downloads/`는 root 소유라 홈에 올린 뒤 옮긴다.
+
+   ```sh
+   scp Releases/* ec2:~/velopack-upload/
+   ssh ec2 "sudo cp ~/velopack-upload/* /home/ubuntu/game-server/downloads/ && rm -rf ~/velopack-upload"
+   ```
+5. `https://k15e107.p.ssafy.io/downloads/releases.win.json`이 새 버전을 보여 주는지 확인한다.
+
+버전은 `master` 태그(`V1.0.1`)와 겹치지 않게 `develop` 빌드는 프리릴리스(`1.0.2-beta.1`, `-beta.2` …)를 쓴다. 코드 서명은 하지 않아 설치할 때 Windows SmartScreen 경고가 뜬다(추가 정보 → 실행).
+
+| 버전 | 기준 커밋 | 올린 날 |
+| --- | --- | --- |
+| 1.0.2-beta.1 | `develop` 7d44a704(베타 서버 확인 S15P31E107-392 포함) | 2026-10-30 |
+| 1.0.2-beta.2 | S15P31E107-394 브랜치(GAME START 주소 등록·자동 업데이트) | 2026-10-30 |
+
+## 사이트 다운로드·GAME START·자동 업데이트 (S15P31E107-394)
+
+- **다운로드**: 사이트(`frontend/src/lib/release.ts`)가 `/downloads/releases.win.json`에서 마지막 전체 패키지 버전·크기를 읽어 버튼에 보여 주고 `PhoneBooth-win-Setup.exe`를 내려받게 한다. 목록이 없으면 "준비 중"으로 보인다. 새 버전을 올리면 사이트는 다시 배포하지 않아도 바뀐다.
+- **GAME START**: 설치·업데이트 때 `VelopackStartup`이 `HKCU\Software\Classes\phonebooth`에 `"<설치 폴더>\current\S15P31E107.exe" "%1"`을 등록하고, 제거 때 지운다. 사이트 버튼은 `phonebooth://play`를 연다. 프로젝트가 .NET Standard 프로필이라 레지스트리는 `reg.exe`로 쓴다.
+- **자동 업데이트**: 설치본은 켜질 때 백그라운드에서 `https://k15e107.p.ssafy.io/downloads/`를 확인해 새 버전을 받아 두고, 다음 실행 때 Velopack이 적용한다. 1.0.2-beta.1에는 이 기능이 없어 beta.2를 한 번 새로 설치해야 한다.
+- 위 코드는 `UNITY_STANDALONE_WIN && !UNITY_EDITOR` 안이라 에디터 컴파일로는 검사되지 않는다. 고치면 Windows 빌드까지 해서 확인한다.
+
 ## 다음 단계
 
-1. `vpk pack`으로 1.0.0·1.0.1을 패키징하고, 업데이트 주소를 내 PC 폴더로 둬 자동 업데이트를 확인한다.
-2. 설치 시 `phonebooth://play` 주소를 Windows에 등록하고 제거 시 해제한다(Velopack 설치·제거 훅). 사이트 GAME START 버튼이 이 주소를 쓴다.
-3. 결과물을 EC2 `downloads/`(사이트 `/downloads/`)에 올리고 업데이트 주소를 그쪽으로 바꾼다. 내 PC는 새 버전을 만들 때만 필요하다.
+1. 코드 서명 인증서를 붙여 설치할 때 SmartScreen 경고를 없앤다.

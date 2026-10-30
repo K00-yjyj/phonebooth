@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
-import { release } from '../content';
 import { useGameLaunch } from '../hooks/useGameLaunch';
+import { useRelease } from '../hooks/useRelease';
 import { useAuth } from '../lib/authContext';
 
 // 큰 "GAME START" 원형 버튼, 아래 다운로드 탭, 계정 상태. 공포 분위기(녹슨 테두리, 계속 퍼지는 붉은 파장).
@@ -8,7 +8,8 @@ import { useAuth } from '../lib/authContext';
 export function LaunchPanel({ layout = 'column' }: { layout?: 'row' | 'column' }) {
   const { start, notice } = useGameLaunch();
   const { user, logout } = useAuth();
-  const downloadHref = release.downloadUrl ?? '/download';
+  const release = useRelease();
+  const downloadHref = release?.downloadUrl ?? '/download';
   const row = layout === 'row';
 
   const account = user ? (
@@ -71,7 +72,7 @@ export function LaunchPanel({ layout = 'column' }: { layout?: 'row' | 'column' }
 
         <a
           href={downloadHref}
-          download={release.downloadUrl ? true : undefined}
+          download={release ? true : undefined}
           className="border-ember/60 bg-ink text-bone/90 hover:border-ember-light hover:bg-ember hover:text-bone absolute bottom-0 left-1/2 flex -translate-x-1/2 translate-y-1/2 items-center gap-1.5 rounded-full border px-5 py-1.5 text-xs font-semibold tracking-widest whitespace-nowrap shadow-lg transition"
         >
           다운로드
