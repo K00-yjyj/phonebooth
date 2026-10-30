@@ -1,46 +1,31 @@
 using System.Collections.Generic;
-using FactoryEscape.Voice;
+using FactoryEscape.Player;
 using TMPro;
 using Unity.Netcode;
 using UnityEngine;
 
 namespace FactoryEscape.UI
 {
-    // 게임 중 다른 플레이어 머리 위에 이름(PlayerNames)을 띄운다. 근거리 음성이 들리는 거리 안에서,
-    // 내 카메라에서 그 사람 머리가 벽에 가리지 않을 때만 보인다. 사망자의 이름표는 띄우지 않고, 내가 죽으면 이름표를 모두 숨긴다.
-    // 플레이어 프리팹을 건드리지 않도록 실행 시 화면 위 캔버스를 직접 만들고 머리 위치를 화면 좌표로 옮겨 그린다.
+    // 관전 카메라에 보이는 생존자만 표시한다. 머리 본을 따라가므로 앉기와 애니메이션에도 맞는다.
+    [DefaultExecutionOrder(100)]
     public sealed class PlayerNameTags : MonoBehaviour
     {
-        // 근거리 음성(ProximityVoiceOutput)이 들리는 거리와 맞춘다.
-        private const float VisibleDistance = 25f;
-
-        // 이 거리부터 서서히 흐려져 VisibleDistance에서 사라진다.
-        private const float FadeStartDistance = 20f;
-
-        // 플레이어 오브젝트는 발밑 기준이다. 이름은 머리 위에 두고, 가림 검사는 얼굴 높이로 한다.
-        private const float LabelHeight = 2.1f;
-        private const float SightHeight = 1.6f;
+        private const float HeadOffset = 0.3f;
 
         // HUD보다 아래에 그린다.
         private const int SortingOrder = -10;
-        private const float FontSize = 28f;
+        private const float FontSize = 22f;
 
         private readonly Dictionary<ulong, TMP_Text> _labels = new Dictionary<ulong, TMP_Text>();
+        private readonly Dictionary<ulong, Transform> _heads = new Dictionary<ulong, Transform>();
+        private readonly RaycastHit[] _sightHits = new RaycastHit[32];
         private readonly HashSet<ulong> _seen = new HashSet<ulong>();
         private readonly List<ulong> _gone = new List<ulong>();
         private RectTransform _canvas;
 
-        // 시연에서는 이름표를 쓰지 않는다. 다시 켜려면 true로 바꾼다.
-        private static readonly bool _enabled = false;
-
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void CreateRuntime()
         {
-            if (!_enabled)
-            {
-                return;
-            }
-
             var root = new GameObject("PlayerNameTags");
             DontDestroyOnLoad(root);
             root.AddComponent<PlayerNameTags>();
@@ -58,6 +43,11 @@ namespace FactoryEscape.UI
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = SortingOrder;
             _canvas = (RectTransform)canvasObject.transform;
+            var scaler = canvasObject.AddComponent<UnityEngine.UI.CanvasScaler>();
+            scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+            canvasObject.SetActive(false);
         }
 
         private void LateUpdate()
@@ -66,17 +56,25 @@ namespace FactoryEscape.UI
             var network = NetworkManager.Singleton;
             var local =
                 network != null && network.IsListening ? network.LocalClient?.PlayerObject : null;
-            var camera = local != null ? local.GetComponentInChildren<Camera>() : null;
-            var channels = VoiceChannelState.Instance;
-            bool localDead =
-                channels != null && local != null && channels.IsDead(local.OwnerClientId);
-            if (!localDead && camera != null && camera.isActiveAndEnabled)
+            var observer = local != null ? local.GetComponent<FirstPersonPlayerController>() : null;
+            var camera = observer != null ? observer.SpectatorCamera : null;
+            bool visible =
+                camera != null
+                && camera.isActiveAndEnabled
+                && !FirstPersonPlayerController.InputBlocked;
+            _canvas.gameObject.SetActive(visible);
+            if (visible)
             {
                 foreach (var spawned in network.SpawnManager.SpawnedObjectsList)
                 {
-                    if (spawned.IsPlayerObject && spawned != local)
+                    if (
+                        spawned.IsPlayerObject
+                        && spawned != local
+                        && spawned.TryGetComponent<FirstPersonPlayerController>(out var player)
+                        && !player.IsDead
+                    )
                     {
-                        ShowIfVisible(spawned, local.transform, camera);
+                        ShowIfVisible(player, local.transform, camera);
                     }
                 }
             }
@@ -108,53 +106,70 @@ namespace FactoryEscape.UI
                 }
 
                 _labels.Remove(clientId);
+                _heads.Remove(clientId);
             }
         }
 
-        private void ShowIfVisible(NetworkObject player, Transform local, Camera camera)
+        private void OnDisable()
+        {
+            if (_canvas != null)
+            {
+                _canvas.gameObject.SetActive(false);
+            }
+        }
+
+        private void ShowIfVisible(
+            FirstPersonPlayerController player,
+            Transform local,
+            Camera camera
+        )
         {
             ulong clientId = player.OwnerClientId;
-            var channels = VoiceChannelState.Instance;
-            if (channels != null && channels.IsDead(clientId))
-            {
-                return;
-            }
-
+            var label = LabelFor(player);
+            var bone = _heads[clientId];
+            Vector3 face = bone != null ? bone.position : player.FlashlightAimTransform.position;
             Vector3 eye = camera.transform.position;
-            Vector3 head = player.transform.position + Vector3.up * LabelHeight;
-            float distance = Vector3.Distance(eye, head);
-            if (distance > VisibleDistance)
+            Vector3 head = face + Vector3.up * HeadOffset;
+            Vector3 viewport = camera.WorldToViewportPoint(head);
+            if (
+                viewport.z < camera.nearClipPlane
+                || viewport.z > camera.farClipPlane
+                || viewport.x <= 0f
+                || viewport.x >= 1f
+                || viewport.y <= 0f
+                || viewport.y >= 1f
+                || IsBlocked(eye, face, player.transform, local)
+            )
             {
                 return;
             }
 
             Vector3 screen = camera.WorldToScreenPoint(head);
-            if (screen.z <= 0f || IsBlocked(eye, player.transform, local))
-            {
-                return;
-            }
-
-            var label = LabelFor(clientId);
             label.text = PlayerNames.InGame(clientId);
-            label.alpha = 1f - Mathf.InverseLerp(FadeStartDistance, VisibleDistance, distance);
             label.rectTransform.position = new Vector3(screen.x, screen.y, 0f);
             label.gameObject.SetActive(true);
             _seen.Add(clientId);
         }
 
         // 내 카메라에서 상대 얼굴까지 선을 그어 벽·바닥에 막히는지 본다. 나와 상대 자신의 충돌체는 무시한다.
-        private static bool IsBlocked(Vector3 eye, Transform target, Transform local)
+        private bool IsBlocked(Vector3 eye, Vector3 face, Transform target, Transform local)
         {
-            Vector3 face = target.position + Vector3.up * SightHeight;
-            var hits = Physics.RaycastAll(
+            int count = Physics.RaycastNonAlloc(
                 eye,
                 face - eye,
+                _sightHits,
                 Vector3.Distance(eye, face),
                 Physics.DefaultRaycastLayers,
                 QueryTriggerInteraction.Ignore
             );
-            foreach (var hit in hits)
+            if (count == _sightHits.Length)
             {
+                return true;
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                var hit = _sightHits[i];
                 if (!hit.transform.IsChildOf(target) && !hit.transform.IsChildOf(local))
                 {
                     return true;
@@ -164,8 +179,9 @@ namespace FactoryEscape.UI
             return false;
         }
 
-        private TMP_Text LabelFor(ulong clientId)
+        private TMP_Text LabelFor(FirstPersonPlayerController player)
         {
+            ulong clientId = player.OwnerClientId;
             if (_labels.TryGetValue(clientId, out var label) && label != null)
             {
                 return label;
@@ -173,14 +189,23 @@ namespace FactoryEscape.UI
 
             var labelObject = new GameObject($"NameTag{clientId}", typeof(RectTransform));
             labelObject.transform.SetParent(_canvas, false);
+            labelObject.SetActive(false);
             label = labelObject.AddComponent<TextMeshProUGUI>();
             label.fontSize = FontSize;
+            label.color = new Color(0.835f, 0.851f, 0.859f, 1f);
+            label.richText = false;
             label.alignment = TextAlignmentOptions.Bottom;
             label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.overflowMode = TextOverflowModes.Truncate;
             label.raycastTarget = false;
             label.rectTransform.sizeDelta = new Vector2(400f, 40f);
             label.rectTransform.pivot = new Vector2(0.5f, 0f);
             labelObject.AddComponent<LocalizedFontBinding>();
+            var animator = player.GetComponentInChildren<Animator>();
+            _heads[clientId] =
+                animator != null && animator.isHuman
+                    ? animator.GetBoneTransform(HumanBodyBones.Head)
+                    : null;
             _labels[clientId] = label;
             return label;
         }

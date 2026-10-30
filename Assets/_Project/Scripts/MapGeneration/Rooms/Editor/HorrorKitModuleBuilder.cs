@@ -27,6 +27,12 @@ namespace FactoryEscape.MapGeneration.Rooms.Editor
         private const float FloorScale = 0.6f;
         private const float WallHeight = 8f * WallScale;
 
+        // 문 벽 구멍(6m 격자 기준으로 잰 값). 벽 가운데 z 2~4m, 높이 2.81m, 벽 두께 0.08m.
+        private const float DoorHoleStart = 2f;
+        private const float DoorHoleEnd = 4f;
+        private const float DoorHoleTop = 2.81f;
+        private const float WallThickness = 0.08f;
+
         // 모듈 이름은 생성기의 벽 종류 규칙을 따른다.
         private const string WallPlainName = "Wall Plain (Horror)";
         private const string WallDoorName = "Wall Door (Horror)";
@@ -44,7 +50,7 @@ namespace FactoryEscape.MapGeneration.Rooms.Editor
             }
 
             var wallPlain = Save(BuildWall(WallPlainName, "Wall_Part"));
-            var wallDoor = Save(BuildWall(WallDoorName, "Wall_Part_SteelDoor"));
+            var wallDoor = Save(BuildOpenDoorWall());
             var wallWindow = Save(BuildWall(WallWindowName, "Wall_Part_window"));
             var wallDoorClosed = Save(BuildClosedDoorWall());
             var floor = Save(BuildFloor(FloorName, "Floor_Part_Textures", 0f));
@@ -73,6 +79,48 @@ namespace FactoryEscape.MapGeneration.Rooms.Editor
             model.transform.localRotation = Quaternion.Euler(0f, -90f, 0f);
             model.transform.localScale = Vector3.one * WallScale;
             return root;
+        }
+
+        // 키트 문 벽의 충돌체는 모델 그대로라 문 구멍 바닥에 약 10cm 문지방 턱이 있다.
+        // 플레이어가 덜컹거리고 NavMesh도 계단으로 읽으므로, 모델 충돌체를 끄고 양옆 벽과 구멍 위만 상자로 막는다.
+        private static GameObject BuildOpenDoorWall()
+        {
+            var root = BuildWall(WallDoorName, "Wall_Part_SteelDoor");
+            foreach (var meshCollider in root.GetComponentsInChildren<MeshCollider>())
+            {
+                meshCollider.enabled = false;
+            }
+
+            float upper = WallHeight - DoorHoleTop;
+            AddWallBox(root, DoorHoleStart / 2f, DoorHoleStart, WallHeight / 2f, WallHeight);
+            AddWallBox(
+                root,
+                (DoorHoleEnd + Tile) / 2f,
+                Tile - DoorHoleEnd,
+                WallHeight / 2f,
+                WallHeight
+            );
+            AddWallBox(
+                root,
+                Tile / 2f,
+                DoorHoleEnd - DoorHoleStart,
+                DoorHoleTop + upper / 2f,
+                upper
+            );
+            return root;
+        }
+
+        private static void AddWallBox(
+            GameObject root,
+            float centerZ,
+            float length,
+            float centerY,
+            float height
+        )
+        {
+            var box = root.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, centerY, centerZ);
+            box.size = new Vector3(WallThickness, height, length);
         }
 
         // 연결되지 않은 문 자리를 막는 벽. 문 벽 구멍에 닫힌 철문을 끼운다.

@@ -62,6 +62,11 @@ namespace FactoryEscape.Missions
         [SerializeField, Min(0.5f)]
         private float _repairHoldSeconds = 6f;
 
+        [SerializeField, Min(0.5f)]
+        private float _telephoneStableSeconds = 1.5f;
+
+        public float TelephoneStableSeconds => _telephoneStableSeconds;
+
         [SerializeField, Min(0.1f)]
         private float _machineNoiseInterval = 1.5f;
 
@@ -82,28 +87,60 @@ namespace FactoryEscape.Missions
 
         // 인원 수별 계수. 인덱스가 인원 수라 0번은 쓰지 않는다.
         [SerializeField]
-        private float[] _infoPlayerFactors = { 0f, 1.5f, 1.2f, 1f, 0.9f };
+        private float[] _infoPlayerFactors = { 0f, 3f, 1.2f, 1f, 0.9f };
 
         // 정보 교환형 실패(오입력) 시 조작이 막히는 시간. 경보 소음(NoiseType.Alarm)도 함께 난다.
         [SerializeField, Min(0f)]
         private float _infoFailLockSeconds = 10f;
 
+        // 미션 오입력 경보음. 보안 코드·밸브·정보 교환이 모두 이 클립을 쓴다.
+        // 비어 있으면 MissionTones가 만드는 임시 삑삑 소리로 되돌아간다.
+        [SerializeField]
+        private AudioClip _wrongInputAlarm;
+
+        // 투명 미로가 길 밖을 밟았을 때 반복 재생하는 사이렌.
+        [SerializeField]
+        private AudioClip _sirenLoop;
+
         public int Difficulty => _difficulty;
-        public int MaxMissions => CurrentLevel.MaxMissions;
+        public int MaxMissions => MaxMissionsFor(_difficulty);
 
         // 계약서에 적는 목표. 실제 목표는 EscapeTarget(placed)다.
-        public int PlannedEscapeTarget =>
-            Mathf.Min(CurrentLevel.EscapeTarget, CurrentLevel.MaxMissions);
+        public int PlannedEscapeTarget => PlannedEscapeTargetFor(_difficulty);
         public IReadOnlyList<Entry> Missions => _missions;
         public float RepairHoldSeconds => _repairHoldSeconds;
         public float MachineNoiseInterval => _machineNoiseInterval;
 
-        private Level CurrentLevel => _levels[Mathf.Clamp(_difficulty, 1, _levels.Length) - 1];
+        public int DifficultyForRound(int completedRounds)
+        {
+            return Mathf.Clamp(_difficulty + completedRounds, 1, _levels.Length);
+        }
+
+        public int MaxMissionsFor(int difficulty)
+        {
+            return LevelFor(difficulty).MaxMissions;
+        }
+
+        public int PlannedEscapeTargetFor(int difficulty)
+        {
+            var level = LevelFor(difficulty);
+            return Mathf.Min(level.EscapeTarget, level.MaxMissions);
+        }
+
+        private Level LevelFor(int difficulty)
+        {
+            return _levels[Mathf.Clamp(difficulty, 1, _levels.Length) - 1];
+        }
 
         // 이번 판의 탈출 목표. 맵 자리가 모자라 목표보다 적게 배치됐으면 배치 수만큼만 요구한다.
         public int EscapeTarget(int placed)
         {
-            return Mathf.Clamp(PlannedEscapeTarget, 0, Mathf.Max(placed, 0));
+            return EscapeTarget(placed, _difficulty);
+        }
+
+        public int EscapeTarget(int placed, int difficulty)
+        {
+            return Mathf.Clamp(PlannedEscapeTargetFor(difficulty), 0, Mathf.Max(placed, 0));
         }
 
         // completion은 완료/목표(0~1)다.
@@ -113,6 +150,8 @@ namespace FactoryEscape.Missions
         }
 
         public float InfoFailLockSeconds => _infoFailLockSeconds;
+        public AudioClip WrongInputAlarm => _wrongInputAlarm;
+        public AudioClip SirenLoop => _sirenLoop;
 
         // travelMeters는 1인이면 정보 → 실행 위치, 2인 이상이면 실행 위치 → 가장 가까운 전화부스 경로 길이다.
         public float InfoPeriod(float travelMeters, int playerCount, float timeLimitScale)

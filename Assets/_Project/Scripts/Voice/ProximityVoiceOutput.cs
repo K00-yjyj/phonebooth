@@ -1,6 +1,6 @@
-using System;
 using Adrenak.UniMic;
 using FactoryEscape.Audio;
+using FactoryEscape.Escape;
 using FactoryEscape.Monster;
 using FactoryEscape.UI;
 using Unity.Netcode;
@@ -27,16 +27,29 @@ namespace FactoryEscape.Voice
 
         private const float MouthHeight = 1.6f;
 
-        // 받은 소리를 모아 뒀다가 트는 시간(재생 버퍼). 처음엔 이 값으로 시작하고 네트워크 흔들림에 맞춰 조절한다.
-        private const float StartLatencySeconds = 0.1f;
-        private const float MaxLatencySeconds = 0.3f;
+        // 받은 소리를 모아 뒀다가 트는 시간(재생 버퍼, UniMic 기본값). 짧으면 게임 중 프레임이 떨어질 때 버퍼가 자주 빈다.
+        // 값을 바꾸면 UniMic이 버퍼를 새로 만들며 재생을 끊으므로 고정한다.
+        private const float PlayoutLatencySeconds = 0.25f;
+
+        // 새 소리가 이만큼 안 오면 재생을 멈춘다. 버퍼보다 짧아야 한다. 길면 버퍼가 빈 뒤에도 링 버퍼에 남은
+        // 예전 말소리를 빨리 감듯 다시 튼다. 여유분은 Update 한 번(30 fps 기준 약 33 ms)을 넘게 잡았다.
+        private const float FrameLifetimeSeconds = 0.2f;
+
+        // 버퍼가 목표보다 길어지면 UniMic이 빨리 틀어 따라잡는다. 기본(최대 20%)은 목소리가 높고 빨라져 어색하다.
+        // 끊김 없이 따라잡는 범위에서 최대 5%만, 50 ms 넘게 벗어날 때만 바꾼다.
+        private const float MaxPitchCorrection = 0.05f;
+        private const float PitchDeadZoneSeconds = 0.05f;
 
         // 전화 음질. 일반 전화 대역(300~3400 Hz)만 남긴다.
         private const float PhoneLowCutHz = 300f;
         private const float PhoneHighCutHz = 3400f;
 
-        // 벽·닫힌 문 너머 먹먹한 소리. 말을 알아듣는 대역(1~2 kHz)은 남겨 너무 작게 느껴지지 않게 한다.
-        private const float MuffledHighCutHz = 2000f;
+        // 벽·닫힌 문·바닥 너머 먹먹한 소리. 말소리 윤곽만 남기고 단어는 잘 안 들리게 1 kHz 위를 자른다.
+        private const float MuffledHighCutHz = 1000f;
+
+        // 먹먹한 소리는 거리 감쇠와 별도로 이만큼(약 -10 dB) 줄인다. 거리만으로는 벽 너머 3 m가 -0.6 dB라 그대로 들렸다.
+        // 열린 문으로 돌아가는 길이 더 크게 들리면 그쪽을 고르므로 문이 열려 있으면 줄지 않는다.
+        private const float MuffledVolume = 0.3f;
 
         private ulong _speakerId;
         private MonsterSettings _monsterSettings;
@@ -45,7 +58,6 @@ namespace FactoryEscape.Voice
         private StreamedAudioSource _stream;
         private AudioHighPassFilter _phoneLowCut;
         private AudioLowPassFilter _highCut;
-        private readonly PlayoutDelayEstimator _delay = new PlayoutDelayEstimator();
 
         public void Init(ulong speakerId, MonsterSettings monsterSettings)
         {
@@ -54,7 +66,10 @@ namespace FactoryEscape.Voice
 
             // 재생 버퍼는 첫 소리가 들어올 때 이 값으로 만들어지므로 그 전에 정한다.
             _stream = GetComponent<StreamedAudioSource>();
-            _stream.TargetLatency = StartLatencySeconds;
+            _stream.TargetLatency = PlayoutLatencySeconds;
+            _stream.FrameLifetime = FrameLifetimeSeconds;
+            _stream.PitchMaxCorrection = MaxPitchCorrection;
+            _stream.PitchDeadZoneSec = PitchDeadZoneSeconds;
             _source = _stream.UnityAudioSource;
             // 거리 감쇠는 소리 길로 직접 계산하므로 Unity 감쇠는 끄고 방향만 3D로 쓴다.
             _source.rolloffMode = AudioRolloffMode.Custom;
@@ -73,27 +88,6 @@ namespace FactoryEscape.Voice
             SetFilters(false, false);
         }
 
-        // 소리 조각이 도착할 때마다 부른다. sentTicks는 보낸 PC가 녹음한 시각(UTC Ticks)이다.
-        // 목표 재생 지연 = 한 프레임 + 네트워크 흔들림 95% 지점(PlayoutDelayEstimator).
-        public void OnFrameArrived(long sentTicks)
-        {
-            _delay.OnPacket(
-                DateTime.UtcNow.Ticks / (double)TimeSpan.TicksPerSecond,
-                sentTicks / (double)TimeSpan.TicksPerSecond
-            );
-            if (!_delay.HasEstimate)
-            {
-                return;
-            }
-
-            float frameSeconds = ProximityVoice.FrameDurationMs / 1000f;
-            _stream.TargetLatency = Mathf.Clamp(
-                frameSeconds + (float)_delay.TargetDelaySeconds,
-                frameSeconds,
-                MaxLatencySeconds
-            );
-        }
-
         private void LateUpdate()
         {
             var network = NetworkManager.Singleton;
@@ -102,7 +96,16 @@ namespace FactoryEscape.Voice
                 return;
             }
 
-            float volume = PlayerVoiceVolumes.Get(_speakerId) * GameSettings.Current.VoiceVolume;
+            // 플레이어별 볼륨은 받은 소리를 키울 때(ProximityVoice.PlaybackBoost) 이미 곱했다.
+            float volume = GameSettings.Current.VoiceVolume;
+            if (EscapeResultScreen.IsSuccessfulResultShowing)
+            {
+                SetFilters(false, false);
+                _source.spatialBlend = 0f;
+                _source.volume = volume;
+                return;
+            }
+
             if (_speaker == null)
             {
                 _speaker = FindPlayer(_speakerId);
@@ -153,15 +156,20 @@ namespace FactoryEscape.Voice
             transform.position = path.ApparentPosition + Vector3.up * MouthHeight;
             SetFilters(false, path.Muffled);
             _source.spatialBlend = 1f;
-            _source.volume = volume * DistanceVolume(path.EffectiveDistance);
+            _source.volume = volume * PathVolume(path);
         }
 
-        private static float DistanceVolume(float distance)
+        private static float PathVolume(SoundRoomGraph.SoundPath path)
         {
-            float t = Mathf.InverseLerp(FullVolumeDistance, HearingDistance, distance);
-            return 1f - t * t;
+            float t = Mathf.InverseLerp(
+                FullVolumeDistance,
+                HearingDistance,
+                path.EffectiveDistance
+            );
+            return (1f - t * t) * (path.Muffled ? MuffledVolume : 1f);
         }
 
+        // 벽·바닥을 뚫는 직선과 통로로 돌아가는 길 중 더 크게 들리는 쪽을 쓴다.
         // 맵이 없으면(테스트 씬) 층 감쇠만 반영한 직선으로 잰다.
         private static SoundRoomGraph.SoundPath TracePath(
             Vector3 speaker,
@@ -172,7 +180,16 @@ namespace FactoryEscape.Voice
             var graph = SoundRoomGraph.Current;
             if (graph != null)
             {
-                return graph.Trace(speaker, listener, floorGap, OtherFloorFactor);
+                var direct = graph.Trace(
+                    speaker,
+                    listener,
+                    floorGap,
+                    OtherFloorFactor,
+                    out var route
+                );
+                return route.HasValue && PathVolume(route.Value) > PathVolume(direct)
+                    ? route.Value
+                    : direct;
             }
 
             return new SoundRoomGraph.SoundPath

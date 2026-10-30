@@ -14,14 +14,44 @@ namespace FactoryEscape.Monster
         private float _investigateSpeed = 3f;
 
         [SerializeField]
-        private float _chaseSpeed = 5f;
+        private float _chaseSpeed = 5.5f;
 
         [SerializeField]
         private float _searchSpeed = 3f;
 
+        [Header(
+            "추격 스태미너: 전속력으로 쫓는 동안 줄고, 바닥나면 지친 속도로 쫓다가 기준만큼 차면 다시 전속력"
+        )]
+        // 기획: 플레이어 110과 10% 차이. 괴물은 탈진 누적 페널티가 없다.
+        [SerializeField]
+        private float _chaseStamina = 100f;
+
+        [SerializeField]
+        private float _chaseStaminaDrainPerSecond = 20f;
+
+        // 전속력 추격이 아닐 때(순찰·조사·수색·지친 추격) 초당 회복.
+        [SerializeField]
+        private float _chaseStaminaRecoveryPerSecond = 20f;
+
+        [SerializeField]
+        private float _chaseStaminaToResume = 30f;
+
+        [SerializeField]
+        private float _tiredChaseSpeed = 3f;
+
         [Header("순찰")]
         [SerializeField]
         private float _patrolPause = 2f;
+
+        // 탈출이 열리면 순찰 방을 고를 때마다 이 확률로 탈출구(시작 엘리베이터)가 있는 층의 방 중에서 고른다.
+        // 1이면 그 층에만 머물러 탈출이 너무 어려워지므로 나머지는 평소 순찰(학습 결정 포함)에 맡긴다.
+        [SerializeField, Range(0f, 1f)]
+        private float _exitPatrolChance = 0.7f;
+
+        // 탈출구 층 안에서는 탈출구에서 걸어서 이 거리만큼 멀어질 때마다 뽑힐 비중이 1/2, 1/3로 준다.
+        // 층 전체를 돌되 탈출구 근처를 더 자주 들른다.
+        [SerializeField]
+        private float _exitPatrolFalloff = 15f;
 
         [Header(
             "소음 기억: 들은 소리마다 가까운 방의 관심도를 올리고, 순찰 때 관심도 높은 방을 더 자주 고른다"
@@ -74,17 +104,38 @@ namespace FactoryEscape.Monster
         private float _searchLeadDistance = 8f;
 
         [Header(
-            "공격: 추격 대상이 이 거리 안이면 멈춰 서서 휘두르고, 타격 순간에도 안에 있으면 한 대 친 뒤 잠깐 멈춘다"
+            "공격: 추격 대상이 이 거리 안이면 멈춰 서서 휘두르고, 타격 순간에 타격 거리 안에 있으면 한 대 친 뒤 잠깐 멈춘다"
         )]
         [SerializeField]
         private float _attackRange = 1.3f;
 
+        // 타격 순간 판정 거리. 시작 거리보다 넓어야 휘두르는 사이 한 걸음 물러난 플레이어도 맞는다.
+        [SerializeField]
+        private float _attackHitRange = 1.8f;
+
         // 휘두르기 시작부터 타격 판정까지. Monster.controller의 Attack 배속과 맞춘다. 이 사이 범위 밖으로 나가면 맞지 않는다.
         [SerializeField]
-        private float _attackWindup = 0.5f;
+        private float _attackWindup = 0.25f;
 
         [SerializeField]
-        private float _attackRecovery = 1f;
+        private float _attackRecovery = 2f;
+
+        [Header(
+            "전화부스: 쫓던 플레이어가 문을 닫고 숨으면 문 앞에서 응시하다가 문을 열고 공격한다"
+        )]
+        [SerializeField]
+        private float _boothStareSeconds = 10f;
+
+        // 문 여는 동작 길이와 그중 문이 실제로 열리는 시점. Monster.controller의 OpenDoor 배속·구간과 맞춘다.
+        [SerializeField]
+        private float _boothDoorMotion = 1.8f;
+
+        [SerializeField]
+        private float _boothDoorPull = 1.1f;
+
+        // 부스 중심에서 문 쪽(앞)으로 이만큼 나간 자리에 선다. 문을 열면 공격 거리 안에 들어오도록 잡았다.
+        [SerializeField]
+        private float _boothStandDistance = 1.15f;
 
         [Header("시야")]
         [SerializeField]
@@ -146,8 +197,15 @@ namespace FactoryEscape.Monster
         public float PatrolSpeed => _patrolSpeed;
         public float InvestigateSpeed => _investigateSpeed;
         public float ChaseSpeed => _chaseSpeed;
+        public float ChaseStamina => _chaseStamina;
+        public float ChaseStaminaDrainPerSecond => _chaseStaminaDrainPerSecond;
+        public float ChaseStaminaRecoveryPerSecond => _chaseStaminaRecoveryPerSecond;
+        public float ChaseStaminaToResume => _chaseStaminaToResume;
+        public float TiredChaseSpeed => _tiredChaseSpeed;
         public float SearchSpeed => _searchSpeed;
         public float PatrolPause => _patrolPause;
+        public float ExitPatrolChance => _exitPatrolChance;
+        public float ExitPatrolFalloff => _exitPatrolFalloff;
         public float InterestPerNoise => _interestPerNoise;
         public float MaxInterest => _maxInterest;
         public float InterestDecay => _interestDecay;
@@ -162,8 +220,13 @@ namespace FactoryEscape.Monster
         public float SearchDuration => _searchDuration;
         public float SearchLeadDistance => _searchLeadDistance;
         public float AttackRange => _attackRange;
+        public float AttackHitRange => _attackHitRange;
         public float AttackWindup => _attackWindup;
         public float AttackRecovery => _attackRecovery;
+        public float BoothStareSeconds => _boothStareSeconds;
+        public float BoothDoorMotion => _boothDoorMotion;
+        public float BoothDoorPull => _boothDoorPull;
+        public float BoothStandDistance => _boothStandDistance;
         public float ViewAngle => _viewAngle;
         public float ViewDistance => _viewDistance;
         public float EyeHeight => _eyeHeight;

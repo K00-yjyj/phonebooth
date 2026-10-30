@@ -14,7 +14,7 @@ namespace FactoryEscape.Networking
     // 플레이어 위치는 소유자가 정하므로 탑승자 순간 이동도 각 피어가 자기 플레이어에게 직접 한다.
     public class ElevatorSync : NetworkBehaviour
     {
-        // 닫기 버튼 뒤 출발까지(문 닫힘 약 1초 + 열기로 취소할 여유)와, 결과를 보여 주고 로비로 돌아가기까지.
+        // 닫기 버튼 뒤 출발까지(문 닫힘 약 1초 + 열기로 취소할 여유)와 결과 표시 시간.
         private const float DepartureDelaySeconds = 3f;
         private const float ResultSeconds = 7f;
 
@@ -26,6 +26,7 @@ namespace FactoryEscape.Networking
 
         private Coroutine _departure;
         private bool _roundEnding;
+        private bool _awaitingNextRound;
         private float _nextAllDeadCheck;
 
         [SerializeField]
@@ -35,6 +36,12 @@ namespace FactoryEscape.Networking
         private readonly NetworkVariable<double> _departureAt = new NetworkVariable<double>();
 
         public double DepartureAt => _departureAt.Value;
+
+        // 서버에서 판 결과가 정해질 때 한 번 발생한다. 탈출한 클라이언트 ID와 엘리베이터 출발 여부. 매치 로그가 받는다.
+        public event System.Action<ulong[], bool> ResultsShown;
+
+        // 모든 피어에서 결과 화면을 띄울 때 발생한다. 성공(1명 이상 탈출) 여부. 안내 방송이 받는다.
+        public event System.Action<bool> ResultsDisplayed;
 
         public static ElevatorSync Instance { get; private set; }
 
@@ -238,7 +245,13 @@ namespace FactoryEscape.Networking
                 }
             }
 
-            ShowResults(escaped.ToArray(), true);
+            if (escaped.Count > 0)
+            {
+                ShowResults(escaped.ToArray(), true);
+                yield break;
+            }
+
+            ShowResults(System.Array.Empty<ulong>(), true);
             yield return new WaitForSeconds(ResultSeconds);
             NetworkManager.SceneManager.LoadScene(
                 NetworkSession.LobbySceneName,
@@ -248,6 +261,15 @@ namespace FactoryEscape.Networking
 
         private void ShowResults(ulong[] escaped, bool departed)
         {
+            _awaitingNextRound = escaped.Length > 0;
+            if (_awaitingNextRound)
+            {
+                RoundContinuation.Capture();
+            }
+            else
+            {
+                RoundContinuation.Clear();
+            }
             _departureAt.Value = 0d;
             var results = new List<RoundPlayerResult>();
             foreach (var client in NetworkManager.ConnectedClientsList)
@@ -277,15 +299,22 @@ namespace FactoryEscape.Networking
             }
 
             results.Sort((first, second) => first.Member.Seat.CompareTo(second.Member.Seat));
+            ResultsShown?.Invoke(escaped, departed);
             ShowResultsRpc(
                 results.ToArray(),
-                NetworkManager.ServerTime.Time + ResultSeconds,
-                departed
+                _awaitingNextRound ? 0d : NetworkManager.ServerTime.Time + ResultSeconds,
+                departed,
+                _awaitingNextRound
             );
         }
 
         [Rpc(SendTo.Everyone)]
-        private void ShowResultsRpc(RoundPlayerResult[] results, double returnAt, bool departed)
+        private void ShowResultsRpc(
+            RoundPlayerResult[] results,
+            double returnAt,
+            bool departed,
+            bool succeeded
+        )
         {
             if (departed)
             {
@@ -296,7 +325,35 @@ namespace FactoryEscape.Networking
                 }
             }
 
-            _resultScreen.Show(results, returnAt);
+            _resultScreen.Show(results, returnAt, succeeded);
+            ResultsDisplayed?.Invoke(succeeded);
+        }
+
+        public void RequestNextRound()
+        {
+            if (IsHost)
+            {
+                RequestNextRoundRpc();
+            }
+        }
+
+        [Rpc(SendTo.Server)]
+        private void RequestNextRoundRpc(RpcParams rpcParams = default)
+        {
+            if (
+                !_roundEnding
+                || !_awaitingNextRound
+                || rpcParams.Receive.SenderClientId != Unity.Netcode.NetworkManager.ServerClientId
+            )
+            {
+                return;
+            }
+
+            _awaitingNextRound = false;
+            NetworkManager.SceneManager.LoadScene(
+                NetworkSession.GameSceneName,
+                UnityEngine.SceneManagement.LoadSceneMode.Single
+            );
         }
 
         // 전원이 죽으면 판을 끝낸다. 출발 대기 중이면 출발 쪽이 결과를 낸다.

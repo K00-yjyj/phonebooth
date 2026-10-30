@@ -1,5 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
+using FactoryEscape.Missions;
+using FactoryEscape.Player;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -27,24 +29,47 @@ namespace FactoryEscape.Monster.Learning
         [SerializeField]
         private float _ventWaitSeconds = 5f;
 
-        // 한 판 길이. 학습 기준은 600초, 씬을 확인할 때는 짧게 둔다. 봇이 모두 죽으면 일찍 끝난다.
+        // 한 판 길이. 실제 게임엔 시간 제한이 없으므로 시간 종료가 드물게 넉넉히 둔다(600초로는 판 절반이 시간 종료였다).
+        // 씬을 확인할 때는 짧게 둔다. 봇이 모두 죽거나 탈출하면 일찍 끝난다.
         [SerializeField]
-        private float _episodeSeconds = 600f;
+        private float _episodeSeconds = 1200f;
+
+        // 판마다 봇 수를 뽑는 가중치. 칸 = 1명, 2명, 3명, 4명. 실제 게임은 대부분 4인이라 4명을 80%로 둔다.
+        [SerializeField]
+        private int[] _botCountWeights = { 1, 1, 2, 16 };
+
+        // 실제 게임과 같은 미션 배치·탈출 목표. Gameplay의 MissionDirector가 쓰는 에셋을 그대로 연결한다.
+        [SerializeField]
+        private MissionSettings _missionSettings;
 
         private readonly List<MonsterTarget> _bots = new List<MonsterTarget>();
+        private readonly List<PlayerBot> _playerBots = new List<PlayerBot>();
+        private readonly List<Vector3> _boarding = new List<Vector3>();
         private GameObject _monster;
+        private TrainingMatch _match;
         private int _episode;
 
         private IEnumerator Start()
         {
+            // 서버에서 특정 판을 재현할 때: MonsterTraining.x86_64 --seed 652301636
+            string[] args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+            {
+                if (args[i] == "--seed" && int.TryParse(args[i + 1], out int seed))
+                {
+                    _fixedSeed = seed;
+                }
+            }
+
             while (true)
             {
                 yield return BeginEpisode();
-                float endsAt = Time.time + _episodeSeconds;
-                yield return new WaitUntil(() => Time.time >= endsAt || AllBotsDead());
-                Debug.Log(
-                    $"[MonsterTraining] {_episode}판 끝, {(AllBotsDead() ? "전원 사망" : "시간 종료")}"
+                float startedAt = Time.time;
+                float endsAt = startedAt + _episodeSeconds;
+                yield return new WaitUntil(() =>
+                    Time.time >= endsAt || AllBotsDead() || _match.Departed
                 );
+                LogEpisodeEnd(Time.time - startedAt);
                 EndEpisode();
 
                 // Destroy는 프레임이 끝날 때 지운다. 한 프레임 쉬지 않으면 옛 맵이 남은 채로 새 맵이 생기고,
@@ -53,11 +78,19 @@ namespace FactoryEscape.Monster.Learning
             }
         }
 
+        // 실제 판 이어하기는 단계 1→2→3으로 올라가며 미션 수·탈출 목표가 는다. 판마다 단계를 섞어 셋 다 겪게 한다.
         private IEnumerator BeginEpisode()
         {
             _episode++;
             int seed = _fixedSeed != 0 ? _fixedSeed : Random.Range(1, int.MaxValue);
-            Debug.Log($"[MonsterTraining] {_episode}판 시작, seed={seed}");
+            int difficulty = Random.Range(
+                1,
+                _missionSettings.DifficultyForRound(int.MaxValue / 2) + 1
+            );
+            int botCount = RollBotCount();
+            Debug.Log(
+                $"[MonsterTraining] {_episode}판 시작, seed={seed}, 난이도 {difficulty}, 봇 {botCount}명"
+            );
             TempMapGenerator.Generate(seed, true);
 
             float deadline = Time.time + _ventWaitSeconds;
@@ -66,17 +99,75 @@ namespace FactoryEscape.Monster.Learning
                 yield return null;
             }
 
-            SpawnBots();
+            Debug.Log($"[MonsterTraining] 환풍구 대기 끝, 환풍구 {MonsterVent.Active.Count}개");
+            SpawnBots(botCount, difficulty);
+            Debug.Log($"[MonsterTraining] 봇 {_playerBots.Count}명 스폰");
             SpawnMonster();
+            Debug.Log("[MonsterTraining] 괴물 스폰");
+
+            // 맵과 수명을 같이한다. 봇이 생긴 뒤에 만들어야 인원 조건으로 미션을 고를 수 있다.
+            _match = GameObject.Find(MapRootName).AddComponent<TrainingMatch>();
+            _match.Setup(_missionSettings, _playerBots, _boarding, difficulty);
+        }
+
+        private int RollBotCount()
+        {
+            int total = 0;
+            foreach (int weight in _botCountWeights)
+            {
+                total += Mathf.Max(0, weight);
+            }
+
+            int pick = Random.Range(0, Mathf.Max(1, total));
+            for (int i = 0; i < _botCountWeights.Length; i++)
+            {
+                pick -= Mathf.Max(0, _botCountWeights[i]);
+                if (pick < 0)
+                {
+                    return i + 1;
+                }
+            }
+
+            return Mathf.Max(1, _botCountWeights.Length);
+        }
+
+        // 학습 설정을 정할 때 판 길이와 결정 수를 보는 근거. 서버 학습 로그에서도 같은 줄을 센다.
+        private void LogEpisodeEnd(float elapsed)
+        {
+            string reason = "시간 종료";
+            if (_match.Departed)
+            {
+                reason = "탈출";
+            }
+            else if (AllBotsDead())
+            {
+                reason = "전원 사망";
+            }
+
+            string monster = "";
+            if (_monster != null && _monster.TryGetComponent(out MonsterAgent agent))
+            {
+                monster =
+                    $"결정 {agent.DecisionCount}회, 추격 {agent.ChaseCount}회(재추격 {agent.RechaseCount}회), 타격 {agent.HitCount}회, "
+                    + $"처치 {agent.KillCount}명, 미션 패널티 {agent.MissionPenaltyCount}회, "
+                    + $"매복 {agent.AmbushCount}회, 흉내 {agent.MimicCount}회, 환풍구 선택 {agent.VentChoiceCount}회, "
+                    + $"걷기 선택 {agent.WalkChoiceCount}회, 누적 보상 {agent.GetCumulativeReward():F2}, ";
+            }
+
+            Debug.Log(
+                $"[MonsterTraining] {_episode}판 끝, {reason}, {elapsed:F0}초, 난이도 {_match.Difficulty}, 봇 {_bots.Count}명, {monster}"
+                    + $"미션 {_match.CompletedCount}/{_match.Target}, 탈출 {_match.EscapedCount}명, {_match.Stats}"
+            );
         }
 
         private void EndEpisode()
         {
-            // 괴물을 지우기 전에 학습 에피소드를 닫는다. 전원 사망은 끝, 시간 종료는 중간에 끊긴 것으로 알린다.
+            // 괴물을 지우기 전에 학습 에피소드를 닫는다. 탈출·전원 사망은 끝, 시간 종료는 중간에 끊긴 것으로 알린다.
             if (_monster != null && _monster.TryGetComponent(out MonsterAgent agent))
             {
-                if (AllBotsDead())
+                if (_match.Departed || AllBotsDead())
                 {
+                    agent.OnBotsEscaped(_match.EscapedCount);
                     agent.EndEpisode();
                 }
                 else
@@ -94,6 +185,9 @@ namespace FactoryEscape.Monster.Learning
             }
 
             _bots.Clear();
+            _playerBots.Clear();
+            _boarding.Clear();
+            _match = null;
 
             if (_monster != null)
             {
@@ -125,7 +219,8 @@ namespace FactoryEscape.Monster.Learning
             return true;
         }
 
-        private void SpawnBots()
+        // 2단계 이상은 이어하기 판이다. 전 판 사망자는 체력 1칸으로 부활하므로 봇 일부를 그렇게 시작시킨다.
+        private void SpawnBots(int count, int difficulty)
         {
             GameObject start = GameObject.Find(PlayerStartPath);
             if (start == null)
@@ -136,6 +231,11 @@ namespace FactoryEscape.Monster.Learning
 
             foreach (Transform spot in start.transform)
             {
+                if (_bots.Count >= count)
+                {
+                    break;
+                }
+
                 if (
                     !NavMesh.SamplePosition(
                         spot.position,
@@ -149,7 +249,16 @@ namespace FactoryEscape.Monster.Learning
                 }
 
                 GameObject bot = Instantiate(_botPrefab, ground.position, spot.rotation);
+                PlayerBot playerBot = bot.GetComponent<PlayerBot>();
+                if (difficulty > 1 && Random.value < playerBot.Settings.ContinuedWoundedChance)
+                {
+                    PlayerHealth health = bot.GetComponent<PlayerHealth>();
+                    health.InitializeForNextRound(health.MaxHits - 1);
+                }
+
                 _bots.Add(bot.GetComponent<MonsterTarget>());
+                _playerBots.Add(playerBot);
+                _boarding.Add(ground.position);
             }
         }
 

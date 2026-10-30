@@ -9,11 +9,13 @@ using UnityEngine;
 //   - Gameplay: MapSeedSync가 서버 시드로 Generate(seed, bakeNavMesh)를 부른다.
 //
 // 전체 흐름
+//   0. LayoutOrder: 시드로 맵 종류(RoomCatalog.Layouts: 층 크기·방 수·전화부스 수)를 고른다.
 //   1. LoadTemplates: RoomCatalog의 방 프리팹을 읽어 크기·문·스폰 지점을 정리한다.
 //   2. TryLayout: 실제 오브젝트 없이 "어디에 어떤 방을 놓을지"만 계산한다.
 //      시작 방 → 열린 문에 맞는 방을 회전해 붙이기 → 겹치면 다른 방·회전 시도 → 층마다 반복.
-//      층마다 떨어진 구역을 통로 조각(Passage_A)으로 잇고, 가능하면 순환 고리를 1~2개 만든다.
-//      통로는 한 번에 최대 3칸까지만 깔고, 고리를 못 만든 층은 가지형으로 둔다.
+//      층마다 떨어진 구역을 잇고, 가능하면 맵 종류가 정한 수만큼 순환 고리를 만든다.
+//      잇거나 고리를 만들 때는 일반 방을 먼저 시도하고, 안 되면 통로 조각(Passage_A)을 최대 3칸까지 깐다.
+//      고리를 못 만든 층은 가지형으로 둔다.
 //   3. Build: 계산 결과대로 방을 생성하고, 남은 문은 닫힌 문 벽으로 막고, 스폰 지점을 고른다.
 //      시작 방에는 "PlayerStart" 오브젝트를 남긴다. 플레이어 생성은 하지 않는다.
 //
@@ -35,31 +37,60 @@ public sealed class TempMapGenerator : MonoBehaviour
 
     private const float Tile = 6f;
     private const float FloorHeight = 9f;
-    private const int GridSize = 10; // 층당 10x10칸 = 60x60m
-    private const int MinRooms = 6;
-    private const int MaxRooms = 10;
     private const int Floors = 3;
 
-    // 층마다 순환 고리를 이만큼 만들어 보되, 못 만들면 가지형 층으로 둔다.
-    private const int MinLoops = 1;
-    private const int MaxLoops = 2;
+    // 층 크기·방 수·고리 수·전화부스 수는 맵 종류(RoomCatalog.Layouts)마다 다르다. 목록이 비면 이 기본값을 쓴다.
+    private static readonly RoomCatalog.MapLayout _defaultLayout = new RoomCatalog.MapLayout();
+
+    // 일반 방으로 고리를 만들 때 두 문 사이가 이 칸(문을 지나는 횟수) 이상 떨어져 있어야 한다.
+    // 너무 가까우면 방 하나 옆에 방을 덧붙인 것처럼 보여 고리 의미가 없다.
+    private const int MinBridgeLoopHops = 2;
+
+    // 통로 조각으로 고리를 만들 때는 더 멀리 돌아가는 경우만 허용한다. 짧은 고리용 1칸 통로가 가장 억지스럽다.
+    private const int MinPassageLoopHops = 3;
 
     // 통로 조각이 한 줄로 길게 이어지면 불쾌하므로, 한 번에 까는 통로는 이 칸 수까지만 허용한다.
     private const int MaxPassageRun = 3;
 
     private const string RecoveryItemKind = "RecoveryItemSpawnPoint"; // 정신력·스태미너 회복 아이템(캔) 자리
     private const string BatteryKind = "BatterySpawnPoint"; // 손전등 배터리 자리
-    private const int MaxItems = 8; // 회복 아이템 포함 아이템 자리 수
+
+    // 회복 아이템 포함 아이템 자리 수. 10×10칸 층 기준이고 층 넓이(가로×세로)에 비례해 늘린다.
+    private const float ItemsPerBaseArea = 9f;
+    private const int ItemBaseArea = 100;
+    private const int RecoveryItemsPerFloor = 3;
 
     // 전용 방에 딸린 미션 자리. 고르지 않고 방마다 모두 남기며, MissionDirector가 방과 같은 방향으로 스폰한다.
     private static readonly string[] _roomMissionKinds = { "GlassMazeSpawnPoint" };
     private const string MissionSpotKind = "MissionSpawnPoint";
 
+    // 잡동사니를 놓지 않는 길의 절반 폭. 플레이어·괴물이 나란히 지나갈 만큼 둔다.
+    private const float ClutterLaneHalfWidth = 1.2f;
+
+    // 미션·전화부스·아이템·괴물 자리 둘레에 비워 둘 거리. 미션 장치와 부스가 들어설 만큼 둔다.
+    private const float ClutterSpawnClearance = 2f;
+
+    // 벽에서 띄울 거리. 벽 두께와 옆 방 벽이 조금 넘어오는 것을 피한다.
+    private const float ClutterWallMargin = 0.6f;
+    private const int ClutterTries = 10; // 잡동사니 하나당 자리 찾기 시도 수
+
+    // 잡동사니가 길을 끊는지 볼 때 바닥을 나누는 칸 크기와 막힌 칸을 넓힐 반지름.
+    // 칸 절반(0.25m)과 합쳐 NavMesh Humanoid 몸 반지름 0.5m보다 넓게 막는다.
+    private const float ClutterGridStep = 0.5f;
+    private const float ClutterAgentRadius = 0.5f;
+
+    // 전화부스(TelephoneBooth.prefab, 약 1.2 x 1.3m, 문 쪽 면이 기준점 +0.64m)가 설 자리와 문 앞 빈 공간.
+    // 문 앞은 문이 열리는 1m와 플레이어가 설 자리를 합쳐 부스 앞면에서 약 1.2m까지 본다.
+    private static readonly Vector3 _boothBodyHalfExtents = new Vector3(0.5f, 0.8f, 0.4f);
+    private const float BoothFrontDistance = 1.25f;
+    private static readonly Vector3 _boothFrontHalfExtents = new Vector3(0.55f, 0.8f, 0.6f);
+
     private const float MonsterMarkerHeight = 1.3f; // 예전 빨간 캡슐의 중심 높이. MonsterSpawner가 이 위치 근처에서 NavMesh를 찾는다.
 
-    // 괴물이 플레이어 시작 위치 코앞에서 나타나지 않게 하는 최소 직선거리. 맵을 키우면 함께 늘린다.
+    // 괴물이 플레이어 시작 위치 코앞에서 나타나지 않게 하는 최소 직선거리. 10칸 맵 기준이고 긴 변 길이에 비례해 늘린다.
     private const float MinMonsterSpawnDistance = 20f;
     private const float MinMonsterSpawnDistanceStartFloor = 30f; // 시작 층은 더 멀리
+    private const int MonsterDistanceBaseSize = 10;
 
     // 위아래 층 벽이 같은 면에서 겹치지 않게 홀수 층 벽을 미는 거리. 눈에 안 띌 만큼만 민다.
     private const float StackedWallNudge = 0.02f;
@@ -116,8 +147,21 @@ public sealed class TempMapGenerator : MonoBehaviour
         public OpenDoor Partner;
     }
 
+    // 판마다 시드로 고르는 맵 테마(공장·오피스 등). 다른 테마와 비교한 뽑힐 확률이 Weight다.
+    [System.Serializable]
+    private sealed class CatalogChoice
+    {
+        public RoomCatalog Catalog;
+
+        [Min(0f)]
+        public float Weight = 1f;
+    }
+
     [SerializeField]
-    private RoomCatalog _catalog;
+    private RoomCatalog _catalog; // 테마 목록이 비어 있을 때 쓰는 기본 카탈로그
+
+    [SerializeField]
+    private CatalogChoice[] _catalogChoices = System.Array.Empty<CatalogChoice>();
 
     [SerializeField]
     private bool _generateOnAwake; // 혼자 테스트하는 씬(ProcGenTest)에서만 켠다
@@ -154,7 +198,7 @@ public sealed class TempMapGenerator : MonoBehaviour
     internal static void Generate(int seed, bool bakeNavMesh)
     {
         var generator = _instance != null ? _instance : FindAnyObjectByType<TempMapGenerator>();
-        var catalog = generator != null ? generator._catalog : null;
+        var catalog = generator != null ? generator.PickCatalog(seed) : null;
         if (catalog == null || catalog.ClosedDoorWall == null || catalog.PlainWall == null)
         {
             Debug.LogError(
@@ -177,32 +221,102 @@ public sealed class TempMapGenerator : MonoBehaviour
             return;
         }
 
-        // 같은 시드면 같은 Random 순서가 나오므로 항상 같은 맵이 만들어진다.
-        for (int attempt = 0; attempt < MaxAttempts; attempt++)
+        // 맵 종류는 시드로 고른다. 그 종류로 MaxAttempts번 모두 실패하면 다음 종류로 넘어가 맵이 빠지지 않게 한다.
+        foreach (var layout in LayoutOrder(catalog, new System.Random(seed)))
         {
-            var random = new System.Random(seed + attempt);
-            if (
-                TryLayout(
-                    templates,
-                    catalog.MinMissionSpots,
-                    random,
-                    out var rooms,
-                    out var doors,
-                    out var report
-                )
-            )
+            // 같은 시드면 같은 Random 순서가 나오므로 항상 같은 맵이 만들어진다.
+            for (int attempt = 0; attempt < MaxAttempts; attempt++)
             {
-                Build(catalog, rooms, doors, random, bakeNavMesh, out var spawnReport);
-                Debug.Log(
-                    $"[TempMapGenerator] seed={seed + attempt} (시도 {attempt + 1}회)\n{report}{spawnReport}"
-                );
-                return;
+                var random = new System.Random(seed + attempt);
+                if (
+                    TryLayout(
+                        templates,
+                        layout,
+                        catalog.MinMissionSpots,
+                        random,
+                        out var rooms,
+                        out var doors,
+                        out var report
+                    )
+                )
+                {
+                    Build(catalog, layout, rooms, doors, random, bakeNavMesh, out var spawnReport);
+                    Debug.Log(
+                        $"[TempMapGenerator] seed={seed + attempt} (시도 {attempt + 1}회) 테마 {catalog.name} 맵 종류 {layout.Name} {layout.Width}x{layout.Depth}칸\n{report}{spawnReport}"
+                    );
+                    return;
+                }
             }
+
+            Debug.LogWarning(
+                $"[TempMapGenerator] seed={seed} 맵 종류 {layout.Name}로 {MaxAttempts}회 시도했지만 실패해 다음 종류로 만듭니다."
+            );
         }
 
         Debug.LogError(
-            $"[TempMapGenerator] seed={seed}부터 {MaxAttempts}회 시도했지만 맵 생성 실패"
+            $"[TempMapGenerator] seed={seed}부터 모든 맵 종류로 {MaxAttempts}회씩 시도했지만 맵 생성 실패"
         );
+    }
+
+    // 테마도 시드로 골라 모든 피어가 같은 테마를 만든다.
+    private RoomCatalog PickCatalog(int seed)
+    {
+        var choices = _catalogChoices
+            .Where(c => c != null && c.Catalog != null && c.Weight > 0f)
+            .ToList();
+        if (choices.Count == 0)
+        {
+            return _catalog;
+        }
+
+        // 시드는 접속 시각이라 판마다 조금씩만 다르고, System.Random의 첫 값은 비슷한 시드끼리 비슷하게 나온다.
+        // 그대로 쓰면 테마가 번갈아 나오거나 한쪽으로 몰리므로 시드를 해시로 섞는다(murmur3 마무리 단계).
+        uint hash = unchecked((uint)seed * 0x9E3779B1u);
+        hash ^= hash >> 16;
+        hash = unchecked(hash * 0x85EBCA6Bu);
+        hash ^= hash >> 13;
+        hash = unchecked(hash * 0xC2B2AE35u);
+        hash ^= hash >> 16;
+        double pick = hash / 4294967296.0 * choices.Sum(c => c.Weight);
+        foreach (var choice in choices)
+        {
+            pick -= choice.Weight;
+            if (pick < 0)
+            {
+                return choice.Catalog;
+            }
+        }
+
+        return choices[choices.Count - 1].Catalog;
+    }
+
+    // 가중치에 비례해 고른 맵 종류를 맨 앞에 두고, 나머지는 목록 순서대로 뒤에 둔다.
+    private static List<RoomCatalog.MapLayout> LayoutOrder(
+        RoomCatalog catalog,
+        System.Random random
+    )
+    {
+        var layouts = catalog.Layouts.Where(l => l != null && l.Weight > 0f).ToList();
+        if (layouts.Count == 0)
+        {
+            return new List<RoomCatalog.MapLayout> { _defaultLayout };
+        }
+
+        double pick = random.NextDouble() * layouts.Sum(l => l.Weight);
+        var picked = layouts[layouts.Count - 1];
+        foreach (var layout in layouts)
+        {
+            pick -= layout.Weight;
+            if (pick < 0)
+            {
+                picked = layout;
+                break;
+            }
+        }
+
+        layouts.Remove(picked);
+        layouts.Insert(0, picked);
+        return layouts;
     }
 
     // 프리팹을 실제로 만들지 않고 프리팹 안의 위치 정보만 읽는다.
@@ -278,6 +392,7 @@ public sealed class TempMapGenerator : MonoBehaviour
     // 배치만 계산한다. 규칙을 못 지키면 false를 돌려주고, 호출한 쪽이 다음 시드로 다시 시도한다.
     private static bool TryLayout(
         List<Template> templates,
+        RoomCatalog.MapLayout layout,
         int minMissionSpots,
         System.Random random,
         out List<Placement> rooms,
@@ -286,7 +401,7 @@ public sealed class TempMapGenerator : MonoBehaviour
     )
     {
         rooms = new List<Placement>();
-        var layout = rooms; // out 매개변수는 람다 안에서 쓸 수 없어 같은 목록을 지역 변수로 둔다
+        var placements = rooms; // out 매개변수는 람다 안에서 쓸 수 없어 같은 목록을 지역 변수로 둔다
         doors = new List<OpenDoor>();
         var occupied = new HashSet<(int, int, int)>(); // 이미 방이 차지한 (층, x칸, z칸)
         // 위층 엘리베이터 문 앞 칸. 방은 못 놓고, 층을 다 키운 뒤 통로로 잇는 데만 쓴다.
@@ -307,17 +422,25 @@ public sealed class TempMapGenerator : MonoBehaviour
         var targets = new int[Floors];
         var log = new System.Text.StringBuilder();
 
-        // 시작 방은 격자 가운데쯤에 놓아 사방으로 뻗을 공간을 남긴다.
-        var first = new Placement { Room = start, Origin = new Vector3(4 * Tile, 0f, 3 * Tile) };
+        // 시작 방은 격자 가운데쯤에 놓아 사방으로 뻗을 공간을 남긴다. 10칸 맵에서는 예전과 같은 (4, 3)칸이다.
+        var first = new Placement
+        {
+            Room = start,
+            Origin = new Vector3(
+                Mathf.FloorToInt(layout.Width * 0.4f) * Tile,
+                0f,
+                Mathf.FloorToInt(layout.Depth * 0.3f) * Tile
+            ),
+        };
         Commit(first, rooms, doors, occupied);
         counts[0] = 1;
 
         // 층 단위로 키운다. 1층에서 계단실을 붙이면 그 위쪽 문이 2층의 첫 열린 문이 된다.
         for (int level = 0; level < Floors; level++)
         {
-            targets[level] = random.Next(MinRooms, MaxRooms + 1);
+            targets[level] = random.Next(layout.MinRooms, layout.MaxRooms + 1);
             bool needStair = level < Floors - 1; // 맨 위층이 아니면 계단실이 꼭 필요하다
-            int wantLoops = random.Next(MinLoops, MaxLoops + 1);
+            int wantLoops = random.Next(layout.MinLoops, layout.MaxLoops + 1);
             int loopTimingIndex = 0;
 
             for (int step = 0; step < 300 && counts[level] < targets[level]; step++)
@@ -329,7 +452,18 @@ public sealed class TempMapGenerator : MonoBehaviour
                 )
                 {
                     loopTimingIndex++;
-                    CarveLoops(level, wantLoops, passage, rooms, doors, occupied, random);
+                    CarveLoops(
+                        level,
+                        wantLoops,
+                        layout,
+                        normal,
+                        passage,
+                        rooms,
+                        doors,
+                        occupied,
+                        reserved,
+                        random
+                    );
                 }
 
                 var open = doors
@@ -362,11 +496,11 @@ public sealed class TempMapGenerator : MonoBehaviour
                     // 가중치대로 섞되 최대 개수에 닿은 방은 빼고, 최소 개수를 못 채운 방을 먼저 시도한다.
                     pool = WeightedShuffle(
                             normal.Where(t =>
-                                t.MaxPerMap == 0 || PlacedCount(layout, t) < t.MaxPerMap
+                                t.MaxPerMap == 0 || PlacedCount(placements, t) < t.MaxPerMap
                             ),
                             random
                         )
-                        .OrderByDescending(t => PlacedCount(layout, t) < t.MinPerMap)
+                        .OrderByDescending(t => PlacedCount(placements, t) < t.MinPerMap)
                         .ToList();
                     // 문이 1개뿐인 방만 붙으면 금방 막다른 길이 되므로, 열린 문이 적을 땐 복도를 먼저 시도한다.
                     if (open.Count <= 3)
@@ -375,7 +509,7 @@ public sealed class TempMapGenerator : MonoBehaviour
                     }
                 }
 
-                if (TryAttach(pool, target, occupied, reserved, random, out var placed))
+                if (TryAttach(pool, target, layout, occupied, reserved, random, out var placed))
                 {
                     Commit(placed, rooms, doors, occupied);
                     counts[level]++;
@@ -396,22 +530,40 @@ public sealed class TempMapGenerator : MonoBehaviour
                 }
             }
 
-            if (counts[level] < MinRooms || needStair || (level == 0 && needShaft))
+            if (counts[level] < layout.MinRooms || needStair || (level == 0 && needShaft))
             {
                 report = null;
                 return false;
             }
 
-            // 한 층은 모두 이어져야 한다. 계단 쪽과 엘리베이터 쪽 구역이 따로 자라면 통로로 잇는다.
-            // (엘리베이터로만 갈 수 있는 구역은 고난이도 맵 아이디어로 남겨 둔다.)
+            // 한 층은 모두 이어져야 한다. 계단 쪽과 엘리베이터 쪽 구역이 따로 자라면 일반 방으로,
+            // 그게 안 되면 통로로 잇는다. (엘리베이터로만 갈 수 있는 구역은 고난이도 맵 아이디어로 남겨 둔다.)
             for (int guard = 0; guard < 10 && CountComponents(level, rooms, doors) > 1; guard++)
             {
                 var groups = FloorComponents(level, rooms, doors);
+                if (
+                    TryBridge(
+                        level,
+                        (a, b) => groups[a.Owner] != groups[b.Owner],
+                        normal,
+                        layout,
+                        rooms,
+                        doors,
+                        occupied,
+                        reserved,
+                        random
+                    )
+                )
+                {
+                    continue;
+                }
+
                 if (
                     !TryCarveBest(
                         level,
                         (a, b) => groups[a.Owner] != groups[b.Owner] ? 0 : -1,
                         MaxPassageRun,
+                        layout,
                         passage,
                         rooms,
                         doors,
@@ -431,18 +583,29 @@ public sealed class TempMapGenerator : MonoBehaviour
             }
 
             // 중간에 못 채운 고리는 층이 다 찬 뒤 한 번 더 시도한다.
-            CarveLoops(level, wantLoops, passage, rooms, doors, occupied, random);
+            CarveLoops(
+                level,
+                wantLoops,
+                layout,
+                normal,
+                passage,
+                rooms,
+                doors,
+                occupied,
+                reserved,
+                random
+            );
 
             // 고리를 못 만들었어도 가지형 층으로 그대로 쓴다.
             int loops = CountLoops(level, rooms, doors);
 
-            // 기획 규칙: 층마다 전화부스 1개 이상
-            bool hasTelephone = rooms.Any(r =>
-                r.Room.Spawns.Any(s =>
+            // 기획 규칙: 층마다 전화부스 1개 이상. 맵 종류가 정한 수만큼 후보 자리가 있어야 한다.
+            int telephones = rooms.Sum(r =>
+                r.Room.Spawns.Count(s =>
                     s.Kind == "TelephoneSpawnPoint" && r.BaseLevel + s.Level == level
                 )
             );
-            if (!hasTelephone)
+            if (telephones < layout.TelephonesPerFloor)
             {
                 report = null;
                 return false;
@@ -462,7 +625,7 @@ public sealed class TempMapGenerator : MonoBehaviour
         }
 
         // 꼭 나와야 하는 방(RoomCatalog.RoomRules의 MinPerMap)을 못 넣었으면 다시 생성한다.
-        if (normal.Any(t => PlacedCount(layout, t) < t.MinPerMap))
+        if (normal.Any(t => PlacedCount(placements, t) < t.MinPerMap))
         {
             report = null;
             return false;
@@ -495,14 +658,29 @@ public sealed class TempMapGenerator : MonoBehaviour
     }
 
     // 열린 문(target)에 붙일 수 있는 방을 찾는다.
-    // 후보 방의 문 하나를 골라, 그 문이 target과 마주 보도록 회전한 뒤 위치를 역산한다.
     private static bool TryAttach(
         List<Template> pool,
         OpenDoor target,
+        RoomCatalog.MapLayout layout,
         HashSet<(int, int, int)> occupied,
         HashSet<(int, int, int)> reserved,
         System.Random random,
         out Placement placed
+    )
+    {
+        placed = Candidates(pool, target, layout, occupied, random)
+            .FirstOrDefault(c => !Cells(c).Any(reserved.Contains));
+        return placed != null;
+    }
+
+    // target에 붙일 수 있는 방 위치를 차례로 돌려준다. 차지할 칸이 비어 있고 층 범위 안인 것만 낸다.
+    // 후보 방의 문 하나를 골라, 그 문이 target과 마주 보도록 회전한 뒤 위치를 역산한다.
+    private static IEnumerable<Placement> Candidates(
+        List<Template> pool,
+        OpenDoor target,
+        RoomCatalog.MapLayout layout,
+        HashSet<(int, int, int)> occupied,
+        System.Random random
     )
     {
         foreach (var room in pool)
@@ -542,20 +720,76 @@ public sealed class TempMapGenerator : MonoBehaviour
                         BaseLevel = baseLevel,
                     };
 
-                    // 차지할 칸이 전부 비어 있고 층 범위(60x60m) 안이어야 놓을 수 있다.
-                    if (
-                        Cells(candidate)
-                            .All(c => !occupied.Contains(c) && !reserved.Contains(c) && InBounds(c))
-                    )
+                    if (Cells(candidate).All(c => !occupied.Contains(c) && InBounds(c, layout)))
                     {
-                        placed = candidate;
-                        return true;
+                        yield return candidate;
                     }
                 }
             }
         }
+    }
 
-        placed = null;
+    // 열린 문 두 개를 일반 방 하나로 잇는다. 한 문에 방을 붙였을 때 그 방의 다른 문이
+    // canLink를 만족하는 열린 문과 정확히 마주 보는 자리를 찾는다. 1칸 통로 조각보다 먼저 시도해
+    // 억지로 이은 듯한 작은 방이 늘지 않게 한다.
+    private static bool TryBridge(
+        int level,
+        System.Func<OpenDoor, OpenDoor, bool> canLink,
+        List<Template> normal,
+        RoomCatalog.MapLayout layout,
+        List<Placement> rooms,
+        List<OpenDoor> doors,
+        HashSet<(int, int, int)> occupied,
+        HashSet<(int, int, int)> reserved,
+        System.Random random
+    )
+    {
+        // 문이 하나뿐인 방은 두 문을 이을 수 없다.
+        var pool = WeightedShuffle(
+                normal.Where(t =>
+                    t.Doors.Count >= 2 && (t.MaxPerMap == 0 || PlacedCount(rooms, t) < t.MaxPerMap)
+                ),
+                random
+            )
+            .ToList();
+        var open = Shuffle(doors.Where(d => d.Level == level && !d.Connected).ToList(), random);
+        var openAt = new Dictionary<Vector3Int, OpenDoor>();
+        foreach (var d in open)
+        {
+            openAt[Vector3Int.RoundToInt(d.Position * 2f)] = d;
+        }
+
+        foreach (var target in open)
+        {
+            foreach (var candidate in Candidates(pool, target, layout, occupied, random))
+            {
+                foreach (var door in candidate.Room.Doors)
+                {
+                    var position = candidate.ToWorld(door.Position);
+                    if (
+                        candidate.BaseLevel + door.Level != level
+                        || (position - target.Position).sqrMagnitude < 0.01f
+                        || !openAt.TryGetValue(Vector3Int.RoundToInt(position * 2f), out var match)
+                        || Vector3.Dot(candidate.Rotation * door.Facing, match.Facing) > -0.99f
+                        || !canLink(target, match)
+                    )
+                    {
+                        continue;
+                    }
+
+                    // 위층 엘리베이터 문 앞 칸은 그 문을 잇는 방만 차지할 수 있다.
+                    var linked = new[] { OutsideCell(target), OutsideCell(match) };
+                    if (Cells(candidate).Any(c => reserved.Contains(c) && !linked.Contains(c)))
+                    {
+                        continue;
+                    }
+
+                    Commit(candidate, rooms, doors, occupied);
+                    return true;
+                }
+            }
+        }
+
         return false;
     }
 
@@ -691,24 +925,46 @@ public sealed class TempMapGenerator : MonoBehaviour
         return int.MaxValue;
     }
 
-    // 같은 구역 안의 두 문을 통로로 이어 층의 고리 수를 want까지 채운다.
-    // 멀리 돌아가야 닿는 쌍을 우선하고, 없으면 가까운 쌍(방 하나를 빙 도는 고리)이라도 잇는다.
+    // 같은 구역 안의 두 문을 일반 방이나 통로로 이어 층의 고리 수를 want까지 채운다.
     private static void CarveLoops(
         int level,
         int want,
+        RoomCatalog.MapLayout layout,
+        List<Template> normal,
         Template passage,
         List<Placement> rooms,
         List<OpenDoor> doors,
         HashSet<(int, int, int)> occupied,
+        HashSet<(int, int, int)> reserved,
         System.Random random
     )
     {
         for (int guard = 0; guard < 10 && CountLoops(level, rooms, doors) < want; guard++)
         {
+            // 일반 방으로 잇는 고리를 먼저 찾는다. 방 하나를 빙 도는 짧은 고리(2칸 이하)는 만들지 않는다.
+            if (
+                TryBridge(
+                    level,
+                    (a, b) => HopDistance(level, a.Owner, b.Owner, doors) >= MinBridgeLoopHops,
+                    normal,
+                    layout,
+                    rooms,
+                    doors,
+                    occupied,
+                    reserved,
+                    random
+                )
+            )
+            {
+                continue;
+            }
+
             bool carved = TryCarveBest(
                 level,
-                (a, b) => Mathf.Min(HopDistance(level, a.Owner, b.Owner, doors), 3),
+                (a, b) =>
+                    HopDistance(level, a.Owner, b.Owner, doors) >= MinPassageLoopHops ? 0 : -1,
                 MaxPassageRun,
+                layout,
                 passage,
                 rooms,
                 doors,
@@ -728,6 +984,7 @@ public sealed class TempMapGenerator : MonoBehaviour
         int level,
         System.Func<OpenDoor, OpenDoor, int> score,
         int maxCells,
+        RoomCatalog.MapLayout layout,
         Template passage,
         List<Placement> rooms,
         List<OpenDoor> doors,
@@ -756,7 +1013,13 @@ public sealed class TempMapGenerator : MonoBehaviour
                     continue;
                 }
 
-                var path = FindPath(OutsideCell(open[i]), OutsideCell(open[j]), occupied, maxCells);
+                var path = FindPath(
+                    OutsideCell(open[i]),
+                    OutsideCell(open[j]),
+                    layout,
+                    occupied,
+                    maxCells
+                );
                 if (path != null && (value > bestScore || best == null || path.Count < best.Count))
                 {
                     best = path;
@@ -833,11 +1096,12 @@ public sealed class TempMapGenerator : MonoBehaviour
     private static List<(int, int, int)> FindPath(
         (int, int, int) from,
         (int, int, int) to,
+        RoomCatalog.MapLayout layout,
         HashSet<(int, int, int)> occupied,
         int maxCells
     )
     {
-        bool Free((int, int, int) c) => InBounds(c) && !occupied.Contains(c);
+        bool Free((int, int, int) c) => InBounds(c, layout) && !occupied.Contains(c);
         if (!Free(from) || !Free(to))
         {
             return null;
@@ -897,8 +1161,8 @@ public sealed class TempMapGenerator : MonoBehaviour
         }
     }
 
-    private static bool InBounds((int Level, int X, int Z) cell) =>
-        cell.X >= 0 && cell.X < GridSize && cell.Z >= 0 && cell.Z < GridSize;
+    private static bool InBounds((int Level, int X, int Z) cell, RoomCatalog.MapLayout layout) =>
+        cell.X >= 0 && cell.X < layout.Width && cell.Z >= 0 && cell.Z < layout.Depth;
 
     // 회전 계산의 작은 소수점 오차를 없애려고 6m 격자에 맞춘다.
     private static Vector3 Snap(Vector3 v) =>
@@ -926,6 +1190,7 @@ public sealed class TempMapGenerator : MonoBehaviour
     // 계산된 배치를 실제 씬에 만든다.
     private static void Build(
         RoomCatalog catalog,
+        RoomCatalog.MapLayout layout,
         List<Placement> rooms,
         List<OpenDoor> doors,
         System.Random random,
@@ -1000,6 +1265,7 @@ public sealed class TempMapGenerator : MonoBehaviour
         }
 
         ResolveOverlappingWalls(instances.Values);
+        ScatterClutter(catalog, rooms, instances, root, random);
 
         // 스폰 지점 고르기. 지금은 규칙이 단순하다:
         // 모든 후보를 한 번 섞은 뒤 종류별로 정해진 개수만큼 앞에서부터 가져온다.
@@ -1013,34 +1279,70 @@ public sealed class TempMapGenerator : MonoBehaviour
             .OrderBy(_ => random.Next())
             .ToList();
         var chosen = new List<(string Kind, Vector3 Position)>();
-        // 전화부스: 층마다 1개 (TryLayout에서 층마다 후보가 있는 것을 이미 확인했다)
+        // 전화부스: 층마다 맵 종류가 정한 수만큼 (TryLayout에서 후보 수를 이미 확인했다).
+        // 첫 부스는 섞인 순서대로, 다음 부스부터는 이미 고른 부스들과 가장 먼 후보를 골라 층 안에 퍼뜨린다.
+        // 부스 자리나 문 앞이 막힌 후보는 뒤로 미뤄, 막히지 않은 후보가 모자랄 때만 쓴다.
+        Physics.SyncTransforms();
         for (int level = 0; level < Floors; level++)
         {
-            var phone = spawns.First(s => s.Kind == "TelephoneSpawnPoint" && s.Level == level);
-            chosen.Add((phone.Kind, phone.Position));
+            var all = spawns
+                .Where(s => s.Kind == "TelephoneSpawnPoint" && s.Level == level)
+                .ToList();
+            var candidates = all.Where(s => TelephoneFits(s.Position, root)).ToList();
+            if (candidates.Count < layout.TelephonesPerFloor)
+            {
+                Debug.LogWarning(
+                    $"[TempMapGenerator] {level + 1}층에 문 앞이 빈 전화부스 자리가 {candidates.Count}개뿐이라 막힌 자리도 씁니다."
+                );
+                candidates.AddRange(all.Except(candidates));
+            }
+
+            var picked = new List<Vector3>();
+            for (int i = 0; i < layout.TelephonesPerFloor && candidates.Count > 0; i++)
+            {
+                var phone =
+                    picked.Count == 0
+                        ? candidates[0]
+                        : candidates
+                            .OrderByDescending(c =>
+                                picked.Min(p => Vector3.Distance(p, c.Position))
+                            )
+                            .First();
+                candidates.Remove(phone);
+                picked.Add(phone.Position);
+                chosen.Add((phone.Kind, phone.Position));
+            }
         }
 
-        // 미션 자리는 후보를 모두 넘기고 MissionDirector가 판마다 개수를 골라 쓴다. 아이템 최대 8개, 괴물 1마리 (후보가 모자라면 있는 만큼만)
+        // 미션 자리는 후보를 모두 넘기고 MissionDirector가 판마다 개수를 골라 쓴다. 아이템은 층 넓이에 비례한 수, 괴물 1마리 (후보가 모자라면 있는 만큼만)
         chosen.AddRange(
             spawns.Where(s => s.Kind == "MissionSpawnPoint").Select(s => (s.Kind, s.Position))
         );
-        // 아이템 자리 중 층마다 1개를 정신력·스태미너 회복 아이템(캔)으로 쓰고, 나머지는 배터리 자리로 둔다.
+        // 아이템 자리 중 층마다 RecoveryItemsPerFloor개를 정신력·스태미너 회복 아이템(캔)으로 쓰고, 나머지는 배터리 자리로 둔다.
         // 배터리 모델이 없으면 예전처럼 일반 아이템 자리(초록 상자)로 둔다.
         var itemSpots = spawns.Where(s => s.Kind == "ItemSpawnPoint").ToList();
         for (int level = 0; level < Floors; level++)
         {
-            int index = itemSpots.FindIndex(s => s.Level == level);
-            if (index >= 0)
+            for (int i = 0; i < RecoveryItemsPerFloor; i++)
             {
+                int index = itemSpots.FindIndex(s => s.Level == level);
+                if (index < 0)
+                {
+                    break;
+                }
+
                 chosen.Add((RecoveryItemKind, itemSpots[index].Position));
                 itemSpots.RemoveAt(index);
             }
         }
 
         int recoveryCount = chosen.Count(c => c.Kind == RecoveryItemKind);
+        int maxItems = Mathf.RoundToInt(
+            ItemsPerBaseArea * layout.Width * layout.Depth / ItemBaseArea
+        );
         chosen.AddRange(
             itemSpots
-                .Take(MaxItems - recoveryCount)
+                .Take(maxItems - recoveryCount)
                 .Select(s =>
                     (catalog.BatteryItem != null ? BatteryKind : "ItemSpawnPoint", s.Position)
                 )
@@ -1053,14 +1355,16 @@ public sealed class TempMapGenerator : MonoBehaviour
         var monsterSpots = spawns.Where(s => s.Kind == "MonsterSpawnPoint").ToList();
         if (monsterSpots.Count > 0)
         {
+            float scale = Mathf.Max(layout.Width, layout.Depth) / (float)MonsterDistanceBaseSize;
             var farEnough = monsterSpots
                 .Where(s =>
                     Vector3.Distance(s.Position, startPosition)
-                    >= (
-                        s.Level == startRoom.BaseLevel
-                            ? MinMonsterSpawnDistanceStartFloor
-                            : MinMonsterSpawnDistance
-                    )
+                    >= scale
+                        * (
+                            s.Level == startRoom.BaseLevel
+                                ? MinMonsterSpawnDistanceStartFloor
+                                : MinMonsterSpawnDistance
+                        )
                 )
                 .ToList();
             var monster =
@@ -1125,7 +1429,7 @@ public sealed class TempMapGenerator : MonoBehaviour
 
         if (bakeNavMesh)
         {
-            BakeNavMesh(root);
+            BakeNavMesh(root, layout);
         }
     }
 
@@ -1225,9 +1529,419 @@ public sealed class TempMapGenerator : MonoBehaviour
         return 1;
     }
 
+    // 방 바닥에 잡동사니를 흩어 놓는다. 벽가뿐 아니라 가운데에도 두되, 문과 문을 잇는 길과 문·스폰 자리
+    // 주변은 비워 플레이어·괴물이 지나가고 미션·전화부스가 들어설 자리를 남긴다.
+    // 방 프리팹에 이미 있는 소품과 겹치는 자리는 버린다. NavMesh보다 먼저 놓아 괴물이 피해 다니게 한다.
+    private static void ScatterClutter(
+        RoomCatalog catalog,
+        List<Placement> rooms,
+        Dictionary<Placement, GameObject> instances,
+        Transform root,
+        System.Random random
+    )
+    {
+        var items = catalog
+            .ClutterItems.Where(c => c != null && c.Prefab != null && c.Weight > 0f)
+            .ToList();
+        if (items.Count == 0 || catalog.ClutterPerCell <= 0f)
+        {
+            return;
+        }
+
+        float totalWeight = items.Sum(c => c.Weight);
+        var footprints = new Dictionary<GameObject, Bounds>();
+        // 방금 만든 방의 충돌체를 겹침 검사에 쓰려면 물리 엔진에 위치를 먼저 반영해야 한다.
+        Physics.SyncTransforms();
+
+        foreach (var room in rooms)
+        {
+            var template = room.Room;
+            string roomName = template.Prefab.name;
+            if (
+                template.Levels > 1
+                || roomName == StartRoomName
+                || roomName == ShaftRoomName
+                || roomName == StairRoomName
+                || roomName == PassageRoomName
+                || catalog.NoClutterRooms.Contains(template.Prefab)
+            )
+            {
+                continue;
+            }
+
+            var instance = instances[room].transform;
+            var structure = instance.Find("Structure");
+            var parent = new GameObject("Clutter").transform;
+            parent.SetParent(instance, false);
+
+            // 문을 방 가운데 둘레의 각도 순서로 이어 길을 만든다. 길이 가운데를 지나지 않아 가운데에도 놓을 수 있다.
+            var middle = new Vector2(template.Width, template.Depth) * (Tile / 2f);
+            var doorsAround = template
+                .Doors.Select(d => Flat(d.Position))
+                .OrderBy(d => Mathf.Atan2(d.y - middle.y, d.x - middle.x))
+                .ToList();
+            var spawns = template.Spawns.Select(s => Flat(s.Position)).ToList();
+            var placed = new List<(Vector2 Center, float Radius)>();
+
+            // 첫 문 안쪽에서 다른 문·스폰 자리까지 갈 수 있는 상태를 잡동사니가 끊지 않게 한다.
+            // 이동 지도에서 바로 닿지 않는 자리(벽·선반에 붙은 자리)는 거기서 가장 가까운 닿는 칸을 지킨다.
+            var grid = new FloorGrid(room, root);
+            var targets = template
+                .Doors.Select(d => Flat(d.Position - d.Facing * 0.8f))
+                .Concat(spawns)
+                .ToList();
+            var first = grid.Open(targets[0]);
+            if (first == null)
+            {
+                continue;
+            }
+
+            var start = first.Value;
+            var goals = grid.NearestReached(start, targets);
+            int count = Mathf.RoundToInt(template.Width * template.Depth * catalog.ClutterPerCell);
+
+            for (int i = 0; i < count; i++)
+            {
+                var item = PickClutter(items, totalWeight, random);
+                var size = ClutterFootprint(item.Prefab, footprints);
+                float radius = Mathf.Max(size.extents.x, size.extents.z);
+                float maxX = template.Width * Tile - ClutterWallMargin - radius;
+                float maxZ = template.Depth * Tile - ClutterWallMargin - radius;
+                float min = ClutterWallMargin + radius;
+                if (maxX < min || maxZ < min)
+                {
+                    continue;
+                }
+
+                for (int attempt = 0; attempt < ClutterTries; attempt++)
+                {
+                    var spot = new Vector2(
+                        Mathf.Lerp(min, maxX, (float)random.NextDouble()),
+                        Mathf.Lerp(min, maxZ, (float)random.NextDouble())
+                    );
+                    float yaw = item.FreeRotation
+                        ? (float)(random.NextDouble() * 360.0)
+                        : random.Next(4) * 90f + (float)(random.NextDouble() * 20.0 - 10.0);
+                    if (
+                        Enumerable
+                            .Range(1, Mathf.Max(0, doorsAround.Count - 1))
+                            .Any(d =>
+                                DistanceToSegment(spot, doorsAround[d - 1], doorsAround[d])
+                                < ClutterLaneHalfWidth + radius
+                            )
+                        || doorsAround.Any(d =>
+                            Vector2.Distance(d, spot) < ClutterSpawnClearance + radius
+                        )
+                        || spawns.Any(s =>
+                            Vector2.Distance(s, spot) < ClutterSpawnClearance + radius
+                        )
+                        || placed.Any(p => Vector2.Distance(p.Center, spot) < p.Radius + radius)
+                    )
+                    {
+                        continue;
+                    }
+
+                    var rotation = room.Rotation * Quaternion.Euler(0f, yaw, 0f);
+                    var position = room.ToWorld(new Vector3(spot.x, 0f, spot.y));
+                    // 바닥에 닿지 않게 살짝 띄워 프리팹 소품과만 겹치는지 본다. 방 구조(바닥·벽)는 무시한다.
+                    var hits = Physics.OverlapBox(
+                        position + rotation * size.center + Vector3.up * 0.05f,
+                        size.extents,
+                        rotation,
+                        ~0,
+                        QueryTriggerInteraction.Ignore
+                    );
+                    if (
+                        hits.Any(h =>
+                            h.transform.IsChildOf(root) && !h.transform.IsChildOf(structure)
+                        ) || !grid.TryBlock(spot, yaw, size, start, goals)
+                    )
+                    {
+                        continue;
+                    }
+
+                    Object.Instantiate(item.Prefab, position, rotation, parent);
+                    placed.Add((spot, radius));
+                    break;
+                }
+            }
+        }
+    }
+
+    // 방 바닥을 ClutterGridStep 칸으로 나눈 이동 지도. 괴물 몸 반지름만큼 넓혀 막힌 칸을 표시하고,
+    // 잡동사니를 하나 놓을 때마다 지킬 자리로 계속 갈 수 있는지 본다. NavMesh는 맵을 다 만든 뒤에 굽기 때문에 따로 둔다.
+    private sealed class FloorGrid
+    {
+        private readonly bool[,] _blocked;
+        private readonly int _width;
+        private readonly int _depth;
+
+        public FloorGrid(Placement room, Transform root)
+        {
+            _width = Mathf.RoundToInt(room.Room.Width * Tile / ClutterGridStep);
+            _depth = Mathf.RoundToInt(room.Room.Depth * Tile / ClutterGridStep);
+            _blocked = new bool[_width, _depth];
+            // 바닥 위 0.3~1.7m만 본다. 바닥·천장은 걸리지 않고 벽과 소품은 걸린다.
+            float half = ClutterGridStep / 2f + ClutterAgentRadius;
+            var extents = new Vector3(half, 0.7f, half);
+            for (int x = 0; x < _width; x++)
+            {
+                for (int z = 0; z < _depth; z++)
+                {
+                    var center = room.ToWorld(
+                        new Vector3((x + 0.5f) * ClutterGridStep, 1f, (z + 0.5f) * ClutterGridStep)
+                    );
+                    _blocked[x, z] = Physics
+                        .OverlapBox(
+                            center,
+                            extents,
+                            room.Rotation,
+                            ~0,
+                            QueryTriggerInteraction.Ignore
+                        )
+                        .Any(c => c.transform.IsChildOf(root));
+                }
+            }
+        }
+
+        // 그 자리에서 가장 가까운 막히지 않은 칸(1.5m 안). 벽에 붙은 스폰 자리는 바로 앞 칸을 지킨다.
+        public (int X, int Z)? Open(Vector2 local)
+        {
+            int cx = Mathf.Clamp(Mathf.FloorToInt(local.x / ClutterGridStep), 0, _width - 1);
+            int cz = Mathf.Clamp(Mathf.FloorToInt(local.y / ClutterGridStep), 0, _depth - 1);
+            int range = Mathf.CeilToInt(1.5f / ClutterGridStep);
+            (int, int)? best = null;
+            int bestDistance = int.MaxValue;
+            for (int x = Mathf.Max(0, cx - range); x <= Mathf.Min(_width - 1, cx + range); x++)
+            {
+                for (int z = Mathf.Max(0, cz - range); z <= Mathf.Min(_depth - 1, cz + range); z++)
+                {
+                    int distance = (x - cx) * (x - cx) + (z - cz) * (z - cz);
+                    if (!_blocked[x, z] && distance < bestDistance)
+                    {
+                        best = (x, z);
+                        bestDistance = distance;
+                    }
+                }
+            }
+
+            return best;
+        }
+
+        public List<(int X, int Z)> Reachable((int X, int Z) start, List<(int X, int Z)> goals)
+        {
+            var reached = Flood(start);
+            return goals.Where(reached.Contains).Distinct().ToList();
+        }
+
+        // 자리마다 start에서 닿는 칸 중 가장 가까운 칸을 고른다.
+        public List<(int X, int Z)> NearestReached((int X, int Z) start, List<Vector2> places)
+        {
+            var reached = Flood(start);
+            return places
+                .Select(p =>
+                    reached
+                        .OrderBy(c =>
+                            ((c.Item1 + 0.5f) * ClutterGridStep - p.x)
+                                * ((c.Item1 + 0.5f) * ClutterGridStep - p.x)
+                            + ((c.Item2 + 0.5f) * ClutterGridStep - p.y)
+                                * ((c.Item2 + 0.5f) * ClutterGridStep - p.y)
+                        )
+                        .First()
+                )
+                .Select(c => (c.Item1, c.Item2))
+                .Distinct()
+                .ToList();
+        }
+
+        // 잡동사니가 차지할 칸을 막아 보고, 지킬 자리 중 하나라도 끊기면 되돌린다.
+        public bool TryBlock(
+            Vector2 spot,
+            float yaw,
+            Bounds size,
+            (int X, int Z) start,
+            List<(int X, int Z)> goals
+        )
+        {
+            var inverse = Quaternion.Euler(0f, -yaw, 0f);
+            float ex = size.extents.x + ClutterAgentRadius;
+            float ez = size.extents.z + ClutterAgentRadius;
+            float reach =
+                Mathf.Sqrt(ex * ex + ez * ez) + new Vector2(size.center.x, size.center.z).magnitude;
+            int minX = Mathf.Max(0, Mathf.FloorToInt((spot.x - reach) / ClutterGridStep));
+            int maxX = Mathf.Min(_width - 1, Mathf.FloorToInt((spot.x + reach) / ClutterGridStep));
+            int minZ = Mathf.Max(0, Mathf.FloorToInt((spot.y - reach) / ClutterGridStep));
+            int maxZ = Mathf.Min(_depth - 1, Mathf.FloorToInt((spot.y + reach) / ClutterGridStep));
+            var changed = new List<(int, int)>();
+            for (int x = minX; x <= maxX; x++)
+            {
+                for (int z = minZ; z <= maxZ; z++)
+                {
+                    var offset = new Vector3(
+                        (x + 0.5f) * ClutterGridStep - spot.x,
+                        0f,
+                        (z + 0.5f) * ClutterGridStep - spot.y
+                    );
+                    var local = inverse * offset - size.center;
+                    if (!_blocked[x, z] && Mathf.Abs(local.x) <= ex && Mathf.Abs(local.z) <= ez)
+                    {
+                        _blocked[x, z] = true;
+                        changed.Add((x, z));
+                    }
+                }
+            }
+
+            if (!_blocked[start.X, start.Z] && Reachable(start, goals).Count == goals.Count)
+            {
+                return true;
+            }
+
+            foreach (var (x, z) in changed)
+            {
+                _blocked[x, z] = false;
+            }
+
+            return false;
+        }
+
+        private HashSet<(int, int)> Flood((int X, int Z) start)
+        {
+            var reached = new HashSet<(int, int)> { start };
+            var queue = new Queue<(int X, int Z)>();
+            queue.Enqueue(start);
+            while (queue.Count > 0)
+            {
+                var (x, z) = queue.Dequeue();
+                foreach (var (dx, dz) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                {
+                    int nx = x + dx;
+                    int nz = z + dz;
+                    if (
+                        nx >= 0
+                        && nx < _width
+                        && nz >= 0
+                        && nz < _depth
+                        && !_blocked[nx, nz]
+                        && reached.Add((nx, nz))
+                    )
+                    {
+                        queue.Enqueue((nx, nz));
+                    }
+                }
+            }
+
+            return reached;
+        }
+    }
+
+    // TelephoneSpawner처럼 가장 가까운 벽을 등지게 세웠을 때 부스 몸체 자리와 문 앞이 비었는지 본다.
+    // 부스 문(+Z)은 바깥으로 약 1m 열리므로, 문 앞에 선반·잡동사니가 있으면 열어도 못 들어간다.
+    private static bool TelephoneFits(Vector3 position, Transform root)
+    {
+        var rotation =
+            FactoryEscape.Networking.SpawnMarkers.FacingAwayFromWall(position)
+            * Quaternion.Euler(0f, 180f, 0f);
+        var door = rotation * Vector3.forward;
+        // 바닥 위 0.4~2.0m만 본다. 뒤판 쪽은 벽에 닿지 않게 몸체 상자를 문 쪽으로 조금 민다.
+        var body = Physics.OverlapBox(
+            position + door * 0.1f + Vector3.up * 1.2f,
+            _boothBodyHalfExtents,
+            rotation,
+            ~0,
+            QueryTriggerInteraction.Ignore
+        );
+        var front = Physics.OverlapBox(
+            position + door * BoothFrontDistance + Vector3.up * 1.2f,
+            _boothFrontHalfExtents,
+            rotation,
+            ~0,
+            QueryTriggerInteraction.Ignore
+        );
+        return !body.Concat(front).Any(c => c.transform.IsChildOf(root));
+    }
+
+    private static RoomCatalog.Clutter PickClutter(
+        List<RoomCatalog.Clutter> items,
+        float totalWeight,
+        System.Random random
+    )
+    {
+        double pick = random.NextDouble() * totalWeight;
+        foreach (var item in items)
+        {
+            pick -= item.Weight;
+            if (pick < 0)
+            {
+                return item;
+            }
+        }
+
+        return items[items.Count - 1];
+    }
+
+    // 프리팹 기준점에서 본 메시 범위. 프리팹을 만들지 않고 계산해 판마다 재사용한다.
+    private static Bounds ClutterFootprint(GameObject prefab, Dictionary<GameObject, Bounds> cache)
+    {
+        if (cache.TryGetValue(prefab, out var bounds))
+        {
+            return bounds;
+        }
+
+        var toRoot = prefab.transform.worldToLocalMatrix;
+        bool any = false;
+        foreach (var filter in prefab.GetComponentsInChildren<MeshFilter>())
+        {
+            if (filter.sharedMesh == null)
+            {
+                continue;
+            }
+
+            var matrix = toRoot * filter.transform.localToWorldMatrix;
+            var mesh = filter.sharedMesh.bounds;
+            for (int corner = 0; corner < 8; corner++)
+            {
+                var point = matrix.MultiplyPoint3x4(
+                    mesh.center
+                        + Vector3.Scale(
+                            mesh.extents,
+                            new Vector3(
+                                (corner & 1) == 0 ? -1f : 1f,
+                                (corner & 2) == 0 ? -1f : 1f,
+                                (corner & 4) == 0 ? -1f : 1f
+                            )
+                        )
+                );
+                if (!any)
+                {
+                    bounds = new Bounds(point, Vector3.zero);
+                    any = true;
+                }
+                else
+                {
+                    bounds.Encapsulate(point);
+                }
+            }
+        }
+
+        cache[prefab] = bounds;
+        return bounds;
+    }
+
+    private static Vector2 Flat(Vector3 v) => new Vector2(v.x, v.z);
+
+    private static float DistanceToSegment(Vector2 point, Vector2 a, Vector2 b)
+    {
+        var ab = b - a;
+        float t =
+            ab.sqrMagnitude < 0.0001f
+                ? 0f
+                : Mathf.Clamp01(Vector2.Dot(point - a, ab) / ab.sqrMagnitude);
+        return Vector2.Distance(point, a + ab * t);
+    }
+
     // 괴물이 걸어 다닐 NavMesh를 생성된 맵의 충돌체로 굽는다.
     // 괴물 팀 테스트 씬(MonsterSandboxNavMesh)과 같은 방식이다. AI Navigation 패키지 없이 엔진 기본 API를 쓴다.
-    private static void BakeNavMesh(Transform root)
+    private static void BakeNavMesh(Transform root, RoomCatalog.MapLayout layout)
     {
         var sources = new List<UnityEngine.AI.NavMeshBuildSource>();
         UnityEngine.AI.NavMeshBuilder.CollectSources(
@@ -1239,9 +1953,9 @@ public sealed class TempMapGenerator : MonoBehaviour
             sources
         );
         var size = new Vector3(
-            GridSize * Tile + 4f,
+            layout.Width * Tile + 4f,
             Floors * FloorHeight + 2f,
-            GridSize * Tile + 4f
+            layout.Depth * Tile + 4f
         );
         var data = UnityEngine.AI.NavMeshBuilder.BuildNavMeshData(
             UnityEngine.AI.NavMesh.GetSettingsByID(0),

@@ -1,8 +1,11 @@
 using FactoryEscape.Items;
+using FactoryEscape.Missions;
 using FactoryEscape.Player;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.Localization;
 using UnityEngine.Localization.Components;
+using UnityEngine.Localization.Settings;
 using UnityEngine.Localization.SmartFormat.PersistentVariables;
 
 namespace FactoryEscape.UI
@@ -27,6 +30,9 @@ namespace FactoryEscape.UI
 
         [SerializeField]
         private TMPro.TMP_Text _alertText;
+
+        [SerializeField]
+        private TMPro.TMP_Text _missionProgress;
 
         [Header("Interaction Prompt")]
         [SerializeField]
@@ -89,6 +95,10 @@ namespace FactoryEscape.UI
         private FirstPersonPlayerController _localPlayer;
         private PlayerHealth _localHealth;
         private bool _deadShown;
+        private PdaController _pda;
+        private int _completedMissions = -1;
+        private int _missionTarget = -1;
+        private Locale _missionLocale;
 
         private void Awake()
         {
@@ -144,6 +154,50 @@ namespace FactoryEscape.UI
 
             UpdateHealth();
             UpdateDeathOpacity();
+            UpdateMissionProgress();
+        }
+
+        private void UpdateMissionProgress()
+        {
+            if (_missionProgress == null)
+            {
+                return;
+            }
+
+            if (_pda == null)
+            {
+                _pda = FindFirstObjectByType<PdaController>();
+            }
+
+            var director = MissionDirector.Instance;
+            var locale = LocalizationSettings.SelectedLocale;
+            bool ready = director != null && director.Target > 0;
+            bool visible = ready && (_pda == null || !_pda.IsOpen);
+            if (_missionProgress.gameObject.activeSelf != visible)
+            {
+                _missionProgress.gameObject.SetActive(visible);
+            }
+
+            if (
+                !ready
+                || (
+                    _completedMissions == director.Completed
+                    && _missionTarget == director.Target
+                    && _missionLocale == locale
+                )
+            )
+            {
+                return;
+            }
+
+            _completedMissions = director.Completed;
+            _missionTarget = director.Target;
+            _missionLocale = locale;
+            string completion = LocalizationSettings.StringDatabase.GetLocalizedString(
+                "Frontend",
+                "pdaMissionComplete"
+            );
+            _missionProgress.SetText("{0}/{1} " + completion, _completedMissions, _missionTarget);
         }
 
         private void UpdateDeathOpacity()

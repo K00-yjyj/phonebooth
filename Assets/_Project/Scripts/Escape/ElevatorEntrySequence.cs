@@ -30,6 +30,9 @@ namespace FactoryEscape.Escape
         private Transform[] _shakeParts; // 덜컹거릴 칸의 구조물·소품
 
         [SerializeField]
+        private ElevatorButtonLamp _departLamp; // 닫기 버튼 불빛. 출발 대기부터 켜진다. 없으면 null
+
+        [SerializeField]
         private Light[] _lights; // 깜빡일 조명
 
         [SerializeField]
@@ -71,6 +74,15 @@ namespace FactoryEscape.Escape
 
         // 닫기 버튼을 눌러 출발 대기 중이다. 이때만 열기 버튼으로 취소할 수 있다.
         public bool IsDeparting => _departing;
+
+        // 입장 연출이 끝나 시작 엘리베이터 문이 처음 열린 순간. 모든 피어에서 각자 발생한다. 안내 방송이 받는다.
+        public static event System.Action EntryDoorOpened;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetSession()
+        {
+            EntryDoorOpened = null;
+        }
 
         private void Awake()
         {
@@ -133,12 +145,22 @@ namespace FactoryEscape.Escape
         {
             _departing = true;
             _door.Close();
+            SetDepartLamp(true);
         }
 
         internal void CancelDeparture()
         {
             _departing = false;
             _door.Open();
+            SetDepartLamp(false);
+        }
+
+        private void SetDepartLamp(bool lit)
+        {
+            if (_departLamp != null)
+            {
+                _departLamp.SetLit(lit);
+            }
         }
 
         // 출발이 확정됐다. 칸을 흔들어 움직이는 느낌을 준다.
@@ -213,6 +235,7 @@ namespace FactoryEscape.Escape
             }
 
             _door.Open();
+            EntryDoorOpened?.Invoke();
 
             var network = NetworkManager.Singleton;
             bool decides = network == null || !network.IsListening || network.IsServer;

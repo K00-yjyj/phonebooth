@@ -77,10 +77,19 @@ namespace FactoryEscape.Telephone
         private AudioClip _ringbackClip;
 
         [SerializeField]
+        private AudioSource _dialButtonAudio;
+
+        [SerializeField]
+        private AudioClip _dialButtonClip;
+
+        [SerializeField]
         private AudioClip _handsetUpClip;
 
         [SerializeField]
         private AudioClip _handsetDownClip;
+
+        [SerializeField, Min(0f)]
+        private float _handsetDownGain = 4f;
 
         [SerializeField]
         private AudioClip _callConnectClip;
@@ -165,8 +174,19 @@ namespace FactoryEscape.Telephone
             }
         }
 
-        public FactoryEscape.UI.InteractionInstruction Instruction =>
-            new(State == BoothState.Ringing ? "interactionBoothAnswer" : "interactionBoothSync");
+        public FactoryEscape.UI.InteractionInstruction Instruction
+        {
+            get
+            {
+                if (_holder.Value != NoClient)
+                {
+                    return new("interactionBoothHangUp");
+                }
+                return new(
+                    State == BoothState.Ringing ? "interactionBoothAnswer" : "interactionBoothSync"
+                );
+            }
+        }
 
         public bool CanInteract(FirstPersonPlayerController player)
         {
@@ -192,6 +212,21 @@ namespace FactoryEscape.Telephone
         // 발신 UI가 부른다. 이 부스 수화기를 든 사람만 걸 수 있고, 서버가 다시 확인한다.
         public void RequestDial(TelephoneBooth target)
         {
+            if (
+                !IsSpawned
+                || target == null
+                || !target.IsSpawned
+                || target == this
+                || _holder.Value != NetworkManager.LocalClientId
+                || _state.Value != BoothState.OffHook
+                || !CanUse(NetworkManager.LocalClientId)
+            )
+            {
+                return;
+            }
+
+            PlayLoop(_earpiece, null);
+            PlayOneShot(_dialButtonAudio, _dialButtonClip);
             DialRpc(target.NetworkObject);
         }
 
@@ -238,6 +273,23 @@ namespace FactoryEscape.Telephone
                 || target == this
             )
             {
+                return;
+            }
+
+            // A repair partner already holding the receiver can answer from the service screen.
+            var repair = Missions.TelephoneLineMission.ForBooth(this);
+            if (
+                target._state.Value == BoothState.OffHook
+                && repair != null
+                && !repair.IsCompleted
+                && repair.Partner(this) == target
+                && target.CanUse(target.Holder)
+                && target.Holder != Holder
+            )
+            {
+                _peer.Value = target.NetworkObject;
+                target._peer.Value = NetworkObject;
+                target.Connect();
                 return;
             }
 
@@ -385,7 +437,8 @@ namespace FactoryEscape.Telephone
             return IsInside(player.transform.position);
         }
 
-        private bool IsInside(Vector3 position)
+        // 괴물도 쫓던 플레이어가 부스 안에 숨었는지 이걸로 본다.
+        public bool IsInside(Vector3 position)
         {
             return _useBounds.Contains(transform.InverseTransformPoint(position));
         }
@@ -415,6 +468,12 @@ namespace FactoryEscape.Telephone
             PlayLoop(_bell, state == BoothState.Ringing ? _bellClip ?? PhoneTones.Bell : null);
             bool holdingHere = _holder.Value == NetworkManager.LocalClientId;
             UpdateOneShots(state, holdingHere);
+            if (holdingHere && _dialButtonAudio != null && _dialButtonAudio.isPlaying)
+            {
+                PlayLoop(_earpiece, null);
+                return;
+            }
+
             AudioClip earpiece = null;
             if (holdingHere && state == BoothState.OffHook)
             {
@@ -448,7 +507,7 @@ namespace FactoryEscape.Telephone
             }
             else if (_lastPresentedHolder != NoClient && _holder.Value == NoClient)
             {
-                PlayOneShot(_boothOneShot, _handsetDownClip);
+                PlayOneShot(_boothOneShot, _handsetDownClip, _handsetDownGain);
             }
 
             bool heldHereBefore = _lastPresentedHolder == NetworkManager.LocalClientId;
@@ -491,16 +550,18 @@ namespace FactoryEscape.Telephone
             source.minDistance = template.minDistance;
             source.maxDistance = template.maxDistance;
             source.outputAudioMixerGroup = template.outputAudioMixerGroup;
-            source.volume = template.volume;
+            // The template already includes the user's Effects volume.
+            source.volume = 1f;
             audioObject.AddComponent<AudioVolumeBinding>();
             return source;
         }
 
-        private static void PlayOneShot(AudioSource source, AudioClip clip)
+        private static void PlayOneShot(AudioSource source, AudioClip clip, float gain = 1f)
         {
             if (source != null && clip != null)
             {
-                source.PlayOneShot(clip);
+                float volumeScale = source.volume > 0f ? Mathf.Min(gain, 1f / source.volume) : 0f;
+                source.PlayOneShot(clip, volumeScale);
             }
         }
 

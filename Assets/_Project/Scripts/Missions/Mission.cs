@@ -29,6 +29,12 @@ namespace FactoryEscape.Missions
         // 서버가 프리팹에서 읽으므로 상수처럼 구현한다.
         public virtual int ExtraSpotCount => 0;
 
+        // Existing world fixtures, such as telephone booths, can constrain placement.
+        public virtual bool CanPlace(Vector3 position)
+        {
+            return true;
+        }
+
         // 서버에서만 채워진다. 스폰 직전에 받으므로 OnNetworkSpawn(서버)에서 부품을 스폰하면 된다.
         protected IReadOnlyList<Pose> ExtraSpots => _extraSpots;
 

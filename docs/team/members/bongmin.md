@@ -54,6 +54,23 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-295 괴물 추격이 실제 위치 대신 마지막으로 보거나 들은 자극을 쫓도록 변경
 - S15P31E107-301 괴물 공격 선딜레이 0.5초·타격 순간 거리 판정·공격 모션 3배속
 - S15P31E107-303 괴물 사운드 에셋 추가(숨소리 루프·타격음·환풍구 긁힘, Sonniss GDC 2026) 및 숨소리·타격음 연결
+- S15P31E107-309 괴물 공격 선딜레이 0.25초·후딜레이 2초·타격 거리 1.8 m·공격 모션 6배속, 플레이어 최대 스태미너 110 (`NetworkPlayer.prefab`, 윤지 님 영역, 학습 봇 동일)
+- S15P31E107-318 플레이어 탈진 누적 스태미너 페널티(−10%/회, 최저 50%, 30초 뒤 초당 1% 회복) (`FirstPersonPlayerController`, 윤지 님 영역, 사전 공유)
+- S15P31E107-339 학습 씬을 호러 맵 카탈로그·봇 탈진 페널티 등 최신 게임 규칙에 맞춤, 판 종료 로그에 판 길이·결정 수 추가
+- S15P31E107-345 손전등 완충 소진 시간을 240초에서 100초로 조정 (`Gameplay` 씬 `Flashlights`, 성웅 님 영역, 사전 공유)
+- S15P31E107-346 학습 씬에 실제 게임 규칙의 미션 배치·완료·탈출 루프와 괴물 탈출 패널티 구현 (`TrainingMatch`, `TrainingMission`)
+- S15P31E107-349 학습 봇 생존 행동(시야 끊기·숨기·동료 쪽 도주·근처 걷기·층 엘리베이터 탑승) 구현 (`ElevatorShaft`에 봇 탑승 API 추가, 준성 님 영역, 사전 공유)
+- S15P31E107-355 괴물 학습 관측 60개(미션 자리·작업 중·완료 비율)와 미션 완료 패널티·타격·처치 보상, 환경 파라미터 스위치
+- S15P31E107-356 괴물 학습 행동 확장: 방 도착 뒤 매복(0·30·60초)과 목소리 흉내(`PatrolChoice`, 행동 가지 [8,3,2]), 봇의 목소리 끌림·착각 반응
+- S15P31E107-357 괴물 학습 환풍구 선택 행동(걷기·환풍구·규칙)과 환풍구 경로 길이·걸어갈 수 있음 관측(76개)
+- S15P31E107-360 괴물 추격 스태미너(100, 소모·회복 20/초, 30에서 복귀, 지치면 3 m/s)와 추격 속도 5.5 m/s (`MonsterBrain`, `MonsterSettings`, 기획서 괴물 표)
+- S15P31E107-369 학습 봇 아이템 줍기·회복 캔 사용·손전등 배터리 소모와 교체·웅크리기 (`PlayerBot`, `PlayerBotSettings`, `TrainingMatch` 통계)
+- S15P31E107-374 학습 모델 게임 적용(`Monster.prefab`에 `MonsterAgent`, `MonsterTrainee` 삭제)과 미션 관측 어댑터(`Mission.All`·`MissionDirector` 읽기), 방 선택 응답 없을 때 규칙 복귀
+- S15P31E107-375 학습 판 난이도 1~3 무작위·봇 1~4명·판 길이 1200초, 재추격 보상 0.25배, 봇 피격 경직 0.45초 (`MonsterTrainingBootstrap`, `TrainingMatch`, `MonsterAgent`, `PlayerBot`, `PlayerHealth` 오프라인 초기 체력)
+- S15P31E107-390 전화부스에 숨은 플레이어를 문 앞에서 10초 응시 후 문 열기 동작으로 열고 공격(`MonsterBrain`, `Monster.controller` OpenDoor, `TelephoneBooth.IsInside` 공개·`TelephoneBoothDoor.OpenByMonster` 추가, 유정 님 영역)
+- S15P31E107-381 학습 판 봇 수 가중치 4명 80%({1, 1, 2, 16}, `MonsterTrainingBootstrap`, `MonsterTraining.unity`)
+- S15P31E107-388 미션 오입력 경보 청각 반경 30 m → 60 m(실효 거리 기준으로 같은 층 방 0~2개에서만 들리던 문제, `NoiseSettings.asset`)
+- S15P31E107-389 탈출 해금 뒤 괴물이 70% 확률로 탈출구 층을 순찰하고 그 층에서는 탈출구 근처를 더 자주 들름(`MonsterBrain`, `MonsterSettings`)
 
 ## 작업 메모
 

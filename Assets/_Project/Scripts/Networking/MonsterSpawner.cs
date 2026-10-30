@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using FactoryEscape.Monster;
+using FactoryEscape.Telemetry;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.AI;
@@ -67,6 +69,7 @@ namespace FactoryEscape.Networking
 
             var monster = Instantiate(_monsterPrefab, ground.position, Quaternion.identity);
             monster.Spawn(destroyWithScene: true);
+            MatchRecorder.Begin(monster.GetComponent<MonsterBrain>());
         }
     }
 }

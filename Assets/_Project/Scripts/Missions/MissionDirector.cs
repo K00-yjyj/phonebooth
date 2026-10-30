@@ -32,6 +32,7 @@ namespace FactoryEscape.Missions
         private readonly NetworkVariable<int> _completed = new NetworkVariable<int>();
         private readonly NetworkVariable<int> _target = new NetworkVariable<int>();
         private readonly NetworkVariable<int> _placed = new NetworkVariable<int>();
+        private readonly NetworkVariable<int> _difficulty = new NetworkVariable<int>();
 
         // 탈출 가능 여부는 서버만 정한다. 목표 달성 또는 미션을 하나도 못 놓은 판(탈출이 막히지 않게)에 켜진다.
         private readonly NetworkVariable<bool> _escapeUnlocked = new NetworkVariable<bool>();
@@ -47,6 +48,7 @@ namespace FactoryEscape.Missions
         public MissionSettings Settings => _settings;
         public int Completed => _completed.Value;
         public int Target => _target.Value;
+        public int Difficulty => _difficulty.Value;
 
         // 이번 판에 배치된 미션 수.
         public int Placed => _placed.Value;
@@ -72,6 +74,7 @@ namespace FactoryEscape.Missions
             _escapeUnlocked.OnValueChanged += OnEscapeUnlockedChanged;
             if (IsServer)
             {
+                _difficulty.Value = _settings.DifficultyForRound(RoundContinuation.CompletedRounds);
                 NetworkManager.SceneManager.OnLoadEventCompleted += SpawnMissions;
             }
         }
@@ -172,7 +175,7 @@ namespace FactoryEscape.Missions
             // 섞인 순서대로 본체 자리를 정한다. 맞는 미션이 없던 자리는 다른 미션의 추가 자리로 쓸 수 있게 남긴다.
             foreach (var main in free.ToArray())
             {
-                if (placed >= _settings.MaxMissions)
+                if (placed >= _settings.MaxMissionsFor(Difficulty))
                 {
                     break;
                 }
@@ -216,7 +219,7 @@ namespace FactoryEscape.Missions
             }
 
             _placed.Value = placed;
-            _target.Value = _settings.EscapeTarget(placed);
+            _target.Value = _settings.EscapeTarget(placed, Difficulty);
 
             // 스폰 중에 바로 완료된 미션(정보 단말기·부품 자리를 못 찾은 경우)은 목표가 정해진 지금 반영한다.
             UnlockIfGoalReached();
@@ -228,12 +231,12 @@ namespace FactoryEscape.Missions
                 _escapeUnlocked.Value = true;
             }
             Debug.Log(
-                $"[MissionDirector] 미션 {placed}개 배치(자리 {spots}개, 최대 {_settings.MaxMissions}개), 탈출 목표 {_target.Value}/{placed}"
+                $"[MissionDirector] 단계 {Difficulty}, 미션 {placed}개 배치(자리 {spots}개, 최대 {_settings.MaxMissionsFor(Difficulty)}개), 탈출 목표 {_target.Value}/{placed}"
             );
-            if (_target.Value < _settings.PlannedEscapeTarget)
+            if (_target.Value < _settings.PlannedEscapeTargetFor(Difficulty))
             {
                 Debug.LogWarning(
-                    $"[MissionDirector] 맵의 미션 자리가 모자라 탈출 목표를 {_settings.PlannedEscapeTarget}에서 {_target.Value}로 줄였습니다."
+                    $"[MissionDirector] 맵의 미션 자리가 모자라 탈출 목표를 {_settings.PlannedEscapeTargetFor(Difficulty)}에서 {_target.Value}로 줄였습니다."
                 );
             }
         }
@@ -310,6 +313,7 @@ namespace FactoryEscape.Missions
                 counts.TryGetValue(entry, out int count);
                 if (
                     players < entry.MinPlayers
+                    || !entry.Prefab.GetComponent<Mission>().CanPlace(main)
                     || (entry.MaxPerGame > 0 && count >= entry.MaxPerGame)
                     || !HasExtraSpots(entry.Prefab.GetComponent<Mission>(), main, free)
                 )

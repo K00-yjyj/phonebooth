@@ -1,0 +1,181 @@
+import { API_BASE, api } from './api';
+
+export const noticeTypes = [
+  { value: 'notice', label: '공지사항' },
+  { value: 'update', label: '업데이트' },
+  { value: 'event', label: '이벤트' },
+] as const;
+
+export type NoticeType = (typeof noticeTypes)[number]['value'];
+export type Notice = { id: number; type: NoticeType; title: string; publishedAt: string };
+export type NoticeDetail = Notice & { content: string };
+export type RankingRow = {
+  rank: number;
+  playerId: string;
+  nickname: string;
+  escapes: number;
+  matches: number;
+};
+export type PageResult<T> = {
+  items: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+};
+export type HomeSummary = { notices: Notice[]; rankings: RankingRow[] };
+export type NoticeInput = { type: NoticeType; title: string; content: string };
+
+// 갤러리 분류. 자유게시판 글은 category가 free다.
+export const galleryTypes = [
+  { value: 'screenshot', label: '스크린샷' },
+  { value: 'fanart', label: '팬아트' },
+] as const;
+export type GalleryType = (typeof galleryTypes)[number]['value'];
+export type PostCategory = 'free' | GalleryType;
+export type PostSummary = {
+  id: number;
+  category: PostCategory;
+  title: string;
+  // 갤러리는 한두 문장 설명, 자유게시판은 본문.
+  content: string;
+  authorId: string;
+  authorNickname: string;
+  // 백엔드 기준 경로. 화면에서는 imageSrc()로 /api 를 붙인다. 이미지가 없으면 null.
+  imageUrl: string | null;
+  commentCount: number;
+  likeCount: number;
+  // 로그인한 내가 눌렀는지. 비로그인은 항상 false.
+  liked: boolean;
+  createdAt: string;
+};
+export type LikeStatus = Pick<PostSummary, 'likeCount' | 'liked'>;
+export type Comment = {
+  id: number;
+  content: string;
+  authorId: string;
+  authorNickname: string;
+  likeCount: number;
+  liked: boolean;
+  createdAt: string;
+};
+export type PostDetail = Omit<PostSummary, 'commentCount'> & {
+  updatedAt: string;
+  comments: Comment[];
+};
+
+export const siteApi = {
+  home: () => api.get<HomeSummary>('/home'),
+  notices: (page: number, type?: NoticeType) =>
+    api.get<PageResult<Notice>>(`/notices?page=${page}&size=10${type ? `&type=${type}` : ''}`),
+  notice: (id: string) => api.get<NoticeDetail>(`/notices/${encodeURIComponent(id)}`),
+  rankings: (page: number) => api.get<PageResult<RankingRow>>(`/rankings?page=${page}&size=20`),
+  // 공지 쓰기는 관리자만 된다. 서버가 403으로 막는다.
+  createNotice: (input: NoticeInput) => api.post<NoticeDetail>('/notices', input),
+  updateNotice: (id: string, input: NoticeInput) =>
+    api.put<NoticeDetail>(`/notices/${encodeURIComponent(id)}`, input),
+  deleteNotice: (id: string) => api.delete(`/notices/${encodeURIComponent(id)}`),
+};
+
+// 글 작성·수정은 multipart form(title, content, category, image, removeImage)이라 FormData로 보낸다.
+// 목록 category의 gallery는 스크린샷·팬아트 전체다.
+export const boardApi = {
+  posts: (page: number, category: PostCategory | 'gallery' = 'free') =>
+    api.get<PageResult<PostSummary>>(`/board/posts?category=${category}&page=${page}&size=20`),
+  post: (id: string) => api.get<PostDetail>(`/board/posts/${encodeURIComponent(id)}`),
+  createPost: (form: FormData) => api.postForm<PostDetail>('/board/posts', form),
+  updatePost: (id: string, form: FormData) =>
+    api.putForm<PostDetail>(`/board/posts/${encodeURIComponent(id)}`, form),
+  deletePost: (id: string) => api.delete(`/board/posts/${encodeURIComponent(id)}`),
+  createComment: (postId: string, content: string) =>
+    api.post<Comment>(`/board/posts/${encodeURIComponent(postId)}/comments`, { content }),
+  updateComment: (id: number, content: string) =>
+    api.put<Comment>(`/board/comments/${id}`, { content }),
+  deleteComment: (id: number) => api.delete(`/board/comments/${id}`),
+  // 좋아요는 회원당 글·댓글마다 한 번. 이미 누른 상태로 다시 보내도 수는 그대로다.
+  like: (postId: string) =>
+    api.put<LikeStatus>(`/board/posts/${encodeURIComponent(postId)}/like`, {}),
+  unlike: (postId: string) =>
+    api.delete<LikeStatus>(`/board/posts/${encodeURIComponent(postId)}/like`),
+  likeComment: (id: number) => api.put<LikeStatus>(`/board/comments/${id}/like`, {}),
+  unlikeComment: (id: number) => api.delete<LikeStatus>(`/board/comments/${id}/like`),
+  // 본문 중간 이미지. 응답 url을 inlineImageLine()으로 본문에 넣는다.
+  uploadInlineImage: (file: File) => {
+    const form = new FormData();
+    form.append('image', file);
+    return api.postForm<{ url: string }>('/board/images', form);
+  },
+};
+
+// 본문에서 이 형식의 한 줄만 이미지로 바꿔 보여 준다. 서버가 준 /board/images/ 주소만 받는다.
+const INLINE_IMAGE = /^!\[[^\]]*\]\((\/board\/images\/[0-9a-f-]+\.(?:jpg|png|webp|gif))\)$/;
+
+export function inlineImageLine(url: string) {
+  return `![](${url})`;
+}
+
+export type ContentPart = { kind: 'text'; text: string } | { kind: 'image'; url: string };
+
+// 본문을 글 덩어리와 이미지 줄로 나눈다. 이미지 줄이 아닌 것은 그대로 글이다.
+export function splitContent(content: string): ContentPart[] {
+  const parts: ContentPart[] = [];
+  let text: string[] = [];
+  const flush = () => {
+    const joined = text.join('\n').replace(/^\n+|\n+$/g, '');
+    if (joined) parts.push({ kind: 'text', text: joined });
+    text = [];
+  };
+  for (const line of content.split('\n')) {
+    const match = INLINE_IMAGE.exec(line.trim());
+    if (match) {
+      flush();
+      parts.push({ kind: 'image', url: match[1] });
+    } else {
+      text.push(line);
+    }
+  }
+  flush();
+  return parts;
+}
+
+export function firstInlineImage(content: string) {
+  const part = splitContent(content).find((item) => item.kind === 'image');
+  return part?.kind === 'image' ? part.url : null;
+}
+
+export function imageSrc(imageUrl: string) {
+  return `${API_BASE}${imageUrl}`;
+}
+
+export function galleryLabel(category: PostCategory) {
+  return galleryTypes.find((item) => item.value === category)?.label ?? '자유게시판';
+}
+
+export function pageIndex(params: URLSearchParams) {
+  const value = Number(params.get('page') ?? '1');
+  return Number.isInteger(value) && value >= 1 && value <= 2147483647 ? value - 1 : 0;
+}
+
+export function noticeLabel(type: NoticeType) {
+  return noticeTypes.find((item) => item.value === type)?.label ?? '공지사항';
+}
+
+export function formatDateTime(value: string) {
+  return new Date(value).toLocaleString('ko-KR', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Seoul',
+  });
+}
+
+export function formatDate(value: string) {
+  return new Date(value).toLocaleDateString('ko-KR', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: 'Asia/Seoul',
+  });
+}

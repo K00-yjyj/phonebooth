@@ -19,5 +19,5 @@ MonoBehaviour:
   _elevatorRadius: 40
   _machineRadius: 15
   _voiceRadius: 15
-  _alarmRadius: 30
+  _alarmRadius: 60
   _floorAttenuation: 0.35

@@ -8,6 +8,7 @@ namespace FactoryEscape.UI
     [CreateAssetMenu(menuName = "Factory Escape/Key Action")]
     public sealed class GameKeyAction : ScriptableObject
     {
+        public const string ItemUse = "item.use";
         public const string FlashlightToggle = "flashlight.toggle";
         public const string FlashlightReload = "flashlight.reload";
         public const string PdaToggle = "pda.toggle";

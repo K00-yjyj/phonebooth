@@ -28,8 +28,10 @@ namespace FactoryEscape.Player
         private FirstPersonPlayerController _draggingPlayer;
         private PlayerRagdoll _ragdoll;
         private NavMeshObstacle _corpseObstacle;
+        private int? _initialHits;
 
         public event Action Changed;
+        public event Action Recovered;
 
         public int Hits => _hits.Value;
         public int MaxHits => _settings.HitsToDie;
@@ -68,6 +70,12 @@ namespace FactoryEscape.Player
         // 늦게 접속한 피어는 초기 동기화에서 OnValueChanged가 오지 않으므로 사망 상태를 여기서 맞춘다.
         public override void OnNetworkSpawn()
         {
+            if (IsServer && _initialHits.HasValue)
+            {
+                _hits.Value = _initialHits.Value;
+                _initialHits = null;
+            }
+
             _draggerClientId.OnValueChanged += OnDraggerChanged;
             if (_isDead.Value)
             {
@@ -112,7 +120,32 @@ namespace FactoryEscape.Player
             _isDead.Value = true;
         }
 
-        // 자동 회복은 없다. 다친 상태는 사망할 때까지 남는다.
+        // 서버 스포너가 새 플레이어를 스폰하기 전에 다음 판의 체력을 지정한다.
+        // 네트워크 없는 학습 씬은 스폰이 없으므로 바로 적용한다(피격 연출은 _initialHits가 있는 동안 건너뛴다).
+        internal void InitializeForNextRound(int hits)
+        {
+            _initialHits = Mathf.Clamp(hits, 0, _settings.HitsToDie - 1);
+            var network = Unity.Netcode.NetworkManager.Singleton;
+            if (network == null || !network.IsListening)
+            {
+                _hits.Value = _initialHits.Value;
+                _initialHits = null;
+            }
+        }
+
+        // 회복 아이템의 서버 판정에서만 호출한다. 사망한 플레이어는 되살리지 않는다.
+        public bool TryRecover()
+        {
+            if (!IsJudge || !IsWounded)
+            {
+                return false;
+            }
+
+            _hits.Value = 0;
+            return true;
+        }
+
+        // 자동 회복은 없다. 회복 아이템을 쓰기 전까지 다친 상태가 남는다.
         private void TakeHit()
         {
             if (!IsJudge || IsDead)
@@ -123,13 +156,18 @@ namespace FactoryEscape.Player
             _hits.Value++;
             if (_hits.Value >= _settings.HitsToDie)
             {
-                // 부활은 없다.
                 _isDead.Value = true;
             }
         }
 
         private void OnHitsChanged(int previous, int current)
         {
+            // 다음 판의 초기 체력 설정에는 피격 모션과 타격음을 재생하지 않는다.
+            if (_initialHits.HasValue)
+            {
+                return;
+            }
+
             if (current > previous && _settings.HitSound != null)
             {
                 AudioSource.PlayClipAtPoint(
@@ -140,6 +178,10 @@ namespace FactoryEscape.Player
             }
 
             Changed?.Invoke();
+            if (previous > 0 && current == 0 && !IsDead)
+            {
+                Recovered?.Invoke();
+            }
         }
 
         // 괴물은 죽은 대상을 더 노리지 않는다. 클라이언트도 같은 값을 들고 있어야 이름표·전화부스가 맞게 동작한다.

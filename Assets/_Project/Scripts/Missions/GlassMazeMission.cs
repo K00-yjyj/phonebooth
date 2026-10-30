@@ -34,6 +34,18 @@ namespace FactoryEscape.Missions
         private const float CorridorStartZ = -1f;
         private const float CorridorEndZ = 19f;
 
+        // TileGrid 원점 기준 GlassMazeRoom_A의 전체 영역과 출입문에 바로 붙는 복도 한 칸이다.
+        // 방 회전은 TileGrid 변환이 흡수하므로 절차적 배치 방향과 관계없이 같은 범위를 쓴다.
+        private const float RoomMinX = -3f;
+        private const float RoomMaxX = 9f;
+        private const float RoomMinZ = -5f;
+        private const float RoomMaxZ = 19f;
+        private const float AdjacentCorridorLength = 6f;
+        private const float SameFloorMinY = -1f;
+        private const float SameFloorMaxY = 3f;
+        private const float RoomSirenVolume = 0.55f;
+        private const float CorridorSirenVolume = 0.08f;
+
         private const float AlarmSeconds = 10f;
         private const float AlarmNoiseInterval = 2f;
 
@@ -69,6 +81,7 @@ namespace FactoryEscape.Missions
         private readonly NetworkVariable<bool> _alarming = new NetworkVariable<bool>();
 
         private MaterialPropertyBlock _block;
+        private AudioListener _listener;
         private float _alarmUntil;
         private float _nextNoise;
 
@@ -78,6 +91,7 @@ namespace FactoryEscape.Missions
         {
             base.OnNetworkSpawn();
             _block = new MaterialPropertyBlock();
+            BindSiren();
             if (IsServer)
             {
                 _path.Value = CreatePath();
@@ -196,6 +210,18 @@ namespace FactoryEscape.Missions
                 return;
             }
 
+            // 길이 아직 정해지지 않으면 PathColumn 이 -1 을 주어 IsSafe 가 66칸을 전부 위험으로 본다.
+            // 그 틈에 방에 있던 사람이 경보를 켜 버리므로, 길이 생기기 전에는 울리지 않는다.
+            if (_path.Value == 0)
+            {
+                if (_alarming.Value)
+                {
+                    _alarming.Value = false;
+                }
+
+                return;
+            }
+
             if (IsAnyoneOnUnsafeTile(out Vector3 tripped))
             {
                 if (!_alarming.Value)
@@ -259,7 +285,7 @@ namespace FactoryEscape.Missions
 
         private bool IsUnsafeTile(Vector3 local)
         {
-            if (local.x < 0f || local.z < 0f)
+            if (local.y < SameFloorMinY || local.y > SameFloorMaxY || local.x < 0f || local.z < 0f)
             {
                 return false;
             }
@@ -319,12 +345,33 @@ namespace FactoryEscape.Missions
             }
         }
 
+        // 사이렌은 오입력 경보와 같은 소스를 쓴다. 클립을 프리팹마다 꽂지 않고 설정에서 한 번에 받는다.
+        private void BindSiren()
+        {
+            AudioClip loop = MissionDirector.Instance.Settings.SirenLoop;
+            if (loop == null)
+            {
+                return;
+            }
+
+            _siren.clip = loop;
+            _siren.loop = true;
+            _siren.playOnAwake = false;
+            _siren.spatialBlend = 1f;
+            _siren.rolloffMode = AudioRolloffMode.Linear;
+            _siren.minDistance = 4f;
+            _siren.maxDistance = 30f;
+        }
+
         private void UpdatePresentation()
         {
             bool alarming = _alarming.Value && !IsCompleted;
-            if (alarming != _siren.isPlaying)
+            float sirenVolume = alarming ? GetSirenVolume() : 0f;
+            bool shouldPlaySiren = sirenVolume > 0f;
+            _siren.volume = sirenVolume;
+            if (shouldPlaySiren != _siren.isPlaying)
             {
-                if (alarming)
+                if (shouldPlaySiren)
                 {
                     _siren.Play();
                 }
@@ -345,6 +392,48 @@ namespace FactoryEscape.Missions
             }
 
             SetColor(_buttonLamp, IsCompleted ? _buttonDone : _buttonIdle);
+        }
+
+        private float GetSirenVolume()
+        {
+            if (_listener == null || !_listener.isActiveAndEnabled)
+            {
+                _listener = FindFirstObjectByType<AudioListener>();
+            }
+
+            if (_listener == null)
+            {
+                return 0f;
+            }
+
+            Vector3 local = _tileGrid.InverseTransformPoint(_listener.transform.position);
+            if (local.y < SameFloorMinY || local.y > SameFloorMaxY)
+            {
+                return 0f;
+            }
+
+            bool inRoom =
+                local.x >= RoomMinX
+                && local.x <= RoomMaxX
+                && local.z >= RoomMinZ
+                && local.z <= RoomMaxZ;
+            if (inRoom)
+            {
+                return RoomSirenVolume;
+            }
+
+            // 서쪽 문과 남쪽 문에 직접 연결된 복도 한 칸에서만 아주 작게 들린다.
+            bool inWestCorridor =
+                local.x >= RoomMinX - AdjacentCorridorLength
+                && local.x < RoomMinX
+                && local.z >= RoomMinZ
+                && local.z <= RoomMinZ + TileSize * 4f;
+            bool inSouthCorridor =
+                local.z >= RoomMinZ - AdjacentCorridorLength
+                && local.z < RoomMinZ
+                && local.x >= RoomMaxX - TileSize * 4f
+                && local.x <= RoomMaxX;
+            return inWestCorridor || inSouthCorridor ? CorridorSirenVolume : 0f;
         }
 
         private void SetColor(Renderer target, Color color)

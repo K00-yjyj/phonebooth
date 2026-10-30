@@ -15,26 +15,40 @@ namespace FactoryEscape.UI
 
         [SerializeField]
         private GameObject _viewingLabel;
+
+        [SerializeField]
+        private bool _flat;
         private bool _selected;
         private bool _current;
+        private bool _repair;
         private int _floor = -1;
 
         public bool Selected => _selected;
         public bool Current => _current;
 
-        public void Show(int floor, bool selected, bool current)
+        public void ShowMissions(bool selected)
+        {
+            if (_label.StringReference.TableEntryReference.Key != "pdaMissionTab")
+            {
+                _label.StringReference.SetReference("Frontend", "pdaMissionTab");
+            }
+            Show(_floor, selected, false);
+        }
+
+        public void Show(int floor, bool selected, bool current, bool repair = false)
         {
             if (_floor != floor)
             {
                 _floor = floor;
                 ((IntVariable)_label.StringReference["floor"]).Value = floor + 1;
             }
-            _currentLabel.SetActive(current);
-            _viewingLabel.SetActive(selected && !current);
-            if (_selected != selected || _current != current)
+            _currentLabel.SetActive(current && !_flat);
+            _viewingLabel.SetActive(selected && !current && !_flat);
+            if (_selected != selected || _current != current || _repair != repair || repair)
             {
                 _selected = selected;
                 _current = current;
+                _repair = repair;
                 SetVerticesDirty();
             }
         }
@@ -42,16 +56,41 @@ namespace FactoryEscape.UI
         protected override void OnPopulateMesh(UnityEngine.UI.VertexHelper mesh)
         {
             mesh.Clear();
+            if (_flat)
+            {
+                Rect bounds = rectTransform.rect;
+                Vector2 min = bounds.min + Vector2.one * 3f;
+                Vector2 max = bounds.max - Vector2.one * 3f;
+                Color border = _selected
+                    ? new Color(0.33f, 1f, 0.63f)
+                    : new Color(0.18f, 0.6f, 0.36f);
+                if (_repair)
+                {
+                    border = new Color(0.84f, 0.69f, 0.36f);
+                    border.a = Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.45f ? 1f : 0.28f;
+                }
+                float thickness = _selected ? 2.5f : 1.5f;
+                Edge(mesh, min, new Vector2(max.x, min.y), border, thickness);
+                Edge(mesh, new Vector2(max.x, min.y), max, border, thickness);
+                Edge(mesh, max, new Vector2(min.x, max.y), border, thickness);
+                Edge(mesh, new Vector2(min.x, max.y), min, border, thickness);
+                return;
+            }
             float scale = Mathf.Min(rectTransform.rect.width / 230f, 1f);
             var left = new Vector2(-88f, 8f) * scale;
             var top = new Vector2(-28f, 35f) * scale;
             var right = new Vector2(32f, 8f) * scale;
             var bottom = new Vector2(-28f, -19f) * scale;
             var drop = new Vector2(0f, -24f) * scale;
-            var tint = _selected ? new Color(0.65f, 1f, 0.8f) : new Color(0.3f, 0.65f, 0.44f);
+            var tint = _selected ? new Color(0.33f, 1f, 0.63f) : new Color(0.18f, 0.7f, 0.4f);
             if (_current && !_selected)
             {
-                tint = new Color(0.3f, 0.7f, 0.47f);
+                tint = new Color(0.33f, 1f, 0.63f);
+            }
+            if (_repair)
+            {
+                tint = new Color(0.84f, 0.69f, 0.36f);
+                tint.a = Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.45f ? 1f : 0.28f;
             }
             if (_selected)
             {

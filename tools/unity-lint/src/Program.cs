@@ -168,7 +168,9 @@ namespace UnityLint
             }
 
             Git.Run("config", "--local", "core.hooksPath", HooksPath);
-            Console.WriteLine("설치 완료: 이 clone에서 커밋·푸시 전 Unity C# 검사가 실행됩니다.");
+            Console.WriteLine(
+                "설치 완료: 이 clone에서 커밋·푸시 전 Unity C#·Java·TypeScript 검사가 실행됩니다."
+            );
             return 0;
         }
 

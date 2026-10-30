@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FactoryEscape.Missions;
 using FactoryEscape.Player;
 using FactoryEscape.UI;
 using Unity.Netcode;
@@ -21,7 +22,7 @@ namespace FactoryEscape.Telephone
         private const float FocusSeconds = 0.25f;
         private const float FloorHeight = 9f;
 
-        // PdaMapGraphic이 부스 표시를 그리는 자리: 투영 지점에서 왼쪽 28, 원 반지름 19.
+        // PdaMapGraphic의 네모 전화기 표시와 같은 중심·클릭 반경을 쓴다.
         private const float MarkerOffsetX = -28f;
         private const float MarkerHitRadius = 26f;
         private const float RefreshInterval = 0.1f;
@@ -31,6 +32,24 @@ namespace FactoryEscape.Telephone
 
         [SerializeField]
         private PdaView _viewPrefab;
+
+        [SerializeField]
+        private TelephoneMemoView _memoPrefab;
+
+        private TelephoneMemoView _memo;
+
+        [SerializeField]
+        private TelephoneLineView _linePrefab;
+
+        private TelephoneLineView _line;
+
+        public void ShowServiceNote(int code, int side, int floor)
+        {
+            if (_focused && IsHeldByLocalPlayer() && _memo != null)
+            {
+                _memo.ShowNote(code, side, floor);
+            }
+        }
 
         // 지도를 띄울 화면 유리. 앞면이 +Z다.
         [SerializeField]
@@ -52,6 +71,7 @@ namespace FactoryEscape.Telephone
         private Bounds _screenBounds;
         private float _focusAmount;
         private float _nextRefresh;
+        private Vector2 _lastMapSize;
 
         private void Update()
         {
@@ -173,6 +193,17 @@ namespace FactoryEscape.Telephone
                     ScreenGap
                 );
                 SetLayer(_view.transform, gameObject.layer);
+                if (_memoPrefab != null)
+                {
+                    _memo = Instantiate(_memoPrefab, _view.transform);
+                    SetLayer(_memo.transform, gameObject.layer);
+                    _memo.BindMap(_view.Map.rectTransform);
+                }
+                if (_linePrefab != null)
+                {
+                    _line = Instantiate(_linePrefab, _view.transform);
+                    SetLayer(_line.transform, gameObject.layer);
+                }
             }
 
             if (_view != null)
@@ -180,7 +211,16 @@ namespace FactoryEscape.Telephone
                 _view.Canvas.worldCamera = _camera;
                 _view.gameObject.SetActive(true);
                 _view.SelectFloor(FloorOf(_player.transform.position));
+                Render();
                 _nextRefresh = 0f;
+                if (_line != null)
+                {
+                    _line.OpenPhone(_booth, _camera, _view);
+                }
+                if (_memo != null)
+                {
+                    _memo.OpenPhone(_booth, _camera, _line);
+                }
             }
 
             _restLocalPosition = _camera.transform.localPosition;
@@ -194,19 +234,20 @@ namespace FactoryEscape.Telephone
         private void EndFocus()
         {
             _focused = false;
+            if (_line != null)
+            {
+                _line.ClosePhone();
+            }
+            if (_memo != null)
+            {
+                _memo.ClosePhone();
+            }
             if (_view != null)
             {
                 _view.gameObject.SetActive(false);
             }
 
-            // 정면 확대에서 바꾼 높이·회전·투영을 모두 되돌린다. 플레이어 시선은 부모가 관리한다.
-            if (_camera != null)
-            {
-                _camera.transform.localPosition = _restLocalPosition;
-                _camera.transform.localRotation = _restLocalRotation;
-                _camera.fieldOfView = _restFieldOfView;
-                _camera.ResetAspect();
-            }
+            RestoreCamera();
 
             if (_pause == null || !_pause.CapturesInput)
             {
@@ -216,6 +257,18 @@ namespace FactoryEscape.Telephone
                 Cursor.lockState = inGame ? CursorLockMode.Locked : CursorLockMode.None;
                 Cursor.visible = !inGame;
             }
+        }
+
+        private void RestoreCamera()
+        {
+            if (_camera == null)
+            {
+                return;
+            }
+            _camera.transform.localPosition = _restLocalPosition;
+            _camera.transform.localRotation = _restLocalRotation;
+            _camera.fieldOfView = _restFieldOfView;
+            _camera.ResetAspect();
         }
 
         // 커서가 풀려 있으면 시선 입력이 멈추므로 카메라를 직접 화면 앞으로 옮긴다.
@@ -250,9 +303,19 @@ namespace FactoryEscape.Telephone
 
         private void UpdateMap()
         {
-            if (Time.unscaledTime >= _nextRefresh)
+            if (_memo != null && _memo.HandleInput())
+            {
+                return;
+            }
+            if (_line != null && _line.HandleInput())
+            {
+                return;
+            }
+            var mapSize = _view.Map.rectTransform.rect.size;
+            if (Time.unscaledTime >= _nextRefresh || mapSize != _lastMapSize)
             {
                 _nextRefresh = Time.unscaledTime + RefreshInterval;
+                _lastMapSize = mapSize;
                 Render();
             }
 
@@ -273,11 +336,12 @@ namespace FactoryEscape.Telephone
             }
         }
 
-        // 손 PDA(PdaController.Refresh)와 같은 기준으로 탐사한 방의 부스만 지도에 올린다.
+        // Repair partners are visible before exploration; other phones retain normal discovery.
         private void Render()
         {
             _markers.Clear();
             _markerBooths.Clear();
+            var repair = TelephoneLineMission.ForBooth(_booth);
             foreach (var booth in TelephoneBooth.All)
             {
                 if (booth == null || !booth.IsSpawned)
@@ -286,7 +350,11 @@ namespace FactoryEscape.Telephone
                 }
 
                 var room = _mapSource.RoomAt(booth.Floor, booth.transform.position);
-                if (room == null || !room.Explored)
+                bool repairPhone =
+                    repair != null
+                    && !repair.IsCompleted
+                    && (booth == repair.First || booth == repair.Second);
+                if (room == null || (!room.Explored && !repairPhone))
                 {
                     continue;
                 }
@@ -299,6 +367,7 @@ namespace FactoryEscape.Telephone
                         State = booth.State,
                         RoomId = room.Id,
                         Mine = booth == _booth,
+                        Repair = repairPhone,
                     }
                 );
                 _markerBooths.Add(booth);

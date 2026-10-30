@@ -1,8 +1,12 @@
 using System;
 using System.Collections.Generic;
+using FactoryEscape.Audio;
+using FactoryEscape.Missions;
 using Unity.MLAgents;
 using Unity.MLAgents.Actuators;
+using Unity.MLAgents.Policies;
 using Unity.MLAgents.Sensors;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -10,8 +14,10 @@ namespace FactoryEscape.Monster.Learning
 {
     // 괴물이 순찰할 다음 방을 고르는 학습 에이전트(v1). 조사·추격·수색·공격은 MonsterBrain 규칙 그대로다.
     // 맵마다 방 수가 달라서 후보를 고정 8칸으로 줄여 넣는다. 설계: docs/development/monster-learning.md
-    // Behavior Parameters: 이름 MonsterRoomChoice, 관측 43, 이산 행동 1개(크기 8).
-    [RequireComponent(typeof(MonsterBrain))]
+    // Behavior Parameters: 이름 MonsterRoomChoice, 관측 76(후보 8칸 × 9 + 공통 4), 이산 행동 가지 [8, 3, 2, 3].
+    // Monster.prefab에 붙어 학습 씬(트레이너 연결)과 게임(서버에서 .onnx 추론)에 같이 쓰인다. 클라이언트에서는 꺼진다.
+    // 보상 값은 학습 서버의 환경 파라미터(mission_penalty, hit_reward, kill_reward, escape_penalty, mission_obs)로 덮어쓸 수 있다.
+    [RequireComponent(typeof(MonsterBrain), typeof(MonsterHearing))]
     public sealed class MonsterAgent : Agent, IPatrolRoomChooser
     {
         public const int Slots = 8;
@@ -24,8 +30,15 @@ namespace FactoryEscape.Monster.Learning
         private const float NoiseCountScale = 10f;
         private const float VisitScale = 300f;
         private const float ChaseScale = 300f;
-        private const float EpisodeScale = 600f;
+
+        // 부트스트랩의 판 길이와 같게 둔다.
+        private const float EpisodeScale = 1200f;
         private const float PlayerCount = 4f;
+
+        // 괴물이 최근 이 시간 안에 미션 자리 근처(이 거리)에서 작업 소리를 들었으면 "작업 중"으로 본다.
+        // 플레이어 위치를 직접 보지 않고 괴물이 실제로 들은 것만 쓴다. 기계 소리 간격(1.5초)보다 넉넉히 둔다.
+        private const float WorkNoiseWindow = 10f;
+        private const float WorkNoiseRadius = 5f;
 
         [SerializeField]
         private float _chaseReward = 1f;
@@ -45,6 +58,74 @@ namespace FactoryEscape.Monster.Learning
         [SerializeField]
         private float _earlyChaseWindow = 180f;
 
+        // 봇이 탈출하면 한 명마다 깎는다. 추격만 쫓다가 미션 방을 비우면 손해라는 신호다.
+        [SerializeField]
+        private float _escapePenalty = 1f;
+
+        // 미션이 하나 완료될 때마다 깎는다. 탈출(10판에 1번)보다 훨씬 자주 와서 "미션 방을 지켜라"를 빨리 배운다.
+        [SerializeField]
+        private float _missionPenalty = 0.25f;
+
+        // 쫓기만 하는 것과 잡는 것을 구분한다. 크면 한 명만 집요하게 쫓으니 작게 둔다.
+        [SerializeField]
+        private float _hitReward = 0.5f;
+
+        [SerializeField]
+        private float _killReward = 1f;
+
+        // 끄면 미션 관측 자리를 0으로 채운다(관측 크기는 그대로). 관측 유무의 효과를 비교할 때 쓴다.
+        [SerializeField]
+        private bool _useMissionObservations = true;
+
+        private readonly bool[] _slotHasMission = new bool[Slots];
+        private readonly bool[] _slotMissionActive = new bool[Slots];
+        private readonly List<Vector3> _missionSpots = new List<Vector3>();
+        private readonly Queue<(Vector3 Position, float Time)> _workNoises =
+            new Queue<(Vector3 Position, float Time)>();
+
+        [Header("행동 확장(S15P31E107-356). 끄면 행동 마스크로 막아 1차 모델과 같은 행동만 한다")]
+        [SerializeField]
+        private bool _useAmbush = true;
+
+        // 두 번째 행동 가지의 선택지. 0이면 평소처럼 잠깐 둘러보고 떠난다.
+        [SerializeField]
+        private float[] _ambushSeconds = { 0f, 30f, 60f };
+
+        [SerializeField]
+        private bool _useMimic = true;
+
+        // 흉내는 공짜가 아니다. 남발을 막는 비용과, 흉내 뒤 이 시간 안에 추격이 시작되면 주는 보너스.
+        [SerializeField]
+        private float _mimicCost = 0.1f;
+
+        [SerializeField]
+        private float _mimicChaseBonus = 0.5f;
+
+        [SerializeField]
+        private float _mimicWindow = 60f;
+
+        private float _lastMimicTime = float.NegativeInfinity;
+
+        [Header("재추격. 같은 대상을 놓쳤다 곧 다시 쫓는 건 새 조우가 아니므로 추격 보상을 줄인다")]
+        [SerializeField]
+        private float _rechaseWindow = 30f;
+
+        [SerializeField, Range(0f, 1f)]
+        private float _rechaseScale = 0.25f;
+
+        private MonsterTarget _lastChased;
+
+        [Header("환풍구 선택(S15P31E107-357). 끄면 규칙(Rule)만 허용한다")]
+        [SerializeField]
+        private bool _useVentChoice = true;
+
+        private readonly float[] _ventRouteLengths = new float[Slots];
+        private readonly bool[] _slotWalkable = new bool[Slots];
+
+        // 씬 확인용. 켜면 Heuristic이 매복·흉내·환풍구를 무작위로 섞어 동작을 볼 수 있다. 학습에는 쓰지 않는다.
+        [SerializeField]
+        private bool _heuristicExplores;
+
         private readonly MonsterWaypoint[] _slots = new MonsterWaypoint[Slots];
         private readonly float[] _pathLengths = new float[Slots];
         private readonly List<MonsterWaypoint> _sorted = new List<MonsterWaypoint>();
@@ -56,36 +137,84 @@ namespace FactoryEscape.Monster.Learning
 
         private MonsterBrain _brain;
         private NavMeshPath _path;
-        private Action<MonsterWaypoint> _chosen;
+        private Action<PatrolChoice> _chosen;
         private float _lastDecisionTime = -1f;
         private float _lastChaseTime = -1f;
         private bool _hadEarlyChase;
+
+        // 판 종료 로그용. 괴물은 판마다 새로 만들어지므로 따로 초기화하지 않는다.
+        public int DecisionCount { get; private set; }
+        public int ChaseCount { get; private set; }
+        public int HitCount { get; private set; }
+        public int KillCount { get; private set; }
+        public int MissionPenaltyCount { get; private set; }
+        public int MimicCount { get; private set; }
+        public int AmbushCount { get; private set; }
+        public int VentChoiceCount { get; private set; }
+        public int WalkChoiceCount { get; private set; }
+        public int RechaseCount { get; private set; }
 
         public override void Initialize()
         {
             _brain = GetComponent<MonsterBrain>();
             _path = new NavMeshPath();
+
+            // 학습 서버에서 yaml의 environment_parameters로 보상을 바꿔 가며 비교한다. 없으면 Inspector 값.
+            EnvironmentParameters parameters = Academy.Instance.EnvironmentParameters;
+            _missionPenalty = parameters.GetWithDefault("mission_penalty", _missionPenalty);
+            _hitReward = parameters.GetWithDefault("hit_reward", _hitReward);
+            _killReward = parameters.GetWithDefault("kill_reward", _killReward);
+            _escapePenalty = parameters.GetWithDefault("escape_penalty", _escapePenalty);
+            _useMissionObservations =
+                parameters.GetWithDefault("mission_obs", _useMissionObservations ? 1f : 0f) > 0.5f;
+            _useAmbush = parameters.GetWithDefault("ambush", _useAmbush ? 1f : 0f) > 0.5f;
+            _useMimic = parameters.GetWithDefault("mimic", _useMimic ? 1f : 0f) > 0.5f;
+            _mimicCost = parameters.GetWithDefault("mimic_cost", _mimicCost);
+            _mimicChaseBonus = parameters.GetWithDefault("mimic_chase_bonus", _mimicChaseBonus);
+            _useVentChoice =
+                parameters.GetWithDefault("vent_choice", _useVentChoice ? 1f : 0f) > 0.5f;
+            _rechaseScale = parameters.GetWithDefault("rechase_scale", _rechaseScale);
+
+            // 괴물 판단은 서버에서만 돈다. 클라이언트의 에이전트는 결정을 받을 일이 없으니 끈다.
+            NetworkManager network = NetworkManager.Singleton;
+            if (network != null && network.IsListening && !network.IsServer)
+            {
+                enabled = false;
+                return;
+            }
+
+            BehaviorParameters behavior = GetComponent<BehaviorParameters>();
+            Debug.Log(
+                $"[MonsterAgent] 모델 {(behavior.Model != null ? behavior.Model.name : "없음(Heuristic)")}, "
+                    + $"동작 {behavior.BehaviorType}, 관측 {behavior.BrainParameters.VectorObservationSize}"
+            );
         }
 
         protected override void OnEnable()
         {
             base.OnEnable();
+            GetComponent<MonsterHearing>().Heard += OnHeard;
             MonsterBrain brain = GetComponent<MonsterBrain>();
             brain.NoiseHeard += OnNoiseHeard;
             brain.RoomChecked += OnRoomChecked;
             brain.ChaseStarted += OnChaseStarted;
+            brain.TargetHit += OnTargetHit;
+            brain.TargetKilled += OnTargetKilled;
         }
 
         protected override void OnDisable()
         {
+            GetComponent<MonsterHearing>().Heard -= OnHeard;
             MonsterBrain brain = GetComponent<MonsterBrain>();
+            brain.TargetHit -= OnTargetHit;
+            brain.TargetKilled -= OnTargetKilled;
             brain.NoiseHeard -= OnNoiseHeard;
             brain.RoomChecked -= OnRoomChecked;
             brain.ChaseStarted -= OnChaseStarted;
             base.OnDisable();
         }
 
-        public void Choose(IReadOnlyList<MonsterWaypoint> rooms, Action<MonsterWaypoint> chosen)
+        public void Choose(IReadOnlyList<MonsterWaypoint> rooms, Action<PatrolChoice> chosen)
         {
             FillSlots(rooms);
             _chosen = chosen;
@@ -125,7 +254,133 @@ namespace FactoryEscape.Monster.Learning
             for (int i = 0; i < Slots; i++)
             {
                 _pathLengths[i] = _slots[i] != null ? PathLength(_slots[i]) : MaxPathLength;
+                _slotWalkable[i] = _slots[i] != null && IsWalkable(_slots[i]);
+                _ventRouteLengths[i] =
+                    _slots[i] != null ? _brain.VentRouteLength(_slots[i].Position) : -1f;
             }
+
+            FillMissionSlots(rooms);
+        }
+
+        private bool IsWalkable(MonsterWaypoint room)
+        {
+            return NavMesh.CalculatePath(transform.position, room.Position, NavMesh.AllAreas, _path)
+                && _path.status == NavMeshPathStatus.PathComplete;
+        }
+
+        // 후보 방마다 미션 자리가 있는지, 괴물이 그 자리에서 작업 소리를 최근 들었는지. 미션 자리는 가장 가까운 방에 속한 것으로 본다.
+        // 자리 목록은 학습 씬이면 TrainingMatch의 역할 자리, 게임이면 스폰된 Mission의 위치다. 두 쪽이 같은 규칙으로 계산해야
+        // 학습 때 본 입력과 게임에서 받는 입력이 같다.
+        private void FillMissionSlots(IReadOnlyList<MonsterWaypoint> rooms)
+        {
+            Array.Clear(_slotHasMission, 0, Slots);
+            Array.Clear(_slotMissionActive, 0, Slots);
+            if (!_useMissionObservations)
+            {
+                return;
+            }
+
+            CollectMissionSpots();
+            foreach (Vector3 spot in _missionSpots)
+            {
+                int slot = Array.IndexOf(_slots, NearestRoom(rooms, spot));
+                if (slot < 0)
+                {
+                    continue;
+                }
+
+                _slotHasMission[slot] = true;
+                if (HeardWorkNear(spot))
+                {
+                    _slotMissionActive[slot] = true;
+                }
+            }
+        }
+
+        private void CollectMissionSpots()
+        {
+            _missionSpots.Clear();
+            TrainingMatch match = TrainingMatch.Current;
+            if (match != null)
+            {
+                foreach (TrainingMission mission in match.Missions)
+                {
+                    if (mission.Completed)
+                    {
+                        continue;
+                    }
+
+                    foreach (TrainingRole role in mission.Roles)
+                    {
+                        if (!role.Done)
+                        {
+                            _missionSpots.Add(role.Position);
+                        }
+                    }
+                }
+
+                return;
+            }
+
+            foreach (Mission mission in Mission.All)
+            {
+                if (mission != null && !mission.IsCompleted)
+                {
+                    _missionSpots.Add(mission.transform.position);
+                }
+            }
+        }
+
+        private bool HeardWorkNear(Vector3 spot)
+        {
+            while (_workNoises.Count > 0 && Time.time - _workNoises.Peek().Time > WorkNoiseWindow)
+            {
+                _workNoises.Dequeue();
+            }
+
+            foreach ((Vector3 position, float _) in _workNoises)
+            {
+                if ((position - spot).sqrMagnitude <= WorkNoiseRadius * WorkNoiseRadius)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // 발소리·목소리는 미션 작업 소리가 아니다. 기계·전화·경보만 남긴다.
+        private void OnHeard(NoiseEvent noise)
+        {
+            if (
+                noise.Type == NoiseType.Machine
+                || noise.Type == NoiseType.PhoneRing
+                || noise.Type == NoiseType.PhoneCall
+                || noise.Type == NoiseType.Alarm
+            )
+            {
+                _workNoises.Enqueue((noise.Position, Time.time));
+            }
+        }
+
+        private static MonsterWaypoint NearestRoom(
+            IReadOnlyList<MonsterWaypoint> rooms,
+            Vector3 position
+        )
+        {
+            MonsterWaypoint nearest = null;
+            float best = float.MaxValue;
+            foreach (MonsterWaypoint room in rooms)
+            {
+                float distance = (room.Position - position).sqrMagnitude;
+                if (distance < best)
+                {
+                    best = distance;
+                    nearest = room;
+                }
+            }
+
+            return nearest;
         }
 
         // 다른 층처럼 NavMesh 경로가 끊긴 방은 직선거리로 대신한다.
@@ -151,13 +406,13 @@ namespace FactoryEscape.Monster.Learning
 
         public override void CollectObservations(VectorSensor sensor)
         {
-            // 후보 칸마다 5개 × 8칸 = 40
+            // 후보 칸마다 9개 × 8칸 = 72
             for (int i = 0; i < Slots; i++)
             {
                 MonsterWaypoint room = _slots[i];
                 if (room == null)
                 {
-                    sensor.AddObservation(new float[5]);
+                    sensor.AddObservation(new float[9]);
                     continue;
                 }
 
@@ -172,14 +427,68 @@ namespace FactoryEscape.Monster.Learning
                         ? Mathf.Clamp01((Time.time - visited) / VisitScale)
                         : 1f
                 );
+                sensor.AddObservation(_slotHasMission[i] ? 1f : 0f);
+                sensor.AddObservation(_slotMissionActive[i] ? 1f : 0f);
+                // 환풍구로 가는 길이(없으면 1)와 걸어서 갈 수 있는지.
+                sensor.AddObservation(
+                    _ventRouteLengths[i] >= 0f
+                        ? Mathf.Clamp01(_ventRouteLengths[i] / MaxPathLength)
+                        : 1f
+                );
+                sensor.AddObservation(_slotWalkable[i] ? 1f : 0f);
             }
 
-            // 공통 3개
+            // 공통 4개
             sensor.AddObservation(Mathf.Clamp01((Time.time - _brain.AppearedTime) / EpisodeScale));
             sensor.AddObservation(AliveTargets() / PlayerCount);
             sensor.AddObservation(
                 _lastChaseTime >= 0f ? Mathf.Clamp01((Time.time - _lastChaseTime) / ChaseScale) : 1f
             );
+            sensor.AddObservation(MissionProgress());
+        }
+
+        // 완료/목표. 학습 씬은 TrainingMatch, 게임은 MissionDirector에서 읽는다.
+        private float MissionProgress()
+        {
+            if (!_useMissionObservations)
+            {
+                return 0f;
+            }
+
+            TrainingMatch match = TrainingMatch.Current;
+            if (match != null)
+            {
+                return match.Target > 0
+                    ? Mathf.Clamp01(match.CompletedCount / (float)match.Target)
+                    : 0f;
+            }
+
+            MissionDirector director = MissionDirector.Instance;
+            if (director == null || director.Target <= 0)
+            {
+                return 0f;
+            }
+
+            return Mathf.Clamp01(director.Completed / (float)director.Target);
+        }
+
+        // 학습 씬 진행자가 미션이 완료될 때 부른다.
+        public void OnMissionCompleted()
+        {
+            MissionPenaltyCount++;
+            AddReward(-_missionPenalty);
+        }
+
+        private void OnTargetHit()
+        {
+            HitCount++;
+            AddReward(_hitReward);
+        }
+
+        private void OnTargetKilled()
+        {
+            KillCount++;
+            AddReward(_killReward);
         }
 
         public override void WriteDiscreteActionMask(IDiscreteActionMask actionMask)
@@ -191,10 +500,44 @@ namespace FactoryEscape.Monster.Learning
                     actionMask.SetActionEnabled(0, i, false);
                 }
             }
+
+            // 꺼진 행동은 0(안 함)만 남긴다. 관측·행동 크기는 그대로라 같은 빌드로 비교할 수 있다.
+            if (!_useAmbush)
+            {
+                for (int i = 1; i < _ambushSeconds.Length; i++)
+                {
+                    actionMask.SetActionEnabled(1, i, false);
+                }
+            }
+
+            if (!_useMimic)
+            {
+                actionMask.SetActionEnabled(2, 1, false);
+            }
+
+            // 환풍구 가지는 방 가지와 독립이라 "어느 방이든 환풍구 경로가 있을 때"만 연다. 없는 방을 고르면 규칙대로 간다.
+            bool anyVent = false;
+            bool anyWalk = false;
+            for (int i = 0; i < Slots; i++)
+            {
+                anyVent |= _slots[i] != null && _ventRouteLengths[i] >= 0f;
+                anyWalk |= _slotWalkable[i];
+            }
+
+            actionMask.SetActionEnabled(3, 1, _useVentChoice && anyWalk);
+            actionMask.SetActionEnabled(3, 2, _useVentChoice && anyVent);
         }
 
+        // 시간 초과나 추격 시작으로 괴물이 이미 접은 결정은 실행되지 않으므로 세지도, 보상·벌점을 주지도 않는다.
         public override void OnActionReceived(ActionBuffers actions)
         {
+            if (!_brain.IsAwaitingRoomChoice)
+            {
+                _chosen = null;
+                return;
+            }
+
+            DecisionCount++;
             MonsterWaypoint room = _slots[actions.DiscreteActions[0]];
             if (room != null && _recentPicks.Contains(room))
             {
@@ -207,9 +550,53 @@ namespace FactoryEscape.Monster.Learning
                 _recentPicks.Dequeue();
             }
 
-            Action<MonsterWaypoint> chosen = _chosen;
+            float ambush = _ambushSeconds[
+                Mathf.Clamp(actions.DiscreteActions[1], 0, _ambushSeconds.Length - 1)
+            ];
+            bool mimic = actions.DiscreteActions[2] == 1;
+            VentPreference vent = VentChoiceFor(actions.DiscreteActions[3], room);
+            if (ambush > 0f)
+            {
+                AmbushCount++;
+            }
+
+            if (mimic)
+            {
+                MimicCount++;
+                _lastMimicTime = Time.time;
+                AddReward(-_mimicCost);
+            }
+
+            Action<PatrolChoice> chosen = _chosen;
             _chosen = null;
-            chosen?.Invoke(room);
+            chosen?.Invoke(
+                new PatrolChoice
+                {
+                    Room = room,
+                    AmbushSeconds = ambush,
+                    MimicVoice = mimic,
+                    Vent = vent,
+                }
+            );
+        }
+
+        // 고른 방에 그 선택이 불가능하면(걸어갈 수 없음·환풍구 없음) 규칙대로 간다.
+        private VentPreference VentChoiceFor(int action, MonsterWaypoint room)
+        {
+            int slot = Array.IndexOf(_slots, room);
+            if (action == 1 && slot >= 0 && _slotWalkable[slot])
+            {
+                WalkChoiceCount++;
+                return VentPreference.Walk;
+            }
+
+            if (action == 2 && slot >= 0 && _ventRouteLengths[slot] >= 0f)
+            {
+                VentChoiceCount++;
+                return VentPreference.Vent;
+            }
+
+            return VentPreference.Rule;
         }
 
         // 학습 없이 씬을 확인할 때: 관심도가 가장 높은 칸, 없으면 무작위 칸.
@@ -241,11 +628,43 @@ namespace FactoryEscape.Monster.Learning
             }
 
             discrete[0] = best;
+            discrete[1] = _heuristicExplores
+                ? UnityEngine.Random.Range(0, _ambushSeconds.Length)
+                : 0;
+            discrete[2] = _heuristicExplores && UnityEngine.Random.value < 0.3f ? 1 : 0;
+            discrete[3] = _heuristicExplores ? UnityEngine.Random.Range(0, 3) : 0;
+        }
+
+        // 판이 탈출로 끝날 때 진행자가 부른다. 그 뒤 EndEpisode가 온다.
+        public void OnBotsEscaped(int count)
+        {
+            AddReward(-_escapePenalty * count);
         }
 
         private void OnChaseStarted()
         {
-            AddReward(_chaseReward);
+            ChaseCount++;
+            MonsterTarget target = _brain.Chased;
+            float reward = _chaseReward;
+            if (
+                target != null
+                && target == _lastChased
+                && Time.time - _brain.ChaseEndedTime <= _rechaseWindow
+            )
+            {
+                RechaseCount++;
+                reward *= _rechaseScale;
+            }
+
+            _lastChased = target;
+            AddReward(reward);
+            // 흉내 뒤 곧 추격이 시작되면 흉내가 먹힌 것으로 본다. 한 번만 준다.
+            if (Time.time - _lastMimicTime <= _mimicWindow)
+            {
+                AddReward(_mimicChaseBonus);
+                _lastMimicTime = float.NegativeInfinity;
+            }
+
             if (!_hadEarlyChase && Time.time - _brain.AppearedTime <= _earlyChaseWindow)
             {
                 _hadEarlyChase = true;

@@ -10,6 +10,8 @@
 - Git LFS 설정: `.gitattributes`, `docs/development/git-lfs.md`
 - 투명 미로 기믹방: `GlassMazeRoom_A`·`GlassMazeStation` 프리팹, `Missions/GlassMazeMission.cs`, `Rooms/Editor/GlassMazeRoomBuilder.cs`
 - 호러 키트 맵: `Prefabs/Rooms/HorrorKit/`(부품·변환 방·계단실), `Data/Rooms/RoomCatalog_Horror`, `Rooms/Editor/HorrorKit*.cs`
+- 오피스 키트 맵: `Prefabs/Rooms/OfficeKit/`(부품·변환 방), `Data/Rooms/RoomCatalog_Office`, `Rooms/Editor/OfficeKitMapBuilder.cs`
+- 플레이어·괴물 캐릭터 외형 모델: `Art/Models/`의 `BaseWorker*`·`ToolBelt`·`RustyHook`, `Prefabs/Players/BaseWorkerFullGearBoots/` (프리팹 동작·컴포넌트는 각 담당 영역)
 
 ## 한 일
 
@@ -20,3 +22,14 @@
 - S15P31E107-274 투명 미로 기믹방(한쪽 유리·안내판·복도 전용 바닥 길 표시·알람·버튼 미션)과 방 전용 미션 스폰
 - S15P31E107-289 유료 에셋(Modular Horror Kit)으로 게임 맵 교체: 6m 격자 부품, 방 11종 변환, 키트 계단실, 방 등장 규칙(미로 1개·밸브 방 제한·미션 자리 8개 이상)
 - S15P31E107-300 엘리베이터 소리(시작 연출·층 이동·탈출 출발, 문 열림·닫힘)와 탐색·추격 BGM(추격은 쫓기는 사람만, 0에서 5초 페이드 인)
+- S15P31E107-311 맵 종류 3개(Square·LargeSquare·Long, 최대 132x60m)와 층당 전화부스 2개, 1칸 통로 대신 일반 방으로 구역·고리 잇기, 호러 키트 새 방 3종(긴 복도·실험실·창고 홀, `HorrorKitExtraRoomBuilder`), 판마다 방 바닥에 잡동사니 배치(문·스폰 자리로 가는 길 유지)
+- S15P31E107-324 엘리베이터 문짝을 Office 팩 모델로 교체, 버튼판·둥근 버튼 불빛·층 표시등 추가, 방 사이 문지방 턱(문 벽 충돌체)과 계단실 천장이 위층 바닥 위로 솟는 턱 제거
+- S15P31E107-338 정보 교환형 정보 단말기 외형 개선(녹슨 함·빨간 숫자·칸 막대), 밸브 전용 단말기(`InfoTerminalValve`)에 목표 바늘 압력계·이름표·배관 추가
+- S15P31E107-347 시작 화면·설정·로비 배경음(씬이 바뀌어도 이어 틀고 게임 입장 시 페이드 아웃)과 메뉴 버튼 올리기·누르기 효과음
+- S15P31E107-325 Higgsfield 수리공 캐릭터(작업복·방독면과 후드·조끼·공구 벨트·갈고리·장갑·무릎 보호대·안전화)로 `NetworkPlayer.prefab`·`Monster.prefab` 외형 교체(컴포넌트·네트워크 ID 유지, 윤지·봉민 님 영역 외형만 교체)
+- S15P31E107-352 웹 회원가입·로그인 API(BCrypt, 세션 토큰, `/auth/me`·로그아웃)와 사이트 연결, `users.is_admin`과 관리자 계정 자동 생성(성웅 님 영역 웹·백엔드)
+- S15P31E107-354 웹 자유게시판(글·댓글, 수정은 작성자·삭제는 작성자와 관리자)과 관리자 전용 공지 작성·수정·삭제(성웅 님 영역 웹·백엔드)
+- S15P31E107-364 환풍구 후보 검사가 교체될 자기 자리 철문에 막히던 문제 수정, 민짜 벽이 없는 복도는 다른 방 벽을 복제(300판 기준 12개 채움 178→266판, 0개 판 제거, 수원 님 영역 환풍구 코드)
+- S15P31E107-365 스테이지별 최대 미션 수 7/8/8→9/10/10(성웅 님 영역 `MissionSettings`), 맵 아이템 수 1.5배(Square 18·Long 20·LargeSquare 23개)와 회복 캔 층당 3개
+- S15P31E107-372 오피스 팩으로 맵 테마 추가(호러 방 14종 배치 그대로 벽·바닥·천장 교체, 4m 천장·형광등·사무 가구 잡동사니, `OfficeKitMapBuilder`·`RoomCatalog_Office`), `Gameplay` 맵 생성기가 판마다 시드로 공장·오피스를 반반 선택(성웅 님 영역 씬 설정 5줄)
+- S15P31E107-386 배포 전 종합 피드백: 배전반 1개 = 미션 1개(정답 쪽지는 다른 층 전화부스), 층당 전화부스 3대, 정보 교환형 미션 주기를 살아 남은 인원 기준으로 다시 계산하고 1인 계수 1.5→3, 전화 착신음 들리는 거리 20→45m

@@ -1,9 +1,300 @@
 #!/bin/sh
+# 커밋·푸시 전 코드 검사. pre-commit은 `staged`, pre-push는 `push <remote>`(stdin: ref 목록)로 호출한다.
+# Unity C#은 tools/unity-lint, Java는 backend/gradlew, TypeScript는 frontend/npm 스크립트가 검사한다.
+# 작업 폴더가 아니라 실제 커밋 내용(Git index·푸시할 커밋 트리)을 임시 폴더로 내보내 검사한다.
 set -eu
 root=$(git rev-parse --show-toplevel)
 cd "$root"
-if ! command -v dotnet >/dev/null 2>&1; then
-    echo 'Unity lint: .NET 8 이상의 SDK가 필요합니다. docs/development/code-quality.md를 확인하세요.' >&2
-    exit 1
-fi
-exec dotnet run --project tools/unity-lint/UnityLint.csproj --no-restore --verbosity quiet -- "$@"
+mode=${1:-staged}
+remote=${2:-origin}
+# 내보낸 트리에 LFS 본문은 필요 없고, 없는 객체를 받으려다 실패하면 안 된다.
+export GIT_LFS_SKIP_SMUDGE=1
+
+work=$(mktemp -d)
+remove_link() {
+    case $(uname -s) in
+        MINGW* | MSYS* | CYGWIN*) MSYS_NO_PATHCONV=1 cmd /c rmdir "$(cygpath -w "$1")" ;;
+        *) rm -f "$1" ;;
+    esac
+}
+cleanup() {
+    # node_modules 링크는 실제 폴더를 가리키므로 링크만 먼저 지운다.
+    for link in "$work"/*/frontend/node_modules; do
+        if [ -e "$link" ] || [ -L "$link" ]; then
+            remove_link "$link"
+        fi
+    done
+    rm -rf "$work" 2>/dev/null || true
+}
+trap cleanup EXIT
+
+doc='자세한 안내: docs/development/code-quality.md'
+
+require_tool() {
+    if ! command -v "$1" >/dev/null 2>&1; then
+        echo "$2" >&2
+        echo "$doc" >&2
+        return 1
+    fi
+}
+
+# 내보낸 폴더에서 실제 node_modules를 쓰도록 링크한다. Windows 정션은 관리자 권한이 필요 없다.
+link_node_modules() {
+    target=$root/frontend/node_modules
+    if [ ! -d "$target" ]; then
+        echo 'TypeScript lint: frontend/node_modules가 없습니다. `cd frontend && npm ci`를 먼저 실행하세요.' >&2
+        echo "$doc" >&2
+        return 1
+    fi
+    mkdir -p "$1/frontend"
+    case $(uname -s) in
+        MINGW* | MSYS* | CYGWIN*)
+            MSYS_NO_PATHCONV=1 cmd /c mklink /J "$(cygpath -w "$1/frontend/node_modules")" "$(cygpath -w "$target")" >/dev/null
+            ;;
+        *) ln -s "$target" "$1/frontend/node_modules" ;;
+    esac
+}
+
+# $1=내보낸 폴더, $2=fix|check, $3=라벨. 실패하면 도구 출력과 해결 방법을 보여 준다.
+# 훅은 lint만 한다. 단위 테스트와 머지 게이트는 GitLab CI(backend-verify)가 맡는다.
+# 도구가 stdin을 읽어 호출자의 목록을 삼키지 않도록 /dev/null을 준다.
+java_lint() {
+    if [ -z "${JAVA_HOME:-}" ]; then
+        require_tool java 'Java lint: JDK 21이 필요합니다. java를 PATH에 두거나 JAVA_HOME을 설정하세요.' || return 1
+    fi
+    tasks=lint
+    [ "$2" = fix ] && tasks="spotlessApply lint"
+    log=$work/java.log
+    # shellcheck disable=SC2086
+    if (cd "$1/backend" && sh ./gradlew --console=plain -q $tasks) >"$log" 2>&1 </dev/null; then
+        return 0
+    fi
+    cat "$log" >&2
+    cat >&2 <<EOF
+Java lint 실패: $3.
+  자동 수정: cd backend && ./gradlew spotlessApply  (PowerShell: .\\gradlew.bat spotlessApply)
+  남은 오류는 위 출력의 파일·줄·규칙(backend/config/checkstyle/checkstyle.xml)을 보고 고친다.
+  확인: ./gradlew lint. 고친 파일을 다시 stage 하고 커밋한다.
+$doc
+EOF
+    return 1
+}
+
+typescript_lint() {
+    require_tool npm 'TypeScript lint: Node.js 22.13 이상과 npm이 필요합니다.' || return 1
+    link_node_modules "$1" || return 1
+    log=$work/typescript.log
+    if [ "$2" = fix ]; then
+        (cd "$1/frontend" && npm run --silent lint:fix) >"$log" 2>&1 </dev/null || true
+    fi
+    if (cd "$1/frontend" && npm run --silent lint) >"$log" 2>&1 </dev/null; then
+        return 0
+    fi
+    cat "$log" >&2
+    cat >&2 <<EOF
+TypeScript lint 실패: $3.
+  자동 수정: cd frontend && npm run lint:fix
+  남은 오류는 위 출력의 파일·줄·규칙(frontend/eslint.config.js)을 보고 고친다.
+  확인: npm run lint. 고친 파일을 다시 stage 하고 커밋한다.
+$doc
+EOF
+    return 1
+}
+
+# $1=backend|frontend, 나머지는 java_lint·typescript_lint와 같다.
+area_lint() {
+    area=$1
+    shift
+    case $area in
+        backend) java_lint "$@" ;;
+        frontend) typescript_lint "$@" ;;
+    esac
+}
+
+area_label() {
+    case $1 in
+        backend) echo 'Java lint' ;;
+        frontend) echo 'TypeScript lint' ;;
+    esac
+}
+
+# ---------- 커밋: Git index 검사와 자동 수정 ----------
+
+# index에서 $2 경로를 $1/ 아래로 내보낸다. index 자체가 검사 대상이므로 작업 폴더를 읽지 않는다.
+export_index() {
+    git ls-files -z --cached -- "$2" | git checkout-index -z --stdin -f --prefix="$1/"
+}
+
+# 자동 수정 결과를 index에 반영한다. 작업 파일이 index와 같을 때만 작업 파일도 같이 고친다.
+# 부분 스테이징한 파일은 index만 고치고 작업 폴더의 변경을 보존한다. $3은 작업 폴더용 수정 명령.
+apply_fixes() {
+    git -c core.quotepath=false diff --cached --name-only --diff-filter=ACMR -- "$2" |
+        while IFS= read -r path; do
+            [ -f "$1/$path" ] || continue
+            entry=$(git ls-files -s -- "$path")
+            blob=$(git hash-object --path="$path" "$1/$path")
+            case $entry in
+                *" $blob "*) continue ;;
+            esac
+            if git diff --quiet -- "$path"; then
+                cp "$1/$path" "$path"
+                git add -- "$path"
+                echo "자동 수정: $path"
+            else
+                blob=$(git hash-object -w --path="$path" "$1/$path")
+                git update-index --cacheinfo "${entry%% *},$blob,$path"
+                echo "자동 수정(index만): $path. stage 하지 않은 변경이 있어 작업 파일은 그대로 두었습니다. 작업 파일은 '$3'로 맞추세요."
+            fi
+        done
+}
+
+check_staged() {
+    failed=0
+    if [ -n "$(git diff --cached --name-only --diff-filter=ACMR -- 'Assets/*.cs')" ]; then
+        require_tool dotnet 'Unity lint: .NET 8 이상의 SDK가 필요합니다.' || return 1
+        dotnet run --project tools/unity-lint/UnityLint.csproj --no-restore --verbosity quiet -- staged </dev/null || failed=1
+    fi
+
+    if git diff --cached --name-only -- backend | grep -qv '\.md$'; then
+        export_index "$work/staged" backend
+        if area_lint backend "$work/staged" fix '커밋할 스테이징 코드'; then
+            echo 'Java lint: 커밋할 스테이징 코드, backend 검사 통과.'
+        else
+            failed=1
+        fi
+        apply_fixes "$work/staged" backend 'cd backend && ./gradlew spotlessApply'
+    fi
+
+    if [ -n "$(git diff --cached --name-only -- frontend)" ]; then
+        export_index "$work/staged" frontend
+        if area_lint frontend "$work/staged" fix '커밋할 스테이징 코드'; then
+            echo 'TypeScript lint: 커밋할 스테이징 코드, frontend 검사 통과.'
+        else
+            failed=1
+        fi
+        apply_fixes "$work/staged" frontend 'cd frontend && npm run lint:fix'
+    fi
+    return $failed
+}
+
+# ---------- 푸시: 원격에 없는 각 커밋의 트리 검사 ----------
+
+# 커밋 $1의 $2 폴더 트리 ID. 없으면 빈 문자열.
+tree_of() {
+    git rev-parse -q --verify "$1:$2" 2>/dev/null || true
+}
+
+# 커밋 $1의 $2 폴더가 없거나 부모 중 하나와 같으면 이 커밋에서는 바뀌지 않은 것이다.
+unchanged_from_parents() {
+    tree=$(tree_of "$1" "$2")
+    [ -z "$tree" ] && return 0
+    for parent in $(git rev-list --parents -n 1 "$1" | cut -d' ' -f2- -s); do
+        [ "$(tree_of "$parent" "$2")" = "$tree" ] && return 0
+    done
+    return 1
+}
+
+# 커밋 $1의 $2 폴더를 $3/ 아래로 내보낸다. 전체 경로를 유지해 .gitattributes 줄바꿈 규칙을 그대로 적용한다.
+export_commit() {
+    GIT_INDEX_FILE=$work/index-$2 git read-tree "$1"
+    git ls-tree -r --name-only -z "$1" -- "$2" |
+        GIT_INDEX_FILE=$work/index-$2 git checkout-index -z --stdin -f --prefix="$3/"
+}
+
+# stdin의 ref 목록으로 원격에 없는 커밋을 모은다. tools/unity-lint의 push 검사와 같은 범위다.
+collect_commits() {
+    while read -r _ local _ previous; do
+        [ -z "$local" ] && continue
+        case $local in *[!0]*) ;; *) continue ;; esac
+        local=$(git rev-parse "$local^{commit}")
+        set -- --reverse "$local" --not "--remotes=$remote"
+        case $previous in
+            *[!0]*)
+                # 원격의 이전 커밋이 로컬에 없으면 검사 범위가 줄어들므로 중단한다.
+                git cat-file -e "$previous^{commit}" || {
+                    echo "원격의 이전 커밋 $previous 이(가) 로컬에 없습니다. git fetch $remote 후 다시 푸시하세요." >&2
+                    return 1
+                }
+                set -- "$@" "$previous"
+                ;;
+        esac
+        git rev-list "$@" | while read -r commit; do
+            grep -qx "$commit" "$commits" || echo "$commit" >>"$commits"
+        done
+    done <"$refs"
+}
+
+check_push_area() {
+    area=$1
+    label=$(area_label "$area")
+    passed=
+    rejected=
+    count=0
+    # 셸 함수는 지역 변수가 없으므로 호출자의 failed와 다른 이름을 쓴다.
+    area_failed=0
+    while read -r commit; do
+        unchanged_from_parents "$commit" "$area" && continue
+        tree=$(tree_of "$commit" "$area")
+        short=$(git rev-parse --short "$commit")
+        case " $passed " in *" $tree "*) continue ;; esac
+        case " $rejected " in *" $tree "*)
+            echo "$label: 푸시할 커밋 $short, $area 검사 실패(앞 커밋과 같은 내용)." >&2
+            continue
+            ;;
+        esac
+        count=$((count + 1))
+        dir=$work/push-$area-$count
+        export_commit "$commit" "$area" "$dir"
+        if area_lint "$area" "$dir" check "푸시할 커밋 $short"; then
+            passed="$passed $tree"
+            echo "$label: 푸시할 커밋 $short, $area 검사 통과."
+        else
+            rejected="$rejected $tree"
+            area_failed=1
+        fi
+    done <"$commits"
+    if [ "$count" = 0 ]; then
+        echo "$label: 검사할 $area 변경이 없습니다."
+    fi
+    return $area_failed
+}
+
+check_push() {
+    refs=$work/refs
+    cat >"$refs"
+    commits=$work/commits
+    : >"$commits"
+    collect_commits || return 1
+
+    failed=0
+    needs_unity=0
+    while read -r commit; do
+        if [ -n "$(git diff-tree --no-commit-id --name-only -r -m --root "$commit" -- 'Assets/*.cs')" ]; then
+            needs_unity=1
+        fi
+    done <"$commits"
+    if [ "$needs_unity" = 1 ]; then
+        require_tool dotnet 'Unity lint: .NET 8 이상의 SDK가 필요합니다.' || return 1
+        dotnet run --project tools/unity-lint/UnityLint.csproj --no-restore --verbosity quiet -- push "$remote" <"$refs" || failed=1
+    fi
+
+    check_push_area backend || failed=1
+    check_push_area frontend || failed=1
+
+    if [ "$failed" = 1 ]; then
+        cat >&2 <<EOF
+푸시를 중단했습니다. 실패한 커밋을 고친 뒤(마지막 커밋이면 git commit --amend, 그 전 커밋이면 git rebase -i) 다시 푸시하세요.
+훅은 기존 커밋을 자동으로 고치지 않습니다.
+EOF
+    fi
+    return $failed
+}
+
+case $mode in
+    staged) check_staged ;;
+    push) check_push ;;
+    *)
+        echo "사용법: run-lint staged | run-lint push <remote>" >&2
+        exit 2
+        ;;
+esac

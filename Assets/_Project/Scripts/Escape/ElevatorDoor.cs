@@ -1,5 +1,6 @@
 using FactoryEscape.Audio;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace FactoryEscape.Escape
 {
@@ -27,6 +28,10 @@ namespace FactoryEscape.Escape
         private float _openAmount = 1f; // 1 = 완전히 열림, 0 = 완전히 닫힘
         private float _targetAmount = 1f;
 
+        // NavMesh는 맵 생성 때 문이 열린 프리팹 상태로 구워진다. 괴물은 문짝 충돌체가 아니라 NavMesh만 따라가므로
+        // 문이 완전히 열려 있지 않으면 문간을 NavMesh에서 잘라 낸다.
+        private NavMeshObstacle _doorwayBlock;
+
         public bool IsOpen => _openAmount >= 1f;
         public bool IsClosed => _openAmount <= 0f;
 
@@ -37,10 +42,26 @@ namespace FactoryEscape.Escape
         {
             _leftOpenPosition = _leftPanel.localPosition;
             _rightOpenPosition = _rightPanel.localPosition;
+
+            // 문짝은 이 오브젝트의 자식이다. 닫힌 두 문짝을 합친 자리를 막는다.
+            var leftClosed = _leftOpenPosition + Vector3.right * _slideDistance;
+            var rightClosed = _rightOpenPosition + Vector3.left * _slideDistance;
+            var panelSize = _leftPanel.localScale;
+            _doorwayBlock = gameObject.AddComponent<NavMeshObstacle>();
+            _doorwayBlock.shape = NavMeshObstacleShape.Box;
+            _doorwayBlock.center = (leftClosed + rightClosed) * 0.5f;
+            _doorwayBlock.size = new Vector3(
+                Mathf.Abs(rightClosed.x - leftClosed.x) + panelSize.x,
+                panelSize.y,
+                panelSize.z
+            );
+            _doorwayBlock.carving = true;
+            _doorwayBlock.enabled = !IsOpen;
         }
 
         private void Update()
         {
+            _doorwayBlock.enabled = !IsOpen;
             if (_openAmount == _targetAmount)
             {
                 return;

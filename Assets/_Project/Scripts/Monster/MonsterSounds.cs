@@ -1,3 +1,4 @@
+using FactoryEscape.Audio;
 using FactoryEscape.UI;
 using UnityEngine;
 
@@ -11,8 +12,21 @@ namespace FactoryEscape.Monster
     {
         private static readonly int _speedId = Animator.StringToHash("Speed");
 
+        private const float WalkStrideDistance = 1.8f;
+        private const float ChaseStrideDistance = 2.4f;
+        private const float MovingSpeedThreshold = 0.15f;
+        private const float TeleportStepDistance = 1f;
+        private const float FootstepPitchMinimum = 0.72f;
+        private const float FootstepPitchMaximum = 0.84f;
+        private const float WalkFootstepVolume = 0.65f;
+        private const float ChaseFootstepVolume = 1f;
+
         [SerializeField]
         private AudioSource _breath;
+
+        [Header("지상 이동 발소리")]
+        [SerializeField]
+        private AudioClip[] _footstepClips;
 
         [Header("숨소리 음량: 서 있을 때와 추격 속도일 때. 사이는 속도에 비례")]
         [SerializeField]
@@ -29,13 +43,19 @@ namespace FactoryEscape.Monster
 
         private Animator _animator;
         private MonsterBrain _brain;
+        private AudioSource _footsteps;
         private float _level;
+        private Vector3 _lastFootstepPosition;
+        private float _distanceSinceFootstep;
+        private int _lastFootstepIndex = -1;
 
         private void Awake()
         {
             _animator = GetComponent<Animator>();
             _brain = GetComponent<MonsterBrain>();
             _level = _idleVolume;
+            _lastFootstepPosition = transform.position;
+            _footsteps = CreateFootstepSource();
         }
 
         private void OnEnable()
@@ -48,17 +68,88 @@ namespace FactoryEscape.Monster
 
         private void Update()
         {
-            if (_breath == null)
+            float speed = _animator.GetFloat(_speedId);
+            if (_breath != null)
+            {
+                float target = _brain.IsVisible
+                    ? Mathf.Lerp(_idleVolume, _chaseVolume, Mathf.Clamp01(speed / _chaseSpeed))
+                    : 0f;
+                _level = Mathf.Lerp(
+                    _level,
+                    target,
+                    1f - Mathf.Exp(-_volumeSmoothing * Time.deltaTime)
+                );
+                _breath.volume = _level * GameSettings.Current.EffectsVolume;
+            }
+
+            UpdateFootsteps(speed);
+        }
+
+        private AudioSource CreateFootstepSource()
+        {
+            var sourceObject = new GameObject("MonsterFootsteps");
+            sourceObject.transform.SetParent(transform, false);
+
+            var source = sourceObject.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.spatialBlend = 1f;
+            source.rolloffMode = AudioRolloffMode.Linear;
+            source.minDistance = 2f;
+            source.maxDistance = 28f;
+            source.dopplerLevel = 0f;
+            sourceObject.AddComponent<AudioVolumeBinding>();
+            return source;
+        }
+
+        private void UpdateFootsteps(float speed)
+        {
+            Vector3 position = transform.position;
+            Vector3 step = position - _lastFootstepPosition;
+            _lastFootstepPosition = position;
+            step.y = 0f;
+
+            float moved = step.magnitude;
+            if (!_brain.IsVisible || speed < MovingSpeedThreshold || moved > TeleportStepDistance)
+            {
+                _distanceSinceFootstep = 0f;
+                return;
+            }
+
+            if (moved <= Mathf.Epsilon || _footstepClips == null || _footstepClips.Length == 0)
             {
                 return;
             }
 
-            float speed = _animator.GetFloat(_speedId);
-            float target = _brain.IsVisible
-                ? Mathf.Lerp(_idleVolume, _chaseVolume, Mathf.Clamp01(speed / _chaseSpeed))
-                : 0f;
-            _level = Mathf.Lerp(_level, target, 1f - Mathf.Exp(-_volumeSmoothing * Time.deltaTime));
-            _breath.volume = _level * GameSettings.Current.EffectsVolume;
+            bool chasing = speed >= _chaseSpeed * 0.8f;
+            _distanceSinceFootstep += moved;
+            float stride = chasing ? ChaseStrideDistance : WalkStrideDistance;
+            if (_distanceSinceFootstep < stride)
+            {
+                return;
+            }
+
+            _distanceSinceFootstep %= stride;
+            PlayFootstep(chasing);
+        }
+
+        private void PlayFootstep(bool chasing)
+        {
+            int index = Random.Range(0, _footstepClips.Length);
+            if (_footstepClips.Length > 1 && index == _lastFootstepIndex)
+            {
+                index = (index + 1) % _footstepClips.Length;
+            }
+
+            _lastFootstepIndex = index;
+            AudioClip clip = _footstepClips[index];
+            if (_footsteps == null || clip == null)
+            {
+                return;
+            }
+
+            _footsteps.pitch = Random.Range(FootstepPitchMinimum, FootstepPitchMaximum);
+            _footsteps.PlayOneShot(clip, chasing ? ChaseFootstepVolume : WalkFootstepVolume);
+            _footsteps.pitch = 1f;
         }
     }
 }

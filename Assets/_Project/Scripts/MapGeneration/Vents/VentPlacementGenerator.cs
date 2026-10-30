@@ -14,6 +14,10 @@ namespace FactoryEscape.MapGeneration.Vents
     [DisallowMultipleComponent]
     public sealed class VentPlacementGenerator : MonoBehaviour
     {
+        private const string ClosedWallPrefix = "Wall DoorClosed";
+        private const string PlainWallPrefix = "Wall Plain";
+        private const string PlacedPlainWallName = "Wall Plain (Vent)";
+
         [SerializeField]
         private GameObject _ventPrefab;
 
@@ -133,6 +137,8 @@ namespace FactoryEscape.MapGeneration.Vents
             }
 
             var selectedByFloor = new List<List<VentPlacementPoint>>();
+            var shortfalls = new List<string>();
+            var emptyFloors = new List<string>();
             foreach (IGrouping<int, VentPlacementPoint> floor in floors)
             {
                 List<VentPlacementPoint> candidates = floor.ToList();
@@ -166,13 +172,20 @@ namespace FactoryEscape.MapGeneration.Vents
                     }
                 }
 
-                if (selected.Count < _ventsPerFloor)
+                // 목표 개수를 못 채워도 있는 만큼 깐다. 한 층이 0개여도 맵 전체를 버리지 않는다.
+                // 예전에는 여기서 return false 를 해서 맵의 환풍구가 통째로 0개가 됐고,
+                // 괴물 이동 기믹과 AI 학습이 같이 죽었다.
+                // ConnectAdjacentFloors 가 next[slot % next.Count] 로 묶으므로 층당 1개면 연결된다.
+                if (selected.Count == 0)
                 {
-                    report =
-                        $"Seed {seed}, {floor.Key}층: 유효 환풍구 지점 {selected.Count}/{_ventsPerFloor}. "
-                        + string.Join(" | ", failures);
-                    LastReport = report;
-                    return false;
+                    emptyFloors.Add($"{floor.Key}층 ({string.Join(" | ", failures)})");
+                }
+                else if (selected.Count < _ventsPerFloor)
+                {
+                    shortfalls.Add(
+                        $"{floor.Key}층 {selected.Count}/{_ventsPerFloor} "
+                            + $"({string.Join(" | ", failures)})"
+                    );
                 }
 
                 selectedByFloor.Add(selected);
@@ -193,6 +206,7 @@ namespace FactoryEscape.MapGeneration.Vents
                         _generatedParent
                     );
                     instance.name = $"Vent_F{point.FloorIndex}_{slot + 1}";
+                    ReplaceClosedDoorWall(point);
                     VentModule module = instance.GetComponent<VentModule>();
                     module.Configure(
                         $"seed-{seed}-f{point.FloorIndex}-v{slot + 1}",
@@ -204,19 +218,46 @@ namespace FactoryEscape.MapGeneration.Vents
                 modulesByFloor.Add(modules);
             }
 
-            ConnectAdjacentFloors(modulesByFloor);
-            _seed = seed;
-
-            if (checkNavAccess && !VerifyMonsterAccess(modulesByFloor, out string accessReason))
+            if (checkNavAccess)
             {
-                // 남겨 두면 괴물이 NavMesh 밖으로 Warp해 기존 오류가 그대로 재발한다.
+                int dropped = DropUnreachable(modulesByFloor, out string droppedDetail);
+                if (dropped > 0)
+                {
+                    shortfalls.Add($"NavMesh 밖이라 제외한 {dropped}개 ({droppedDetail})");
+                }
+            }
+
+            // 빈 층은 연결 고리에서 빼야 한다. next.Count 가 0 이면 나눗셈에서 터진다.
+            List<List<VentModule>> connectable = modulesByFloor
+                .Where(modules => modules.Count > 0)
+                .ToList();
+            if (connectable.Count < 2)
+            {
                 ClearGenerated();
-                report = $"Seed {seed}: {accessReason}";
+                report =
+                    $"Seed {seed}: 환풍구가 있는 층이 {connectable.Count}개뿐이라 "
+                    + "층간 연결을 만들 수 없습니다.";
                 LastReport = report;
                 return false;
             }
 
+            ConnectAdjacentFloors(connectable);
+            _seed = seed;
+
             report = BuildReport(seed, modulesByFloor, checkNavAccess);
+            if (shortfalls.Count > 0)
+            {
+                report += $"\n  목표 미달 층: {string.Join(" / ", shortfalls)}";
+            }
+
+            if (emptyFloors.Count > 0)
+            {
+                report += $"\n  환풍구가 없는 층: {string.Join(" / ", emptyFloors)}";
+
+                // 괴물이 그 층에서는 환풍구를 못 쓴다. 조용히 지나가면 안 된다.
+                Debug.LogError($"[VentPlacement] {report}");
+            }
+
             LastReport = report;
             return true;
         }
@@ -262,26 +303,40 @@ namespace FactoryEscape.MapGeneration.Vents
         }
 
         // 괴물은 MonsterVent 위치로 걸어와 같은 위치로 Warp한다. 그 자리가 NavMesh 밖이면 경로가 끊긴다.
-        private static bool VerifyMonsterAccess(
+        // 예전에는 하나라도 걸리면 ClearGenerated 로 전부 지웠다. 멀쩡한 환풍구까지 사라져
+        // 맵이 0개가 됐다. 이제는 걸린 것만 걷어내고 나머지는 남긴다.
+        private static int DropUnreachable(
             IReadOnlyList<List<VentModule>> floors,
-            out string reason
+            out string detail
         )
         {
+            var removed = new List<string>();
             foreach (List<VentModule> modules in floors)
             {
-                foreach (VentModule module in modules)
+                for (int i = modules.Count - 1; i >= 0; i--)
                 {
+                    VentModule module = modules[i];
                     Vector3 access = module.MonsterAccessPosition;
-                    if (!NavMesh.SamplePosition(access, out _, 0.3f, NavMesh.AllAreas))
+                    if (NavMesh.SamplePosition(access, out _, 0.3f, NavMesh.AllAreas))
                     {
-                        reason = $"{module.name}의 괴물 진입 지점이 NavMesh 밖입니다({access:F2}).";
-                        return false;
+                        continue;
+                    }
+
+                    removed.Add($"{module.name} {access:F2}");
+                    modules.RemoveAt(i);
+                    if (Application.isPlaying)
+                    {
+                        Destroy(module.gameObject);
+                    }
+                    else
+                    {
+                        DestroyImmediate(module.gameObject);
                     }
                 }
             }
 
-            reason = string.Empty;
-            return true;
+            detail = string.Join(" | ", removed);
+            return removed.Count;
         }
 
         private static string BuildReport(
@@ -345,6 +400,96 @@ namespace FactoryEscape.MapGeneration.Vents
                 int target = random.Next(i + 1);
                 (items[i], items[target]) = (items[target], items[i]);
             }
+        }
+
+        // 환풍구가 봉인 철문 위에 얹히면 문짝 한가운데 그릴이 박힌 꼴이라 어색하다.
+        // 환풍구가 실제로 붙는 자리만 민짜 벽으로 바꾼다. 환풍구 없는 막힌 문은 그대로 둔다.
+        //
+        // 옆 방이 민짜 벽을 대주는 자리는 ResolveOverlappingWalls 단계에서 이미 그 벽이
+        // 살아남으므로 여기 걸리지 않는다. 옆에 아무것도 없는 자리만 처리한다.
+        //
+        // 민짜 벽 프리팹을 따로 참조하지 않고 같은 Structure 안의 민짜 벽을 복제한다.
+        // RoomCatalog 의존을 늘리지 않으려는 것이고, 방마다 민짜 벽이 여러 장 있다.
+        private static void ReplaceClosedDoorWall(VentPlacementPoint point)
+        {
+            Transform wall = point.DoorWall;
+            if (wall == null || !wall.name.StartsWith(ClosedWallPrefix))
+            {
+                return;
+            }
+
+            Transform structure = wall.parent;
+            if (structure == null)
+            {
+                return;
+            }
+
+            // 복도처럼 벽이 전부 문 자리인 방은 민짜 벽이 없으므로 다른 방의 것을 빌린다.
+            Transform template = FindPlainWall(structure, wall);
+            if (template == null)
+            {
+                template = FindPlainWallInMap(structure);
+            }
+
+            if (template == null)
+            {
+                // 복제할 민짜 벽이 없으면 건드리지 않는다. 기존 모습 그대로 남는다.
+                return;
+            }
+
+            GameObject plain = Instantiate(
+                template.gameObject,
+                wall.position,
+                wall.rotation,
+                structure
+            );
+            plain.name = PlacedPlainWallName;
+            wall.gameObject.SetActive(false);
+        }
+
+        private static Transform FindPlainWall(Transform structure, Transform exclude)
+        {
+            foreach (Transform sibling in structure)
+            {
+                if (sibling == exclude || !sibling.gameObject.activeSelf)
+                {
+                    continue;
+                }
+
+                if (sibling.name.StartsWith(PlainWallPrefix))
+                {
+                    return sibling;
+                }
+            }
+
+            return null;
+        }
+
+        // 맵 루트 아래 방마다 Structure가 있다(맵/방/Structure/벽).
+        private static Transform FindPlainWallInMap(Transform structure)
+        {
+            Transform map = structure.parent != null ? structure.parent.parent : null;
+            if (map == null)
+            {
+                return null;
+            }
+
+            foreach (Transform room in map)
+            {
+                Transform other = room.Find(structure.name);
+                if (other == null || other == structure)
+                {
+                    continue;
+                }
+
+                Transform plain = FindPlainWall(other, null);
+                if (plain != null)
+                {
+                    return plain;
+                }
+            }
+
+            return null;
         }
 
         private static void ConnectAdjacentFloors(IReadOnlyList<List<VentModule>> floors)

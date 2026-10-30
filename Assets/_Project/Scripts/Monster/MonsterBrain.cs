@@ -1,4 +1,7 @@
 using System.Collections.Generic;
+using FactoryEscape.Audio;
+using FactoryEscape.Escape;
+using FactoryEscape.Telephone;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.AI;
@@ -20,6 +23,16 @@ namespace FactoryEscape.Monster
         private const float ArrivalTolerance = 0.2f;
         private const float StareHold = 0.2f;
 
+        // 목소리 흉내가 "말하는 중"으로 보이는 시간.
+        private const float MimicSeconds = 3f;
+
+        // 방 선택을 맡긴 뒤 이 시간 안에 답이 없으면(모델 불일치 등) 규칙대로 고른다. 안 그러면 영원히 서 있는다.
+        private const float RoomChoiceTimeoutSeconds = 2f;
+
+        // 부스 앞 자리에 이만큼 가까우면 도착으로 본다. 마지막으로 본 지점이 부스에서 이 거리 안이어야 숨은 것을 안다.
+        private const float BoothStandTolerance = 0.4f;
+        private const float BoothMemoryDistance = 3f;
+
         // 이보다 느리면 서 있던 것으로 보고 도주 방향을 쓰지 않는다. 앞선 지점은 이 거리 안에서만 걸을 수 있는 곳을 찾는다.
         private const float MinLeadSpeed = 0.5f;
         private const float LeadSampleDistance = 2f;
@@ -35,10 +48,23 @@ namespace FactoryEscape.Monster
         private MonsterSettings _settings;
 
         private readonly List<MonsterWaypoint> _candidates = new List<MonsterWaypoint>();
+        private readonly List<float> _exitWeights = new List<float>();
+
+        // 시작 엘리베이터. 탈출이 열리면(문이 다시 열려 출발할 수 있으면) 그 근처 방을 우선 순찰한다.
+        private ElevatorEntrySequence _exit;
 
         private NavMeshAgent _agent;
         private MonsterWaypoint _patrolWaypoint;
         private float _patrolPauseLeft;
+
+        // 추격 스태미너. 전속력으로 쫓는 동안 줄고 바닥나면 지친 속도로 쫓는다. 플레이어와 달리 누적 페널티는 없다.
+        private float _chaseStamina;
+        private bool _chaseTired;
+
+        // 학습 결정이 정한 매복 시간. 방에 도착하면 그만큼 서서 기다린다(보고 들으면 평소처럼 반응).
+        private float _ambushSeconds;
+        private float _mimicUntil;
+        private float _ignoreNoiseUntil;
 
         // 조사는 들은 소리 위치, 수색은 마지막 목격 위치.
         private Vector3 _focus;
@@ -61,6 +87,15 @@ namespace FactoryEscape.Monster
         private float _attackWindupLeft;
         private float _attackPauseLeft;
 
+        // 쫓던 플레이어가 숨은 전화부스. 이번 추격에서 한 번 기다린 부스는 다시 닫혀도 바로 연다.
+        private TelephoneBooth _siegeBooth;
+        private TelephoneBoothDoor _siegeDoor;
+        private TelephoneBooth _waitedBooth;
+        private Vector3 _siegeStand;
+        private float _boothStareLeft;
+        private float _boothDoorLeft;
+        private bool _boothDoorOpened;
+
         // 알아채는 중에는 멈춰 서서 그쪽을 본다. 보고가 끊기면 잠시 뒤 하던 이동을 이어 간다.
         private Vector3 _starePoint;
         private float _stareTimeLeft;
@@ -69,9 +104,17 @@ namespace FactoryEscape.Monster
         // 붙어 있으면 등장 초반 뒤의 순찰 방은 이쪽이 고른다. 고르는 동안 괴물은 제자리에서 기다린다.
         private IPatrolRoomChooser _roomChooser;
         private bool _awaitingRoom;
+        private float _awaitingRoomSince;
 
         // 공격 연출(애니메이션·소리)을 붙이는 곳.
         public event System.Action AttackStarted;
+
+        // 전화부스 문을 여는 동작을 시작할 때. 애니메이션이 받는다.
+        public event System.Action BoothDoorOpening;
+
+        // 타격이 실제로 맞았을 때와 그 타격으로 죽였을 때. 학습 보상용.
+        public event System.Action TargetHit;
+        public event System.Action TargetKilled;
 
         // 학습 에이전트가 관측·보상에 쓴다. 소리가 난 방, 와서 확인한 방, 추격 시작.
         public event System.Action<MonsterWaypoint> NoiseHeard;
@@ -87,8 +130,20 @@ namespace FactoryEscape.Monster
         public int Floor => _settings.FloorOf(transform.position);
         public bool IsInVent => _ventTravel == VentTravel.Inside;
 
+        // 방 선택을 맡겨 두고 답을 기다리는 중인지. 시간 초과나 상태 변화로 접은 뒤 늦게 온 답을 걸러 낸다.
+        public bool IsAwaitingRoomChoice => _awaitingRoom && State == MonsterState.Patrol;
+
+        // 마지막으로 추격을 끝낸(놓치거나 접은) 시각. 학습 보상이 "놓친 직후 다시 쫓기"를 가려낼 때 쓴다.
+        public float ChaseEndedTime { get; private set; } = float.NegativeInfinity;
+
         // 환풍구 안에서는 모델을 숨긴다. 소리 같은 연출도 이 값을 따른다.
         public bool IsVisible { get; private set; } = true;
+
+        // 목소리를 흉내 내는 중. 봇·플레이어 쪽에서 동료 단서로 착각하는 데 쓴다.
+        public bool IsMimicking => Time.time < _mimicUntil;
+
+        public float ChaseStamina => _chaseStamina;
+        public bool IsChaseTired => _chaseTired;
         public float AppearedTime => _appearedTime;
         public MonsterSettings Settings => _settings;
 
@@ -96,6 +151,7 @@ namespace FactoryEscape.Monster
         {
             _agent = GetComponent<NavMeshAgent>();
             _renderers = GetComponentsInChildren<Renderer>();
+            _chaseStamina = _settings.ChaseStamina;
         }
 
         private void Start()
@@ -118,7 +174,8 @@ namespace FactoryEscape.Monster
         // 플레이어 실제 위치는 쓰지 않는다. 환풍구 안에서는 듣지도 않고 나올 때까지 계획을 바꾸지 않는다.
         public void HearNoise(Vector3 position)
         {
-            if (IsInVent)
+            // 자기가 낸 흉내 소리는 듣지 않는다.
+            if (IsInVent || Time.time < _ignoreNoiseUntil)
             {
                 return;
             }
@@ -202,11 +259,12 @@ namespace FactoryEscape.Monster
             if (State != MonsterState.Chase)
             {
                 State = MonsterState.Chase;
-                _agent.speed = _settings.ChaseSpeed;
+                _agent.speed = _chaseTired ? _settings.TiredChaseSpeed : _settings.ChaseSpeed;
                 _stareTimeLeft = 0f;
                 _attackWindupLeft = 0f;
                 _attackPauseLeft = 0f;
                 _agent.isStopped = false;
+                _waitedBooth = null;
                 ChaseStarted?.Invoke();
             }
         }
@@ -226,6 +284,7 @@ namespace FactoryEscape.Monster
         private void Update()
         {
             CoolInterest();
+            UpdateChaseStamina();
             if (UpdateStare())
             {
                 return;
@@ -304,8 +363,17 @@ namespace FactoryEscape.Monster
             return true;
         }
 
+        private void MarkChaseEnded()
+        {
+            if (State == MonsterState.Chase)
+            {
+                ChaseEndedTime = Time.time;
+            }
+        }
+
         private void EnterPatrol()
         {
+            MarkChaseEnded();
             State = MonsterState.Patrol;
             _agent.speed = _settings.PatrolSpeed;
             _chased = null;
@@ -316,6 +384,19 @@ namespace FactoryEscape.Monster
         {
             if (_awaitingRoom)
             {
+                if (Time.time - _awaitingRoomSince < RoomChoiceTimeoutSeconds)
+                {
+                    return;
+                }
+
+                Debug.LogWarning("[MonsterBrain] 방 선택 응답이 없어 규칙대로 고릅니다.");
+                _awaitingRoom = false;
+                _patrolWaypoint = PickPatrolWaypoint();
+                if (_patrolWaypoint != null)
+                {
+                    MoveTo(_patrolWaypoint.Position);
+                }
+
                 return;
             }
 
@@ -332,21 +413,38 @@ namespace FactoryEscape.Monster
 
             if (HasArrived())
             {
-                _patrolPauseLeft = _settings.PatrolPause;
+                _patrolPauseLeft = Mathf.Max(_settings.PatrolPause, _ambushSeconds);
+                _ambushSeconds = 0f;
                 ForgetRoom(_patrolWaypoint);
             }
+        }
+
+        // 플레이어 목소리 흉내. 학습 씬에서는 Voice 소음 하나로 봇을 꾀고, 실제 재생은 음성 담당과 별도로 붙인다.
+        private void MimicVoice()
+        {
+            _mimicUntil = Time.time + MimicSeconds;
+            _ignoreNoiseUntil = Time.time + 0.2f;
+            NoiseEvents.Emit(NoiseType.Voice, transform.position, Floor);
         }
 
         private void MoveToNextWaypoint()
         {
             _patrolPauseLeft = 0f;
             _awaitingRoom = false;
+            if (TryPickExitRoom(out MonsterWaypoint exitRoom))
+            {
+                _patrolWaypoint = exitRoom;
+                MoveTo(exitRoom.Position);
+                return;
+            }
+
             if (_roomChooser != null)
             {
                 CollectPatrolRooms();
                 if (_candidates.Count > 0)
                 {
                     _awaitingRoom = true;
+                    _awaitingRoomSince = Time.time;
                     _agent.ResetPath();
                     _roomChooser.Choose(_candidates, OnRoomChosen);
                     return;
@@ -360,8 +458,57 @@ namespace FactoryEscape.Monster
             }
         }
 
+        // 탈출이 열렸으면 확률적으로 탈출구 층의 방을 고른다. 탈출구에서 걸어서 가까울수록 자주 고르고, 나머지 순찰은 평소대로.
+        private bool TryPickExitRoom(out MonsterWaypoint room)
+        {
+            room = null;
+            if (_exit == null)
+            {
+                _exit = FindAnyObjectByType<ElevatorEntrySequence>();
+            }
+
+            if (_exit == null || !_exit.CanDepart || Random.value >= _settings.ExitPatrolChance)
+            {
+                return false;
+            }
+
+            // 층 사이 경로는 끊겨 직선거리로 재므로 위층 방이 가깝게 잡힌다. 탈출구와 같은 층 방만 본다.
+            Vector3 exit = _exit.transform.position;
+            int exitFloor = _settings.FloorOf(exit);
+            CollectPatrolRooms();
+            _candidates.RemoveAll(candidate => _settings.FloorOf(candidate.Position) != exitFloor);
+            if (_candidates.Count == 0)
+            {
+                return false;
+            }
+
+            _exitWeights.Clear();
+            float totalWeight = 0f;
+            foreach (MonsterWaypoint candidate in _candidates)
+            {
+                float weight =
+                    1f / (1f + WalkLength(exit, candidate.Position) / _settings.ExitPatrolFalloff);
+                _exitWeights.Add(weight);
+                totalWeight += weight;
+            }
+
+            float pick = Random.value * totalWeight;
+            for (int i = 0; i < _candidates.Count; i++)
+            {
+                pick -= _exitWeights[i];
+                if (pick <= 0f)
+                {
+                    room = _candidates[i];
+                    return true;
+                }
+            }
+
+            room = _candidates[_candidates.Count - 1];
+            return true;
+        }
+
         // 고르는 사이에 소리를 듣거나 플레이어를 봐서 상태가 바뀌었으면 결과는 버린다.
-        private void OnRoomChosen(MonsterWaypoint room)
+        private void OnRoomChosen(PatrolChoice choice)
         {
             if (!_awaitingRoom || State != MonsterState.Patrol)
             {
@@ -369,10 +516,16 @@ namespace FactoryEscape.Monster
             }
 
             _awaitingRoom = false;
-            _patrolWaypoint = room;
-            if (room != null)
+            _patrolWaypoint = choice.Room;
+            _ambushSeconds = choice.AmbushSeconds;
+            if (choice.MimicVoice)
             {
-                MoveTo(room.Position);
+                MimicVoice();
+            }
+
+            if (choice.Room != null)
+            {
+                MoveTo(choice.Room.Position, choice.Vent);
             }
         }
 
@@ -444,6 +597,44 @@ namespace FactoryEscape.Monster
             return nearest;
         }
 
+        // 전속력 추격 중에만 줄고, 그 밖(순찰·조사·수색·지친 추격·공격 동작)에는 찬다.
+        // 바닥나면 지친 속도로 쫓다가 기준만큼 차면 다시 전속력. 플레이어 110·탈진 페널티와 짝을 이루는 괴물 100·페널티 없음.
+        private void UpdateChaseStamina()
+        {
+            bool sprinting =
+                State == MonsterState.Chase
+                && _siegeBooth == null
+                && !_chaseTired
+                && _attackWindupLeft <= 0f
+                && _attackPauseLeft <= 0f
+                && !IsInVent;
+            if (sprinting)
+            {
+                _chaseStamina -= _settings.ChaseStaminaDrainPerSecond * Time.deltaTime;
+                if (_chaseStamina <= 0f)
+                {
+                    _chaseStamina = 0f;
+                    _chaseTired = true;
+                    _agent.speed = _settings.TiredChaseSpeed;
+                }
+
+                return;
+            }
+
+            _chaseStamina = Mathf.Min(
+                _settings.ChaseStamina,
+                _chaseStamina + _settings.ChaseStaminaRecoveryPerSecond * Time.deltaTime
+            );
+            if (_chaseTired && _chaseStamina >= _settings.ChaseStaminaToResume)
+            {
+                _chaseTired = false;
+                if (State == MonsterState.Chase)
+                {
+                    _agent.speed = _settings.ChaseSpeed;
+                }
+            }
+        }
+
         private void UpdateChase()
         {
             // 휘두르는 동안 멈춰 선다. 타격 순간에 범위 밖이면 헛치고, 안이면 맞는다.
@@ -455,9 +646,18 @@ namespace FactoryEscape.Monster
                     return;
                 }
 
-                if (_chased != null && _chased.IsAlive && IsInAttackRange(_chased))
+                if (
+                    _chased != null
+                    && _chased.IsAlive
+                    && IsWithin(_chased, _settings.AttackHitRange)
+                )
                 {
                     _chased.ReceiveAttack();
+                    TargetHit?.Invoke();
+                    if (!_chased.IsAlive)
+                    {
+                        TargetKilled?.Invoke();
+                    }
                 }
 
                 _attackPauseLeft = _settings.AttackRecovery;
@@ -475,6 +675,11 @@ namespace FactoryEscape.Monster
                 _agent.isStopped = false;
             }
 
+            if (UpdateBoothSiege())
+            {
+                return;
+            }
+
             if (
                 _chased == null
                 || !_chased.IsAlive
@@ -486,7 +691,7 @@ namespace FactoryEscape.Monster
                 return;
             }
 
-            if (IsInAttackRange(_chased))
+            if (IsWithin(_chased, _settings.AttackRange))
             {
                 AttackStarted?.Invoke();
                 _attackWindupLeft = _settings.AttackWindup;
@@ -496,6 +701,139 @@ namespace FactoryEscape.Monster
 
             // 보이는 동안은 플레이어 위치, 놓친 뒤에는 마지막으로 보거나 들은 지점으로 간다.
             _agent.SetDestination(_focus);
+        }
+
+        // 쫓던 플레이어가 문을 닫은 부스 안에 있으면 문 앞에 서서 응시하며 기다렸다가 문을 연다.
+        // 유리·문에 시야가 막혀도 들어가는 것을 쫓아왔으므로 계속 노리고, 문이 열리면 평소 추격(공격)으로 돌아간다.
+        private bool UpdateBoothSiege()
+        {
+            // 문 여는 동작 중에는 문이 열린 뒤에도 동작이 끝날 때까지 서 있는다.
+            if (_boothDoorLeft > 0f)
+            {
+                _boothDoorLeft -= Time.deltaTime;
+                if (
+                    !_boothDoorOpened
+                    && _settings.BoothDoorMotion - _boothDoorLeft >= _settings.BoothDoorPull
+                )
+                {
+                    _boothDoorOpened = true;
+                    _siegeDoor.OpenByMonster();
+                    _waitedBooth = _siegeBooth;
+                }
+
+                if (_boothDoorLeft > 0f)
+                {
+                    return true;
+                }
+
+                EndBoothSiege();
+                return false;
+            }
+
+            TelephoneBooth booth = ClosedBoothHolding(_chased);
+            if (booth == null)
+            {
+                EndBoothSiege();
+                return false;
+            }
+
+            if (booth != _siegeBooth)
+            {
+                _siegeBooth = booth;
+                _siegeDoor = booth.GetComponentInChildren<TelephoneBoothDoor>();
+                _siegeStand = BoothStandPoint(booth);
+                _boothStareLeft = booth == _waitedBooth ? 0f : _settings.BoothStareSeconds;
+            }
+
+            _lastSeenTime = Time.time;
+            _focus = _chased.Position;
+            Vector3 toStand = _siegeStand - transform.position;
+            toStand.y = 0f;
+            if (toStand.sqrMagnitude > BoothStandTolerance * BoothStandTolerance)
+            {
+                _agent.isStopped = false;
+                _agent.SetDestination(_siegeStand);
+                return true;
+            }
+
+            _agent.isStopped = true;
+            FaceTowards(booth.transform.position);
+            if (_boothStareLeft > 0f)
+            {
+                _boothStareLeft -= Time.deltaTime;
+                return true;
+            }
+
+            _boothDoorLeft = _settings.BoothDoorMotion;
+            _boothDoorOpened = false;
+            BoothDoorOpening?.Invoke();
+            return true;
+        }
+
+        private void EndBoothSiege()
+        {
+            if (_siegeBooth == null)
+            {
+                return;
+            }
+
+            _siegeBooth = null;
+            _siegeDoor = null;
+            _boothDoorLeft = 0f;
+            _agent.isStopped = false;
+        }
+
+        // 마지막으로 보거나 들은 지점이 부스 근처일 때만 숨은 것을 안다. 멀리서 들어간 부스까지 꿰뚫어 보지 않는다.
+        private TelephoneBooth ClosedBoothHolding(MonsterTarget target)
+        {
+            if (target == null || !target.IsAlive)
+            {
+                return null;
+            }
+
+            foreach (TelephoneBooth booth in TelephoneBooth.All)
+            {
+                if (!booth.IsInside(target.Position))
+                {
+                    continue;
+                }
+
+                TelephoneBoothDoor door = booth.GetComponentInChildren<TelephoneBoothDoor>();
+                bool known =
+                    (_focus - booth.transform.position).sqrMagnitude
+                    <= BoothMemoryDistance * BoothMemoryDistance;
+                return door != null && !door.IsOpen && known ? booth : null;
+            }
+
+            return null;
+        }
+
+        private Vector3 BoothStandPoint(TelephoneBooth booth)
+        {
+            Vector3 front =
+                booth.transform.position + booth.transform.forward * _settings.BoothStandDistance;
+            return NavMesh.SamplePosition(
+                front,
+                out NavMeshHit hit,
+                LeadSampleDistance,
+                NavMesh.AllAreas
+            )
+                ? hit.position
+                : front;
+        }
+
+        private void FaceTowards(Vector3 point)
+        {
+            Vector3 toPoint = point - transform.position;
+            toPoint.y = 0f;
+            if (toPoint.sqrMagnitude > 0.001f)
+            {
+                transform.rotation = Quaternion.RotateTowards(
+                    transform.rotation,
+                    Quaternion.LookRotation(toPoint),
+                    _settings.StareTurnSpeed * Time.deltaTime
+                );
+            }
         }
 
         // 놓친 플레이어가 달리던 방향으로 앞선 지점부터 찾는다. 서 있었거나 그 지점이 걸을 수 없으면 마지막 목격 위치.
@@ -519,16 +857,17 @@ namespace FactoryEscape.Monster
                 : _focus;
         }
 
-        private bool IsInAttackRange(MonsterTarget target)
+        private bool IsWithin(MonsterTarget target, float range)
         {
             Vector3 offset = target.Position - transform.position;
             offset.y = 0f;
             return _settings.FloorOf(target.Position) == Floor
-                && offset.sqrMagnitude <= _settings.AttackRange * _settings.AttackRange;
+                && offset.sqrMagnitude <= range * range;
         }
 
         private void EnterSweep(MonsterState state, float speed)
         {
+            MarkChaseEnded();
             _awaitingRoom = false;
             State = state;
             _agent.speed = speed;
@@ -588,9 +927,15 @@ namespace FactoryEscape.Monster
         // 목적지가 다른 층이면 가까운 환풍구로 들어가 목적지와 가까운 환풍구로 나온 뒤 이어서 간다.
         private void MoveTo(Vector3 destination)
         {
+            MoveTo(destination, VentPreference.Rule);
+        }
+
+        // 규칙: 다른 층이고 양쪽 층에 환풍구가 있으면 환풍구로 간다. 학습 결정은 걷기·환풍구를 직접 고를 수 있다.
+        private void MoveTo(Vector3 destination, VentPreference preference)
+        {
             _ventTravel = VentTravel.None;
             int targetFloor = _settings.FloorOf(destination);
-            if (targetFloor != Floor)
+            if (targetFloor != Floor && preference != VentPreference.Walk)
             {
                 MonsterVent entry = NearestVent(transform.position, Floor);
                 MonsterVent exit = NearestVent(destination, targetFloor);
@@ -606,6 +951,48 @@ namespace FactoryEscape.Monster
             }
 
             _agent.SetDestination(destination);
+        }
+
+        // 환풍구로 갈 때의 길이: 입구까지 + 출구에서 목적지까지 + 통과 시간만큼의 거리. 환풍구 경로가 없으면 -1.
+        public float VentRouteLength(Vector3 destination)
+        {
+            int targetFloor = _settings.FloorOf(destination);
+            if (targetFloor == Floor)
+            {
+                return -1f;
+            }
+
+            MonsterVent entry = NearestVent(transform.position, Floor);
+            MonsterVent exit = NearestVent(destination, targetFloor);
+            if (entry == null || exit == null)
+            {
+                return -1f;
+            }
+
+            return WalkLength(transform.position, entry.Position)
+                + WalkLength(exit.Position, destination)
+                + _settings.VentTravelTime * _settings.PatrolSpeed;
+        }
+
+        // NavMesh 경로 길이. 끊겨 있으면 직선거리.
+        private static float WalkLength(Vector3 from, Vector3 to)
+        {
+            var path = new NavMeshPath();
+            if (
+                !NavMesh.CalculatePath(from, to, NavMesh.AllAreas, path)
+                || path.status != NavMeshPathStatus.PathComplete
+            )
+            {
+                return Vector3.Distance(from, to);
+            }
+
+            float length = 0f;
+            for (int i = 1; i < path.corners.Length; i++)
+            {
+                length += Vector3.Distance(path.corners[i - 1], path.corners[i]);
+            }
+
+            return length;
         }
 
         private void UpdateVentTravel()

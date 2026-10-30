@@ -14,7 +14,7 @@
 | --- | --- | --- |
 | `GameSettings.Current.MicrophoneVolume` | 내 목소리를 보낼 때 적용할 입력 배율, 0~1 | 적용하면 로컬 저장 |
 | `GameSettings.Current.VoiceVolume` | 내가 듣는 팀원 전체 음성의 출력 배율 | 적용하면 로컬 저장 |
-| `PlayerVoiceVolumes.Get(clientId)` | 내가 듣는 특정 팀원의 추가 출력 배율 | 현재 실행 중에만 유지 |
+| `PlayerVoiceVolumes.Get(clientId)` | 내가 듣는 특정 팀원의 음량, 0~1·기본 0.5. 받은 목소리에 `10 ×` 이 값을 곱한다(S15P31E107-310) | 현재 실행 중에만 유지 |
 
 음성 담당자는 초기화 때 `GameSettings.Current.MicrophoneVolume`을 읽고 `GameSettings.Changed`를 구독해 미리보기·취소·적용을 반영한다. 종료할 때 이벤트를 해제한다. 입력 배율은 송신 PCM 또는 SDK의 입력 음량 기능 한 곳에만 적용한다. 수신용 `VoiceVolume`이나 플레이어별 듣기 음량을 송신 배율에 곱하지 않는다.
 

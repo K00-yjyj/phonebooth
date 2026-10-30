@@ -12,19 +12,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cbd5a8cb4482d0647b9e1bdfd74abc91, type: 3}
   m_Name: MissionSettings
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Missions.MissionSettings
-  _difficulty: 2
+  _difficulty: 1
   _levels:
-  - MaxMissions: 6
-    EscapeTarget: 3
-  - MaxMissions: 7
+  - MaxMissions: 9
     EscapeTarget: 4
-  - MaxMissions: 8
-    EscapeTarget: 5
+  - MaxMissions: 10
+    EscapeTarget: 6
+  - MaxMissions: 10
+    EscapeTarget: 8
   _missions:
   - Prefab: {fileID: 2647906697178925652, guid: a33ac9c29c49411429f35fff6be97292, type: 3}
     Weight: 1
     MaxPerGame: 0
-    MinPlayers: 1
+    MinPlayers: 2
   - Prefab: {fileID: 5782089681056517283, guid: d9693c7e23163b542a47a072f9305caf, type: 3}
     Weight: 1
     MaxPerGame: 2
@@ -37,7 +37,16 @@ MonoBehaviour:
     Weight: 1
     MaxPerGame: 1
     MinPlayers: 1
+  - Prefab: {fileID: 8759288441333838721, guid: eeddf0ea134498141bb1decb249482f2, type: 3}
+    Weight: 1
+    MaxPerGame: 1
+    MinPlayers: 2
+  - Prefab: {fileID: 721623324962502023, guid: d9b2e37fd09b06a4499cd67c1a0d28c2, type: 3}
+    Weight: 1
+    MaxPerGame: 1
+    MinPlayers: 2
   _repairHoldSeconds: 6
+  _telephoneStableSeconds: 1.5
   _machineNoiseInterval: 1.5
   _timeLimitStartScale: 1
   _timeLimitEndScale: 0.6
@@ -45,8 +54,10 @@ MonoBehaviour:
   _infoTravelSpeed: 3
   _infoPlayerFactors:
   - 0
-  - 1.5
+  - 3
   - 1.2
   - 1
   - 0.9
   _infoFailLockSeconds: 10
+  _wrongInputAlarm: {fileID: 8300000, guid: 527dcb4070a348c6a5194b44dc82fa46, type: 3}
+  _sirenLoop: {fileID: 8300000, guid: e6ad26a1b49044dba6422d2241ce5810, type: 3}

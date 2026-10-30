@@ -27,8 +27,74 @@ namespace FactoryEscape.MapGeneration
             public int MaxPerMap;
         }
 
+        // 판마다 고르는 맵 종류. 크기와 모양(가로·세로 칸 수), 방 수, 전화부스 수가 다르다.
+        [System.Serializable]
+        public sealed class MapLayout
+        {
+            public string Name = "Default";
+
+            // 다른 맵 종류와 비교한 뽑힐 확률. 0이면 나오지 않는다.
+            [Min(0f)]
+            public float Weight = 1f;
+
+            // 층 하나의 크기(1칸 = 6m). 가로·세로를 다르게 두면 길쭉한 건물이 된다.
+            [Min(6)]
+            public int Width = 10;
+
+            [Min(6)]
+            public int Depth = 10;
+
+            // 층마다 붙일 방 수(통로 조각 제외). 칸 수에 비해 많으면 생성 실패가 늘어난다.
+            [Min(3)]
+            public int MinRooms = 6;
+
+            [Min(3)]
+            public int MaxRooms = 10;
+
+            // 층마다 만들어 볼 순환 고리 수. 고리는 통로 조각으로 잇기도 하므로 크면 1칸 통로가 늘어난다.
+            [Min(0)]
+            public int MinLoops = 1;
+
+            [Min(0)]
+            public int MaxLoops = 2;
+
+            // 층마다 놓을 전화부스 수. 후보 자리가 이보다 적은 배치는 버리고 다시 만든다.
+            [Min(1)]
+            public int TelephonesPerFloor = 1;
+        }
+
+        // 판마다 방 바닥에 흩어 놓는 잡동사니(드럼통·상자 등). 방이 텅 비어 보이지 않게 한다.
+        [System.Serializable]
+        public sealed class Clutter
+        {
+            public GameObject Prefab;
+
+            // 다른 잡동사니와 비교한 뽑힐 확률. 0이면 나오지 않는다.
+            [Min(0f)]
+            public float Weight = 1f;
+
+            // 켜면 아무 방향으로나 돌린다(드럼통처럼 둥근 것). 끄면 벽과 나란히 두고 조금만 비튼다.
+            public bool FreeRotation;
+        }
+
         [SerializeField]
         private GameObject[] _rooms;
+
+        [SerializeField]
+        private Clutter[] _clutter = System.Array.Empty<Clutter>();
+
+        // 방 1칸(6x6m)마다 놓아 볼 잡동사니 수. 문 사이 길과 스폰 자리 주변에 걸리면 덜 놓인다.
+        [SerializeField, Min(0f)]
+        private float _clutterPerCell = 1f;
+
+        // 잡동사니를 두지 않을 방. 미로·밸브방처럼 안 구조가 미션과 맞물린 방을 넣는다.
+        // 시작 엘리베이터·층 이동 엘리베이터·계단실·통로 조각은 넣지 않아도 빠진다.
+        [SerializeField]
+        private GameObject[] _noClutterRooms = System.Array.Empty<GameObject>();
+
+        // 비어 있으면 예전 기본값(60x60m, 방 6~10개, 전화부스 층마다 1개) 한 종류만 쓴다.
+        [SerializeField]
+        private MapLayout[] _layouts = System.Array.Empty<MapLayout>();
 
         [SerializeField]
         private RoomRule[] _roomRules = System.Array.Empty<RoomRule>();
@@ -64,6 +130,10 @@ namespace FactoryEscape.MapGeneration
 
         public IReadOnlyList<GameObject> Rooms => _rooms;
         public IReadOnlyList<RoomRule> RoomRules => _roomRules;
+        public IReadOnlyList<MapLayout> Layouts => _layouts;
+        public IReadOnlyList<Clutter> ClutterItems => _clutter;
+        public float ClutterPerCell => _clutterPerCell;
+        public IReadOnlyList<GameObject> NoClutterRooms => _noClutterRooms;
         public int MinMissionSpots => _minMissionSpots;
         public GameObject ClosedDoorWall => _closedDoorWall;
         public GameObject PlainWall => _plainWall;

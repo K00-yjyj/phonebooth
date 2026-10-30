@@ -9,6 +9,7 @@ namespace FactoryEscape.Items
         private const string LightPointName = "LightPoint";
         private const string LensName = "Flashlight_Lens";
         private const string NeedleName = "Flashlight_GaugeNeedle";
+        private const string ArmLayerName = "Flashlight Arm";
 
         // 원 안에서 최대 밝기를 유지하는 안쪽 각도 비율. 클수록 가운데만 몰리지 않고 원 전체가 고르게 밝다.
         private const float InnerAngleRatio = 0.8f;
@@ -51,6 +52,29 @@ namespace FactoryEscape.Items
         [SerializeField]
         private float _needleFullAngle = 110f;
 
+        // 손에 쥘 때 손바닥 중심에 오는 모델 기준 지점. 몸통 뒤쪽 손잡이다.
+        [SerializeField]
+        private Vector3 _gripPoint = new Vector3(0f, 0f, -0.04f);
+
+        // 켜면 꺼내 들고 끄면 넣는 데 걸리는 시간(초).
+        [SerializeField, Min(0.01f)]
+        private float _raiseSeconds = 0.25f;
+
+        // 1인칭에서 넣을 때 모델이 내려가는 거리. HUD 장비 안내가 루트 위치를 쓰므로 안쪽 모델만 옮긴다.
+        [SerializeField]
+        private Vector3 _stowedViewOffset = new Vector3(0f, -0.35f, -0.1f);
+
+        private Transform _wrist;
+        private Transform _knuckle;
+        private Transform _aim;
+        private Animator _animator;
+        private int _armLayer = -1;
+        private Transform _visual;
+        private Vector3 _visualPosition;
+        private Renderer[] _renderers;
+        private bool _visible = true;
+        private float _raise;
+        private float _raised;
         private Light _light;
         private Renderer _lens;
         private Transform _needle;
@@ -82,10 +106,55 @@ namespace FactoryEscape.Items
 
             _needle = FindChild(NeedleName);
             _flickerSeed = Random.value * 100f;
+            _visual = transform.childCount > 0 ? transform.GetChild(0) : null;
+            if (_visual != null)
+            {
+                _visualPosition = _visual.localPosition;
+            }
+
+            _renderers = GetComponentsInChildren<Renderer>(true);
+            SetVisible(false);
+        }
+
+        // 다른 플레이어 손전등은 손바닥(손목과 집게손가락 뿌리 사이)에 두고 그 사람의 시선 방향으로 비춘다.
+        // 켜져 있는 동안 Animator의 Flashlight Arm 레이어로 팔을 앞으로 든다.
+        public void HoldIn(Transform wrist, Transform knuckle, Transform aim, Animator animator)
+        {
+            _wrist = wrist;
+            _knuckle = knuckle;
+            _aim = aim;
+            _animator = animator;
+            _armLayer = animator.GetLayerIndex(ArmLayerName);
+        }
+
+        // 손 위치는 애니메이션이 끝난 뒤 확정되므로 LateUpdate에서 맞춘다.
+        private void LateUpdate()
+        {
+            if (_wrist == null || _knuckle == null || _aim == null)
+            {
+                if (_visual != null)
+                {
+                    _visual.localPosition = _visualPosition + _stowedViewOffset * (1f - _raised);
+                }
+
+                return;
+            }
+
+            Vector3 palm = Vector3.Lerp(_wrist.position, _knuckle.position, 0.5f);
+            transform.rotation = _aim.rotation;
+            transform.position = palm - transform.rotation * _gripPoint;
         }
 
         public void Apply(bool on, float charge, float lowCharge)
         {
+            _raise = Mathf.MoveTowards(_raise, on ? 1f : 0f, Time.deltaTime / _raiseSeconds);
+            _raised = Mathf.SmoothStep(0f, 1f, _raise);
+            SetVisible(_raise > 0f);
+            if (_animator != null && _armLayer >= 0)
+            {
+                _animator.SetLayerWeight(_armLayer, _raised);
+            }
+
             float brightness = on ? Brightness(charge, lowCharge) : 0f;
             _light.enabled = brightness > 0f;
             if (_light.enabled)
@@ -144,6 +213,20 @@ namespace FactoryEscape.Items
             float brightness = Mathf.Lerp(_lowBrightness, 1f, low);
             float noise = Mathf.PerlinNoise(Time.time * 9f, _flickerSeed);
             return noise < 0.45f * (1f - low) ? brightness * 0.15f : brightness;
+        }
+
+        private void SetVisible(bool visible)
+        {
+            if (_visible == visible)
+            {
+                return;
+            }
+
+            _visible = visible;
+            foreach (var modelRenderer in _renderers)
+            {
+                modelRenderer.enabled = visible;
+            }
         }
 
         private Transform FindChild(string childName)

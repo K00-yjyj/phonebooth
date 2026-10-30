@@ -22,7 +22,7 @@ namespace FactoryEscape.MapGeneration.Vents.Editor
         private const string VentPrefabPath =
             "Assets/_Project/Prefabs/Environment/Vents/VentModule.prefab";
         private const string ObjectName = "VentGameplayPlacer";
-        private const int VentsPerFloor = 2;
+        private const int VentsPerFloor = 4;
         private const float FloorHeight = 9f;
         private const float ReadyTimeout = 20f;
         private const string LogPrefix = "[VentGameplayLink]";

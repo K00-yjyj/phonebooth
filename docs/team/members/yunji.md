@@ -59,6 +59,11 @@ Jira 상태와 코드 구현·Unity 검증 상태는 서로 다른 정보다. Ji
 | S15P31E107-111 | 스태미나 소모·회복 구현 | 작업 중 | 코드 구현 및 UnityLint 완료. Host 시작·NetworkPlayer(Clone) 생성과 Inspector 설정값 반영을 확인했으며, Play 모드 실시간 확인용 Custom Inspector를 추가했다. 스태미나 동작·Host/Client 동기화 검증은 남아 있다. |
 | S15P31E107-112 | 플레이어 이동 소음 이벤트 발생 | 진행 중 | 관련 코드가 존재한다. Unity와 멀티플레이 검증 완료 여부는 확인이 필요하다. |
 | S15P31E107-113 | 상호작용 시스템 구현 | 진행 중 | 관련 코드가 존재한다. Unity와 멀티플레이 검증 완료 여부는 확인이 필요하다. |
+| S15P31E107-319 | 플레이어 모션 수정 | 진행 중 | 앉아 걷기 8방향·서 있기 자세·손전등 꺼내기/넣기·원격 PDA 들기 구현. 컴파일·UnityLint·임시 씬 Play 캡처 확인. MPPM Host/Client 검증과 계단 모션은 남아 있다. |
+| S15P31E107-321 | 플레이어 감정 표현(이모트) 구현 | 진행 중 | T 선택 휠·포즈 9종(쉿 댄스 포함)·3인칭 카메라·네트워크 동기화 구현. 컴파일·UnityLint·임시 씬 Play 캡처 확인. MPPM Host/Client 검증이 남아 있다. |
+| S15P31E107-323 | 플레이어 사망 시 시체가 바닥에 파묻히는 문제 수정 | 진행 중 | 래그돌 중 모델 발 높이 보정 중단. 컴파일·UnityLint·임시 씬 Play 확인. |
+| S15P31E107-351 | 1인칭 다리·신발 표시와 발 높이 보정 수정 | 진행 중 | 1인칭에서 발목 입구를 막은 안전화 복사본만 표시, 아래 시점 한계 70°, 발 높이 보정을 밑창 기준으로. UnityLint·LocalGameplay·MPPM Host/Client 확인. 키보드 직접 조작 미검증. |
+| S15P31E107-368 | 관전 대상 플레이어 이동 애니메이션 동기화 오류 수정 | 진행 중 | 피격 모션이 끝나면 모든 피어에서 이동 상태로 복귀. 컴파일·UnityLint·MPPM Host/Client 양방향 관전 측정 확인. 피격 후 Run 복귀와 육안 확인은 미검증. |
 
 ## 4. 구현된 기능 및 검증 상태
 
@@ -178,3 +183,47 @@ Jira 번호 미정 항목은 Task가 생성되고 담당 범위가 확인되기 
 - 수행한 테스트와 결과: UnityLint 오류 0개, Unity 컴파일 오류 0개, PlayerControllerTest Host/Client에서 피격·사망·관전·시체 표시 확인
 - 미검증 사항 및 알려진 문제: 최신 물리 충돌체 보정과 E키 운반 안정성은 MR 전 최종 수동 확인 필요
 - 다음 작업: 시체가 바닥에서 안정적으로 유지되고 E 운반 시 튕김 없이 가슴·골반이 팔 위치를 따라가는지 확인
+
+### 2026-10-27, S15P31E107-319
+
+- 구현한 기능: 앉기 클립 3개의 아바타 연결 복구, 앉아 걷기를 Kevin Iglesias 8방향(앞·뒤 Walk, 옆·대각선 Strafe) 블렌드 트리로 교체(재생 0.79배로 1.5 m/s에 맞춤), 앉은 대기 자세 교체, 서 있기(Idle) Foot IK로 뒤로 기운 자세 교정, 발끝 뼈를 포함한 모델 높이 보정
+- 구현한 기능: F로 켜면 손전등을 꺼내 들고 끄면 넣기(0.25초). 다른 플레이어는 오른손에 쥐고 시선 방향으로 비추며 `Flashlight Arm` 레이어(FlashlightHold 좌우 반전·오른팔 마스크)로 팔을 든다. 내 1인칭은 화면 아래로 내려 넣는다.
+- 구현한 기능: 다른 플레이어가 PDA를 열면 `PdaHoldPose`가 `PdaSocket`을 가슴 앞에 두고 왼손 IK로 본체를 쥔다.
+- 변경한 파일: `NetworkPlayer.controller`, `FlashlightRightArm.mask`, 앉기 클립 메타 3개, `FirstPersonPlayerController.cs`, `PdaHoldPose.cs`, `Flashlights.cs`, `FlashlightModel.cs`, `docs/development/team-agreements.md`, `docs/team/members/yunji.md`
+- 수행한 테스트와 결과: Unity 6000.3.26f1 재컴파일 오류·경고 0개, UnityLint C# 158개 오류 0개. 저장하지 않는 임시 씬 Play에서 손전등 꺼내기/넣기 레이어 가중치 1↔0과 표시·숨김, 왼손 PDA IK 가중치 1, 앉아 걷기 8방향 상태 전환과 머리 높이 흔들림(앞 약 3cm, 옆 최대 약 11cm)을 캡처·수치로 확인했다.
+- 미검증 사항 및 알려진 문제: MPPM 2인 Host/Client 실제 게임 확인 전. 계단 오르기·내리기 모션은 프로젝트에 없어 미적용. 통화 중 오른손 수화기 IK와 손전등이 겹칠 수 있다. 컨트롤러의 기존 `OnAnimatorIK`(시체 운반)는 Animator와 다른 오브젝트에 있어 호출되지 않는다.
+- 다음 작업: MPPM 2인 확인, Mixamo 계단 클립을 받으면 계단 상태 연결
+
+### 2026-10-27, S15P31E107-321
+
+- 구현한 기능: T(키 설정 가능)로 감정 표현 원형 선택 창을 열고 마우스로 선택. 포즈 9종: 손 흔들기(Kevin HandWave01), 가리키기·빨리 와(Kevin Idle01 위에 오른팔·손가락 근육 곡선을 덧씌워 생성), 환호(Kevin Cheer01 3회), 백플립·카포에라·회전 댄스·춤(Mixamo 4종, 수평 이동 제거), 쉿 댄스(참고 GIF 분석 기반: 0~2.5초 쉿 유지 좌우 흔들기·무릎 바운스·작은 스텝, 2.5~3.4초 작은 스텝 8번으로 제자리 한 바퀴, 3.5~4.6초 쉿을 풀고 마무리 율동·왼손 머리 옆, 4.6~5초 쉿 복귀. 근육 곡선으로 생성, 발 IK 고정). 다른 플레이어가 감정 표현 중이면 손에 든 손전등 모델을 넣어 둔다. 재생 중 3인칭 궤도 카메라, 이동·앉기·피격·사망 시 종료, 소유자 쓰기 NetworkVariable 동기화
+- 변경한 파일: `PlayerEmotes.cs`·`EmoteWheel.cs`(신규), `FirstPersonPlayerController.cs`, `NetworkPlayer.controller`(Emote 레이어), `Flashlights.cs`, `Art/Animations/Player/Emotes/`(FBX 4개·생성 클립 4개), `ControlActions/EmoteWheel.asset`, `Frontend` 한영 문구 11개, `docs/development/team-agreements.md`, `docs/team/members/yunji.md`
+- 수행한 테스트와 결과: Unity 재컴파일 오류 0개, UnityLint C# 160개 오류 0개. 저장하지 않는 임시 씬 Play에서 춤·손 흔들기·백플립 재생과 Emote 레이어 가중치 0↔1, 한 번 하는 동작의 자동 종료, 3인칭 카메라 전환·복귀와 몸 표시·숨김, 백플립 중 골반 수평 이동 약 5cm 이내, 선택 창 영어·한국어 표시와 마우스 방향 강조, 쉿 댄스의 회전 중 골반 중심 이동 6cm 이내·발 간격 유지·처음과 끝 자세 일치를 캡처·수치로 확인했다.
+- 미검증 사항 및 알려진 문제: MPPM 2인 Host/Client에서 원격 플레이어 감정 표현 동기화 확인 전. 3인칭 카메라 중 내 손전등은 카메라 앞에 그대로 있다. 감정 표현 중 원격 손전등 숨김은 2인 확인 전. 괴물 Animator에는 연결하지 않았다.
+- 다음 작업: MPPM 2인으로 원격 재생·중간 입장 확인
+
+### 2026-10-27, S15P31E107-323
+
+- 원인: 사망 후 래그돌이 Animator를 끄고 물리로 뼈를 움직이는데, `FirstPersonPlayerController.LateUpdate`의 모델 발 높이 보정이 계속 돌아 매 프레임 모델(래그돌 포함)을 아래로 옮겼다. 물리 반발과 싸우며 모델 높이가 +11 m·-310 m까지 튀고 골반이 바닥 아래(-0.57 m)로 들어갔다.
+- 구현한 기능: Animator가 꺼져 있으면(래그돌) 발 높이 보정을 하지 않는다.
+- 변경한 파일: `Assets/_Project/Scripts/Player/FirstPersonPlayerController.cs`, `docs/team/members/yunji.md`
+- 수행한 테스트와 결과: UnityLint 오류 0개, 재컴파일 오류 0개. 저장하지 않는 임시 씬 Play에서 래그돌 전환 후 30초 이상 모델 위치 고정, 골반 바닥 위 12.6 cm, 가장 낮은 충돌체 바닥 -1 mm를 확인하고 누운 모습을 캡처했다.
+- 미검증 사항 및 알려진 문제: 실제 게임에서 몸은 바닥 위에 눕지만 발이 아직 바닥에 파묻혀 보인다(사용자 확인, 후속 작업). Host/Client 원격 시체는 확인 전. 걷어차기(`Nudge`, 충격량 0.65)는 누운 시체를 1 mm 미만으로만 밀어 체감이 약하다(기존 수치, 이번 범위 밖).
+- 다음 작업: Gameplay에서 사망 후 시체 위치와 E 운반 확인
+
+### 2026-10-29, S15P31E107-351
+
+- 구현한 기능: 1인칭에서 아래를 보면 내 안전화 앞코와 선 바닥이 보이도록, 발목 입구를 평평한 뚜껑으로 막은 안전화 복사본(`FirstPersonBoot_L/R`)만 내 화면에 표시. 원래 신발과 같은 종아리·발·발가락 관절에 스킨(바인드 포즈 동일)되어 실제 발 위치·애니메이션을 따르며, 3인칭·래그돌에서는 끄고 그림자도 끔. 아래쪽 시점 한계 85° → 70°(위쪽 -85° 유지). 모델 발 높이 보정이 발목 뼈 대신 신발 밑창을 바닥에 맞추도록 `_ankleAboveSole`(0.11 m, 양쪽 신발 메시로 측정) 추가
+- 변경한 파일: `FirstPersonPlayerController.cs`, `NetworkPlayer.prefab`(설정값만), `BaseWorkerFullGearBootsCharacter.prefab`, `Art/Models/BaseWorkerFullGearBoots/FirstPersonBoots.fbx`, `docs/development/team-agreements.md`, `docs/team/members/yunji.md`
+- 수행한 테스트와 결과: UnityLint 오류 0개. LocalGameplay에서 정면 시야에 몸 메시 없음, 65~70°에서 양쪽 앞코 표시·입구 구멍 없음, 서 있을 때 밑창-바닥 ±1 cm(이전 -12.5 cm), 걷기·달리기 애니메이션 중 신발이 발을 따라감, 손전등 켬 상태 검은 그림자 없음, 사망 시 1인칭 신발이 꺼지고 원래 전신 표시. MPPM Host/Client에서 각자 화면은 1인칭 신발 2개, 상대는 원래 전신
+- 미검증 사항 및 알려진 문제: 키보드로 직접 걷기·달리기·앉기, 관전 화면. 앉았을 때(카메라 1.0 m) 앞코 표시는 계산으로만 확인. 아래 한계 70°라 발 바로 앞 약 0.5 m 안쪽 바닥은 화면 중앙 조준이 닿지 않음
+- 다음 작업: 키보드 조작으로 걷기·달리기·앉기 화면 확인
+
+### 2026-10-30, S15P31E107-368
+
+- 원인: `NetworkPlayer.controller`의 `Hit Reaction` 상태에 나가는 전이가 없는데, 피격 0.45초 뒤 복귀 처리가 소유자에게만 있고 그마저 상태를 되돌리지 않았다. 다른 피어에서는 이동 동기화 값(`netAnim=Run`, `IsMoving=True`)을 받아도 피격 마지막 자세로 멈춘 채 위치만 따라가 미끄러졌다. 2회 피격 사망이라 한 번 맞은 관전 대상에서 주로 보였다.
+- 구현한 기능: `UpdateHitReaction()`이 0.45초 뒤 현재 이동 상태(시체 운반 중이면 시체 운반 상태)로 CrossFade한다. 소유자는 `UpdateAnimationState`, 원격 피어는 `Update`에서 호출한다. Animator 전이·NetworkAnimator는 추가하지 않았다.
+- 변경한 파일: `Assets/_Project/Scripts/Player/FirstPersonPlayerController.cs`, `docs/team/members/yunji.md`
+- 수행한 테스트와 결과: 컴파일 오류 0개, UnityLint 오류 0개. 실제 로비 흐름으로 MPPM Host/Client를 Gameplay에 접속해 서버 `TakeHit`·`KillOnLateJoin`으로 측정했다. 일반 원격 플레이어, Host 사망 후 Client 관전, Client 사망 후 Host 관전에서 피격 후 Idle/Walk 복귀와 보이는 상태의 뼈 회전 갱신, 소유자 쪽 복귀를 확인했다.
+- 미검증 사항 및 알려진 문제: 피격 후 Run 복귀, 0.45초 피격 모션 육안 확인, 손전등·감정 표현·시체 운반 중 피격, 관전 화면 육안 확인
+- 다음 작업: 관전 화면에서 피격 후 달리기 육안 확인

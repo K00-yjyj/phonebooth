@@ -54,7 +54,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Frontend-SpecialElite Material
-  m_Shader: {fileID: 4800000, guid: fe393ace9b354375a9cb14cdbbc28be4, type: 3}
+  m_Shader: {fileID: 4800000, guid: 8defbda28e16cf04f84e5ee7f130400d, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -75,15 +75,20 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _Bleed: -0.01
     - _ColorMask: 15
     - _CullMode: 0
     - _FaceDilate: 0
     - _GradientScale: 10
+    - _GrainSize: 4.5
+    - _InkScale: 0.012
+    - _InkVariation: 0.18
     - _MaskSoftnessX: 0
     - _MaskSoftnessY: 0
     - _OutlineSoftness: 0
     - _OutlineWidth: 0
     - _PerspectiveFilter: 0.875
+    - _Roughness: 0.22
     - _ScaleRatioA: 0.9
     - _ScaleRatioB: 1
     - _ScaleRatioC: 0.73125
@@ -91,6 +96,7 @@ Material:
     - _ScaleY: 1
     - _ShaderFlags: 0
     - _Sharpness: 0
+    - _Speckle: 0.18
     - _Stencil: 0
     - _StencilComp: 8
     - _StencilOp: 0
@@ -2964,7 +2970,7 @@ MonoBehaviour:
   m_ShouldReimportFontFeatures: 0
   m_FallbackFontAssetTable:
   - {fileID: 11400000, guid: 17340bdbe05e34649bab7f61b191d896, type: 2}
-  - {fileID: 11400000, guid: aded84fd8ab575f40a8171573418c9d3, type: 2}
+  - {fileID: 11400000, guid: 8b16e10503afa1c4d858f80ce834f5f6, type: 2}
   m_FontWeightTable:
   - regularTypeface: {fileID: 0}
     italicTypeface: {fileID: 0}

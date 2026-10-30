@@ -13,6 +13,31 @@ PROJECT = Path(__file__).resolve().parents[3]
 TOOL = Path("tools/unity-lint")
 GOOD = "public sealed class Player\n{\n    public int Health { get; } = 10;\n}\n"
 BAD = "public sealed class Player{public int Health{get;}=10;}\n"
+GOOD_JAVA = (
+    "package com.ssafy.backend;\n\npublic class Player {\n    private int health = 10;\n\n"
+    "    public int getHealth() {\n        return health;\n    }\n}\n"
+)
+UNFORMATTED_JAVA = (
+    "package com.ssafy.backend;\n"
+    "public class Player{private int health=10;public int getHealth(){return health;}}\n"
+)
+# 빈 catch는 Checkstyle이 자동으로 고치지 못한다.
+BAD_JAVA = (
+    "package com.ssafy.backend;\n\npublic class Player {\n    public void heal() {\n        try {\n"
+    "            throw new IllegalStateException();\n        } catch (IllegalStateException error) {\n"
+    "        }\n    }\n}\n"
+)
+JAVA_PATH = "backend/src/main/java/com/ssafy/backend/Player.java"
+GOOD_TS = "export const health = 10;\n"
+UNFORMATTED_TS = "export const health = 10\n"
+# `==`는 ESLint가 자동으로 고치지 못한다.
+BAD_TS = "export const isAlive = (health: number) => health == 10;\n"
+TS_PATH = "frontend/src/player.ts"
+
+
+def hook_output(result):
+    """Git은 훅의 stdout을 stderr로 돌리므로 두 출력을 합쳐 확인한다."""
+    return result.stdout + result.stderr
 
 
 class HookTests(unittest.TestCase):
@@ -33,6 +58,12 @@ class HookTests(unittest.TestCase):
         self.repository.mkdir()
         shutil.copytree(PROJECT / TOOL, self.repository / TOOL, ignore=shutil.ignore_patterns("tests"))
         shutil.copytree(PROJECT / "tools/git-hooks", self.repository / "tools/git-hooks")
+        shutil.copytree(
+            PROJECT / "backend", self.repository / "backend", ignore=shutil.ignore_patterns("build", ".gradle")
+        )
+        shutil.copytree(
+            PROJECT / "frontend", self.repository / "frontend", ignore=shutil.ignore_patterns("node_modules")
+        )
         for filename in (".editorconfig", ".gitattributes"):
             shutil.copy2(PROJECT / filename, self.repository / filename)
         (self.repository / ".gitignore").write_text(
@@ -54,6 +85,19 @@ class HookTests(unittest.TestCase):
         self.git("commit", "-m", "fixture baseline")
         self.baseline = self.git("rev-parse", "HEAD").stdout.strip()
         self.lint("install")
+        self.link_node_modules()
+
+    def link_node_modules(self):
+        """훅은 저장소의 frontend/node_modules를 쓴다. 복사 대신 실제 폴더를 링크한다."""
+        link = self.repository / "frontend/node_modules"
+        target = PROJECT / "frontend/node_modules"
+        self.assertTrue(target.is_dir(), "먼저 `cd frontend && npm ci`를 실행하세요.")
+        if os.name == "nt":
+            subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(target)], check=True, capture_output=True)
+            self.addCleanup(subprocess.run, ["cmd", "/c", "rmdir", str(link)], check=True, capture_output=True)
+        else:
+            link.symlink_to(target, target_is_directory=True)
+            self.addCleanup(link.unlink)
 
     def execute(self, arguments, expected=0, input_text=None):
         result = subprocess.run(
@@ -65,7 +109,7 @@ class HookTests(unittest.TestCase):
             encoding="utf-8",
             errors="replace",
             capture_output=True,
-            timeout=90,
+            timeout=600,
         )
         if expected is not None:
             self.assertEqual(expected, result.returncode, result.stdout + result.stderr)
@@ -86,6 +130,12 @@ class HookTests(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(source, encoding="utf-8", newline="")
         return path.relative_to(self.repository).as_posix()
+
+    def write_file(self, path, source):
+        full = self.repository / path
+        full.parent.mkdir(parents=True, exist_ok=True)
+        full.write_text(source, encoding="utf-8", newline="")
+        return path
 
     def seed_remote(self):
         self.remote = self.directory / "remote.git"
@@ -261,6 +311,94 @@ public sealed class Player : MonoBehaviour
         path = self.write_code(GOOD)
         self.git("add", path)
         self.git("commit", "-m", "commit after hook migration")
+
+    def test_commit_auto_fixes_java_format_in_index_and_working_file(self):
+        self.git("add", self.write_file(JAVA_PATH, UNFORMATTED_JAVA))
+        result = self.git("commit", "-m", "unformatted java")
+        self.assertIn("자동 수정: " + JAVA_PATH, hook_output(result))
+        self.assertIn("Java lint: 커밋할 스테이징 코드, backend 검사 통과", hook_output(result))
+        self.assertEqual(GOOD_JAVA, self.git("show", f"HEAD:{JAVA_PATH}").stdout)
+        self.assertEqual(GOOD_JAVA, (self.repository / JAVA_PATH).read_text(encoding="utf-8"))
+        self.assertEqual("", self.git("status", "--porcelain").stdout)
+
+    def test_commit_blocks_unfixable_java_error_with_fix_hint(self):
+        self.git("add", self.write_file(JAVA_PATH, BAD_JAVA))
+        result = self.git("commit", "-m", "empty catch", expected=None)
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("EmptyCatchBlock", result.stderr)
+        self.assertIn("Java lint 실패", result.stderr)
+        self.assertIn("gradlew spotlessApply", result.stderr)
+        self.assertEqual(self.baseline, self.git("rev-parse", "HEAD").stdout.strip())
+
+    def test_commit_fixes_partially_staged_java_in_index_only(self):
+        self.git("add", self.write_file(JAVA_PATH, UNFORMATTED_JAVA))
+        unstaged = UNFORMATTED_JAVA + "// 아직 stage 하지 않은 메모\n"
+        self.write_file(JAVA_PATH, unstaged)
+        result = self.git("commit", "-m", "partial staging")
+        self.assertIn("자동 수정(index만): " + JAVA_PATH, hook_output(result))
+        self.assertEqual(GOOD_JAVA, self.git("show", f"HEAD:{JAVA_PATH}").stdout)
+        self.assertEqual(unstaged, (self.repository / JAVA_PATH).read_text(encoding="utf-8"))
+
+    def test_commit_skips_java_and_typescript_tools_without_their_changes(self):
+        self.git("add", self.write_code(GOOD), self.write_file("backend/README.md", "# 메모\n"))
+        result = self.git("commit", "-m", "unity and readme only")
+        self.assertIn("Unity lint:", hook_output(result))
+        self.assertNotIn("Java lint", hook_output(result))
+        self.assertNotIn("TypeScript lint", hook_output(result))
+
+    def test_commit_auto_fixes_typescript_but_blocks_unfixable_rule(self):
+        self.git("add", self.write_file(TS_PATH, BAD_TS))
+        result = self.git("commit", "-m", "loose equality", expected=None)
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("eqeqeq", result.stderr)
+        self.assertIn("npm run lint:fix", result.stderr)
+        self.assertEqual(self.baseline, self.git("rev-parse", "HEAD").stdout.strip())
+        self.git("add", self.write_file(TS_PATH, UNFORMATTED_TS))
+        result = self.git("commit", "-m", "unformatted typescript")
+        self.assertIn("자동 수정: " + TS_PATH, hook_output(result))
+        self.assertEqual(GOOD_TS, self.git("show", f"HEAD:{TS_PATH}").stdout)
+        self.assertEqual(GOOD_TS, (self.repository / TS_PATH).read_text(encoding="utf-8"))
+
+    def test_push_rejects_bad_intermediate_java_commit_without_rewriting(self):
+        self.seed_remote()
+        self.git("add", self.write_file(JAVA_PATH, BAD_JAVA))
+        self.commit_without_hooks("bad java")
+        bad_commit = self.git("rev-parse", "HEAD").stdout.strip()
+        self.git("add", self.write_file(JAVA_PATH, GOOD_JAVA))
+        self.commit_without_hooks("fixed java")
+        head = self.git("rev-parse", "HEAD").stdout.strip()
+        result = self.git("push", "origin", "develop", expected=None)
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("EmptyCatchBlock", result.stderr)
+        self.assertIn(f"푸시할 커밋 {bad_commit[:7]}", result.stderr)
+        self.assertIn("rebase -i", result.stderr)
+        self.assertEqual(self.baseline, self.git("ls-remote", "origin", "refs/heads/develop").stdout.split()[0])
+        self.assertEqual(head, self.git("rev-parse", "HEAD").stdout.strip())
+        self.assertEqual(bad_commit, self.git("rev-parse", "HEAD~1").stdout.strip())
+
+    def test_push_skips_backend_and_frontend_when_commits_do_not_touch_them(self):
+        self.seed_remote()
+        self.git("add", self.write_code(GOOD))
+        self.git("commit", "-m", "unity only")
+        result = self.git("push", "origin", "develop")
+        self.assertIn("검사할 backend 변경이 없습니다", hook_output(result))
+        self.assertIn("검사할 frontend 변경이 없습니다", hook_output(result))
+
+    def test_push_checks_typescript_of_non_head_branch_commit(self):
+        self.seed_remote()
+        self.git("switch", "-c", "feature/web")
+        self.git("add", self.write_file(TS_PATH, BAD_TS))
+        self.commit_without_hooks("bad typescript")
+        self.git("switch", "develop")
+        result = self.git("push", "origin", "feature/web", expected=None)
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("eqeqeq", result.stderr)
+        self.assertEqual("", self.git("ls-remote", "origin", "refs/heads/feature/web").stdout)
+        self.git("switch", "feature/web")
+        self.git("add", self.write_file(TS_PATH, GOOD_TS))
+        self.git("commit", "--amend", "--no-edit")
+        result = self.git("push", "origin", "feature/web")
+        self.assertIn("frontend 검사 통과", hook_output(result))
 
 
 if __name__ == "__main__":

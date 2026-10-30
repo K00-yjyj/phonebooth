@@ -5,6 +5,7 @@ using FactoryEscape.Networking;
 using FactoryEscape.UI;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
 namespace FactoryEscape.Player
@@ -67,6 +68,19 @@ namespace FactoryEscape.Player
         [SerializeField]
         private float _minimumStaminaToResume = 10f;
 
+        // 탈진할 때마다 최대치가 깎여 쫓길수록 결국 잡히게 한다. 달리지 않고 버틴 뒤에만 천천히 돌아온다.
+        [SerializeField]
+        private float _exhaustionCapPenalty = 0.1f;
+
+        [SerializeField]
+        private float _minimumStaminaCap = 0.5f;
+
+        [SerializeField]
+        private float _capRecoveryDelay = 30f;
+
+        [SerializeField]
+        private float _capRecoveryPerSecond = 0.01f;
+
         [Header("Movement Noise")]
         [SerializeField]
         private MonsterSettings _monsterSettings;
@@ -108,6 +122,18 @@ namespace FactoryEscape.Player
 
         [SerializeField]
         private float _maximumPitch = 85f;
+
+        [Header("Model Height")]
+        // 프리팹 자세에서 발목 뼈가 양쪽 신발 밑창보다 높은 만큼(m). 발 높이 보정이 발목 대신 밑창을 바닥에 맞춘다.
+        // 모델 메시는 실행 중 읽을 수 없어서(Read/Write 꺼짐) 신발 메시로 잰 값을 넣는다. 0이면 기존처럼 발목을 맞춘다.
+        [SerializeField, Min(0f)]
+        private float _ankleAboveSole;
+
+        [Header("First Person Body")]
+        // 내 1인칭에서만 켜는 렌더러(발목 입구를 막은 신발 복사본). 원래 신발과 같은 다리 관절에 스킨돼
+        // 실제 발 위치와 애니메이션을 그대로 따르고, 내려다봐도 신발 안쪽이 보이지 않는다.
+        [SerializeField]
+        private Renderer[] _firstPersonOnlyRenderers = new Renderer[0];
 
         [Header("Spectator View")]
         [SerializeField, Min(1f)]
@@ -168,10 +194,20 @@ namespace FactoryEscape.Player
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server
         );
+        private readonly NetworkVariable<byte> _networkEmote = new(
+            PlayerEmotes.None,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Owner
+        );
         private Coroutine _moveToPlayerStartRoutine;
         private Renderer[] _characterRenderers;
+        private ShadowCastingMode[] _characterShadowModes;
+        private bool _firstPersonBodyShown;
         private Transform _leftFoot;
         private Transform _rightFoot;
+        private Transform _leftToes;
+        private Transform _rightToes;
+        private float _toeBelowAnkle;
         private float _verticalVelocity;
         private float _distanceSinceNoise;
         private float _lastMovementNoiseTime = float.NegativeInfinity;
@@ -187,6 +223,8 @@ namespace FactoryEscape.Player
         private float _localStamina;
         private bool _sprintExhausted;
         private bool _sprintReleasedAfterExhaustion;
+        private float _staminaCap = 1f;
+        private float _lastSprintTime = float.NegativeInfinity;
         private MonsterTarget _monsterTarget;
         private bool _deathApplied;
         private FirstPersonPlayerController _spectatedPlayer;
@@ -213,9 +251,20 @@ namespace FactoryEscape.Player
         private int _lastPresentedHits;
         private float _hitReactionUntil;
         private bool _hitReactionPlaying;
+        private PlayerEmotes _emotes;
 
         public bool IsSpectating => HasInputAuthority && IsDead && _spectatorCamera != null;
         public bool IsSpectatingMonster { get; private set; }
+        public Camera SpectatorCamera => IsSpectating ? _spectatorCamera : null;
+        public FirstPersonPlayerController SpectatedPlayer =>
+            IsSpectating
+            && !IsSpectatingMonster
+            && Time.unscaledTime >= _deathViewEndsAt
+            && _spectatedPlayer != null
+            && _spectatedPlayer.IsSpawned
+            && !_spectatedPlayer.IsDead
+                ? _spectatedPlayer
+                : null;
 
         public bool IsDead => _monsterTarget != null && !_monsterTarget.IsAlive;
 
@@ -227,7 +276,8 @@ namespace FactoryEscape.Player
 
         public float CurrentStamina => IsSpawned ? _networkStamina.Value : _localStamina;
 
-        public float MaximumStamina => _maximumStamina;
+        // 탈진 페널티가 반영된 현재 최대치. 막대 비율은 원래 최대치 기준이라 깎인 만큼 끝까지 차지 않는다.
+        public float MaximumStamina => _maximumStamina * _staminaCap;
 
         public float StaminaRatio =>
             _maximumStamina > 0f ? Mathf.Clamp01(CurrentStamina / _maximumStamina) : 0f;
@@ -237,7 +287,13 @@ namespace FactoryEscape.Player
         public float InteractionDistance =>
             _interactionDistance + InteractionTargeting.ReachAllowance;
 
-        private bool HasInputAuthority => !IsSpawned || IsOwner;
+        public bool HasInputAuthority => !IsSpawned || IsOwner;
+
+        // 감정 표현 중에는 마우스가 3인칭 카메라를 돌리고, 시점·상호작용은 멈춘다.
+        public bool IsEmoting => _emotes != null && _emotes.IsPlaying;
+
+        public bool CanEmote =>
+            !IsDead && !InputBlocked && !IsCrouching && !_isCarryingCorpse && !_hitReactionPlaying;
 
         // ESC 메뉴처럼 화면이 마우스·키보드를 쓰는 동안 켠다. 내 캐릭터는 시점·이동·상호작용을 멈추고 중력만 받는다.
         public static bool InputBlocked { get; set; }
@@ -248,6 +304,8 @@ namespace FactoryEscape.Player
             _staminaDrainPerSecond = Mathf.Max(0f, _staminaDrainPerSecond);
             _staminaRecoveryPerSecond = Mathf.Max(0f, _staminaRecoveryPerSecond);
             _minimumStaminaToResume = Mathf.Clamp(_minimumStaminaToResume, 0f, _maximumStamina);
+            _exhaustionCapPenalty = Mathf.Clamp01(_exhaustionCapPenalty);
+            _minimumStaminaCap = Mathf.Clamp01(_minimumStaminaCap);
             _localStamina = _maximumStamina;
             _characterController = GetComponent<CharacterController>();
             _monsterTarget = GetComponent<MonsterTarget>();
@@ -270,6 +328,12 @@ namespace FactoryEscape.Player
             if (_characterModel != null)
             {
                 _characterRenderers = _characterModel.GetComponentsInChildren<Renderer>(true);
+                _characterShadowModes = new ShadowCastingMode[_characterRenderers.Length];
+                for (int i = 0; i < _characterRenderers.Length; i++)
+                {
+                    _characterShadowModes[i] = _characterRenderers[i].shadowCastingMode;
+                }
+
                 if (_animator == null)
                 {
                     _animator = _characterModel.GetComponentInChildren<Animator>(true);
@@ -283,6 +347,17 @@ namespace FactoryEscape.Player
                 {
                     _leftFoot = _animator.GetBoneTransform(HumanBodyBones.LeftFoot);
                     _rightFoot = _animator.GetBoneTransform(HumanBodyBones.RightFoot);
+                    _leftToes = _animator.GetBoneTransform(HumanBodyBones.LeftToes);
+                    _rightToes = _animator.GetBoneTransform(HumanBodyBones.RightToes);
+                    if (_leftFoot != null && _leftToes != null)
+                    {
+                        // 프리팹 자세(발바닥이 평평함)에서 발끝 뼈가 발목보다 낮은 만큼.
+                        _toeBelowAnkle = _leftFoot.position.y - _leftToes.position.y;
+                    }
+
+                    _animator.gameObject.AddComponent<PdaHoldPose>().Bind(transform);
+                    _emotes = gameObject.AddComponent<PlayerEmotes>();
+                    _emotes.Bind(this, _animator, _playerCamera);
                 }
             }
         }
@@ -312,9 +387,11 @@ namespace FactoryEscape.Player
             _networkAnimation.OnValueChanged += OnAnimationChanged;
             _networkDirection.OnValueChanged += OnDirectionChanged;
             _networkAimPitch.OnValueChanged += OnAimPitchChanged;
+            _networkEmote.OnValueChanged += OnEmoteChanged;
             if (!IsOwner)
             {
                 ApplyAimPitch(_networkAimPitch.Value);
+                _emotes?.Apply(_networkEmote.Value);
             }
 
             SetLocalViewEnabled(IsOwner);
@@ -354,6 +431,7 @@ namespace FactoryEscape.Player
             _networkAnimation.OnValueChanged -= OnAnimationChanged;
             _networkDirection.OnValueChanged -= OnDirectionChanged;
             _networkAimPitch.OnValueChanged -= OnAimPitchChanged;
+            _networkEmote.OnValueChanged -= OnEmoteChanged;
             _distanceSinceNoise = 0f;
             if (IsOwner)
             {
@@ -398,17 +476,28 @@ namespace FactoryEscape.Player
 
                 if (!InputBlocked)
                 {
-                    UpdateView();
-                    SyncAimPitch();
+                    if (!IsEmoting)
+                    {
+                        UpdateView();
+                        SyncAimPitch();
+                    }
+
                     UpdateCrouchInput();
                 }
 
                 UpdateMovement();
                 UpdateAnimationState();
-                if (Input.GetKeyDown(GameSettings.GetKey(GameControlAction.Interact)))
+                if (!IsEmoting && Input.GetKeyDown(GameSettings.GetKey(GameControlAction.Interact)))
                 {
-                    TryInteract();
+                    if (!TryInteract())
+                    {
+                        KeyInteraction.TryExecuteInteractionKey(this, _playerCamera);
+                    }
                 }
+            }
+            else
+            {
+                UpdateHitReaction();
             }
 
             UpdateCrouchShape(IsCrouching);
@@ -421,7 +510,28 @@ namespace FactoryEscape.Player
                 UpdateSpectatorCamera();
             }
 
-            if (_characterModel == null || _leftFoot == null || _rightFoot == null)
+            // 래그돌은 몸의 SkinnedMeshRenderer를 모두 켜므로, 1인칭이 아닐 때 1인칭 전용 신발이 원래 신발과 겹치지 않게 다시 끈다.
+            if (!_firstPersonBodyShown)
+            {
+                foreach (Renderer firstPersonOnly in _firstPersonOnlyRenderers)
+                {
+                    if (firstPersonOnly != null && firstPersonOnly.enabled)
+                    {
+                        firstPersonOnly.enabled = false;
+                    }
+                }
+            }
+
+            // 공중제비처럼 두 발이 뜨는 감정 표현도 있으므로 시작 전 높이를 유지한다.
+            // 시체(래그돌)는 Animator를 끄고 물리가 뼈를 움직이므로 높이를 맞추면 몸 전체가 바닥 밑으로 끌려간다.
+            if (
+                _characterModel == null
+                || _leftFoot == null
+                || _rightFoot == null
+                || _animator == null
+                || !_animator.enabled
+                || _emotes != null && _emotes.HoldsPose
+            )
             {
                 return;
             }
@@ -430,8 +540,19 @@ namespace FactoryEscape.Player
                 transform.InverseTransformPoint(_leftFoot.position).y,
                 transform.InverseTransformPoint(_rightFoot.position).y
             );
+
+            // 발뒤꿈치를 들면 발목만 올라가므로 발끝 뼈도 바닥 기준으로 본다. 앉아 걷기·옆걸음에서 몸이 튀지 않는다.
+            if (_leftToes != null && _rightToes != null)
+            {
+                float lowestToes = Mathf.Min(
+                    transform.InverseTransformPoint(_leftToes.position).y,
+                    transform.InverseTransformPoint(_rightToes.position).y
+                );
+                lowestFoot = Mathf.Min(lowestFoot, lowestToes + _toeBelowAnkle);
+            }
+
             Vector3 modelPosition = _characterModel.transform.localPosition;
-            modelPosition.y -= lowestFoot + _characterController.skinWidth;
+            modelPosition.y -= lowestFoot - _ankleAboveSole + _characterController.skinWidth;
             _characterModel.transform.localPosition = modelPosition;
         }
 
@@ -812,16 +933,44 @@ namespace FactoryEscape.Player
             }
         }
 
-        private void SetCharacterVisible(bool visible)
+        public void ShareEmote(byte emote)
+        {
+            if (IsSpawned && IsOwner)
+            {
+                _networkEmote.Value = emote;
+            }
+        }
+
+        private void OnEmoteChanged(byte previousValue, byte currentValue)
+        {
+            if (!IsOwner)
+            {
+                _emotes?.Apply(currentValue);
+            }
+        }
+
+        // 내 몸은 1인칭에서 1인칭 전용 신발만 남기고 숨기며, 감정 표현의 3인칭 카메라에서는 원래 전신이 보인다.
+        // 관전 중 가까이 붙은 다른 플레이어 모델은 내 것이 아니므로 신발까지 전부 숨긴다.
+        public void SetCharacterVisible(bool visible)
         {
             if (_characterRenderers == null)
             {
                 return;
             }
 
-            foreach (Renderer characterRenderer in _characterRenderers)
+            _firstPersonBodyShown = !visible && HasInputAuthority;
+            for (int i = 0; i < _characterRenderers.Length; i++)
             {
-                characterRenderer.enabled = visible;
+                Renderer characterRenderer = _characterRenderers[i];
+                bool firstPersonOnly =
+                    System.Array.IndexOf(_firstPersonOnlyRenderers, characterRenderer) >= 0;
+                characterRenderer.enabled = _firstPersonBodyShown
+                    ? firstPersonOnly
+                    : visible && !firstPersonOnly;
+                // 1인칭 손전등 빛은 카메라 바로 앞에서 켜지므로 1인칭 신발이 그림자를 드리우지 않게 한다.
+                characterRenderer.shadowCastingMode = firstPersonOnly
+                    ? ShadowCastingMode.Off
+                    : _characterShadowModes[i];
             }
         }
 
@@ -1033,7 +1182,13 @@ namespace FactoryEscape.Player
         public IInteractable FindInteractable()
         {
             var target = FindInteractionCollider();
-            return target != null ? target.GetComponentInParent<IInteractable>() : null;
+            var interactable = target != null ? target.GetComponentInParent<IInteractable>() : null;
+            return interactable != null && interactable.CanInteract(this) ? interactable : null;
+        }
+
+        public bool HasInteractionTarget()
+        {
+            return FindNearbyCorpse() != null || FindInteractable() != null;
         }
 
         public Collider FindInteractionCollider()
@@ -1170,10 +1325,19 @@ namespace FactoryEscape.Player
 
         private void UpdateStamina()
         {
+            if (IsSprinting)
+            {
+                _lastSprintTime = Time.time;
+            }
+            else if (Time.time - _lastSprintTime >= _capRecoveryDelay)
+            {
+                _staminaCap = Mathf.Min(1f, _staminaCap + _capRecoveryPerSecond * Time.deltaTime);
+            }
+
             float change = IsSprinting
                 ? -_staminaDrainPerSecond * Time.deltaTime
                 : _staminaRecoveryPerSecond * Time.deltaTime;
-            float nextStamina = Mathf.Clamp(CurrentStamina + change, 0f, _maximumStamina);
+            float nextStamina = Mathf.Clamp(CurrentStamina + change, 0f, MaximumStamina);
             SetCurrentStamina(nextStamina);
 
             if (!IsSprinting || nextStamina > 0f)
@@ -1184,6 +1348,7 @@ namespace FactoryEscape.Player
             IsSprinting = false;
             _sprintExhausted = true;
             _sprintReleasedAfterExhaustion = false;
+            _staminaCap = Mathf.Max(_minimumStaminaCap, _staminaCap - _exhaustionCapPenalty);
         }
 
         private void SetCurrentStamina(float stamina)
@@ -1344,14 +1509,9 @@ namespace FactoryEscape.Player
 
         private void UpdateAnimationState()
         {
-            if (_hitReactionPlaying)
+            if (UpdateHitReaction())
             {
-                if (Time.time < _hitReactionUntil)
-                {
-                    return;
-                }
-
-                _hitReactionPlaying = false;
+                return;
             }
 
             byte nextAnimation = IdleAnimation;
@@ -1383,6 +1543,28 @@ namespace FactoryEscape.Player
             {
                 _animator.CrossFade(_corpseCarryState, 0.12f);
             }
+        }
+
+        // 피격 모션 상태에는 나가는 전이가 없어서, 끝나면 모든 피어에서 현재 이동 상태로 직접 되돌린다.
+        // 되돌리지 않으면 다른 플레이어 화면에서 피격 마지막 자세로 멈춘 채 미끄러진다.
+        private bool UpdateHitReaction()
+        {
+            if (!_hitReactionPlaying)
+            {
+                return false;
+            }
+
+            if (Time.time < _hitReactionUntil)
+            {
+                return true;
+            }
+
+            _hitReactionPlaying = false;
+            _animator?.CrossFade(
+                _isCarryingCorpse ? _corpseCarryState : GetLocomotionState(_localAnimation),
+                0.12f
+            );
+            return false;
         }
 
         private static int GetLocomotionState(byte animation)

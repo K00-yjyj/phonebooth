@@ -41,6 +41,9 @@ namespace FactoryEscape.Missions
         [SerializeField]
         private Transform _wheel;
 
+        [SerializeField]
+        private Transform _pressureNeedle;
+
         private readonly NetworkVariable<float> _pressure = new NetworkVariable<float>();
         private readonly NetworkVariable<int> _target = new NetworkVariable<int>();
         private readonly NetworkVariable<ulong> _worker = new NetworkVariable<ulong>(NoClient);
@@ -156,6 +159,14 @@ namespace FactoryEscape.Missions
 
             _pressureText.text = Mathf.RoundToInt(_pressure.Value).ToString();
             _wheel.localRotation = Quaternion.Euler(0f, 0f, -_pressure.Value * 3.6f);
+            if (_pressureNeedle != null)
+            {
+                _pressureNeedle.localRotation = Quaternion.Euler(
+                    0f,
+                    0f,
+                    Mathf.Lerp(-135f, 135f, Mathf.Clamp01(_pressure.Value / _maxPressure))
+                );
+            }
         }
 
         private void UpdateServer()

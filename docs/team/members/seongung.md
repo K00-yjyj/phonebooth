@@ -5,6 +5,8 @@
 
 ## 맡은 영역
 
+- Spring Boot 백엔드: `backend/` (초기 설정 S15P31E107-328)
+- 웹 프런트엔드(게임 소개 사이트): `frontend/` (린트 기반 S15P31E107-328, 앱 뼈대 333, 소개 페이지·배포 337)
 - 미션·기믹: `Assets/_Project/Scripts/Missions/`, `Prefabs/Missions/`, `Data/Missions/`
 - 네트워크 전반(세션·동기화): `Assets/_Project/Scripts/Networking/`
 - 멀티 방 상세 구현: `Bootstrap`, `Lobby` 씬
@@ -12,9 +14,25 @@
 - 기믹 구현
 - 사운드·음성: `Assets/_Project/Audio/`, `Assets/_Project/Scripts/Audio/`, `Assets/_Project/Scripts/Voice/`
 - 협업 규칙 문서: `AGENTS.md`, `docs/development/team-agreements.md`, `.agents/skills/`
+- 매치 로그 수집(괴물 학습 데이터): `Assets/_Project/Scripts/Telemetry/`, `backend/.../telemetry/` (S15P31E107-370)
+- GitLab CI·EC2 백엔드 러너·배포: `.gitlab-ci.yml`, `deploy/`, `backend/Dockerfile` (S15P31E107-330, 331, 332, 336)
 
 ## 한 일
 
+- S15P31E107-392 베타 exe 실행 서버 확인: 백엔드 `GET /game/status`(`app.game.open`, 서버 `.env` `GAME_OPEN`), 시작화면이 처음 열릴 때 확인해 응답 없음·닫힘이면 다시 시도·종료 화면으로 막는 `BetaServerGate`(에디터 제외)
+- S15P31E107-385 플레이 테스트 오류 수정: 로비 설정 버튼(설정 씬 겹쳐 열기), 사망 시 안내 방송 중단·1분마다 생존 인원 안내, 숨소리를 복제된 스태미나로 판정해 관전 중 계속 들리던 문제와 달려야만 꺼지던 문제 수정(회복 45%에서 2초 페이드), 숫자 키로 배터리 칸을 골랐을 때만 손전등 재장전 안내·입력, PDA 완료 미션 표식을 확실히 어둡게(미션 탭은 큰 체크, 지도는 체크 없이 더 어둡게)(서유정 님 영역 `pda-map.md` 기준 변경)
+- S15P31E107-382 Velopack Unity 적용 검증: netstandard2.0 `Velopack.dll`과 씬 이전 시작 처리(`VelopackStartup`), Windows 플레이어 컴파일·개발 빌드 실행에서 예외 없이 동작 확인, `docs/development/velopack.md`
+- S15P31E107-379 회원가입 비밀번호 확인 입력(다르면 요청 없이 차단), 백엔드 8080을 서버 내부(`127.0.0.1`)에만 열어 외부 직접 접속 차단
+- S15P31E107-367 자유게시판 글·댓글 좋아요(회원당 대상마다 한 번, `board_likes`)와 새로고침 없는 좋아요·댓글 갱신, 글 상세 가독성 정리, 본문 중간 이미지(끌어다 놓기·붙여넣기, `POST /board/images`), 미디어를 합친 갤러리(공식 스크린샷 + 회원 스크린샷·팬아트 업로드·분류·확대, `board_posts.category`·`image_name` 컬럼, `uploads` 볼륨), 게임 분위기 404 페이지
+- S15P31E107-342 PHONE BOOTH 공식 사이트를 Tailwind CSS 4·React Router 포털 구조로 개편(계정 바·게임 시작 스킴 실행·키 비주얼·공지/업데이트/이벤트·소개·실제 스크린샷 갤러리·랭킹·가이드·다운로드·FAQ·로그인/회원가입 페이지, 메인 요약과 메뉴별 독립 경로·소식 상세·목록 페이지 이동), 공지/랭킹/메인 요약 JDBC 읽기 API·로컬 H2/배포 PostgreSQL 연결, `api`/`useApi`/`AuthProvider` 공용 계층과 백엔드 API 계약 문서화, 게임 UI 폰트·강조색, 목업 데이터 없음(빈 상태)
+- S15P31E107-337 게임 소개 사이트 1차 페이지(소개·네 기둥·다운로드 준비 중·실행 환경, 게임 UI 색), `frontend/Dockerfile`·Nginx 설정(SPA·/downloads/·/api/), compose `web` 서비스, CI `frontend-verify`·`frontend-image-check`·`deploy-frontend`
+- S15P31E107-336 백엔드 Docker Compose 배포와 역할 정리(로컬 훅 lint만, CI가 MR 테스트·이미지 빌드 게이트·배포): `backend/Dockerfile`, `deploy/compose.yaml`(기존 PostgreSQL `db` + `backend`), CI `deploy-backend`(develop 머지 시 이미지 빌드·compose up·health 확인), Actuator health와 테스트, `docs/development/deployment.md`
+- S15P31E107-333 React 19·Vite 8·TypeScript 5.9 프런트엔드 앱 뼈대 생성, 기존 ESLint·Prettier와 통합, `npm run lint`·`build` 통과
+- S15P31E107-332 백엔드 검사 로컬 우선: 푸시 훅이 `gradlew lint test`로 단위 테스트까지 실행하고 CI `backend-verify`는 lint 제외·MR 수동·develop 자동의 대체 실행으로 전환, 실패 테스트 푸시 차단 훅 테스트 추가
+- S15P31E107-331 GitLab CI `backend-verify`: `backend/` 변경 MR·develop 푸시에서 `gradlew --no-daemon test bootJar` 실행(lint는 훅 전담), JUnit 보고서·JAR artifact 1주일 보관, LFS 본문 생략·Gradle 캐시, `runner-smoke`는 수동 전용으로 전환
+- S15P31E107-330 GitLab CI 시작: EC2 백엔드 러너(backend-linux, docker, JDK 21) 실행만 확인하는 `runner-smoke` 작업 추가, Unity 빌드는 CI 제외
+- S15P31E107-328 Spring Boot 백엔드 초기 설정(`backend/`, Java 21·Gradle)과 Java(Spotless·Checkstyle)·TypeScript(ESLint 10·Prettier) 린트를 Git 훅에 연결. 커밋 때 index 자동 수정·재검사, 푸시 때 바뀐 커밋만 검사, 훅 테스트 22개·Gradle lint·test·bootJar 통과 (React/Vite 앱은 아직 없음)
+- S15P31E107-310 음성 전면 수정: 받은 목소리 증폭(사람별 기본 50% = 5배, 통화 상대 2배 더), 게임 중 멈춘 마이크 자동 재시작·기본 장치 고정, 재생 버퍼 0.25초 고정으로 예전 말소리 반복 재생 제거, 따라잡기 피치 최대 5%
 - S15P31E107-297 빌드 테스트 전 수정: 손전등 방향 참조 연결, 참가 실패 안내, 게임 중 참가자는 시작 엘리베이터 시체·관전자, 전원 사망 시 결과 후 로비 복귀
 - S15P31E107-296 전화기 화면을 열고 닫은 뒤 카메라 기울기가 남아 정면이 천장을 보던 문제 수정, 같은 유형(바꾼 값 미복구) 수정: 판 종료 뒤 로비·메뉴 커서 잠김, 관전 화면이 전화기 확대를 이어받음, 저장 안 한 설정 미리보기·마이크 값이 화면째 닫힐 때 남거나 사라짐
 - S15P31E107-292 빌드·네트워크 전수검사 수정(배치 중 탈출 즉시 열림, 호스트 사망 후 괴물 음성 청각, 엘리베이터 층 어긋남·원격 호출, 이동 소음 RPC 주인 제한, 밸브 방향 검증, 중지 RPC 1회, 볼륨·핫바 판 간 초기화, 환풍구 에셋 빠진 스크립트)
@@ -49,3 +67,8 @@
 - S15P31E107-197 기능 간 약속·임시 파일 관리 문서 추가
 - S15P31E107-190, S15P31E107-192 Jira 연동·MR 규칙 정리
 - 폴더 구조 설계, Git 규칙, Claude·Codex 공용 스킬과 MCP 설정
+- S15P31E107-370 괴물 학습용 매치 로그: 호스트가 위치(평소 0.5초·추격 0.2초)·소음·괴물 상태·피격·사망·판 결과를 할당 없이 기록해 gzip으로 백엔드 `POST /telemetry/matches`에 자동 업로드(실패 시 다음 실행 재시도), 백엔드는 형식·1 MB·디스크 여유 확인 뒤 서버 `telemetry/` 파일로 저장
+- S15P31E107-377 한영 UI 폰트 타자기 질감 적용: Special Elite와 어울리는 송명(OFL) 한글 고정 폰트 `Frontend-Korean-Typewriter`, SDF 침식·잉크 빠짐 TMP 셰이더(굵게·외곽선 지원, 작은 글자는 마모 생략), `FrontendFonts` 한국어 UI·Special Elite 재질·TMP 기본/전역 대체 폰트 연결
+- S15P31E107-380 시설 안내 방송: 판 시작·다음 구역·미션 진행·탈출 개방·오입력·작업자 사망·마지막 생존자·탈출 성공/실패 9개 상황의 한영 대사와 자막, 코드 안내음(삐-치지직), 대본·성우 에셋 분리로 성우 교체, 모든 피어가 동기화된 상태로 각자 재생
+- S15P31E107-384 안내 방송 임시 음성: Windows TTS 여성 음성(Heami·Zira)으로 9개 상황 한영 30개 클립 생성 후 링 모듈레이션·빗살 지연·저음질·대역 제한 기계음 처리, 진행 안내 완료 수별 1~7, 성우 에셋 교체로 연결(배포 전 교체 필요)
+- S15P31E107-387 안내 방송 자막을 핫바 바로 위로 내리고 배경 상자 제거, 흰 글자·번진 검은 외곽선으로 가독성 확보(언어별 폰트 교체 후에도 외곽선 유지). 근거리 음성 층간·벽간 새는 문제 수정: 위층 사람이 아래층 방으로 잡히던 방 판정 버그, 벽·바닥 너머 음성 ×0.3·1 kHz 먹먹함, 열린 문 길이 더 크게 들리면 그쪽 사용

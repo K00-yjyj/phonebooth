@@ -324,7 +324,7 @@ MonoBehaviour:
 
 
       Article 3 (Leaving)
-      After the repairs, the worker leaves by the rooftop elevator.
+      After the repairs, the worker leaves by the elevator they arrived in.
 
 
       Article
@@ -429,11 +429,10 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1721017172693000
-    m_Localized: '[WHEEL] Floor
-
-      [TAB] Close PDA'
+    m_Localized: '[WHEEL] Page    [{pdaKey}] Close PDA'
     m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 313224911569813585
   - m_Id: 1721017172692999
     m_Localized: '{floor}01'
     m_Metadata:
@@ -864,7 +863,7 @@ MonoBehaviour:
       m_Items:
       - rid: 313224911569813585
   - m_Id: 3501622491287552
-    m_Localized: Escape doors open. Head to the elevator.
+    m_Localized: Escape doors are open.
     m_Metadata:
       m_Items: []
   - m_Id: 3529409478463488
@@ -873,6 +872,361 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 3529409528795136
     m_Localized: CLOSE BOOTH DOOR
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3890963117969408
+    m_Localized: Spectating {playerName}
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 3890963189272576
+    m_Localized: DEAD
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3938170642169856
+    m_Localized: Emotes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3938170793164800
+    m_Localized: Emotes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3938170793164801
+    m_Localized: Wave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3938170793164802
+    m_Localized: Point
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3938170793164803
+    m_Localized: Come here!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3938170793164804
+    m_Localized: Cheer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3938170793164805
+    m_Localized: Backflip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3938170793164806
+    m_Localized: Capoeira
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3938170793164807
+    m_Localized: Spin dance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3938170793164808
+    m_Localized: Dance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3941647799877632
+    m_Localized: Shush dance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3970359992455168
+    m_Localized: Use item
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3970360063758336
+    m_Localized: DRINK COLA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867878060047
+    m_Localized: HANG UP
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997866934341632
+    m_Localized: PULL TRIANGLE PLUG
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867051782144
+    m_Localized: PULL CIRCLE PLUG
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867051782145
+    m_Localized: PULL SQUARE PLUG
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867051782146
+    m_Localized: PULL CROSS PLUG
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867051782147
+    m_Localized: RETURN PLUG
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867051782148
+    m_Localized: CONNECT TO PORT {floor}
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 3997867055976448
+    m_Localized: REGISTER NOTE AT THIS PHONE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976449
+    m_Localized: TRIANGLE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976450
+    m_Localized: CIRCLE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976451
+    m_Localized: SQUARE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976452
+    m_Localized: CROSS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976453
+    m_Localized: RESTORED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976454
+    m_Localized: FAULT / WAIT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976455
+    m_Localized: PULL A PLUG, THEN CONNECT TO A PORT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976456
+    m_Localized: HOLDING PLUG / CHOOSE A PORT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976457
+    m_Localized: MAP / CALL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976458
+    m_Localized: SERVICE NOTE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976459
+    m_Localized: 'NO NOTE REGISTERED HERE.
+
+      COLLECT THE NOTE IN FRONT OF THIS
+      BOOTH.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976460
+    m_Localized: SWITCHBOARD
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3997867055976461
+    m_Localized: THIS PHONE ONLY / READ IT TO YOUR PARTNER
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4294217890992128
+    m_Localized: 'REPAIR 50% COMPLETE
+
+      ANOTHER TEAMMATE MUST FINISH THE REPAIR'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175817691136
+    m_Localized: ESCAPE GOAL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548736
+    m_Localized: '{0}/{1} DONE'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548737
+    m_Localized: '{0}/{1} READY'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548738
+    m_Localized: PREPARING
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548739
+    m_Localized: DISCOVERED MISSIONS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548740
+    m_Localized: NO MISSIONS IN KNOWN AREAS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548741
+    m_Localized: F{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548742
+    m_Localized: General repair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548743
+    m_Localized: Pressure Control
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548744
+    m_Localized: Security code
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548745
+    m_Localized: Generator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548746
+    m_Localized: Glass maze
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548747
+    m_Localized: Wire Connection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548748
+    m_Localized: PHONE LINE REPAIR
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548749
+    m_Localized: Mission
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548750
+    m_Localized: Waiting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548751
+    m_Localized: Complete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548752
+    m_Localized: In progress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548753
+    m_Localized: Parts {0}/{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4320175922548754
+    m_Localized: Ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4578420268404736
+    m_Localized: Missions
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431878201344
+    m_Localized: CONNECTING
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338688
+    m_Localized: COMPLETE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338689
+    m_Localized: ERROR
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338692
+    m_Localized: HOLD TO REPAIR
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338693
+    m_Localized: ENTER 4 DIGITS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4635431924338694
+    m_Localized: CONNECT ALL 4 TO CHECK
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4601245393948672
+    m_Localized: ESCAPE SUCCESSFUL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4601245452668928
+    m_Localized: Proceed to next sector
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4601245452668929
+    m_Localized: Proceed to the next sector when ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4601245452668930
+    m_Localized: "Awaiting clearance for the next sector\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4963668361678848
+    m_Localized: Info
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4963668420399104
+    m_Localized: Device
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4963668420399105
+    m_Localized: Info
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4963668420399106
+    m_Localized: Device
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4963668420399107
+    m_Localized: Switchboard A
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4963668420399108
+    m_Localized: Switchboard B
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4963668420399109
+    m_Localized: Phone booth A
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4963668420399110
+    m_Localized: Phone booth B
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4963668420399111
+    m_Localized: "\u2014"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5005736798785536
+    m_Localized: LINE CHECK
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5005736882671616
+    m_Localized: "THIS BOOTH \xB7 FLOOR {0}     /     PARTNER \xB7 FLOOR {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5005736882671617
+    m_Localized: CHECKING LINE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5005736882671618
+    m_Localized: LINE UNSTABLE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5005736882671619
+    m_Localized: LINE RESTORED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5005736882671620
+    m_Localized: MY TRANSMIT LEVEL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5005736882671621
+    m_Localized: CALL CONNECTED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5005736882671622
+    m_Localized: CALLING PARTNER
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5005736882671623
+    m_Localized: PARTNER BUSY
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5005736882671624
+    m_Localized: CALL PARTNER
     m_Metadata:
       m_Items: []
   references:
@@ -936,3 +1290,6 @@ MonoBehaviour:
         - id: 2503149447634948
         - id: 2537484373921792
         - id: 3501622579367936
+        - id: 3890963117969408
+        - id: 3997867051782148
+        - id: 1721017172693000

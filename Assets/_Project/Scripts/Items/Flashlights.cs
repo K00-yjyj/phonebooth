@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using FactoryEscape.Monster;
+using FactoryEscape.Networking;
 using FactoryEscape.Player;
 using FactoryEscape.UI;
 using Unity.Netcode;
@@ -10,7 +11,8 @@ namespace FactoryEscape.Items
 {
     // 플레이어마다 손전등 켜짐·배터리 잔량을 서버가 관리하고 모든 피어에 동기화한다. 게임 씬에 하나 둔다.
     // 잔량은 매 프레임 보내지 않고 "켠 시각과 그때 잔량"만 보내서 각 피어가 지금 잔량을 계산한다. 다 닳으면 서버가 끈다.
-    // 각 피어는 모든 플레이어의 카메라에 손전등 모델(FlashlightModel)을 달아 다른 사람 불빛도 보이게 한다.
+    // 각 피어는 모든 플레이어에게 손전등 모델(FlashlightModel)을 달아 다른 사람 불빛도 보이게 한다.
+    // 내 플레이어는 카메라 앞에, 다른 플레이어는 오른손에 단다.
     public sealed class Flashlights : NetworkBehaviour
     {
         // 플레이어 오브젝트를 다시 찾는 간격(초). 접속·퇴장 때만 바뀐다.
@@ -18,7 +20,7 @@ namespace FactoryEscape.Items
 
         // 가득 찬 배터리가 켜진 채로 다 닳는 시간(초).
         [SerializeField, Min(1f)]
-        private float _drainSeconds = 240f;
+        private float _drainSeconds = 100f;
 
         // 이 잔량(0~1) 아래면 어두워지고 깜빡이며 HUD가 배터리 부족을 알린다.
         [SerializeField, Range(0f, 1f)]
@@ -32,6 +34,7 @@ namespace FactoryEscape.Items
         private Vector3 _holdOffset = new Vector3(0.2f, -0.2f, 0.55f);
 
         private readonly Dictionary<ulong, FlashlightModel> _models = new();
+        private readonly Dictionary<ulong, FirstPersonPlayerController> _holders = new();
         private readonly List<ulong> _missing = new();
         private NetworkList<FlashlightRow> _rows;
         private float _nextPlayerScan;
@@ -48,6 +51,10 @@ namespace FactoryEscape.Items
         public override void OnNetworkSpawn()
         {
             Instance = this;
+            if (IsServer)
+            {
+                RoundContinuation.RestoreFlashlights(this);
+            }
         }
 
         public override void OnNetworkDespawn()
@@ -66,6 +73,7 @@ namespace FactoryEscape.Items
             }
 
             _models.Clear();
+            _holders.Clear();
         }
 
         public bool IsOn(ulong clientId)
@@ -79,6 +87,11 @@ namespace FactoryEscape.Items
         {
             int index = IndexOf(clientId);
             return index >= 0 ? ChargeAt(_rows[index], Now) : 1f;
+        }
+
+        internal void RestoreCharge(ulong clientId, float charge)
+        {
+            Store(clientId, false, Mathf.Clamp01(charge));
         }
 
         private double Now => NetworkManager.ServerTime.Time;
@@ -117,13 +130,14 @@ namespace FactoryEscape.Items
                 ToggleRpc();
             }
 
+            int selected = HotbarView.SelectedSlot;
             if (
                 Input.GetKeyDown(GameSettings.GetKey(GameKeyAction.FlashlightReload))
                 && GetCharge(me) < 1f
-                && HasBattery(me)
+                && IsBatterySlot(me, selected)
             )
             {
-                ReloadRpc(HotbarView.SelectedSlot);
+                ReloadRpc(selected);
             }
         }
 
@@ -141,9 +155,9 @@ namespace FactoryEscape.Items
             Store(sender, !row.IsOn && charge > 0f, charge);
         }
 
-        // 고른 칸이 배터리면 그 칸을, 아니면 앞쪽 첫 배터리를 써서 가득 채운다.
+        // 숫자 키로 고른 칸이 배터리일 때만 그 배터리로 가득 채운다. 다른 칸의 배터리는 쓰지 않는다.
         [Rpc(SendTo.Server)]
-        private void ReloadRpc(int preferredSlot, RpcParams rpcParams = default)
+        private void ReloadRpc(int slot, RpcParams rpcParams = default)
         {
             ulong sender = rpcParams.Receive.SenderClientId;
             if (!IsAlive(sender))
@@ -152,8 +166,7 @@ namespace FactoryEscape.Items
             }
 
             var inventories = Inventories.Instance;
-            int slot = FindBatterySlot(sender, preferredSlot);
-            if (inventories == null || slot < 0 || !inventories.TryTake(sender, slot, out _))
+            if (!IsBatterySlot(sender, slot) || !inventories.TryTake(sender, slot, out _))
             {
                 return;
             }
@@ -224,9 +237,20 @@ namespace FactoryEscape.Items
             {
                 if (pair.Value != null)
                 {
-                    pair.Value.Apply(IsOn(pair.Key), GetCharge(pair.Key), _lowCharge);
+                    pair.Value.Apply(IsRaised(pair.Key), GetCharge(pair.Key), _lowCharge);
                 }
             }
+        }
+
+        // 다른 플레이어가 감정 표현을 하는 동안은 손이 몸·방독면을 지나가므로 손전등을 넣어 둔다. 켜짐 상태(괴물 감지)는 그대로다.
+        private bool IsRaised(ulong clientId)
+        {
+            return IsOn(clientId)
+                && !(
+                    _holders.TryGetValue(clientId, out var holder)
+                    && holder != null
+                    && holder.IsEmoting
+                );
         }
 
         // 새로 들어온 플레이어 카메라에 모델을 달고, 나간 플레이어 모델은 지운다.
@@ -244,6 +268,7 @@ namespace FactoryEscape.Items
             foreach (ulong clientId in _missing)
             {
                 _models.Remove(clientId);
+                _holders.Remove(clientId);
             }
 
             foreach (var spawned in NetworkManager.SpawnManager.SpawnedObjectsList)
@@ -262,43 +287,49 @@ namespace FactoryEscape.Items
                 var model = Instantiate(_modelPrefab, view.transform);
                 model.transform.localPosition = _holdOffset;
                 model.transform.localRotation = Quaternion.identity;
+                if (!spawned.IsOwner)
+                {
+                    HoldInRightHand(spawned, model, view.transform);
+                    _holders[spawned.OwnerClientId] =
+                        spawned.GetComponent<FirstPersonPlayerController>();
+                }
+
                 _models.Add(spawned.OwnerClientId, model);
             }
         }
 
-        private int FindBatterySlot(ulong clientId, int preferredSlot)
+        // 다른 플레이어는 몸이 보이므로 손전등을 오른손에 쥐여 주고, 켜져 있는 동안 팔을 든다(Animator의 Flashlight Arm 레이어).
+        // 내 1인칭 시점은 몸을 숨기므로 카메라 앞 위치를 유지한다.
+        private static void HoldInRightHand(
+            NetworkObject player,
+            FlashlightModel model,
+            Transform aim
+        )
         {
-            var inventories = Inventories.Instance;
-            if (inventories == null)
+            var animator = player.GetComponentInChildren<Animator>(true);
+            if (animator == null || animator.avatar == null || !animator.avatar.isHuman)
             {
-                return -1;
+                return;
             }
 
-            if (
-                inventories.TryGetSlot(clientId, preferredSlot, out var preferred)
-                && preferred == ItemKind.Battery
-            )
+            var wrist = animator.GetBoneTransform(HumanBodyBones.RightHand);
+            var knuckle = animator.GetBoneTransform(HumanBodyBones.RightIndexProximal);
+            if (wrist == null || knuckle == null)
             {
-                return preferredSlot;
+                return;
             }
 
-            for (int slot = 0; slot < Inventories.SlotCount; slot++)
-            {
-                if (
-                    inventories.TryGetSlot(clientId, slot, out var kind)
-                    && kind == ItemKind.Battery
-                )
-                {
-                    return slot;
-                }
-            }
-
-            return -1;
+            model.transform.SetParent(player.transform, false);
+            model.HoldIn(wrist, knuckle, aim, animator);
         }
 
-        private bool HasBattery(ulong clientId)
+        // 재장전 입력·안내·서버 판정이 함께 쓴다.
+        public static bool IsBatterySlot(ulong clientId, int slot)
         {
-            return FindBatterySlot(clientId, 0) >= 0;
+            var inventories = Inventories.Instance;
+            return inventories != null
+                && inventories.TryGetSlot(clientId, slot, out var kind)
+                && kind == ItemKind.Battery;
         }
 
         private bool IsAlive(ulong clientId)

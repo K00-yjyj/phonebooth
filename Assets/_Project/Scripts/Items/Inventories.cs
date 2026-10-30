@@ -1,4 +1,5 @@
 using System;
+using FactoryEscape.Networking;
 using Unity.Netcode;
 
 namespace FactoryEscape.Items
@@ -26,6 +27,10 @@ namespace FactoryEscape.Items
         {
             Instance = this;
             _rows.OnListChanged += OnRowsChanged;
+            if (IsServer)
+            {
+                RoundContinuation.RestoreInventory(this);
+            }
         }
 
         public override void OnNetworkDespawn()
@@ -99,6 +104,28 @@ namespace FactoryEscape.Items
             row.Set(slot, InventoryRow.Empty);
             _rows[index] = row;
             return true;
+        }
+
+        internal void RestoreSlots(ulong clientId, ItemKind?[] items)
+        {
+            var row = new InventoryRow { ClientId = clientId };
+            for (int slot = 0; slot < SlotCount; slot++)
+            {
+                if (items[slot].HasValue)
+                {
+                    row.Set(slot, (byte)((byte)items[slot].Value + 1));
+                }
+            }
+
+            int index = IndexOf(clientId);
+            if (index >= 0)
+            {
+                _rows[index] = row;
+            }
+            else
+            {
+                _rows.Add(row);
+            }
         }
 
         private int IndexOf(ulong clientId)

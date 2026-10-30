@@ -16,6 +16,29 @@ namespace FactoryEscape.Audio
         private const float InventoryLossDelay = 0.2f;
         private const float ExhaustedBreathSeconds = 1.5f;
 
+        // 원격 피어는 스태미나를 네트워크 틱마다 받고 프레임이 끊기면 한 번에 많이 회복돼, 0인 순간을 놓칠 수 있다.
+        // 달리기 소모(초당 20) 기준 약 0.25초 전부터 탈진으로 본다.
+        private const float ExhaustedStaminaRatio = 0.05f;
+
+        // 이만큼 회복하면 숨소리를 줄여 끈다. 탈진 페널티 최저 상한(50%)보다 낮아야 항상 닿는다.
+        private const float RecoveredStaminaRatio = 0.45f;
+        private const float BreathFadeSeconds = 2f;
+
+        // FirstPersonPlayerController 의 WalkNoiseDistance / RunNoiseDistance 와 같은 값.
+        // 한쪽만 바꾸면 들리는 발소리와 괴물이 듣는 소음이 어긋난다.
+        private const float WalkStrideDistance = 1.6f;
+        private const float RunStrideDistance = 2.2f;
+
+        // 한 프레임에 이만큼 넘게 움직였으면 걸은 게 아니라 순간이동으로 본다.
+        private const float TeleportStepDistance = 1f;
+
+        private const float FootstepPitchMinimum = 0.92f;
+        private const float FootstepPitchMaximum = 1.08f;
+        private const float RunPitchScale = 1.1f;
+        private const float WalkVolume = 0.65f;
+        private const float RunVolume = 0.95f;
+        private const float RemoteSprintSpeed = 4f;
+
         [Header("Player State")]
         [SerializeField]
         private AudioClip _deathClip;
@@ -49,13 +72,22 @@ namespace FactoryEscape.Audio
         [SerializeField]
         private AudioClip _itemDropClip;
 
+        [SerializeField]
+        private AudioClip _recoveryCanClip;
+
+        // 발소리. 여러 개를 넣으면 걸을 때마다 무작위로 골라 같은 소리가 반복되지 않는다.
+        [SerializeField]
+        private AudioClip[] _footstepClips;
+
         private NetworkObject _networkObject;
         private FirstPersonPlayerController _controller;
         private PlayerHealth _health;
         private Inventories _inventories;
         private AudioSource _worldSource;
+        private AudioSource _footstepSource;
         private AudioSource _localSource;
         private AudioSource _breathingSource;
+        private AudioVolumeBinding _breathingVolume;
 
         private bool _wasDead;
         private bool _wasChased;
@@ -66,9 +98,16 @@ namespace FactoryEscape.Audio
         private bool _inventoryInitialized;
         private int _lastInventoryCount;
         private bool _inventoryLossPending;
+        private bool _recoveryInventoryPending;
         private float _inventoryLossAt;
         private bool _recoveringFromExhaustion;
         private float _exhaustedAt;
+        private bool _breathFading;
+        private float _breathFadeAt;
+        private Vector3 _lastFootstepPosition;
+        private bool _footstepTracking;
+        private float _distanceSinceFootstep;
+        private int _lastFootstepIndex = -1;
 
         private void Awake()
         {
@@ -78,18 +117,24 @@ namespace FactoryEscape.Audio
             _wasDead = _health.IsDead;
 
             _worldSource = CreateSource("PlayerSfxWorld", 1f);
+            _footstepSource = CreateSource("PlayerSfxFootsteps", 1f);
+            _footstepSource.minDistance = 1.5f;
+            _footstepSource.maxDistance = 24f;
             _localSource = CreateSource("PlayerSfxLocal", 0f);
             _breathingSource = CreateSource("PlayerSfxBreathing", 1f);
+            _breathingVolume = _breathingSource.GetComponent<AudioVolumeBinding>();
         }
 
         private void OnEnable()
         {
             _health.Changed += OnHealthChanged;
+            _health.Recovered += OnRecovered;
         }
 
         private void OnDisable()
         {
             _health.Changed -= OnHealthChanged;
+            _health.Recovered -= OnRecovered;
             BindInventories(null);
         }
 
@@ -101,6 +146,7 @@ namespace FactoryEscape.Audio
             }
 
             BindInventories(Inventories.Instance);
+            UpdateFootsteps();
             UpdateFlashlight();
             UpdateBreathing();
             FinishPendingInventoryLoss();
@@ -138,6 +184,101 @@ namespace FactoryEscape.Audio
             _wasDead = dead;
         }
 
+        // 걸은 거리를 재서 한 걸음마다 소리를 낸다. FirstPersonPlayerController 가 괴물 소음을
+        // 내보내는 간격과 같은 값을 써서 들리는 발소리와 괴물이 듣는 소음이 어긋나지 않게 한다.
+        // 피어마다 자기 위치에서 재므로 다른 플레이어 발소리도 방향과 거리로 들린다.
+        private void UpdateFootsteps()
+        {
+            if (_controller == null || _footstepClips == null || _footstepClips.Length == 0)
+            {
+                return;
+            }
+
+            Vector3 position = transform.position;
+            if (!_footstepTracking)
+            {
+                _footstepTracking = true;
+                _lastFootstepPosition = position;
+                return;
+            }
+
+            Vector3 step = position - _lastFootstepPosition;
+            _lastFootstepPosition = position;
+            step.y = 0f;
+            float moved = step.magnitude;
+
+            // 순간이동(스폰, 엘리베이터 이동)은 걸은 것으로 치지 않는다.
+            if (moved > TeleportStepDistance)
+            {
+                _distanceSinceFootstep = 0f;
+                return;
+            }
+
+            // 앉으면 소음도 발소리도 없다. 죽었을 때도 마찬가지.
+            if (_health.IsDead || _controller.IsCrouching)
+            {
+                _distanceSinceFootstep = 0f;
+                return;
+            }
+
+            bool sprinting;
+            if (_networkObject.IsOwner)
+            {
+                if (!_controller.IsMoving)
+                {
+                    _distanceSinceFootstep = 0f;
+                    return;
+                }
+
+                sprinting = _controller.IsSprinting;
+            }
+            else
+            {
+                // IsMoving과 IsSprinting은 로컬 입력 상태라 원격 플레이어에는 복제되지 않는다.
+                // 원격 피어에서는 NetworkTransform으로 받은 실제 이동 거리와 속도로 판정한다.
+                if (moved <= Mathf.Epsilon)
+                {
+                    return;
+                }
+
+                float speed = Time.deltaTime > 0f ? moved / Time.deltaTime : 0f;
+                sprinting = speed >= RemoteSprintSpeed;
+            }
+
+            _distanceSinceFootstep += moved;
+            float stride = sprinting ? RunStrideDistance : WalkStrideDistance;
+            if (_distanceSinceFootstep < stride)
+            {
+                return;
+            }
+
+            _distanceSinceFootstep %= stride;
+            PlayFootstep(sprinting);
+        }
+
+        private void PlayFootstep(bool sprinting)
+        {
+            // 바로 전에 쓴 클립은 피해서 같은 소리가 연달아 나지 않게 한다.
+            int index = Random.Range(0, _footstepClips.Length);
+            if (_footstepClips.Length > 1 && index == _lastFootstepIndex)
+            {
+                index = (index + 1) % _footstepClips.Length;
+            }
+
+            _lastFootstepIndex = index;
+            AudioClip clip = _footstepClips[index];
+            if (_footstepSource == null || clip == null)
+            {
+                return;
+            }
+
+            // 발소리는 같은 녹음이라 음높이를 조금씩 흔들어 준다. 뛰면 더 세고 조금 높게.
+            float pitch = Random.Range(FootstepPitchMinimum, FootstepPitchMaximum);
+            _footstepSource.pitch = sprinting ? pitch * RunPitchScale : pitch;
+            _footstepSource.PlayOneShot(clip, sprinting ? RunVolume : WalkVolume);
+            _footstepSource.pitch = 1f;
+        }
+
         private void UpdateMonsterEncounter()
         {
             bool chased = MonsterChaseSync.IsChasing(_networkObject.OwnerClientId);
@@ -147,6 +288,14 @@ namespace FactoryEscape.Audio
             }
 
             _wasChased = chased;
+        }
+
+        private void OnRecovered()
+        {
+            // 체력과 인벤토리는 서로 다른 NetworkObject라 도착 순서가 바뀔 수 있다.
+            _recoveryInventoryPending = !_inventoryLossPending;
+            _inventoryLossPending = false;
+            PlayOneShot(_worldSource, _recoveryCanClip);
         }
 
         private void UpdateFlashlight()
@@ -240,8 +389,15 @@ namespace FactoryEscape.Audio
             }
             else if (count < _lastInventoryCount)
             {
-                _inventoryLossPending = true;
-                _inventoryLossAt = Time.unscaledTime;
+                if (_recoveryInventoryPending)
+                {
+                    _recoveryInventoryPending = false;
+                }
+                else
+                {
+                    _inventoryLossPending = true;
+                    _inventoryLossAt = Time.unscaledTime;
+                }
             }
 
             _lastInventoryCount = count;
@@ -283,6 +439,7 @@ namespace FactoryEscape.Audio
             PlayOneShot(_worldSource, _itemDropClip);
         }
 
+        // 달리기 입력은 복제되지 않고 스태미나만 복제된다. 관전자를 포함한 모든 피어가 같은 소리를 듣도록 스태미나만 본다.
         private void UpdateBreathing()
         {
             if (_controller.IsDead)
@@ -292,11 +449,22 @@ namespace FactoryEscape.Audio
             }
 
             float staminaRatio = _controller.StaminaRatio;
-            if (!_recoveringFromExhaustion && staminaRatio <= EmptyChargeThreshold)
+            if (staminaRatio <= ExhaustedStaminaRatio)
             {
-                _recoveringFromExhaustion = true;
-                _exhaustedAt = Time.unscaledTime;
-                PlayLoop(_breathingSource, _exhaustedBreathClip);
+                // 회복 중에 다시 탈진하면 거친 숨부터 다시 시작한다.
+                if (
+                    !_recoveringFromExhaustion
+                    || _breathFading
+                    || _breathingSource.clip == _recoveryBreathClip
+                )
+                {
+                    _recoveringFromExhaustion = true;
+                    _breathFading = false;
+                    _exhaustedAt = Time.unscaledTime;
+                    _breathingVolume.ExternalMultiplier = 1f;
+                    PlayLoop(_breathingSource, _exhaustedBreathClip);
+                }
+
                 return;
             }
 
@@ -305,15 +473,26 @@ namespace FactoryEscape.Audio
                 return;
             }
 
-            if (_controller.IsSprinting || staminaRatio >= 0.999f)
+            if (!_breathFading && staminaRatio >= RecoveredStaminaRatio)
             {
-                StopBreathing();
-                return;
+                _breathFading = true;
+                _breathFadeAt = Time.unscaledTime;
+            }
+
+            if (_breathFading)
+            {
+                float fade = (Time.unscaledTime - _breathFadeAt) / BreathFadeSeconds;
+                if (fade >= 1f)
+                {
+                    StopBreathing();
+                    return;
+                }
+
+                _breathingVolume.ExternalMultiplier = 1f - fade;
             }
 
             if (
-                staminaRatio > EmptyChargeThreshold
-                && Time.unscaledTime - _exhaustedAt >= ExhaustedBreathSeconds
+                Time.unscaledTime - _exhaustedAt >= ExhaustedBreathSeconds
                 && _breathingSource.clip != _recoveryBreathClip
             )
             {
@@ -324,8 +503,10 @@ namespace FactoryEscape.Audio
         private void StopBreathing()
         {
             _recoveringFromExhaustion = false;
+            _breathFading = false;
             _breathingSource.Stop();
             _breathingSource.clip = null;
+            _breathingVolume.ExternalMultiplier = 1f;
         }
 
         private static void PlayOneShot(AudioSource source, AudioClip clip)

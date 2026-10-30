@@ -83,6 +83,7 @@ namespace FactoryEscape.Missions
             var terminal = Instantiate(_terminalPrefab, spot.position, spot.rotation);
             terminal.Spawn(destroyWithScene: true);
             terminal.GetComponent<InfoTerminal>().Bind(this);
+            PairedDeviceFloorLabel.BindPair(this, terminal.GetComponent<InfoTerminal>());
 
             // 첫 정보는 다음 프레임에 정한다. 같은 프레임에 스폰되는 전화부스가 있어야 2인 이상 주기가 맞다.
             _nextChange.Value = 0d;
@@ -119,10 +120,22 @@ namespace FactoryEscape.Missions
             PlayAlarmRpc();
         }
 
+        // 오입력 경보가 울릴 때 모든 피어에서 발생한다. 안내 방송이 받는다.
+        public static event System.Action WrongInputAlarmed;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetSession()
+        {
+            WrongInputAlarmed = null;
+        }
+
         [Rpc(SendTo.Everyone)]
         private void PlayAlarmRpc()
         {
-            _speaker.PlayOneShot(MissionTones.Alarm);
+            WrongInputAlarmed?.Invoke();
+            // 보안 코드·밸브도 이 부모를 쓰므로 오입력 경보는 세 미션이 같은 소리를 낸다.
+            AudioClip alarm = MissionDirector.Instance.Settings.WrongInputAlarm;
+            _speaker.PlayOneShot(alarm != null ? alarm : MissionTones.Alarm);
         }
 
         private void Update()
@@ -133,7 +146,7 @@ namespace FactoryEscape.Missions
                 _period.Value = InfoExchange.Period(
                     _terminalPosition,
                     transform.position,
-                    NetworkManager.ConnectedClientsIds.Count
+                    AlivePlayerCount()
                 );
                 _nextChange.Value = ServerNow + _period.Value;
                 _infoVersion.Value++;
@@ -141,6 +154,25 @@ namespace FactoryEscape.Missions
 
             OnUpdate();
             UpdateLamp();
+        }
+
+        // 주기마다 다시 센다. 죽은 사람은 정보를 전해 줄 수 없으므로 살아 남은 인원 기준으로 시간을 준다.
+        private int AlivePlayerCount()
+        {
+            int alive = 0;
+            foreach (var client in NetworkManager.ConnectedClientsList)
+            {
+                if (
+                    client.PlayerObject != null
+                    && client.PlayerObject.TryGetComponent<PlayerHealth>(out var health)
+                    && !health.IsDead
+                )
+                {
+                    alive++;
+                }
+            }
+
+            return Mathf.Max(alive, 1);
         }
 
         private void OnInfoChanged(int previous, int current)

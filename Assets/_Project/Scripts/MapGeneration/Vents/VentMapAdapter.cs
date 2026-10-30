@@ -16,6 +16,10 @@ namespace FactoryEscape.MapGeneration.Vents
         private const string DoorPointPrefix = "DoorPoint";
         private const string WallPrefix = "Wall";
         private const string ClosedWallPrefix = "Wall DoorClosed";
+        private const string PlainWallPrefix = "Wall Plain";
+
+        // ReplaceClosedDoorWall 이 배치 중에 만드는 벽. 후보를 훑을 때는 아직 없지만 방어한다.
+        private const string VentWallMark = "(Vent)";
         private const string StructureName = "Structure";
 
         // DoorPoint는 벽 중심면에 있다. Wall DoorClosed 콜라이더는 두께 0.3 m라 그 자리에 놓으면
@@ -53,8 +57,8 @@ namespace FactoryEscape.MapGeneration.Vents
 
             Scan scan = CreateCandidates(mapRoot, candidateRoot, floorHeight);
             Debug.Log(
-                $"[VentAdapter] 막힌 문 {scan.Created}개 {FloorBreakdown(candidateRoot)}, "
-                    + $"열린 통로 {scan.OpenDoors}개 제외"
+                $"[VentAdapter] 막힌 문 {scan.Created}개 + 민짜 벽 {scan.PlainWalls}개 "
+                    + $"{FloorBreakdown(candidateRoot)}, 열린 통로 {scan.OpenDoors}개 제외"
             );
             if (scan.WallGaps.Count > 0)
             {
@@ -71,9 +75,9 @@ namespace FactoryEscape.MapGeneration.Vents
                 Debug.LogWarning($"[VentAdapter] 건너뛴 문: {Join(scan.Notes)}");
             }
 
-            if (scan.Created == 0)
+            if (scan.Created + scan.PlainWalls == 0)
             {
-                report = "막힌 문을 하나도 찾지 못해 환풍구 후보가 없습니다.";
+                report = "막힌 문도 민짜 벽도 찾지 못해 환풍구 후보가 없습니다.";
                 return false;
             }
 
@@ -142,6 +146,7 @@ namespace FactoryEscape.MapGeneration.Vents
                             inward.normalized,
                             out Vector3 surface,
                             out Vector3 facing,
+                            out Transform doorWall,
                             out string surfaceReason
                         )
                     )
@@ -160,15 +165,154 @@ namespace FactoryEscape.MapGeneration.Vents
                     point.Setup(
                         $"{room.name}_{doorPoint.name}",
                         Mathf.RoundToInt(doorPoint.position.y / floorHeight),
-                        mapRoot
+                        mapRoot,
+                        doorWall
                     );
                     scan.WallGaps.Add(Vector3.Distance(surface, doorPoint.position));
                     scan.NavAccessDistance = point.NavAccessDistance;
                     scan.Created++;
                 }
+
+                AddPlainWallCandidates(room, structure, candidateRoot, mapRoot, floorHeight, scan);
             }
 
             return scan;
+        }
+
+        // 막힌 문만으로는 층당 목표를 못 채우는 시드가 있다. 1층은 방이 적고 대부분 이웃과
+        // 이어져서 막힌 문이 2~3개뿐인 경우가 나온다. 그래서 민짜 벽 구간도 후보로 올린다.
+        //
+        // 벽의 어느 쪽이 방 안인지는 추측하지 않는다. 양쪽을 모두 후보로 만들고,
+        // 진입 공간(OverlapBox)·바닥·NavMesh 검사가 틀린 쪽을 떨어뜨리게 둔다.
+        // 검사는 막힌 문 후보에 쓰던 것과 똑같아서 괴물이 낄 자리는 늘지 않는다.
+        //
+        // 훑는 순서는 Structure 의 자식 순서로 고정한다. 피어마다 순서가 달라지면
+        // 서버와 클라이언트의 환풍구 위치가 어긋난다.
+        private static void AddPlainWallCandidates(
+            Transform room,
+            Transform structure,
+            Transform candidateRoot,
+            Transform mapRoot,
+            float floorHeight,
+            Scan scan
+        )
+        {
+            int index = -1;
+            foreach (Transform wall in structure)
+            {
+                index++;
+                if (!wall.gameObject.activeSelf || !wall.name.StartsWith(PlainWallPrefix))
+                {
+                    continue;
+                }
+
+                if (wall.name.Contains(VentWallMark))
+                {
+                    continue;
+                }
+
+                // 벽 기준점은 한쪽 끝이고 Tile/2 지점이 한가운데다. 두께 방향은 로컬 +X 다.
+                // 둘 다 TempMapGenerator 의 WallSlotKey·WallAxis 가 쓰는 규칙과 같다.
+                Vector3 center =
+                    wall.position + (wall.rotation * new Vector3(0f, 0f, DoorWallOffset));
+                Vector3 normal = wall.rotation * Vector3.right;
+                normal.y = 0f;
+                if (normal.sqrMagnitude < 0.0001f)
+                {
+                    continue;
+                }
+
+                normal.Normalize();
+                for (int side = 0; side < 2; side++)
+                {
+                    Vector3 probe = side == 0 ? normal : -normal;
+                    if (
+                        !TryFindSurfaceOnWall(
+                            wall,
+                            center,
+                            probe,
+                            out Vector3 surface,
+                            out Vector3 facing
+                        )
+                    )
+                    {
+                        continue;
+                    }
+
+                    var candidate = new GameObject(
+                        $"VentCandidate_{room.name}_Wall{index}{(side == 0 ? "A" : "B")}"
+                    );
+                    candidate.transform.SetParent(candidateRoot, false);
+                    candidate.transform.SetPositionAndRotation(
+                        surface,
+                        Quaternion.LookRotation(facing, Vector3.up)
+                    );
+                    VentPlacementPoint point = candidate.AddComponent<VentPlacementPoint>();
+
+                    // 이미 민짜 벽이라 봉인 철문 교체가 필요 없다. doorWall 은 비운다.
+                    point.Setup(
+                        $"{room.name}_Wall{index}{(side == 0 ? "A" : "B")}",
+                        Mathf.RoundToInt(wall.position.y / floorHeight),
+                        mapRoot,
+                        null
+                    );
+                    scan.NavAccessDistance = point.NavAccessDistance;
+                    scan.PlainWalls++;
+                }
+            }
+        }
+
+        // 벽 한가운데의 실제 표면과 법선을 콜라이더에서 읽는다. 두께를 값으로 박지 않는다.
+        private static bool TryFindSurfaceOnWall(
+            Transform wall,
+            Vector3 center,
+            Vector3 probe,
+            out Vector3 position,
+            out Vector3 facing
+        )
+        {
+            position = center;
+            facing = probe;
+
+            Vector3 origin =
+                center + (probe * SurfaceProbeDistance) + (Vector3.up * SurfaceProbeHeight);
+            if (
+                !Physics.Raycast(
+                    origin,
+                    -probe,
+                    out RaycastHit hit,
+                    SurfaceProbeDistance + 0.5f,
+                    Physics.AllLayers,
+                    QueryTriggerInteraction.Ignore
+                )
+            )
+            {
+                return false;
+            }
+
+            // 같은 슬롯의 다른 벽이나 소품에 맞았으면 이 벽의 표면이 아니다.
+            if (FindWallRoot(hit.collider.transform) != wall)
+            {
+                return false;
+            }
+
+            Vector3 normal = hit.normal;
+            normal.y = 0f;
+            if (normal.sqrMagnitude < 0.0001f)
+            {
+                return false;
+            }
+
+            normal.Normalize();
+            if (Vector3.Dot(normal, probe) < FacingTolerance)
+            {
+                return false;
+            }
+
+            facing = normal;
+            position =
+                new Vector3(hit.point.x, wall.position.y, hit.point.z) + (normal * SurfaceGap);
+            return true;
         }
 
         // 맞은 콜라이더가 이 DoorPoint 자리의 벽인지 기하로 판정한다.
@@ -233,11 +377,13 @@ namespace FactoryEscape.MapGeneration.Vents
             Vector3 inward,
             out Vector3 position,
             out Vector3 facing,
+            out Transform wall,
             out string reason
         )
         {
             position = doorPoint.position;
             facing = inward;
+            wall = null;
 
             Vector3 origin =
                 doorPoint.position
@@ -267,6 +413,8 @@ namespace FactoryEscape.MapGeneration.Vents
                 reason = wallReason;
                 return false;
             }
+
+            wall = FindWallRoot(hit.collider.transform);
 
             Vector3 normal = hit.normal;
             normal.y = 0f;
@@ -341,6 +489,7 @@ namespace FactoryEscape.MapGeneration.Vents
         private sealed class Scan
         {
             public int Created;
+            public int PlainWalls;
             public int OpenDoors;
             public float NavAccessDistance;
             public List<string> Notes = new List<string>();

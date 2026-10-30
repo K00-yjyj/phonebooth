@@ -369,8 +369,10 @@ namespace FactoryEscape.MapGeneration.Rooms.Editor
             siren.clip = AssetDatabase.LoadAssetAtPath<AudioClip>(SirenClip);
             siren.loop = true;
             siren.playOnAwake = false;
+            siren.volume = 0.55f;
             siren.spatialBlend = 1f;
             siren.rolloffMode = AudioRolloffMode.Linear;
+            siren.minDistance = 4f;
             siren.maxDistance = 30f;
 
             Box(
