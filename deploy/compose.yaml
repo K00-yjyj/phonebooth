@@ -55,8 +55,10 @@ services:
       - uploads:/app/uploads
       - ./telemetry:/app/data/telemetry
 
+    # 서버 안에서만 연다. 외부는 호스트 Nginx(443) → web → backend:8080(내부망)으로만 들어온다.
+    # Docker는 ufw를 건너뛰므로 여기서 127.0.0.1로 묶어야 실제로 닫힌다.
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
 
   web:
     # 게임 소개 사이트(frontend/Dockerfile). 되돌릴 때는 WEB_IMAGE=game-web:<짧은 SHA>.
