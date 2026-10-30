@@ -132,6 +132,11 @@ namespace FactoryEscape.Monster.Learning
         [SerializeField]
         private Vector2 _recoverDelaySeconds = new Vector2(2f, 10f);
 
+        [Header("판 이어하기 (학습 난이도 2단계 이상)")]
+        // 전 판 사망자는 체력 1칸으로 부활한다. 그 비율을 모르므로 봇마다 이 확률로 1칸 시작.
+        [SerializeField, Range(0f, 1f)]
+        private float _continuedWoundedChance = 0.5f;
+
         [Header("작업")]
         [SerializeField]
         private Vector2 _workSeconds = new Vector2(10f, 40f);
@@ -263,6 +268,7 @@ namespace FactoryEscape.Monster.Learning
         public float FlashlightDrainSeconds => _flashlightDrainSeconds;
         public float ReloadBelowCharge => _reloadBelowCharge;
         public Vector2 RecoverDelaySeconds => _recoverDelaySeconds;
+        public float ContinuedWoundedChance => _continuedWoundedChance;
         public float InfoReadSeconds => _infoReadSeconds;
         public float PhoneCallSeconds => _phoneCallSeconds;
         public float ValveWorkSeconds => _valveWorkSeconds;

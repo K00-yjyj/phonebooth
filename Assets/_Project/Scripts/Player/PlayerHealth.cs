@@ -121,9 +121,16 @@ namespace FactoryEscape.Player
         }
 
         // 서버 스포너가 새 플레이어를 스폰하기 전에 다음 판의 체력을 지정한다.
+        // 네트워크 없는 학습 씬은 스폰이 없으므로 바로 적용한다(피격 연출은 _initialHits가 있는 동안 건너뛴다).
         internal void InitializeForNextRound(int hits)
         {
             _initialHits = Mathf.Clamp(hits, 0, _settings.HitsToDie - 1);
+            var network = Unity.Netcode.NetworkManager.Singleton;
+            if (network == null || !network.IsListening)
+            {
+                _hits.Value = _initialHits.Value;
+                _initialHits = null;
+            }
         }
 
         // 회복 아이템의 서버 판정에서만 호출한다. 사망한 플레이어는 되살리지 않는다.

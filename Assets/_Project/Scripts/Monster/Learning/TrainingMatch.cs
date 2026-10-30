@@ -53,6 +53,7 @@ namespace FactoryEscape.Monster.Learning
         public IReadOnlyList<TrainingMission> Missions => _missions;
         public int Placed => _missions.Count;
         public int Target { get; private set; }
+        public int Difficulty { get; private set; }
         public int CompletedCount { get; private set; }
         public bool GoalReached { get; private set; }
         public bool Departed { get; private set; }
@@ -118,11 +119,13 @@ namespace FactoryEscape.Monster.Learning
         public void Setup(
             MissionSettings settings,
             IReadOnlyList<PlayerBot> bots,
-            IReadOnlyList<Vector3> boarding
+            IReadOnlyList<Vector3> boarding,
+            int difficulty
         )
         {
             Current = this;
             _settings = settings;
+            Difficulty = difficulty;
             _bots.AddRange(bots);
             _boarding.AddRange(boarding);
             BotSettings = bots[0].Settings;
@@ -135,8 +138,10 @@ namespace FactoryEscape.Monster.Learning
             }
 
             PlaceMissions();
-            Target = settings.EscapeTarget(_missions.Count);
-            Debug.Log($"[TrainingMatch] 미션 {_missions.Count}개 배치, 탈출 목표 {Target}개");
+            Target = settings.EscapeTarget(_missions.Count, difficulty);
+            Debug.Log(
+                $"[TrainingMatch] 난이도 {difficulty}, 미션 {_missions.Count}개 배치, 탈출 목표 {Target}개"
+            );
             if (Target == 0)
             {
                 ReachGoal();
@@ -406,7 +411,7 @@ namespace FactoryEscape.Monster.Learning
 
             var counts = new Dictionary<MissionSettings.Entry, int>();
             int players = _bots.Count;
-            while (_missions.Count < _settings.MaxMissions && spots.Count > 0)
+            while (_missions.Count < _settings.MaxMissionsFor(Difficulty) && spots.Count > 0)
             {
                 Vector3 main = spots[0];
                 spots.RemoveAt(0);

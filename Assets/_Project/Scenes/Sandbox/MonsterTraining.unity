@@ -276,10 +276,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.Learning.MonsterTrainingBootstrap
   _fixedSeed: 0
-  _monsterPrefab: {fileID: 2823866416857124256, guid: e4a44bc7795bc824db014491a680b24e, type: 3}
+  _monsterPrefab: {fileID: 6760001165108026453, guid: 62e73073f6e4b3e41a15863ed493e860, type: 3}
   _botPrefab: {fileID: 4937533409243268889, guid: 56133de8f4f574446a3d09b4519849f4, type: 3}
   _ventWaitSeconds: 5
-  _episodeSeconds: 600
+  _episodeSeconds: 1200
+  _botCountWeights: 01000000010000000200000004000000
   _missionSettings: {fileID: 11400000, guid: 370ea19fb20100344af1574f37747f47, type: 2}
 --- !u!4 &818686754
 Transform:
