@@ -14,10 +14,30 @@ namespace FactoryEscape.Monster
         private float _investigateSpeed = 3f;
 
         [SerializeField]
-        private float _chaseSpeed = 5f;
+        private float _chaseSpeed = 5.5f;
 
         [SerializeField]
         private float _searchSpeed = 3f;
+
+        [Header(
+            "추격 스태미너: 전속력으로 쫓는 동안 줄고, 바닥나면 지친 속도로 쫓다가 기준만큼 차면 다시 전속력"
+        )]
+        // 기획: 플레이어 110과 10% 차이. 괴물은 탈진 누적 페널티가 없다.
+        [SerializeField]
+        private float _chaseStamina = 100f;
+
+        [SerializeField]
+        private float _chaseStaminaDrainPerSecond = 20f;
+
+        // 전속력 추격이 아닐 때(순찰·조사·수색·지친 추격) 초당 회복.
+        [SerializeField]
+        private float _chaseStaminaRecoveryPerSecond = 20f;
+
+        [SerializeField]
+        private float _chaseStaminaToResume = 30f;
+
+        [SerializeField]
+        private float _tiredChaseSpeed = 3f;
 
         [Header("순찰")]
         [SerializeField]
@@ -150,6 +170,11 @@ namespace FactoryEscape.Monster
         public float PatrolSpeed => _patrolSpeed;
         public float InvestigateSpeed => _investigateSpeed;
         public float ChaseSpeed => _chaseSpeed;
+        public float ChaseStamina => _chaseStamina;
+        public float ChaseStaminaDrainPerSecond => _chaseStaminaDrainPerSecond;
+        public float ChaseStaminaRecoveryPerSecond => _chaseStaminaRecoveryPerSecond;
+        public float ChaseStaminaToResume => _chaseStaminaToResume;
+        public float TiredChaseSpeed => _tiredChaseSpeed;
         public float SearchSpeed => _searchSpeed;
         public float PatrolPause => _patrolPause;
         public float InterestPerNoise => _interestPerNoise;
