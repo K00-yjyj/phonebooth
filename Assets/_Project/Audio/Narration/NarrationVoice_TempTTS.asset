@@ -1,0 +1,76 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 33bc095bf06d36d479835526cb2ab313, type: 3}
+  m_Name: NarrationVoice_TempTTS
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Audio.Narration.NarrationVoice
+  _voiceName: "\uC784\uC2DC TTS \uAE30\uACC4\uC74C (Windows Heami\xB7Zira)"
+  _recordings:
+  - Cue: 0
+    Count: 0
+    Korean: {fileID: 8300000, guid: b9942554fe8656c448f341c971b95dee, type: 3}
+    English: {fileID: 8300000, guid: 883c0d765ab8eea4c94683522f8c25e9, type: 3}
+  - Cue: 1
+    Count: 0
+    Korean: {fileID: 8300000, guid: 2dd0a8b38b5173e4196c9c68608e79e6, type: 3}
+    English: {fileID: 8300000, guid: ade605a42f89b2245837d44bcd10ac63, type: 3}
+  - Cue: 2
+    Count: 1
+    Korean: {fileID: 8300000, guid: b9b547cefec952f4b81dc6da64e7018a, type: 3}
+    English: {fileID: 8300000, guid: 4ed8efb5b025e60458d8126cb1655bfe, type: 3}
+  - Cue: 2
+    Count: 2
+    Korean: {fileID: 8300000, guid: 332261da26f935d4fb95db1208605053, type: 3}
+    English: {fileID: 8300000, guid: d90afa91351cf754f88383ffdeb16723, type: 3}
+  - Cue: 2
+    Count: 3
+    Korean: {fileID: 8300000, guid: a213675d5f28a4a45bcb82868a76d817, type: 3}
+    English: {fileID: 8300000, guid: 268b418496b95ff488b6a80997ec0ca1, type: 3}
+  - Cue: 2
+    Count: 4
+    Korean: {fileID: 8300000, guid: 187f2c9b1a1b99946b002762f3a871cc, type: 3}
+    English: {fileID: 8300000, guid: d2104e87c0057d445b804c6702051abe, type: 3}
+  - Cue: 2
+    Count: 5
+    Korean: {fileID: 8300000, guid: a4da4b321ab19a841ba06c40b62acc1c, type: 3}
+    English: {fileID: 8300000, guid: 3d015b3e97b619e408da0a58f9c80040, type: 3}
+  - Cue: 2
+    Count: 6
+    Korean: {fileID: 8300000, guid: 5180811db57279b4795c513397a18dbf, type: 3}
+    English: {fileID: 8300000, guid: 22f20dd0a1877794bbb349031962b3f1, type: 3}
+  - Cue: 2
+    Count: 7
+    Korean: {fileID: 8300000, guid: 4263776b7e6aaf7438c04869e82e210b, type: 3}
+    English: {fileID: 8300000, guid: 3769a949c7f624543ad07f0aa1c3ec98, type: 3}
+  - Cue: 3
+    Count: 0
+    Korean: {fileID: 8300000, guid: e4106a49d281e2f43acddb1c30b5ff72, type: 3}
+    English: {fileID: 8300000, guid: 36f2b72136920e64cb74dcdfac2e554c, type: 3}
+  - Cue: 4
+    Count: 0
+    Korean: {fileID: 8300000, guid: 8bb810a664b1cea4e8f479c8f6f1ea16, type: 3}
+    English: {fileID: 8300000, guid: 96d0fddd6ec67a24c92e0faa3c68dc9a, type: 3}
+  - Cue: 5
+    Count: 0
+    Korean: {fileID: 8300000, guid: e86fec1dfddcf80469ec6df87e62fbe1, type: 3}
+    English: {fileID: 8300000, guid: e7b5c2a10c3e76a4da90a83da17e258e, type: 3}
+  - Cue: 6
+    Count: 0
+    Korean: {fileID: 8300000, guid: c8e46dead68999241850437bd83eaf50, type: 3}
+    English: {fileID: 8300000, guid: 66347676644ea2942b55bbdda23573ca, type: 3}
+  - Cue: 7
+    Count: 0
+    Korean: {fileID: 8300000, guid: bccb3fd65c5b7bc43b82a0fadd36c42c, type: 3}
+    English: {fileID: 8300000, guid: a2508201742f5c14b839e7bfaaea21d0, type: 3}
+  - Cue: 8
+    Count: 0
+    Korean: {fileID: 8300000, guid: b887d01d6ed949d40b6bd043f091780e, type: 3}
+    English: {fileID: 8300000, guid: 748bbf860c27d41428cc98698d3842b8, type: 3}

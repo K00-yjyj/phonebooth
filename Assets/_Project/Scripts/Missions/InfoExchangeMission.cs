@@ -120,9 +120,19 @@ namespace FactoryEscape.Missions
             PlayAlarmRpc();
         }
 
+        // 오입력 경보가 울릴 때 모든 피어에서 발생한다. 안내 방송이 받는다.
+        public static event System.Action WrongInputAlarmed;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetSession()
+        {
+            WrongInputAlarmed = null;
+        }
+
         [Rpc(SendTo.Everyone)]
         private void PlayAlarmRpc()
         {
+            WrongInputAlarmed?.Invoke();
             // 보안 코드·밸브도 이 부모를 쓰므로 오입력 경보는 세 미션이 같은 소리를 낸다.
             AudioClip alarm = MissionDirector.Instance.Settings.WrongInputAlarm;
             _speaker.PlayOneShot(alarm != null ? alarm : MissionTones.Alarm);
