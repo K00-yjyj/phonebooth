@@ -68,6 +68,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-374 학습 모델 게임 적용(`Monster.prefab`에 `MonsterAgent`, `MonsterTrainee` 삭제)과 미션 관측 어댑터(`Mission.All`·`MissionDirector` 읽기), 방 선택 응답 없을 때 규칙 복귀
 - S15P31E107-375 학습 판 난이도 1~3 무작위·봇 1~4명·판 길이 1200초, 재추격 보상 0.25배, 봇 피격 경직 0.45초 (`MonsterTrainingBootstrap`, `TrainingMatch`, `MonsterAgent`, `PlayerBot`, `PlayerHealth` 오프라인 초기 체력)
 - S15P31E107-381 학습 판 봇 수 가중치 4명 80%({1, 1, 2, 16}, `MonsterTrainingBootstrap`, `MonsterTraining.unity`)
+- S15P31E107-388 미션 오입력 경보 청각 반경 30 m → 60 m(실효 거리 기준으로 같은 층 방 0~2개에서만 들리던 문제, `NoiseSettings.asset`)
 
 ## 작업 메모
 
