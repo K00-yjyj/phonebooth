@@ -36,10 +36,10 @@ namespace FactoryEscape.MapGeneration.Vents
         private int _seedStep = 977;
 
         [SerializeField]
-        private int _seedCount = 12;
+        private int _seedCount = 250;
 
         [SerializeField]
-        private int _ventsPerFloor = 2;
+        private int _ventsPerFloor = 4;
 
         [SerializeField]
         private float _floorHeight = 9f;

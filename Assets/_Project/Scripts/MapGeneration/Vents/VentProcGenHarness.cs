@@ -26,7 +26,7 @@ namespace FactoryEscape.MapGeneration.Vents
 
         // TempMapGenerator와 MonsterSettings가 모두 9 m를 쓴다. 한쪽이 바뀌면 여기도 바꾼다.
         private const float FloorHeight = 9f;
-        private const int VentsPerFloor = 2;
+        private const int VentsPerFloor = 4;
         private const float ReadyTimeout = 10f;
         private const float SampleRadius = 4f;
 
