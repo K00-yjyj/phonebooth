@@ -277,6 +277,12 @@ game-release:
     - echo "배포 버전 $RELEASE_VERSION ($CI_COMMIT_SHORT_SHA)"
     - bash tools/ci/game-release/build-windows.sh
     - bash tools/ci/game-release/publish-velopack.sh
+  # 실패 원인 확인용 Unity 전체 로그. 작업 화면 오른쪽 Job artifacts에서 받는다.
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - Builds/unity-build.log
   environment:
     name: game-release
     url: https://k15e107.p.ssafy.io/download

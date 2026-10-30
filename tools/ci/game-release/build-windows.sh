@@ -60,9 +60,20 @@ else
 fi
 
 rm -rf "$build_dir"
-unity-editor -batchmode -nographics -logFile - \
+# 첫 빌드는 에셋 가져오기 로그만 수 MB라 GitLab 작업 로그 한도를 넘겨 끝부분(실패 원인)이 잘린다.
+# 전체 로그는 파일(작업 아티팩트)로 남기고 화면에는 오류와 끝부분만 보인다.
+unity_log=Builds/unity-build.log
+mkdir -p Builds
+status=0
+unity-editor -batchmode -nographics -logFile "$unity_log" \
   -projectPath "$CI_PROJECT_DIR" -buildTarget Win64 \
-  -executeMethod WindowsReleaseBuild.Build -releaseVersion "$RELEASE_VERSION"
+  -executeMethod WindowsReleaseBuild.Build -releaseVersion "$RELEASE_VERSION" || status=$?
+grep -E 'error CS|Exception|\[WindowsReleaseBuild\]|Error building|Build Finished' "$unity_log" | head -n 60 || true
+if [ "$status" -ne 0 ]; then
+  echo "Unity 빌드 실패(종료 코드 $status). 로그 끝부분:"
+  tail -n 80 "$unity_log"
+  exit "$status"
+fi
 
 test -f "$build_dir/S15P31E107.exe" || { echo "빌드 결과 exe가 없습니다."; exit 1; }
 # 배포 금지 디버그 정보. 패키지에 들어가지 않게 지운다.
