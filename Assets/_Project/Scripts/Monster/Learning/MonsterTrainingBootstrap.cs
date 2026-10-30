@@ -34,9 +34,9 @@ namespace FactoryEscape.Monster.Learning
         [SerializeField]
         private float _episodeSeconds = 1200f;
 
-        // 판마다 봇 수를 뽑는 가중치. 칸 = 1명, 2명, 3명, 4명. 실제 게임은 1~4명이고 4명이 가장 흔하다고 본다.
+        // 판마다 봇 수를 뽑는 가중치. 칸 = 1명, 2명, 3명, 4명. 실제 게임은 대부분 4인이라 4명을 80%로 둔다.
         [SerializeField]
-        private int[] _botCountWeights = { 1, 1, 2, 4 };
+        private int[] _botCountWeights = { 1, 1, 2, 16 };
 
         // 실제 게임과 같은 미션 배치·탈출 목표. Gameplay의 MissionDirector가 쓰는 에셋을 그대로 연결한다.
         [SerializeField]
