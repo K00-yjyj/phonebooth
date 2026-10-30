@@ -66,6 +66,7 @@ namespace FactoryEscape.Missions
             _panels[1] = Instantiate(_remotePanelPrefab, spot.position, spot.rotation);
             _panels[1].NetworkObject.Spawn(true);
             _panels[1].Bind(this, 1);
+            PairedDeviceFloorLabel.BindPair(_panels[0], _panels[1]);
             StartCoroutine(PlaceNotes());
         }
 

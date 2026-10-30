@@ -70,6 +70,10 @@ public override bool AcceptsExtraSpot(Vector3 main, Vector3 candidate)
 2. 조작 가능 조건은 `CanUseBase(player)`에 미션 조건을 더한다. 서버 판정에서 맞으면 `Complete()`, 틀리면 `Fail()`을 부른다. 매 프레임 처리는 `OnUpdate()`를 재정의한다(`Update`는 부모가 쓴다).
 3. 프리팹 루트 미션 컴포넌트에 `Terminal Prefab`(`Prefabs/Missions/InfoTerminal`), `Lamp`, `Speaker`(AudioSource)를 연결한다. 미션 전용 외형이 필요하면 단말기 프리팹을 복사해 따로 연결하고 `DefaultNetworkPrefabs`에도 등록한다(밸브는 `InfoTerminalValve`).
 
+### 짝 장치의 층 표시
+
+보안 코드·압력·교환기는 양쪽 장치에 `PairedDeviceFloorLabel`을 둔다. 짝 생성 직후 서버가 `BindPair`로 서로의 층을 연결하며 `NetworkVariable`이 호스트·클라이언트·늦은 참가자에게 전달한다. 외형의 영문 `PAIRED DEVICE`와 `1F` 형식은 언어 설정에 영향을 받지 않는다. 표시 전 기본값은 `--`이다. 밸브에는 표시용 철제함을 왼쪽 하단에 추가하며 기존 화면·조작·정답 정보는 유지한다.
+
 ## 밸브·압력 조절 (`ValveStation`, `InfoTerminalValve`)
 
 - 정보 단말기는 밸브와 **다른 층**에 놓인다. 목표 압력(20~90, 직전 값과 15 이상 차이)과 다음 변경까지 남은 시간 막대를 보여 준다. 완료되면 `OK`.
