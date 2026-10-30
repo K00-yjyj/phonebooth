@@ -2,6 +2,7 @@ using System.Text;
 using FactoryEscape.Missions;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Localization.Components;
 using UnityEngine.Localization.Settings;
 
 namespace FactoryEscape.Telephone
@@ -27,6 +28,7 @@ namespace FactoryEscape.Telephone
         private float _mapBottom;
         private float _mapTop;
         private bool _available;
+        private TelephoneLineView _line;
         public bool IsOpen => _available && _content.activeSelf;
 
         public void BindMap(RectTransform map)
@@ -49,10 +51,11 @@ namespace FactoryEscape.Telephone
             RefreshAvailability(true);
         }
 
-        public void OpenPhone(TelephoneBooth phone, Camera camera)
+        public void OpenPhone(TelephoneBooth phone, Camera camera, TelephoneLineView line = null)
         {
             _phone = phone;
             _camera = camera;
+            _line = line;
             _content.SetActive(false);
             _text.text = string.Empty;
             RefreshAvailability(true);
@@ -63,6 +66,7 @@ namespace FactoryEscape.Telephone
             _text.text = string.Empty;
             _content.SetActive(false);
             _phone = null;
+            _line = null;
             _available = false;
             gameObject.SetActive(false);
         }
@@ -70,6 +74,33 @@ namespace FactoryEscape.Telephone
         public void ShowMap()
         {
             _content.SetActive(false);
+            _line?.ShowMap();
+        }
+
+        public void ShowMission()
+        {
+            if (!_available)
+            {
+                return;
+            }
+            if (_line != null && _line.IsAvailable)
+            {
+                _content.SetActive(false);
+                _line.ShowRepair();
+                return;
+            }
+            _content.SetActive(true);
+            _text.text = LocalizationSettings.StringDatabase.GetLocalizedString(
+                "Frontend",
+                "serviceNoteMissing"
+            );
+            foreach (var note in SwitchboardNote.All)
+            {
+                if (note.Collected && note.BelongsTo(_phone))
+                {
+                    note.RequestRead();
+                }
+            }
         }
 
         public bool IsTabUnderCursor()
@@ -91,7 +122,8 @@ namespace FactoryEscape.Telephone
 
         private void RefreshAvailability(bool force = false)
         {
-            bool available = false;
+            bool repair = _line != null && _line.IsAvailable;
+            bool available = repair;
             foreach (var note in SwitchboardNote.All)
             {
                 if (note != null && note.IsSpawned && note.BelongsTo(_phone))
@@ -105,6 +137,9 @@ namespace FactoryEscape.Telephone
                 return;
             }
             _available = available;
+            _memoTab
+                .GetComponentInChildren<LocalizeStringEvent>(true)
+                .StringReference.SetReference("Frontend", repair ? "lineTab" : "serviceMemoTab");
             if (!available)
             {
                 _content.SetActive(false);
@@ -160,18 +195,7 @@ namespace FactoryEscape.Telephone
                 )
             )
             {
-                _content.SetActive(true);
-                _text.text = LocalizationSettings.StringDatabase.GetLocalizedString(
-                    "Frontend",
-                    "serviceNoteMissing"
-                );
-                foreach (var note in SwitchboardNote.All)
-                {
-                    if (note.Collected && note.BelongsTo(_phone))
-                    {
-                        note.RequestRead();
-                    }
-                }
+                ShowMission();
                 return true;
             }
             return IsOpen;

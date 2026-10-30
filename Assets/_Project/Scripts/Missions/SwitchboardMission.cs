@@ -1,6 +1,5 @@
 using System.Collections;
 using FactoryEscape.Networking;
-using FactoryEscape.Telephone;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -15,6 +14,7 @@ namespace FactoryEscape.Missions
         private SwitchboardNote _notePrefab;
         private readonly SwitchboardPanel[] _panels = new SwitchboardPanel[2];
         private readonly SwitchboardNote[] _notes = new SwitchboardNote[2];
+        private readonly Transform[] _phoneMarkers = new Transform[2];
 
         // Answers never enter replicated state. Only the holder of the bound phone can request them.
         private readonly int[,] _answers = new int[2, 4];
@@ -25,22 +25,35 @@ namespace FactoryEscape.Missions
         {
             return MissionDirector.Instance.FloorOf(main)
                     != MissionDirector.Instance.FloorOf(candidate)
-                && HasPhoneMarker(main)
-                && HasPhoneMarker(candidate);
+                && FindPhoneMarker(main) != null
+                && FindPhoneMarker(candidate) != null;
         }
 
-        private static bool HasPhoneMarker(Vector3 panel)
+        internal bool UsesPhoneMarker(Transform marker)
         {
+            return marker != null && (marker == _phoneMarkers[0] || marker == _phoneMarkers[1]);
+        }
+
+        private static Transform FindPhoneMarker(Vector3 panel)
+        {
+            Transform result = null;
+            float nearest = 24f;
             foreach (var marker in SpawnMarkers.Find("TelephoneSpawnPoint"))
             {
                 var offset = marker.position - panel;
                 float distance = new Vector2(offset.x, offset.z).magnitude;
-                if (Mathf.Abs(offset.y) < 4f && distance >= 4f && distance <= 24f)
+                if (
+                    Mathf.Abs(offset.y) < 4f
+                    && distance >= 4f
+                    && distance <= nearest
+                    && MissionPhonePlacement.IsAvailable(marker)
+                )
                 {
-                    return true;
+                    result = marker;
+                    nearest = distance;
                 }
             }
-            return false;
+            return result;
         }
 
         public override void OnNetworkSpawn()
@@ -67,6 +80,8 @@ namespace FactoryEscape.Missions
             _panels[1].NetworkObject.Spawn(true);
             _panels[1].Bind(this, 1);
             PairedDeviceFloorLabel.BindPair(_panels[0], _panels[1]);
+            _phoneMarkers[0] = FindPhoneMarker(_panels[1].transform.position);
+            _phoneMarkers[1] = FindPhoneMarker(_panels[0].transform.position);
             StartCoroutine(PlaceNotes());
         }
 
@@ -76,18 +91,7 @@ namespace FactoryEscape.Missions
             yield return null;
             for (int side = 0; side < 2; side++)
             {
-                TelephoneBooth phone = null;
-                float nearest = float.MaxValue;
-                foreach (var booth in TelephoneBooth.All)
-                {
-                    var offset = booth.transform.position - _panels[1 - side].transform.position;
-                    float distance = new Vector2(offset.x, offset.z).magnitude;
-                    if (Mathf.Abs(offset.y) < 3f && distance >= 4f && distance < nearest)
-                    {
-                        phone = booth;
-                        nearest = distance;
-                    }
-                }
+                var phone = MissionPhonePlacement.Resolve(_phoneMarkers[side]);
                 if (phone == null)
                 {
                     Debug.LogError("[SwitchboardMission] No phone for service note.");

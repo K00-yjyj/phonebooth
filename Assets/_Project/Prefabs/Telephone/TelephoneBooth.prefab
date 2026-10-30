@@ -142,6 +142,7 @@ GameObject:
   - component: {fileID: 1911522857781085980}
   - component: {fileID: 3816362306498498670}
   - component: {fileID: 2798610146801006025}
+  - component: {fileID: 7207750764176329455}
   m_Layer: 0
   m_Name: TelephoneBooth
   m_TagString: Untagged
@@ -379,6 +380,7 @@ MonoBehaviour:
   _booth: {fileID: 4993196639011303451}
   _viewPrefab: {fileID: 3743877959546182920, guid: 7be933700c79c2f45abad8299ad56ab0, type: 3}
   _memoPrefab: {fileID: 3927208597409527648, guid: 870e8bcbaf565f04dad4f38c907401fb, type: 3}
+  _linePrefab: {fileID: 5992116016402860288, guid: 600cfa217b47bfd4b8f40faaf772a26e, type: 3}
   _screen: {fileID: 5016694849336790825}
 --- !u!114 &2981486972836619177
 MonoBehaviour:
@@ -471,6 +473,37 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Telephone.TelephoneBellAcoustics
   _monsterSettings: {fileID: 11400000, guid: be475c2ae917fa24c8259fd2468acea7, type: 2}
   _adjacentFloorCutoff: 700
+--- !u!114 &7207750764176329455
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 220167260359767773}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 517bfd3698ea6a940aaabc51c075c9c8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Telephone.TelephoneRepairVisual
+  _booth: {fileID: 4993196639011303451}
+  _signPivot: {fileID: 6442474170646195567}
+  _signSurfaces:
+  - {fileID: 5320869562316723315}
+  - {fileID: 7200696795241272532}
+  - {fileID: 8984988039214127639}
+  - {fileID: 7854428368402042535}
+  - {fileID: 6442536199186649445}
+  - {fileID: 2675681205600692746}
+  - {fileID: 4614952036611875473}
+  - {fileID: 3920529477642103357}
+  - {fileID: 8190860671730076886}
+  - {fileID: 855004274703949781}
+  - {fileID: 2610494746247999151}
+  _signLights:
+  - {fileID: 4002105801355972725}
+  - {fileID: 1634851653737140097}
+  - {fileID: 1995061138419885628}
+  _screen: {fileID: 1239072365334248904}
 --- !u!1 &225814444912653913
 GameObject:
   m_ObjectHideFlags: 0
@@ -2646,9 +2679,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 886564593359589853}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.45, y: -2.43, z: -0.49}
+  m_LocalScale: {x: 0.99999976, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6495139163809281725}
@@ -2665,7 +2698,7 @@ Transform:
   - {fileID: 3445713799874774866}
   - {fileID: 2548079118353722682}
   - {fileID: 2530645904375457594}
-  m_Father: {fileID: 1419403895357943419}
+  m_Father: {fileID: 6442474170646195567}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &973222637869650978
 GameObject:
@@ -4142,6 +4175,38 @@ Transform:
   m_Children:
   - {fileID: 7618446102083179253}
   m_Father: {fileID: 5065490260559174506}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1604582861848629632
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6442474170646195567}
+  m_Layer: 0
+  m_Name: RepairSignHinge
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6442474170646195567
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1604582861848629632}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.45, y: 2.43, z: 0.49}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 5065490260559174506}
+  m_Father: {fileID: 1419403895357943419}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1790050074434179224
 GameObject:
@@ -6278,8 +6343,8 @@ Transform:
   - {fileID: 6204290183627279847}
   - {fileID: 1421804647543717051}
   - {fileID: 5734006062669700821}
-  - {fileID: 5065490260559174506}
   - {fileID: 91899311993912729}
+  - {fileID: 6442474170646195567}
   m_Father: {fileID: 5075299341393001924}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3894850580527165561

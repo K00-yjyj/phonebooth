@@ -62,6 +62,11 @@ namespace FactoryEscape.Missions
         [SerializeField, Min(0.5f)]
         private float _repairHoldSeconds = 6f;
 
+        [SerializeField, Min(0.5f)]
+        private float _telephoneStableSeconds = 1.5f;
+
+        public float TelephoneStableSeconds => _telephoneStableSeconds;
+
         [SerializeField, Min(0.1f)]
         private float _machineNoiseInterval = 1.5f;
 

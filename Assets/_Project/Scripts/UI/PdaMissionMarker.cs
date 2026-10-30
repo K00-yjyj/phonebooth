@@ -42,10 +42,7 @@ namespace FactoryEscape.UI
                 GeneratorMission => PdaMissionKind.Generator,
                 GlassMazeMission => PdaMissionKind.GlassMaze,
                 SwitchboardMission => PdaMissionKind.Switchboard,
-                // The new mission is developed separately and is not yet part of this branch.
-                _ when mission.GetType().FullName
-                        == "FactoryEscape.Missions.TelephoneLineMission" =>
-                    PdaMissionKind.TelephoneLine,
+                TelephoneLineMission => PdaMissionKind.TelephoneLine,
                 _ => PdaMissionKind.Other,
             };
         }

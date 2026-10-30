@@ -313,6 +313,7 @@ namespace FactoryEscape.Missions
                 counts.TryGetValue(entry, out int count);
                 if (
                     players < entry.MinPlayers
+                    || !entry.Prefab.GetComponent<Mission>().CanPlace(main)
                     || (entry.MaxPerGame > 0 && count >= entry.MaxPerGame)
                     || !HasExtraSpots(entry.Prefab.GetComponent<Mission>(), main, free)
                 )
