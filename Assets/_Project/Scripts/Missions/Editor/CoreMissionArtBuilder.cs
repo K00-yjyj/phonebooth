@@ -79,7 +79,7 @@ namespace FactoryEscape.Missions.Editor
                     var meshes = _root
                         .GetComponentsInChildren<MeshFilter>()
                         .Where(m =>
-                            m.GetComponent<TMP_Text>() == null
+                            m.GetComponentInParent<TMP_Text>() == null
                             && m.GetComponent<Renderer>() is { enabled: true } r
                             && r.bounds.size.magnitude > .35f
                         )

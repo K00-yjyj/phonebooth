@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ecc23cda79614430a3a4aef28ae0bf9f, type: 3}
+  m_Name: MatchTelemetry
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Telemetry.MatchTelemetrySettings
+  _enabled: 1
+  _idleSampleSeconds: 0.5
+  _chaseSampleSeconds: 0.2
+  _flushSeconds: 5
+  _uploadUrl: https://k15e107.p.ssafy.io/api/telemetry/matches
+  _uploadFromEditor: 0
+  _maxUploadBytes: 1048576
+  _maxPendingFiles: 20

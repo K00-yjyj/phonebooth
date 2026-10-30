@@ -167,12 +167,6 @@ namespace FactoryEscape.UI
                         );
                     }
                     break;
-                case PdaMissionKind.Restart:
-                    Arc(mesh, center, radius * 0.8f, 140f, 400f, tint, width);
-                    Stroke(mesh, center, radius, -0.72f, 0.55f, -0.8f, 0f, tint, width);
-                    Stroke(mesh, center, radius, -0.8f, 0f, -0.25f, 0.2f, tint, width);
-                    Stroke(mesh, center, radius, 0f, 1f, 0f, 0.2f, tint, width);
-                    break;
                 default:
                     Quad(mesh, center, radius * 1.5f, radius * 1.5f, tint);
                     Quad(mesh, center, radius, radius, new Color(0.02f, 0.05f, 0.035f));

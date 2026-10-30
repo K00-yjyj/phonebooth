@@ -86,8 +86,8 @@
 학습한 모델이 게임에서 전혀 쓰이지 않던 것(`Monster.prefab`에 에이전트 없음)과, 미션 관측이 학습 씬 `TrainingMatch`에만 의존해 게임에서는 0으로 들어가던 것을 고쳤다.
 
 - `Monster.prefab`에 `MonsterAgent`·`BehaviorParameters`(이름 `MonsterRoomChoice`, 관측 76, 가지 [8, 3, 2, 3], Behavior Type Default, 모델 `MonsterRoomChoice.onnx`)를 붙였다. 학습 빌드는 트레이너가 붙어 학습하고, 게임 호스트는 같은 컴포넌트로 추론한다. 클라이언트에서는 `MonsterAgent.Initialize`가 자신을 끈다(괴물 판단은 서버만). `MonsterTrainee.prefab`은 지웠고 학습 씬 부트스트랩도 `Monster.prefab`을 쓴다.
-- 미션 관측(칸당 "미션 자리 있음"·"작업 중", 공통 "완료/목표")의 자리 목록은 학습 씬이면 `TrainingMatch` 역할 자리, 게임이면 `Mission.All`의 위치다. "작업 중"은 두 쪽 다 **자리 5 m 안에 산 플레이어(`MonsterTarget`)가 있음**으로 같은 규칙을 쓴다(전엔 학습 씬에서만 "봇이 역할을 맡음"이었다). 진행도는 게임에서 `MissionDirector.Completed/Target`. 게임은 미션 본체 위치만 알고 정보 교환형의 읽기 자리·부스는 모르므로, 학습 씬 역할 자리와 완전히 같지는 않다.
-- 모델이 응답을 못 주면(관측·행동 크기 불일치 등) 괴물이 방 선택을 영원히 기다리던 것을 `MonsterBrain`이 2초 뒤 규칙대로 고르게 했다. 경고 로그 `[MonsterBrain] 방 선택 응답이 없어 규칙대로 고릅니다.`가 뜨면 모델과 Behavior Parameters를 확인한다.
+- 미션 관측(칸당 "미션 자리 있음"·"작업 중", 공통 "완료/목표")의 자리 목록은 학습 씬이면 `TrainingMatch` 역할 자리, 게임이면 `Mission.All`의 위치다. "작업 중"은 두 쪽 다 **괴물이 최근 10초 안에 그 자리 5 m 안에서 작업 소리(기계·전화 벨·통화·경보)를 실제로 들었음**으로 같은 규칙을 쓴다(`MonsterHearing.Heard`). 플레이어 위치를 직접 관측하지 않는다는 설계 원칙 때문이다. 전엔 학습 씬에서 "봇이 역할을 맡음"이라 괴물이 듣지 못한 방의 사람 위치까지 알았다. 진행도는 게임에서 `MissionDirector.Completed/Target`. 게임은 미션 본체 위치만 알고 정보 교환형의 읽기 자리·부스는 모르므로, 학습 씬 역할 자리와 완전히 같지는 않다.
+- 모델이 응답을 못 주면(관측·행동 크기 불일치 등) 괴물이 방 선택을 영원히 기다리던 것을 `MonsterBrain`이 2초 뒤 규칙대로 고르게 했다. 경고 로그 `[MonsterBrain] 방 선택 응답이 없어 규칙대로 고릅니다.`가 뜨면 모델과 Behavior Parameters를 확인한다. 시간 초과나 추격 시작으로 접은 뒤 늦게 온 결정은 세지 않고 보상·벌점도 주지 않는다(`MonsterBrain.IsAwaitingRoomChoice`).
 - 시작 로그 `[MonsterAgent] 모델 MonsterRoomChoice, 동작 Default, 관측 76`로 어떤 모델이 붙었는지 본다.
 - 관측 규칙이 바뀌었으므로(작업 중 판정) 이전 모델과 비교하려면 다시 학습해야 한다.
 
@@ -244,7 +244,7 @@ MonsterBrain ──MoveToNextWaypoint()──▶ IPatrolRoomPicker.Pick(후보 �
 - 1초마다: `{"t":12.0,"type":"pos","who":"p1","room":"1F_3","x":..,"y":..,"z":..}` (플레이어 4명 + 괴물)
 - 사건: `noise`(종류·위치·층), `monster`(상태 전환·고른 방·후보 8칸과 점수), `encounter`(추격 시작·대상), `damage`, `death`, `mission`(시작·완료, 미션 머지 뒤), `phone`(벨·통화), `end`(사유·생존자·경과)
 - 10분 한 판에 약 2~4천 줄, 1 MB 미만.
-- 업로드는 수동(zip → JupyterHub)으로 시작하고, 쌓이면 스크립트로 바꾼다.
+- 업로드: 판이 끝나면 호스트가 백엔드로 자동 업로드한다. 실제 형식·흐름은 [매치 로그 수집](match-telemetry.md)(S15P31E107-370)을 따른다.
 - 용도: ① 봇 성격 범위 보정(사람의 달리기·발화·체류 분포), ② 세 가지 방 선택 방식 비교, ③ 판 사이 습관 통계의 원천.
 - 음성 자체는 저장하지 않는다. 저장하려면 동의 화면이 먼저 필요하다. 발화 여부(초 단위)만 남긴다.
 

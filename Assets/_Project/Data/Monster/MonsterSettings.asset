@@ -14,8 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.MonsterSettings
   _patrolSpeed: 2
   _investigateSpeed: 3
-  _chaseSpeed: 5
+  _chaseSpeed: 5.5
   _searchSpeed: 3
+  _chaseStamina: 100
+  _chaseStaminaDrainPerSecond: 20
+  _chaseStaminaRecoveryPerSecond: 20
+  _chaseStaminaToResume: 30
+  _tiredChaseSpeed: 3
   _patrolPause: 2
   _interestPerNoise: 1
   _maxInterest: 10

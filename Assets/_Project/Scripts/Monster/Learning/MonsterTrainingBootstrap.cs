@@ -45,6 +45,16 @@ namespace FactoryEscape.Monster.Learning
 
         private IEnumerator Start()
         {
+            // 서버에서 특정 판을 재현할 때: MonsterTraining.x86_64 --seed 652301636
+            string[] args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+            {
+                if (args[i] == "--seed" && int.TryParse(args[i + 1], out int seed))
+                {
+                    _fixedSeed = seed;
+                }
+            }
+
             while (true)
             {
                 yield return BeginEpisode();
@@ -75,8 +85,11 @@ namespace FactoryEscape.Monster.Learning
                 yield return null;
             }
 
+            Debug.Log($"[MonsterTraining] 환풍구 대기 끝, 환풍구 {MonsterVent.Active.Count}개");
             SpawnBots();
+            Debug.Log($"[MonsterTraining] 봇 {_playerBots.Count}명 스폰");
             SpawnMonster();
+            Debug.Log("[MonsterTraining] 괴물 스폰");
 
             // 맵과 수명을 같이한다. 봇이 생긴 뒤에 만들어야 인원 조건으로 미션을 고를 수 있다.
             _match = GameObject.Find(MapRootName).AddComponent<TrainingMatch>();

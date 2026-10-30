@@ -12,6 +12,9 @@ namespace FactoryEscape.Monster
 
         private MonsterBrain _brain;
 
+        // 괴물이 실제로 들은 소리. 학습 에이전트가 "미션에서 작업 소리가 났다"를 판단할 때 쓴다(서버에서만 발생).
+        public event System.Action<NoiseEvent> Heard;
+
         private void Awake()
         {
             _brain = GetComponent<MonsterBrain>();
@@ -33,6 +36,10 @@ namespace FactoryEscape.Monster
             if (_brain.enabled && _noiseSettings.CanHear(noise, transform.position, _brain.Floor))
             {
                 _brain.HearNoise(noise.Position);
+                if (!_brain.IsInVent)
+                {
+                    Heard?.Invoke(noise);
+                }
             }
         }
     }

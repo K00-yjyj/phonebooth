@@ -417,14 +417,7 @@ namespace FactoryEscape.Telephone
                 return false;
             }
 
-            return IsInside(player.transform.position)
-                || (
-                    _holder.Value == clientId
-                    && FactoryEscape.Missions.RestartDevice.CanKeepReceiver(
-                        this,
-                        player.transform.position
-                    )
-                );
+            return IsInside(player.transform.position);
         }
 
         private bool IsInside(Vector3 position)

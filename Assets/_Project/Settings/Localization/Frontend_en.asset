@@ -935,78 +935,8 @@ MonoBehaviour:
     m_Localized: DRINK COLA
     m_Metadata:
       m_Items: []
-  - m_Id: 3997867706093568
-    m_Localized: ISOLATE POWER
-    m_Metadata:
-      m_Items: []
-  - m_Id: 3997867878060032
-    m_Localized: SEAT FUSE
-    m_Metadata:
-      m_Items: []
-  - m_Id: 3997867878060033
-    m_Localized: RELEASE PRESSURE
-    m_Metadata:
-      m_Items: []
-  - m_Id: 3997867878060034
-    m_Localized: PRIME COOLANT
-    m_Metadata:
-      m_Items: []
-  - m_Id: 3997867878060035
-    m_Localized: RESTART
-    m_Metadata:
-      m_Items: []
-  - m_Id: 3997867878060036
-    m_Localized: ONLINE
-    m_Metadata:
-      m_Items: []
-  - m_Id: 3997867878060037
-    m_Localized: 'BOTH READY
-
-      RESTART TOGETHER'
-    m_Metadata:
-      m_Items: []
-  - m_Id: 3997867878060038
-    m_Localized: COMPLETE PREPARATIONS
-    m_Metadata:
-      m_Items: []
-  - m_Id: 3997867878060039
-    m_Localized: PREPARING
-    m_Metadata:
-      m_Items: []
-  - m_Id: 3997867878060040
-    m_Localized: READY TO RESTART
-    m_Metadata:
-      m_Items: []
-  - m_Id: 3997867878060041
-    m_Localized: AWAITING RESTART
-    m_Metadata:
-      m_Items: []
-  - m_Id: 3997867878060042
-    m_Localized: READY
-    m_Metadata:
-      m_Items: []
-  - m_Id: 3997867878060043
-    m_Localized: WAIT
-    m_Metadata:
-      m_Items: []
-  - m_Id: 3997867878060044
-    m_Localized: RESTART THE OTHER SIDE IN TIME
-    m_Metadata:
-      m_Items: []
-  - m_Id: 3997867878060045
-    m_Localized: SYNC LINK / ONLINE
-    m_Metadata:
-      m_Items: []
-  - m_Id: 3997867878060046
-    m_Localized: MOVE WHILE HOLDING THE RECEIVER
-    m_Metadata:
-      m_Items: []
   - m_Id: 3997867878060047
     m_Localized: HANG UP
-    m_Metadata:
-      m_Items: []
-  - m_Id: 3997867878060048
-    m_Localized: RETURN TO PHONE SCREEN
     m_Metadata:
       m_Items: []
   - m_Id: 3997866934341632
@@ -1151,10 +1081,6 @@ MonoBehaviour:
     m_Localized: Switchboard
     m_Metadata:
       m_Items: []
-  - m_Id: 4320175922548748
-    m_Localized: Sync restart
-    m_Metadata:
-      m_Items: []
   - m_Id: 4320175922548749
     m_Localized: Mission
     m_Metadata:
@@ -1195,14 +1121,6 @@ MonoBehaviour:
     m_Localized: ERROR
     m_Metadata:
       m_Items: []
-  - m_Id: 4635431924338690
-    m_Localized: CALL CONNECTED
-    m_Metadata:
-      m_Items: []
-  - m_Id: 4635431924338691
-    m_Localized: CALL REQUIRED
-    m_Metadata:
-      m_Items: []
   - m_Id: 4635431924338692
     m_Localized: HOLD TO REPAIR
     m_Metadata:
@@ -1213,42 +1131,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 4635431924338694
     m_Localized: CONNECT ALL 4 TO CHECK
-    m_Metadata:
-      m_Items: []
-  - m_Id: 4635431924338695
-    m_Localized: KEEP CALL / PRESS TOGETHER
-    m_Metadata:
-      m_Items: []
-  - m_Id: 4635431924338696
-    m_Localized: 5 SEC FROM FIRST PRESS
-    m_Metadata:
-      m_Items: []
-  - m_Id: 4635431924338697
-    m_Localized: A PRESSED / B WAITING
-    m_Metadata:
-      m_Items: []
-  - m_Id: 4635431924338698
-    m_Localized: A WAITING / B PRESSED
-    m_Metadata:
-      m_Items: []
-  - m_Id: 4635431924338699
-    m_Localized: WAIT FOR PARTNER
-    m_Metadata:
-      m_Items: []
-  - m_Id: 4635431924338700
-    m_Localized: PRESS NOW
-    m_Metadata:
-      m_Items: []
-  - m_Id: 4635431924338701
-    m_Localized: CONNECT THE A/B PHONES
-    m_Metadata:
-      m_Items: []
-  - m_Id: 4648193316556800
-    m_Localized: CALL OFFLINE
-    m_Metadata:
-      m_Items: []
-  - m_Id: 4648193354305536
-    m_Localized: PRESS TOGETHER
     m_Metadata:
       m_Items: []
   - m_Id: 4601245393948672
