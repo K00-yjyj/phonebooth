@@ -72,7 +72,19 @@ namespace FactoryEscape.Missions.Editor
                 AssetDatabase.CreateAsset(mesh, path);
                 return mesh;
             }
-            EditorUtility.CopySerialized(mesh, saved);
+            // Explicit setters invalidate Unity's cached graphics buffers as well as the asset data.
+            saved.Clear();
+            saved.indexFormat = mesh.indexFormat;
+            saved.vertices = mesh.vertices;
+            saved.normals = mesh.normals;
+            saved.tangents = mesh.tangents;
+            saved.uv = mesh.uv;
+            saved.subMeshCount = mesh.subMeshCount;
+            for (int subMesh = 0; subMesh < mesh.subMeshCount; subMesh++)
+            {
+                saved.SetTriangles(mesh.GetTriangles(subMesh), subMesh);
+            }
+            saved.bounds = mesh.bounds;
             EditorUtility.SetDirty(saved);
             UnityEngine.Object.DestroyImmediate(mesh);
             return saved;
@@ -106,7 +118,7 @@ namespace FactoryEscape.Missions.Editor
             var filters = _root
                 .GetComponentsInChildren<MeshFilter>(true)
                 .Where(f =>
-                    f.GetComponent<TMP_Text>() == null
+                    f.GetComponentInParent<TMP_Text>() == null
                     && f.GetComponent<MeshRenderer>() is { enabled: true }
                     && !protectedRoots.Any(t => f.transform.IsChildOf(t))
                 )
@@ -152,7 +164,7 @@ namespace FactoryEscape.Missions.Editor
             }
         }
 
-        private static Mesh BeveledBox()
+        private static Mesh BeveledBox(float edge = .44f)
         {
             var vertices = new List<Vector3>();
             var triangles = new List<int>();
@@ -182,15 +194,14 @@ namespace FactoryEscape.Missions.Editor
                     triangles.Add(first + i + 1);
                 }
             }
-            const float Edge = .44f;
             var axes = new[] { Vector3.right, Vector3.up, Vector3.forward };
             foreach (float sign in new[] { -1f, 1f })
             {
                 for (int axis = 0; axis < 3; axis++)
                 {
                     var n = axes[axis] * sign * .5f;
-                    var u = axes[(axis + 1) % 3] * Edge;
-                    var v = axes[(axis + 2) % 3] * Edge;
+                    var u = axes[(axis + 1) % 3] * edge;
+                    var v = axes[(axis + 2) % 3] * edge;
                     Face(n - u - v, n + u - v, n + u + v, n - u + v);
                 }
             }
@@ -198,13 +209,13 @@ namespace FactoryEscape.Missions.Editor
             {
                 var a = axes[(axis + 1) % 3];
                 var b = axes[(axis + 2) % 3];
-                var span = axes[axis] * Edge;
+                var span = axes[axis] * edge;
                 foreach (float x in new[] { -1f, 1f })
                 {
                     foreach (float y in new[] { -1f, 1f })
                     {
-                        var p = a * x * .5f + b * y * Edge;
-                        var q = a * x * Edge + b * y * .5f;
+                        var p = a * x * .5f + b * y * edge;
+                        var q = a * x * edge + b * y * .5f;
                         Face(p - span, p + span, q + span, q - span);
                     }
                 }
@@ -216,9 +227,9 @@ namespace FactoryEscape.Missions.Editor
                     foreach (float z in new[] { -1f, 1f })
                     {
                         Face(
-                            V(x * .5f, y * Edge, z * Edge),
-                            V(x * Edge, y * .5f, z * Edge),
-                            V(x * Edge, y * Edge, z * .5f)
+                            V(x * .5f, y * edge, z * edge),
+                            V(x * edge, y * .5f, z * edge),
+                            V(x * edge, y * edge, z * .5f)
                         );
                     }
                 }

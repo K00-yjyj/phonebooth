@@ -33,11 +33,6 @@ namespace FactoryEscape.Telephone
         private PdaView _viewPrefab;
 
         [SerializeField]
-        private TelephoneDeviceFocus _deviceFocusPrefab;
-
-        private TelephoneDeviceFocus _deviceFocus;
-
-        [SerializeField]
         private TelephoneMemoView _memoPrefab;
 
         private TelephoneMemoView _memo;
@@ -63,7 +58,6 @@ namespace FactoryEscape.Telephone
         private FirstPersonPlayerController _player;
         private Camera _camera;
         private bool _focused;
-        private bool _walking;
         private Vector3 _restLocalPosition;
         private Quaternion _restLocalRotation;
         private float _restFieldOfView;
@@ -101,19 +95,6 @@ namespace FactoryEscape.Telephone
                 return;
             }
 
-            if (_deviceFocus != null && _deviceFocus.HandleInput())
-            {
-                if (!_walking)
-                {
-                    RestoreCamera();
-                    _walking = true;
-                }
-                FirstPersonPlayerController.InputBlocked = false;
-                Cursor.lockState = CursorLockMode.Locked;
-                Cursor.visible = false;
-                return;
-            }
-
             FirstPersonPlayerController.InputBlocked = true;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
@@ -132,7 +113,7 @@ namespace FactoryEscape.Telephone
 
         private void LateUpdate()
         {
-            if (_focused && !_walking)
+            if (_focused)
             {
                 MoveCamera();
             }
@@ -143,14 +124,6 @@ namespace FactoryEscape.Telephone
             if (_focused)
             {
                 EndFocus();
-            }
-        }
-
-        private void OnDestroy()
-        {
-            if (_deviceFocus != null)
-            {
-                Destroy(_deviceFocus.gameObject);
             }
         }
 
@@ -238,24 +211,11 @@ namespace FactoryEscape.Telephone
             _restAspect = _camera.aspect;
             _focusAmount = 0f;
             _focused = true;
-            _walking = false;
-            if (_deviceFocusPrefab != null)
-            {
-                if (_deviceFocus == null)
-                {
-                    _deviceFocus = Instantiate(_deviceFocusPrefab);
-                }
-                _deviceFocus.OpenPhone(_booth, _player);
-            }
         }
 
         private void EndFocus()
         {
             _focused = false;
-            if (_deviceFocus != null)
-            {
-                _deviceFocus.ClosePhone();
-            }
             if (_memo != null)
             {
                 _memo.ClosePhone();
@@ -265,12 +225,7 @@ namespace FactoryEscape.Telephone
                 _view.gameObject.SetActive(false);
             }
 
-            // Walking already restored the camera; preserve the player's new view on hang-up.
-            if (!_walking)
-            {
-                RestoreCamera();
-            }
-            _walking = false;
+            RestoreCamera();
 
             if (_pause == null || !_pause.CapturesInput)
             {

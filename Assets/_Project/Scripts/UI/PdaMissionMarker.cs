@@ -11,7 +11,6 @@ namespace FactoryEscape.UI
         Generator,
         GlassMaze,
         Switchboard,
-        Restart,
         Other,
     }
 
@@ -39,7 +38,6 @@ namespace FactoryEscape.UI
                 GeneratorMission => PdaMissionKind.Generator,
                 GlassMazeMission => PdaMissionKind.GlassMaze,
                 SwitchboardMission => PdaMissionKind.Switchboard,
-                SynchronizedRestartMission => PdaMissionKind.Restart,
                 _ => PdaMissionKind.Other,
             };
         }
@@ -59,7 +57,6 @@ namespace FactoryEscape.UI
                 PdaMissionKind.Generator => new Color32(196, 160, 126, 255),
                 PdaMissionKind.GlassMaze => new Color32(163, 158, 187, 255),
                 PdaMissionKind.Switchboard => new Color32(164, 173, 160, 255),
-                PdaMissionKind.Restart => new Color32(176, 163, 154, 255),
                 _ => new Color32(155, 175, 163, 255),
             };
         }

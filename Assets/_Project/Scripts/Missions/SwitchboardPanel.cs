@@ -375,7 +375,7 @@ namespace FactoryEscape.Missions
                 int socket = (_connected.Value >> (wire * 3)) & 7;
                 Vector3 start = _wireAnchors[wire].localPosition;
                 Vector3 end = _looseEnds[wire];
-                Quaternion rotation = Quaternion.Euler(0, 180f, wire * 7f - 10f);
+                Quaternion rotation = Quaternion.Euler(-90f, 0, wire * 4f - 8f);
                 if (socket > 0)
                 {
                     rotation = Quaternion.identity;
