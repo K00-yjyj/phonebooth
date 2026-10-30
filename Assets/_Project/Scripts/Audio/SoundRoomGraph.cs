@@ -19,8 +19,13 @@ namespace FactoryEscape.Audio
         // 문을 찾을 때 허용하는 거리.
         private const float DoorSearchRadius = 1.5f;
 
-        // 방 경계에 서 있을 때 어느 방인지 잃지 않도록 상자를 조금 키운다.
+        // 방 경계에 서 있을 때 어느 방인지 잃지 않도록 상자를 수평으로만 조금 키운다.
+        // 위아래로 키우면 위층 바닥에 선 사람(발 위치 = 아래층 천장 높이)이 아래층 방에도 들어가 층간 감쇠가 사라진다.
         private const float RoomMargin = 0.3f;
+
+        // 위치는 발바닥 기준이라 바닥 높이가 곧 아래층 상자의 윗면이다. 이만큼 올려서 서 있는 층의 방을 찾는다.
+        // MonsterSettings.FloorOf의 층 판정과 같은 기준이다.
+        private const float FootLift = 0.5f;
 
         private readonly List<Bounds> _rooms = new List<Bounds>();
         private readonly List<Portal> _portals = new List<Portal>();
@@ -68,7 +73,7 @@ namespace FactoryEscape.Audio
         // 맵 생성기가 방을 놓을 때 부른다. 반환값이 방 번호다.
         public int AddRoom(Bounds bounds)
         {
-            bounds.Expand(RoomMargin * 2f);
+            bounds.Expand(new Vector3(RoomMargin * 2f, 0f, RoomMargin * 2f));
             _rooms.Add(bounds);
             return _rooms.Count - 1;
         }
@@ -110,6 +115,23 @@ namespace FactoryEscape.Audio
         // floorGap·floorFactor는 부르는 쪽의 층 계산(괴물·소음과 같은 기준)을 그대로 넘긴다.
         public SoundPath Trace(Vector3 source, Vector3 listener, int floorGap, float floorFactor)
         {
+            var direct = Trace(source, listener, floorGap, floorFactor, out var route);
+            return route.HasValue && route.Value.EffectiveDistance < direct.EffectiveDistance
+                ? route.Value
+                : direct;
+        }
+
+        // 벽·바닥을 뚫는 직선(같은 방이면 그냥 직선)을 돌려주고, 통로로 돌아가는 길이 있으면 route로 따로 준다.
+        // 음성처럼 먹먹한 소리를 거리와 별도로 줄이는 쪽은 거리만으로 고르면 열린 문 길을 두고 벽 쪽을 고를 수 있어 둘 다 받는다.
+        public SoundPath Trace(
+            Vector3 source,
+            Vector3 listener,
+            int floorGap,
+            float floorFactor,
+            out SoundPath? route
+        )
+        {
+            route = null;
             int sourceRoom = RoomAt(source);
             int listenerRoom = RoomAt(listener);
             var horizontal = new Vector2(listener.x - source.x, listener.z - source.z).magnitude;
@@ -121,7 +143,7 @@ namespace FactoryEscape.Audio
                 throughFactor *= WallFactor;
             }
 
-            var best = new SoundPath
+            var direct = new SoundPath
             {
                 EffectiveDistance = horizontal / Mathf.Max(throughFactor, 0.0001f),
                 Muffled = !sameRoom && (floorGap > 0 || sourceRoom >= 0 && listenerRoom >= 0),
@@ -129,13 +151,13 @@ namespace FactoryEscape.Audio
             };
             if (sameRoom)
             {
-                best.EffectiveDistance = Vector3.Distance(source, listener);
-                return best;
+                direct.EffectiveDistance = Vector3.Distance(source, listener);
+                return direct;
             }
 
             if (sourceRoom < 0 || listenerRoom < 0)
             {
-                return best;
+                return direct;
             }
 
             if (
@@ -148,10 +170,9 @@ namespace FactoryEscape.Audio
                     out var closedDoors,
                     out var lastPortal
                 )
-                && length < best.EffectiveDistance
             )
             {
-                best = new SoundPath
+                route = new SoundPath
                 {
                     EffectiveDistance = length,
                     Muffled = closedDoors > 0,
@@ -159,11 +180,12 @@ namespace FactoryEscape.Audio
                 };
             }
 
-            return best;
+            return direct;
         }
 
         private int RoomAt(Vector3 position)
         {
+            position.y += FootLift;
             for (int i = 0; i < _rooms.Count; i++)
             {
                 if (_rooms[i].Contains(position))
