@@ -63,16 +63,10 @@ namespace FactoryEscape.UI
                 return;
             }
 
-            bool walkingWithPhone = TelephoneDeviceFocus.IsWalking(_player);
             // 전화 화면을 조작하는 동안 이동이 막히고 커서가 풀려도 내려놓기 안내는 남긴다.
             foreach (var booth in TelephoneBooth.All)
             {
-                if (
-                    !walkingWithPhone
-                    && booth != null
-                    && booth.IsSpawned
-                    && booth.Holder == _player.OwnerClientId
-                )
+                if (booth != null && booth.IsSpawned && booth.Holder == _player.OwnerClientId)
                 {
                     _hud.SetEquipmentVisible(false);
                     _hud.HideActionHintsFrom(0);
