@@ -104,7 +104,7 @@ namespace FactoryEscape.UI
             Color textColor = tint;
             if (marker.Completed)
             {
-                textColor *= new Color(0.82f, 0.82f, 0.82f, 1f);
+                textColor = PdaMissionMarker.CompletedColor(textColor);
             }
             _number.color = textColor;
             _title.color = textColor;

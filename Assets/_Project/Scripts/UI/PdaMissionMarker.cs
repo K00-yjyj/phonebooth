@@ -52,6 +52,15 @@ namespace FactoryEscape.UI
             return "pdaMission" + kind;
         }
 
+        // 완료한 미션은 색을 거의 빼고 어둡게 해서 한눈에 끝난 것을 알게 한다.
+        public static Color CompletedColor(Color color)
+        {
+            float gray = color.grayscale;
+            var faded = Color.Lerp(color, new Color(gray, gray, gray), 0.75f) * 0.42f;
+            faded.a = color.a;
+            return faded;
+        }
+
         public static Color Tint(PdaMissionKind kind)
         {
             return kind switch
