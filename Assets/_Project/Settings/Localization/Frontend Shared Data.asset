@@ -1047,6 +1047,46 @@ MonoBehaviour:
     m_Key: pdaPairLocating
     m_Metadata:
       m_Items: []
+  - m_Id: 5005736798785536
+    m_Key: lineTab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5005736882671616
+    m_Key: lineFloors
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5005736882671617
+    m_Key: linePreparing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5005736882671618
+    m_Key: lineFault
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5005736882671619
+    m_Key: lineRestored
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5005736882671620
+    m_Key: lineOutput
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5005736882671621
+    m_Key: lineConnected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5005736882671622
+    m_Key: lineCalling
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5005736882671623
+    m_Key: lineBusy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5005736882671624
+    m_Key: lineCallPartner
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

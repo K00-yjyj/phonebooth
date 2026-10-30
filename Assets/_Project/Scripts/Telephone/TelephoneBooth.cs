@@ -276,6 +276,23 @@ namespace FactoryEscape.Telephone
                 return;
             }
 
+            // A repair partner already holding the receiver can answer from the service screen.
+            var repair = Missions.TelephoneLineMission.ForBooth(this);
+            if (
+                target._state.Value == BoothState.OffHook
+                && repair != null
+                && !repair.IsCompleted
+                && repair.Partner(this) == target
+                && target.CanUse(target.Holder)
+                && target.Holder != Holder
+            )
+            {
+                _peer.Value = target.NetworkObject;
+                target._peer.Value = NetworkObject;
+                target.Connect();
+                return;
+            }
+
             // 상대 부스를 누가 쓰고 있거나 벨이 울리는 중이면 연결하지 않고 통화 중 신호만 낸다.
             if (target._state.Value != BoothState.Idle)
             {

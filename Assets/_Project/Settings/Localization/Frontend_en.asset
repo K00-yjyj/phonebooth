@@ -1082,7 +1082,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 4320175922548748
-    m_Localized: Phone Booth Repair
+    m_Localized: PHONE LINE REPAIR
     m_Metadata:
       m_Items: []
   - m_Id: 4320175922548749
@@ -1187,6 +1187,46 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 4963668420399111
     m_Localized: "\u2014"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5005736798785536
+    m_Localized: LINE CHECK
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5005736882671616
+    m_Localized: "THIS BOOTH \xB7 FLOOR {0}     /     PARTNER \xB7 FLOOR {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5005736882671617
+    m_Localized: CHECKING LINE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5005736882671618
+    m_Localized: LINE UNSTABLE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5005736882671619
+    m_Localized: LINE RESTORED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5005736882671620
+    m_Localized: MY TRANSMIT LEVEL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5005736882671621
+    m_Localized: CALL CONNECTED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5005736882671622
+    m_Localized: CALLING PARTNER
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5005736882671623
+    m_Localized: PARTNER BUSY
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5005736882671624
+    m_Localized: CALL PARTNER
     m_Metadata:
       m_Items: []
   references:

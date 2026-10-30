@@ -137,7 +137,12 @@ namespace FactoryEscape.UI
                 if (floor < floorCount)
                 {
                     entry.transform.SetSiblingIndex(_horizontalFloors ? floor : floorCount - floor);
-                    entry.Show(floor, floor == _floor, floor == currentFloor);
+                    bool repair = false;
+                    foreach (var booth in booths)
+                    {
+                        repair |= booth.Repair && booth.Floor == floor;
+                    }
+                    entry.Show(floor, floor == _floor, floor == currentFloor, repair);
                 }
             }
 
@@ -190,6 +195,10 @@ namespace FactoryEscape.UI
             }
 
             _playerLabel.gameObject.SetActive(false);
+            foreach (var booth in booths)
+            {
+                hasRooms |= booth.Repair && booth.Floor == _floor;
+            }
             _emptyMap.gameObject.SetActive(!missionPage && !hasRooms);
             _syncStatus.gameObject.SetActive(!missionPage && Time.unscaledTime < _syncUntil);
         }

@@ -1,5 +1,4 @@
 using System;
-using System.Reflection;
 using FactoryEscape.Missions;
 using UnityEngine;
 
@@ -55,9 +54,6 @@ namespace FactoryEscape.UI
         private InfoTerminal[] _terminals = Array.Empty<InfoTerminal>();
         private SwitchboardPanel[] _panels = Array.Empty<SwitchboardPanel>();
         private float _nextSearch;
-        private Type _telephoneType;
-        private PropertyInfo _firstBooth;
-        private PropertyInfo _secondBooth;
 
         public void Refresh()
         {
@@ -118,27 +114,17 @@ namespace FactoryEscape.UI
                     new PdaMissionDevice(source, second, "pdaPairSwitchboardB")
                 );
             }
-            if (marker.Kind == PdaMissionKind.TelephoneLine)
+            if (mission is TelephoneLineMission line)
             {
-                // Its public booth references become available when the separate mission is integrated.
-                var type = mission.GetType();
-                if (_telephoneType != type)
-                {
-                    _telephoneType = type;
-                    _firstBooth = type.GetProperty("First");
-                    _secondBooth = type.GetProperty("Second");
-                }
-                var first = _firstBooth?.GetValue(mission) as Component;
-                var second = _secondBooth?.GetValue(mission) as Component;
                 return new PdaMissionPair(
                     new PdaMissionDevice(
                         source,
-                        first != null ? first.transform : null,
+                        line.First != null ? line.First.transform : null,
                         "pdaPairTelephoneA"
                     ),
                     new PdaMissionDevice(
                         source,
-                        second != null ? second.transform : null,
+                        line.Second != null ? line.Second.transform : null,
                         "pdaPairTelephoneB"
                     )
                 );

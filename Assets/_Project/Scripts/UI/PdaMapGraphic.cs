@@ -13,6 +13,7 @@ namespace FactoryEscape.UI
 
         // 내가 수화기를 든 부스.
         public bool Mine;
+        public bool Repair;
     }
 
     [RequireComponent(typeof(CanvasRenderer))]
@@ -266,6 +267,11 @@ namespace FactoryEscape.UI
                 {
                     tint = Color.Lerp(_red, _amber, Mathf.PingPong(Time.unscaledTime * 3f, 1f));
                 }
+                if (booth.Repair)
+                {
+                    tint = booth.Mine ? _amber : new Color(0.45f, 1f, 0.68f);
+                    tint.a = Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.45f ? 1f : 0.28f;
+                }
 
                 DrawTelephone(mesh, center, tint);
             }
@@ -411,7 +417,9 @@ namespace FactoryEscape.UI
 
         private bool Known(PdaBoothMarker booth)
         {
-            return booth.Floor == _floor && _source != null && _source.IsKnown(booth.RoomId);
+            return booth.Floor == _floor
+                && _source != null
+                && (booth.Repair || _source.IsKnown(booth.RoomId));
         }
 
         private bool IsElevatorKnown(PdaRoom room)
