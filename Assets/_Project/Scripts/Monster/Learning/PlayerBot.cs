@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using FactoryEscape.Audio;
 using FactoryEscape.Escape;
+using FactoryEscape.Items;
 using FactoryEscape.Player;
 using UnityEngine;
 using UnityEngine.AI;
@@ -27,7 +28,7 @@ namespace FactoryEscape.Monster.Learning
         {
             Job,
             Phone,
-            Battery,
+            Item,
             Room,
             Companion,
             Escape,
@@ -65,7 +66,7 @@ namespace FactoryEscape.Monster.Learning
         private MonsterSettings _monsterSettings;
 
         private readonly List<Vector3> _phones = new List<Vector3>();
-        private readonly List<Vector3> _batteries = new List<Vector3>();
+        private readonly List<Transform> _items = new List<Transform>();
         private readonly Dictionary<Transform, Sighting> _sightings =
             new Dictionary<Transform, Sighting>();
         private readonly List<Transform> _figures = new List<Transform>();
@@ -117,6 +118,13 @@ namespace FactoryEscape.Monster.Learning
         private float _rideDeadline;
         private float _nextRideRetryAt;
         private float _nextLureAt;
+        private Transform _itemTarget;
+        private int _batteries;
+        private int _cans;
+        private float _flashlightCharge = 1f;
+        private bool _wantsFlashlight;
+        private float _recoverAt;
+        private bool _crouching;
 
         public static IReadOnlyList<PlayerBot> Active => _active;
         public PlayerBotSettings Settings => _settings;
@@ -215,6 +223,8 @@ namespace FactoryEscape.Monster.Learning
 
             UpdateTalk();
             UpdateStamina();
+            UpdateFlashlight();
+            UpdateRecovery();
 
             if (_state != State.Flee && Time.time >= _nextSightCheckAt)
             {
@@ -339,9 +349,9 @@ namespace FactoryEscape.Monster.Learning
                     case "TelephoneSpawnPoint":
                         _phones.Add(marker.position);
                         break;
-                    case "BatterySpawnPoint":
-                    case "ItemSpawnPoint":
-                        _batteries.Add(marker.position);
+                    case ItemPickup.BatteryMarkerName:
+                    case ItemPickup.RecoveryMarkerName:
+                        _items.Add(marker);
                         break;
                 }
             }
@@ -352,7 +362,8 @@ namespace FactoryEscape.Monster.Learning
         private void PickGoal()
         {
             _restOnArrival = false;
-            _target.IsFlashlightOn = Random.value < _flashlightUse;
+            _wantsFlashlight = Random.value < _flashlightUse;
+            _target.IsFlashlightOn = _wantsFlashlight && _flashlightCharge > 0f;
             bool run = Random.value < _noisiness * (1f - 0.5f * _caution);
             TrainingMatch match = TrainingMatch.Current;
 
@@ -418,8 +429,8 @@ namespace FactoryEscape.Monster.Learning
 
             float mission = match != null && match.HasOpenRole(this) ? _settings.MissionWeight : 0f;
             float phone = _phones.Count > 0 ? _settings.PhoneWeight : 0f;
-            float battery = _batteries.Count > 0 ? _settings.BatteryWeight : 0f;
-            float pick = Random.value * (mission + phone + battery + _settings.RoomWeight);
+            float item = ItemWeight();
+            float pick = Random.value * (mission + phone + item + _settings.RoomWeight);
             if (pick < mission)
             {
                 return Goal.Job;
@@ -432,7 +443,84 @@ namespace FactoryEscape.Monster.Learning
             }
 
             pick -= phone;
-            return pick < battery ? Goal.Battery : Goal.Room;
+            return pick < item ? Goal.Item : Goal.Room;
+        }
+
+        // 빈 칸이 있고 남은 아이템이 있을 때만 주우러 간다.
+        // 다쳤는데 캔이 없으면 캔을, 손전등이 거의 닳았는데 배터리가 없으면 배터리를 급하게 찾는다.
+        private float ItemWeight()
+        {
+            if (!HasFreeSlot())
+            {
+                return 0f;
+            }
+
+            ItemKind? need = NeededItem();
+            if (FindItem(need) == null)
+            {
+                return 0f;
+            }
+
+            switch (need)
+            {
+                case ItemKind.Recovery:
+                    return _settings.UrgentItemWeight;
+                case ItemKind.Battery:
+                    return _settings.UrgentItemWeight * _flashlightUse;
+                default:
+                    return _settings.BatteryWeight;
+            }
+        }
+
+        private bool HasFreeSlot()
+        {
+            return _batteries + _cans < Inventories.SlotCount;
+        }
+
+        private ItemKind? NeededItem()
+        {
+            if (_health.IsWounded && _cans == 0)
+            {
+                return ItemKind.Recovery;
+            }
+
+            if (_batteries == 0 && _flashlightCharge < _settings.ReloadBelowCharge)
+            {
+                return ItemKind.Battery;
+            }
+
+            return null;
+        }
+
+        // 아직 아무도 안 주운 아이템 자리. 급한 종류가 있으면 그 종류 중 가장 가까운 것, 아니면 아무거나.
+        private Transform FindItem(ItemKind? need)
+        {
+            Transform found = null;
+            float best = float.MaxValue;
+            foreach (Transform marker in _items)
+            {
+                if (marker == null || !marker.gameObject.activeSelf)
+                {
+                    continue;
+                }
+
+                bool can = marker.name == ItemPickup.RecoveryMarkerName;
+                if (need == ItemKind.Recovery && !can || need == ItemKind.Battery && can)
+                {
+                    continue;
+                }
+
+                float score = need.HasValue
+                    ? (marker.position - transform.position).sqrMagnitude
+                    : Random.value;
+                if (score < best)
+                {
+                    best = score;
+                    found = marker;
+                }
+            }
+
+            return found;
         }
 
         private bool TryGetGoalPosition(Goal goal, out Vector3 position)
@@ -442,8 +530,10 @@ namespace FactoryEscape.Monster.Learning
             {
                 case Goal.Phone:
                     return TryPick(_phones, out position);
-                case Goal.Battery:
-                    return TryPick(_batteries, out position);
+                case Goal.Item:
+                    _itemTarget = FindItem(NeededItem());
+                    position = _itemTarget != null ? _itemTarget.position : default;
+                    return _itemTarget != null;
                 case Goal.Companion:
                     PlayerBot friend = _active[Random.Range(0, _active.Count)];
                     if (friend == this || friend._state == State.Dead)
@@ -680,6 +770,11 @@ namespace FactoryEscape.Monster.Learning
         // 미션 역할은 미션이 끝내 줄 때까지, 탈출은 출발할 때까지 머문다. 나머지는 정해진 시간만 머문다.
         private void StartWork()
         {
+            if (_goal == Goal.Item)
+            {
+                TakeItem();
+            }
+
             _state = State.Work;
             _stateEndsAt =
                 Time.time
@@ -762,6 +857,77 @@ namespace FactoryEscape.Monster.Learning
             }
         }
 
+        // 실제 줍기(ItemPickup)와 같게 빈 칸이 있을 때만 줍고, 주운 모델은 숨겨 다른 봇이 또 못 줍게 한다.
+        private void TakeItem()
+        {
+            if (_itemTarget == null || !_itemTarget.gameObject.activeSelf || !HasFreeSlot())
+            {
+                return;
+            }
+
+            bool can = _itemTarget.name == ItemPickup.RecoveryMarkerName;
+            _itemTarget.gameObject.SetActive(false);
+            if (can)
+            {
+                _cans++;
+            }
+            else
+            {
+                _batteries++;
+            }
+
+            TrainingMatch.Current?.CountPickup(can);
+        }
+
+        // 켠 시간만큼 닳고 다 닳으면 꺼진다(Flashlights와 같게). 잔량이 낮고 배터리가 있으면 갈아 끼운다. 도망칠 때는 못 한다.
+        private void UpdateFlashlight()
+        {
+            if (_target.IsFlashlightOn)
+            {
+                _flashlightCharge -= Time.deltaTime / _settings.FlashlightDrainSeconds;
+                if (_flashlightCharge <= 0f)
+                {
+                    _flashlightCharge = 0f;
+                    _target.IsFlashlightOn = false;
+                }
+            }
+
+            if (
+                _batteries == 0
+                || _flashlightCharge >= _settings.ReloadBelowCharge
+                || _state == State.Flee
+            )
+            {
+                return;
+            }
+
+            _batteries--;
+            _flashlightCharge = 1f;
+            TrainingMatch.Current?.CountReload();
+            if (_wantsFlashlight && _state != State.Hide)
+            {
+                _target.IsFlashlightOn = true;
+            }
+        }
+
+        // 다쳤고 캔이 있으면 도망이 끝나고 잠시 뒤 쓴다. 자동 회복은 없어서 캔을 쓰기 전까지 다친 채로 남는다.
+        private void UpdateRecovery()
+        {
+            if (
+                _cans == 0
+                || !_health.IsWounded
+                || _state == State.Flee
+                || Time.time < _recoverAt
+                || !_health.TryRecover()
+            )
+            {
+                return;
+            }
+
+            _cans--;
+            TrainingMatch.Current?.CountCanUsed();
+        }
+
         private void ReleaseRole(ReleaseReason reason)
         {
             if (_role == null)
@@ -795,9 +961,15 @@ namespace FactoryEscape.Monster.Learning
             }
         }
 
-        // 걸음 소리는 실제 플레이어처럼 이동 거리마다 낸다.
+        // 걸음 소리는 실제 플레이어처럼 이동 거리마다 낸다. 웅크려 이동하면 내지 않는다.
         private void EmitFootsteps()
         {
+            if (_crouching)
+            {
+                _distanceSinceStep = 0f;
+                return;
+            }
+
             Vector3 step = transform.position - _lastPosition;
             step.y = 0f;
             _distanceSinceStep += step.magnitude;
@@ -818,7 +990,8 @@ namespace FactoryEscape.Monster.Learning
         private void UpdateStamina()
         {
             bool moving = _state == State.Travel || _state == State.Flee;
-            bool running = moving && _wantsRun && !_exhausted && !ShouldSneak();
+            _crouching = moving && ShouldSneak();
+            bool running = moving && _wantsRun && !_exhausted && !_crouching;
             if (running)
             {
                 _lastRunTime = Time.time;
@@ -855,7 +1028,14 @@ namespace FactoryEscape.Monster.Learning
                 _exhausted = false;
             }
 
-            _agent.speed = running ? _settings.RunSpeed : _settings.WalkSpeed;
+            if (_crouching)
+            {
+                _agent.speed = _settings.CrouchSpeed;
+            }
+            else
+            {
+                _agent.speed = running ? _settings.RunSpeed : _settings.WalkSpeed;
+            }
         }
 
         private void UpdateTalk()
@@ -881,6 +1061,7 @@ namespace FactoryEscape.Monster.Learning
         // 맞으면 보이든 말든 도망친다. 두 번째 공격이면 PlayerHealth가 먼저 사망 처리하고 에이전트를 끄므로 도망치지 않는다.
         private void OnAttacked()
         {
+            _recoverAt = Time.time + Roll(_settings.RecoverDelaySeconds);
             if (!_health.IsDead && FindMonster())
             {
                 StartFlee(_monster.transform);
@@ -1158,7 +1339,7 @@ namespace FactoryEscape.Monster.Learning
                     <= _settings.NearSenseDistance;
         }
 
-        // 최근에 괴물을 봤고 아직 가까우면 달리지 않는다. 발소리를 줄여 다시 들키지 않으려는 행동이다.
+        // 최근에 괴물을 봤고 아직 가까우면 웅크려 간다. 발소리를 없애 다시 들키지 않으려는 행동이다.
         private bool ShouldSneak()
         {
             return _state == State.Travel
@@ -1178,6 +1359,7 @@ namespace FactoryEscape.Monster.Learning
             _talkEndsAt = 0f;
             _target.IsFlashlightOn = false;
             _stateEndsAt = Time.time + Roll(_settings.HideSeconds) * (0.5f + _caution);
+            _recoverAt = Mathf.Max(_recoverAt, Time.time + Roll(_settings.RecoverDelaySeconds));
         }
 
         private void StartRest()

@@ -66,8 +66,37 @@ namespace FactoryEscape.Monster.Learning
         public int WaitReleases { get; private set; }
         public int RolesDone { get; private set; }
 
+        // 봇이 실제 플레이어처럼 아이템을 줍고 쓰는지 보는 판 통계.
+        public int PickedBatteries { get; private set; }
+        public int PickedCans { get; private set; }
+        public int CansUsed { get; private set; }
+        public int Reloads { get; private set; }
+
         public string Stats =>
-            $"역할 {Claims}회 맡음, 끝냄 {RolesDone}, 길 막힘 {StuckReleases}, 도주 {FleeReleases}, 대기 포기 {WaitReleases}";
+            $"역할 {Claims}회 맡음, 끝냄 {RolesDone}, 길 막힘 {StuckReleases}, 도주 {FleeReleases}, 대기 포기 {WaitReleases}, "
+            + $"배터리 {PickedBatteries}개·캔 {PickedCans}개 주움, 캔 사용 {CansUsed}회, 배터리 교체 {Reloads}회";
+
+        public void CountPickup(bool can)
+        {
+            if (can)
+            {
+                PickedCans++;
+            }
+            else
+            {
+                PickedBatteries++;
+            }
+        }
+
+        public void CountCanUsed()
+        {
+            CansUsed++;
+        }
+
+        public void CountReload()
+        {
+            Reloads++;
+        }
 
         public int AliveBots
         {
