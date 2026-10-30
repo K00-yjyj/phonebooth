@@ -116,6 +116,7 @@
 | 방 등장 규칙 `RoomCatalog.RoomRules`·`MinMissionSpots` | 맵 생성 → 기믹·미션 | 일반 방마다 뽑힐 확률(`Weight`)·맵당 최소(`MinPerMap`)·최대(`MaxPerMap`, 0이면 제한 없음)를 정한다. 목록에 없는 방은 확률 1, 제한 없음이다. 맵 전체 미션 자리(`MissionSpawnPoint` + 방 전용 미션 자리)가 `MinMissionSpots`보다 적거나 최소 개수를 못 채우면 그 배치를 버리고 다음 시도로 다시 만든다. `RoomCatalog_Horror`: `ValveRoom_A`·`ValveRoom_Mission` 최대 1개씩, `GlassMazeRoom_A` 정확히 1개, 미션 자리 13개 이상(마지막 단계 미션 8개와 추가 단말기 최대 5곳, S15P31E107-334). 기존 `RoomCatalog`는 규칙이 없어 예전과 같다. | S15P31E107-289 |
 | Modular Horror Kit 메시 Read/Write | 맵 생성 → 괴물 NavMesh | 생성기는 게임 시작 때 충돌체로 NavMesh를 굽는데, 메시 충돌체의 Read/Write가 꺼져 있으면 그 충돌체가 빠진다(빌드에서는 굽기 실패). 키트는 Git에 있으므로 자동 설정 대신 메시 충돌체를 쓰는 모델 17개의 `.fbx.meta`에서 Read/Write를 켰다. 키트의 다른 모델에 메시 충돌체를 붙이면 같은 설정을 켠다. | S15P31E107-289 |
 | 호러 계단실 `HorrorKit/Rooms/Stairwell_A`의 경사판 | 맵 생성 → 플레이어·괴물 | 키트 계단(`Steel_ladder`)은 디딤판 사이가 뚫려 괴물 NavMesh가 끊기므로 충돌체를 지우고 겉모습만 둔다. 실제로 밟는 면은 보이지 않는 경사판(`Stairs Ramp`)과 양옆 막이다(약 34도, 1층 → 4.5m 층계참 → 9m 층계참). 계단 위치를 바꾸면 경사판도 같이 맞추고 1층 문 ↔ 2층 문 NavMesh 경로를 다시 확인한다. | S15P31E107-289 |
+| 매치 로그 `MatchRecorder`, `ElevatorSync.ResultsShown`, `POST /telemetry/matches` | 네트워크·백엔드 → 괴물 AI 학습 | 서버가 괴물 스폰 뒤 `MonsterBrain`의 `NoiseHeard`·`RoomChecked`·`ChaseStarted`·`TargetHit`·`TargetKilled`·`VentEntered`·`VentExited`와 `State`·`Chased`, `MonsterTarget.Active`, `NoiseEvents`, `MissionDirector.CompletedChanged`를 읽어 기록한다. 이 이벤트·속성의 이름이나 의미를 바꾸면 `MatchRecorder`도 함께 고친다. 형식·설정·서버 저장 위치는 `docs/development/match-telemetry.md`. | S15P31E107-370 |
 
 ### 상호작용 안내 자동 연동 (S15P31E107-259, S15P31E107-275)
 
@@ -211,18 +212,6 @@ E 확대 중에만 TelephoneDisplayView의 1400×850 가로 지도와 로컬 카
 
 `Scenes/Sandbox/PhoneBoothTest.unity`와 `Scripts/Testing/PhoneBoothTestMap.cs`는 맵 생성 없이 두 부스의 문·수화기·지도·통화를 확인하기 위한 임시 검증용이다. 실제 게임 맵에서 같은 Host/Client 검증을 안정적으로 수행할 수 있게 되면 두 파일과 테스트 씬의 Build Settings 등록을 함께 제거한다.
 
-## 동시 재가동 (S15P31E107-316)
-
-- 교환기와 재가동을 함께 등록할 때 TelephoneScreen/전화기 프리팹은 `_memoPrefab`과 `_deviceFocusPrefab`을 모두 유지한다. 전화 종료 시 두 화면 상태를 함께 정리한다. Frontend 번역은 기존 키 ID를 보존하고, MissionSettings와 DefaultNetworkPrefabs에는 두 기능의 항목을 모두 남긴다. 교환기 MR !162 반영 후 af38a46 기준 통합 검증은 [재가동 문서](synchronized-restart.md)에 기록했다.
-
-- RestartDisplay는 준비 비트·FirstSide·Deadline·RestartWindow를 읽는 표시 전용 컴포넌트다. 금속 테두리와 7세그먼트 전자 화면은 RestartDisplayBuilder가 생성한다. 기존 성공 판정/전화/플레이어 입력 계약은 유지한다. 준비·카운트다운·완료와 한영 표시 검증은 [동시 재가동 문서](synchronized-restart.md)의 최신 항목을 따른다.
-
-- SynchronizedRestartMission은 서로 다른 층 전화부스 옆 벽에 전력형/압력형 RestartDevice를 배치한다. 준비 네 단계 뒤 서로 다른 생존 플레이어가 기본 5초 안에 각 재가동을 눌러야 한다. 시간 초과·첫 작업자 이탈은 시도만 초기화하고 준비를 유지한다.
-- RestartDevicePlacement는 실제 벽 표면·설치 폭·문 앞 통로를 검사한다. 장치는 부스 로컬 X 1.8 m 옆 실제 벽에 고정하며, 벽 고정판과 천장 방향 덕트/관을 연결한다. 문 앞의 받침대나 독립 프레임은 사용하지 않는다.
-- TelephoneDeviceFocus의 ‘통화 유지하고 이동’은 문을 열고 원래 카메라·이동을 복구한다. 수리는 월드의 RestartControl과 기존 공통 타기팅·입력·안내를 사용한다. FirstPersonPlayerController의 별도 조작 분기는 없다.
-- TelephoneBooth.CanUse는 해당 장치가 연결된 전화기의 현재 소유자에게만 문 앞/옆 작업 범위를 추가한다. 바깥에서 수화기를 받지 못하며, 일반 전화기의 범위는 기존대로다. 작업 범위를 벗어나면 서버가 통화를 종료한다. ESC 메뉴·죽음·종료 시 입력 상태를 복구한다.
-- Factory Escape/Missions/Build Synchronized Restart로 프리팹·통화 중 이동 UI·한영 문구·네트워크/미션 등록을 재생성한다. 판당 최대 1개, 최소 인원 2명이다. RepairDeviceArt는 314 브랜치와 동일 소스/meta GUID다.
-- 벽 배치와 테스트 범위는 [동시 재가동 문서](synchronized-restart.md)를 따른다. 두 장치는 로컬 생성 맵에서 문 회전/캐릭터 왕복/수화기 유지/공통 대상 선택/RPC를 검증했다. 같은 PC의 Editor 호스트와 별도 Windows 클라이언트에서 실제 마이크 음성 수신·재생 출력, 통화 유지 이동, 준비·재가동 완료 1회 동기화, 5초 시간 초과 후 재시도, 재통화·구역 이탈 종료를 확인했다. 서로 다른 PC·인터넷 지연·실제 키보드 입력·여러 맵 시드는 아직 검증하지 않았다.
 ## 교환기 복구 (S15P31E107-314)
 
 - 플러그를 잡은 작업자와 선 번호는 SwitchboardPanel 서버 상태다. 기본 상호작용으로 뽑기/돌려놓기/단자 연결을 처리하며 HUD도 같은 상태를 읽는다. 손 모델 없이 기존 플러그·케이블만 시선을 따라 움직이고 원격 위치는 기존 플레이어 시선 동기화를 사용한다. 원본 플레이어 프리팹/애니메이션은 수정하지 않는다. 패널 여백·배선 이동 검증은 [교환기 문서](switchboard-repair.md)의 최신 항목을 따른다.
@@ -236,10 +225,15 @@ E 확대 중에만 TelephoneDisplayView의 1400×850 가로 지도와 로컬 카
 
 ## 장치 상태 피드백 (S15P31E107-350)
 
-- 승인한 수리·보안 코드·교환기·재가동 A/B에 전용 Feedback 재질과 외형을 적용한다. 5종 6개 기존 프리팹의 GUID·등록 참조를 유지한다. 생성 메뉴는 `Factory Escape/Missions/Apply Five Device Feedback Designs`다. 세부 동작·재현 범위는 [장치 피드백 문서](device-feedback.md)를 따른다.
-- RepairProgressDisplay와 RestartDeviceMotion은 기존 동기화 상태를 읽는 표시 컴포넌트다. 수리 기여도·입력 키·괴물 청각 설정·배치 필터는 변경하지 않는다. 새 접속자는 현재 모션 상태로 바로 표시한다.
-- 교환기 자유 끝은 도형 고정점에서 늘어진 절단면이며 연결된 선도 다시 잡아 뽑을 수 있다. 네 선이 찼을 때만 전체 정답을 판정한다. 오답은 빨간 표시와 날카로운 세 번 경고음, 서버 Alarm 소음 한 번이다. 잠금과 30m Alarm 청각 반경은 기존 설정을 따른다. 연결된 개별 선은 전체가 맞기 전까지 녹색으로 표시하지 않는다.
-- A/B 조작은 배정된 두 전화기의 실제 상호 통화와 서로 다른 수화기 소유자를 요구한다. 해당 수화기를 든 플레이어만 자기 장치를 조작한다. 클라이언트 가용성·안내와 서버 양쪽에서 검사한다. 통화 해제는 진행 중인 첫 누름 시도만 취소한다.
-- 네 준비 뒤 첫 누름부터 기존 5초가 시작된다. 양쪽 화면의 준비·누른 쪽·남은 시간·누르기 안내와 물리 버튼 링이 이를 표시한다. 시간 초과 후 준비 상태는 유지한다.
-- 경고음·기계 체결음·잔압 배출음은 이 작업에서 합성한 mono WAV다. AudioVolumeBinding의 Effects 설정을 적용한다. 다른 기믹의 경보 클립과 음량은 변경하지 않는다.
-- 후속 외형은 황갈색 녹 바탕을 줄이고 올리브 도장·회색 철재·탁한 황동을 사용한다. 외함은 `Feedback housing`으로 정적 결합에서 제외한다. 교환기 끝은 짧은 구리 절단면과 가닥 3개로 줄이고 상태창의 A/B 접두사는 제거한다. 임시 PaletteFixture와 카메라 캡처는 시각 확인용이며 운영 배치·통화 조건을 바꾸지 않는다.
+- 수리·보안 코드·교환기 3종의 4개 프리팹에 올리브 도장·회색 철재·탁한 황동을 적용한다. 생성 메뉴는 `Factory Escape/Missions/Apply Device Feedback Designs`다. 세부 동작·검증 도구는 [장치 피드백 문서](device-feedback.md)를 따른다.
+- 수리 실린더는 서버 진행도를 따라 초록색으로 채워진다. 교환기 자유 끝은 짧은 구리 가닥 3개이며 네 선이 찼을 때만 전체 정답을 판정한다. 오답은 빨간 표시·고음 세 번·서버 Alarm 소음 한 번이다. 잠금과 30m Alarm 반경은 기존 설정을 따른다.
+
+### 장치 시안 후속 (S15P31E107-361)
+
+사용자 승인 범위는 수리·보안 코드·교환기의 외형·재질·표시 보정이다. 기존 프리팹 GUID와 NetworkObject 식별, 입력·서버 판정은 유지한다. 교환기 원형 전선 메시는 기존 연결 곡선을 시각화한다.
+
+임시 A/B 테스트장, 전용 검사 스크립트와 캡처는 로컬에만 보관한다. 테스트 씬·빌드 설정·괴물 중지 설정은 커밋하지 않는다.
+
+사용자 요청에 따라 재가동 장치의 구현·전용 에셋·미션 및 네트워크 등록·전용 번역과 전화 이동 UI를 제거한다. 괴물·학습 코드와 데이터·모델은 수정하지 않는다. 변경하지 않은 `TrainingMatch`의 타입 참조를 위해 `SynchronizedRestartMission`의 추상 선언만 유지한다. 이 선언은 동작·프리팹·배치 항목이 없으며 생성할 수 없다. 학습에서도 공용 MissionSettings에 등록된 나머지 미션만 선택한다.
+
+검증 범위와 재생성 방법은 [장치 피드백 문서](device-feedback.md)를 따른다. 학습 반복 실행과 모델 성능은 검증 범위에 포함하지 않는다.

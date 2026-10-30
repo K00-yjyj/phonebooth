@@ -49,6 +49,10 @@ services:
     secrets:
       - db_password
 
+    # 게임 호스트가 올린 매치 로그(괴물 AI 학습용). 서버 telemetry/<UTC 날짜>/ 에 쌓인다.
+    volumes:
+      - ./telemetry:/app/data/telemetry
+
     ports:
       - "8080:8080"
 

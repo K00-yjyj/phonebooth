@@ -27,8 +27,9 @@ namespace FactoryEscape.Audio
         private const float FootstepPitchMinimum = 0.92f;
         private const float FootstepPitchMaximum = 1.08f;
         private const float RunPitchScale = 1.1f;
-        private const float WalkVolume = 0.55f;
-        private const float RunVolume = 0.85f;
+        private const float WalkVolume = 0.65f;
+        private const float RunVolume = 0.95f;
+        private const float RemoteSprintSpeed = 4f;
 
         [Header("Player State")]
         [SerializeField]
@@ -75,6 +76,7 @@ namespace FactoryEscape.Audio
         private PlayerHealth _health;
         private Inventories _inventories;
         private AudioSource _worldSource;
+        private AudioSource _footstepSource;
         private AudioSource _localSource;
         private AudioSource _breathingSource;
 
@@ -104,6 +106,9 @@ namespace FactoryEscape.Audio
             _wasDead = _health.IsDead;
 
             _worldSource = CreateSource("PlayerSfxWorld", 1f);
+            _footstepSource = CreateSource("PlayerSfxFootsteps", 1f);
+            _footstepSource.minDistance = 1.5f;
+            _footstepSource.maxDistance = 24f;
             _localSource = CreateSource("PlayerSfxLocal", 0f);
             _breathingSource = CreateSource("PlayerSfxBreathing", 1f);
         }
@@ -187,32 +192,56 @@ namespace FactoryEscape.Audio
 
             Vector3 step = position - _lastFootstepPosition;
             _lastFootstepPosition = position;
-
-            // 앉으면 소음도 발소리도 없다. 죽었거나 멈춰 있을 때도 마찬가지.
-            if (_health.IsDead || _controller.IsCrouching || !_controller.IsMoving)
-            {
-                _distanceSinceFootstep = 0f;
-                return;
-            }
-
-            // 순간이동(스폰, 엘리베이터 이동)은 걸은 것으로 치지 않는다.
             step.y = 0f;
             float moved = step.magnitude;
+
+            // 순간이동(스폰, 엘리베이터 이동)은 걸은 것으로 치지 않는다.
             if (moved > TeleportStepDistance)
             {
                 _distanceSinceFootstep = 0f;
                 return;
             }
 
+            // 앉으면 소음도 발소리도 없다. 죽었을 때도 마찬가지.
+            if (_health.IsDead || _controller.IsCrouching)
+            {
+                _distanceSinceFootstep = 0f;
+                return;
+            }
+
+            bool sprinting;
+            if (_networkObject.IsOwner)
+            {
+                if (!_controller.IsMoving)
+                {
+                    _distanceSinceFootstep = 0f;
+                    return;
+                }
+
+                sprinting = _controller.IsSprinting;
+            }
+            else
+            {
+                // IsMoving과 IsSprinting은 로컬 입력 상태라 원격 플레이어에는 복제되지 않는다.
+                // 원격 피어에서는 NetworkTransform으로 받은 실제 이동 거리와 속도로 판정한다.
+                if (moved <= Mathf.Epsilon)
+                {
+                    return;
+                }
+
+                float speed = Time.deltaTime > 0f ? moved / Time.deltaTime : 0f;
+                sprinting = speed >= RemoteSprintSpeed;
+            }
+
             _distanceSinceFootstep += moved;
-            float stride = _controller.IsSprinting ? RunStrideDistance : WalkStrideDistance;
+            float stride = sprinting ? RunStrideDistance : WalkStrideDistance;
             if (_distanceSinceFootstep < stride)
             {
                 return;
             }
 
             _distanceSinceFootstep %= stride;
-            PlayFootstep(_controller.IsSprinting);
+            PlayFootstep(sprinting);
         }
 
         private void PlayFootstep(bool sprinting)
@@ -226,16 +255,16 @@ namespace FactoryEscape.Audio
 
             _lastFootstepIndex = index;
             AudioClip clip = _footstepClips[index];
-            if (_worldSource == null || clip == null)
+            if (_footstepSource == null || clip == null)
             {
                 return;
             }
 
             // 발소리는 같은 녹음이라 음높이를 조금씩 흔들어 준다. 뛰면 더 세고 조금 높게.
             float pitch = Random.Range(FootstepPitchMinimum, FootstepPitchMaximum);
-            _worldSource.pitch = sprinting ? pitch * RunPitchScale : pitch;
-            _worldSource.PlayOneShot(clip, sprinting ? RunVolume : WalkVolume);
-            _worldSource.pitch = 1f;
+            _footstepSource.pitch = sprinting ? pitch * RunPitchScale : pitch;
+            _footstepSource.PlayOneShot(clip, sprinting ? RunVolume : WalkVolume);
+            _footstepSource.pitch = 1f;
         }
 
         private void UpdateMonsterEncounter()

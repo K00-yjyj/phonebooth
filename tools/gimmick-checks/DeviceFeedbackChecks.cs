@@ -62,7 +62,6 @@ public static class DeviceFeedbackChecks
         string[] paths = {
             "RepairStation.prefab", "SecurityKeypad.prefab",
             "Switchboard/SwitchboardMission.prefab", "Switchboard/SwitchboardRemote.prefab",
-            "SynchronizedRestart/RestartDevice.prefab", "SynchronizedRestart/RestartPressureDevice.prefab"
         };
         foreach (var path in paths)
         {
@@ -102,73 +101,14 @@ public static class DeviceFeedbackChecks
         Check(hashes.All(h=>h!=0) && hashes.Distinct().Count()==hashes.Length,"all registered prefab hashes unique",checks);
         return new { count=checks.Count, prefabs=paths.Length };
     }
-
-    public static async Task<object> PaletteFixture()
-    {
-        for(int i=0;i<100 && (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name!="Gameplay" || NetworkManager.Singleton.LocalClient.PlayerObject==null || TelephoneBooth.All.Count==0);i++)
-            await Task.Delay(150);
-        if(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name!="Gameplay" || NetworkManager.Singleton.LocalClient.PlayerObject==null)
-            throw new Exception("Boot a local Gameplay host before creating the visual fixture.");
-        if (GameObject.Find("Palette repair") != null) return "palette fixture already exists";
-        RestartFixture();
-        var restart=Mission.All.OfType<SynchronizedRestartMission>().Single(m=>Vector3.Distance(m.transform.position,new Vector3(300,0,300))<.01f);
-        restart.StopAllCoroutines();
-        foreach(var existing in RestartDevice.All.Where(d=>d.name.StartsWith("Palette restart",StringComparison.Ordinal)).ToArray())
-            existing.NetworkObject.Despawn(true);
-        var devices=(RestartDevice[])Field(restart,"_devices");
-        for(int side=0;side<2;side++)
-        {
-            string path="Assets/_Project/Prefabs/Missions/SynchronizedRestart/"+(side==0?"RestartDevice":"RestartPressureDevice")+".prefab";
-            var device=UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<RestartDevice>(path),new Vector3(313+side*3,0,300),Quaternion.identity);
-            device.name="Palette restart "+side;
-            device.NetworkObject.Spawn(true);
-            var phone=TelephoneBooth.All.Single(p=>Vector3.Distance(p.transform.position,new Vector3(300,side*9,300))<.01f);
-            typeof(RestartDevice).GetMethod("Bind",Private).Invoke(device,new object[]{restart,phone,side});
-            devices[side]=device;
-        }
-        foreach (var wall in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Where(t=>t.name.StartsWith("Wall_Part DeviceFeedback",StringComparison.Ordinal)))
-        {
-            wall.position = new Vector3(310, wall.position.y+1f, 300.23f);
-            wall.localScale = new Vector3(40, 5, .2f);
-            wall.GetComponent<Renderer>().sharedMaterial=AssetDatabase.LoadAssetAtPath<Material>("Assets/ThirdParty/MODULAR_HORROR_ASSET/Textures/Other_TExtures/concrete-grub/concrete-grub.mat");
-        }
-        foreach (var floor in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Where(t=>t.name.StartsWith("DeviceFeedback floor",StringComparison.Ordinal)))
-        {
-            floor.position = new Vector3(310, floor.position.y, 301);
-            floor.localScale = new Vector3(40, .2f, 14);
-        }
-        string[] prefabs={"RepairStation", "SecurityKeypad", "Switchboard/SwitchboardMission"};
-        string[] names={"repair", "securitycode", "switchboard"};
-        for(int i=0;i<prefabs.Length;i++)
-        {
-            var prefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Missions/"+prefabs[i]+".prefab");
-            var instance=UnityEngine.Object.Instantiate(prefab,new Vector3(304+i*3,0,300),Quaternion.identity);
-            instance.name="Palette "+names[i];
-            var mission=instance.GetComponent<Mission>();
-            if(mission.ExtraSpotCount>0)
-                typeof(Mission).GetMethod("AssignExtraSpots",Private).Invoke(mission,new object[]{new[]{new Pose(new Vector3(310,9,300),Quaternion.identity)}});
-            instance.GetComponent<NetworkObject>().Spawn(true);
-        }
-        Physics.SyncTransforms();
-        Player.enabled=false;
-        return "runtime visual fixture only; game settings and scene assets unchanged";
-    }
-
     public static async Task<object> Show(string kind, int side = 0)
     {
         foreach(var monster in UnityEngine.Object.FindObjectsByType<FactoryEscape.Monster.MonsterBrain>(FindObjectsSortMode.None)) monster.gameObject.SetActive(false);
         Transform target;
-        if(kind == "restart") target=GameObject.Find("Palette restart "+side)?.transform ?? RestartDevice.All.Single(d=>d.Side==side).transform;
-        else if(GameObject.Find("Palette "+kind.ToLowerInvariant()) is {} palette) target=palette.transform;
+        if(GameObject.Find("Palette "+kind.ToLowerInvariant()) is {} palette) target=palette.transform;
         else if(kind == "switchboard") target=UnityEngine.Object.FindObjectsByType<SwitchboardPanel>(FindObjectsSortMode.None)[side].transform;
         else target=Mission.All.First(m=>m.GetType().Name.Contains(kind,StringComparison.OrdinalIgnoreCase)).transform;
-        if(kind=="restart" && RestartDevice.All.Single(d=>d.Side==side).CallConnected)
-        {
-            var phone=TelephoneBooth.All.Single(p=>RestartDevice.All.Single(d=>d.Side==side).BelongsTo(p));
-            Move(phone.transform.TransformPoint(new Vector3(1.55f,.18f,1.95f)),target.position+Vector3.up*1.42f);
-            Player.GetComponentInChildren<Camera>(true).fieldOfView=76;
-        }
-        else Move(target.position - target.forward * 3.2f + Vector3.up * .08f, target.position + Vector3.up * 1.5f);
+        Move(target.position - target.forward * 3.2f + Vector3.up * .08f + target.right * .48f, target.position + Vector3.up * 1.5f);
         if (Flashlights.Instance.GetCharge(Player.OwnerClientId)<.5f)
             typeof(Flashlights).GetMethod("RestoreCharge",Private).Invoke(Flashlights.Instance,new object[]{Player.OwnerClientId,1f});
         if (!Flashlights.Instance.IsOn(Player.OwnerClientId))
@@ -279,139 +219,6 @@ public static class DeviceFeedbackChecks
         await Task.Delay(400);
         return new {network.IsConnectedClient,network.LocalClientId,frame=Time.frameCount};
     }
-
-    public static async Task<object> EnterRestartPhone(int side)
-    {
-        var device=RestartDevice.All.Single(d=>d.Side==side);
-        var phone=TelephoneBooth.All.Single(p=>device.BelongsTo(p));
-        Move(phone.transform.TransformPoint(new Vector3(0,.18f,.15f)),phone.transform.position+Vector3.up*1.5f-phone.transform.forward);
-        await Task.Delay(1000);
-        phone.Interact(Player);
-        for(int wait=0;wait<30 && phone.Holder!=Player.OwnerClientId;wait++) await Task.Delay(100);
-        if(phone.Holder!=Player.OwnerClientId) throw new Exception("Receiver not acquired by local player at side "+side);
-        return new {side,phone.Holder,phone.State,device.CallConnected,frame=Time.frameCount};
-    }
-
-    public static object RestartFixture()
-    {
-        if(GameObject.Find("DeviceFeedbackFixture")!=null) return "fixture already exists";
-        var root=new GameObject("DeviceFeedbackFixture");
-        var wallMaterial=UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)
-            .First(r=>r.name.StartsWith("Wall_Part",StringComparison.Ordinal)).sharedMaterial;
-        for(int side=0;side<2;side++)
-        {
-            float y=side*9f;
-            var floor=GameObject.CreatePrimitive(PrimitiveType.Cube);
-            floor.name="DeviceFeedback floor "+side;
-            floor.transform.SetParent(root.transform);
-            floor.transform.position=new Vector3(302,y-.10f,303);
-            floor.transform.localScale=new Vector3(10,.20f,9);
-            floor.GetComponent<Renderer>().sharedMaterial=wallMaterial;
-            var wall=GameObject.CreatePrimitive(PrimitiveType.Cube);
-            wall.name="Wall_Part DeviceFeedback "+side;
-            wall.transform.SetParent(root.transform);
-            wall.transform.position=new Vector3(302,y+1.5f,299.6f);
-            wall.transform.localScale=new Vector3(10,3,.2f);
-            wall.GetComponent<Renderer>().sharedMaterial=wallMaterial;
-        }
-        Physics.SyncTransforms();
-        if(!NetworkManager.Singleton.IsServer) return "matching client geometry ready";
-        var phonePrefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Telephone/TelephoneBooth.prefab");
-        for(int side=0;side<2;side++)
-        {
-            var phone=UnityEngine.Object.Instantiate(phonePrefab,new Vector3(300,side*9,300),Quaternion.identity);
-            phone.GetComponent<NetworkObject>().Spawn(true);
-        }
-        var entry=AssetDatabase.LoadAssetAtPath<MissionSettings>("Assets/_Project/Data/Missions/MissionSettings.asset").Missions
-            .Single(e=>e.Prefab.GetComponent<SynchronizedRestartMission>()!=null);
-        var instance=UnityEngine.Object.Instantiate(entry.Prefab,new Vector3(300,0,300),Quaternion.identity);
-        typeof(Mission).GetMethod("AssignExtraSpots",Private).Invoke(instance.GetComponent<Mission>(),new object[]{new[]{new Pose(new Vector3(300,9,300),Quaternion.identity)}});
-        instance.Spawn(true);
-        return "paired real network prefabs spawned in isolated two-floor fixture";
-    }
-
-    public static object DialRestartPartner(int side)
-    {
-        var own=TelephoneBooth.All.Single(p=>RestartDevice.All.Single(d=>d.Side==side).BelongsTo(p));
-        var peer=TelephoneBooth.All.Single(p=>RestartDevice.All.Single(d=>d.Side!=side).BelongsTo(p));
-        own.RequestDial(peer);
-        return new {own=own.State,peer=peer.State};
-    }
-
-    public static async Task<object> PrepareRestart(int side)
-    {
-        var checks=new List<string>();
-        var device=RestartDevice.All.Single(d=>d.Side==side);
-        var mission=device.Mission;
-        var phone=TelephoneBooth.All.Single(p=>device.BelongsTo(p));
-        Check(device.CallConnected,"paired call really connected "+side,checks);
-        var focus=(TelephoneDeviceFocus)Field(phone.GetComponentInChildren<TelephoneScreen>(true),"_deviceFocus");
-        focus.StartWalking();
-        await Task.Delay(250);
-        Move(phone.transform.TransformPoint(new Vector3(1.55f,.18f,1.35f)),device.transform.position+Vector3.up*1.4f);
-        await Task.Delay(250);
-        Check(phone.Holder==Player.OwnerClientId,"receiver retained beside device "+side,checks);
-        var controls=(RestartControl[])Field(device,"_controls");
-        Check(!device.CanUse(Player,1) && !device.CanUse(Player,2),"order and early restart rejected "+side,checks);
-        var motion=device.GetComponent<RestartDeviceMotion>();
-        var first=(Transform)Field(motion,"_firstControl");
-        var second=(Transform)Field(motion,"_secondControl");
-        var firstBefore=first.localRotation;
-        var secondBefore=second.localPosition;
-        for(int step=0;step<2;step++)
-        {
-            var collider=controls[step].GetComponent<Collider>();
-            var camera=Player.GetComponentInChildren<Camera>(true);
-            var direction=collider.bounds.center-camera.transform.position;
-            Player.transform.rotation=Quaternion.LookRotation(new Vector3(direction.x,0,direction.z));
-            float pitch=-Mathf.Atan2(direction.y,new Vector2(direction.x,direction.z).magnitude)*Mathf.Rad2Deg;
-            typeof(FirstPersonPlayerController).GetField("_pitch",Private).SetValue(Player,pitch);
-            Player.FlashlightAimTransform.localRotation=Quaternion.Euler(pitch,0,0);
-            Physics.SyncTransforms();
-            Check(InteractionTargeting.CanReach(Player,Player.transform.position+Vector3.up*1.5f,collider,out _),"server reach actual control "+side+"/"+step,checks);
-            Check(Player.FindInteractionCollider()==collider,"common targeting matches control "+side+"/"+step,checks);
-            Check(device.CanUse(Player,step),"call operator can use "+side+"/"+step,checks);
-            device.Use(Player,step);
-            await Task.Delay(180);
-            Check((mission.Preparations&(1<<(side*2+step)))!=0,"RPC preparation replicated "+side+"/"+step,checks);
-            if(step==0) Check(Quaternion.Angle(firstBefore,first.localRotation)>1,"first control actually moving "+side,checks);
-            await Task.Delay(1150);
-        }
-        if(side==0)
-        {
-            Check(Mathf.Abs(Mathf.DeltaAngle(first.localEulerAngles.z,90))<.1f,"isolator reaches OFF",checks);
-            Check(Mathf.Abs(second.localPosition.z-secondBefore.z+.08f)<.001f,"fuse seats by eight centimetres",checks);
-        }
-        else
-        {
-            var needle=(Transform)Field(motion,"_needle");
-            var coolant=(Transform)Field(motion,"_coolant");
-            Check(Mathf.Abs(Mathf.DeltaAngle(needle.localEulerAngles.z,125))<.1f,"pressure needle reaches zero",checks);
-            Check(Mathf.Abs(coolant.localScale.y-1)<.001f,"coolant fills sight glass",checks);
-        }
-        return new {checks,preparations=mission.Preparations,frame=Time.frameCount};
-    }
-
-    public static async Task<object> PressRestart(int side)
-    {
-        var device=RestartDevice.All.Single(d=>d.Side==side);
-        var controls=(RestartControl[])Field(device,"_controls");
-        var control=controls[2].GetComponent<Collider>();
-        var camera=Player.GetComponentInChildren<Camera>(true);
-        var direction=control.bounds.center-camera.transform.position;
-        Player.transform.rotation=Quaternion.LookRotation(new Vector3(direction.x,0,direction.z));
-        float pitch=-Mathf.Atan2(direction.y,new Vector2(direction.x,direction.z).magnitude)*Mathf.Rad2Deg;
-        typeof(FirstPersonPlayerController).GetField("_pitch",Private).SetValue(Player,pitch);
-        Player.FlashlightAimTransform.localRotation=Quaternion.Euler(pitch,0,0);
-        Physics.SyncTransforms();
-        if(!InteractionTargeting.CanReach(Player,Player.transform.position+Vector3.up*1.5f,control,out _)) throw new Exception("Restart button occluded");
-        bool available=device.CanUse(Player,2);
-        device.Use(Player,2);
-        await Task.Delay(150);
-        var mission=device.Mission;
-        return new {available,mission.Preparations,mission.FirstSide,mission.Deadline,mission.IsCompleted,frame=Time.frameCount};
-    }
-
     public static async Task<object> Keypad()
     {
         var checks=new List<string>();
@@ -455,6 +262,11 @@ public static class DeviceFeedbackChecks
     public static async Task<object> KeypadCorrect()
     {
         var mission=Mission.All.OfType<SecurityCodeMission>().Single();
+        Move(mission.transform.position-mission.transform.forward*1.4f+Vector3.up*.08f,mission.transform.position+Vector3.up*1.4f);
+        await Task.Delay(350);
+        for(int wait=0; wait<200 && mission.IsLocked; wait++) await Task.Delay(100);
+        if(mission.IsLocked || !mission.CanUse(Player)) throw new Exception("Keypad still unavailable after lock wait");
+        mission.Use(Player,KeypadButton.Key.Clear,0);
         foreach(char digit in mission.Code.ToString())
         {
             mission.Use(Player,KeypadButton.Key.Digit,digit-'0');
@@ -471,8 +283,8 @@ public static class DeviceFeedbackChecks
         LocalizationSettings.SelectedLocale=LocalizationSettings.AvailableLocales.Locales.Single(l=>l.Identifier.Code==locale);
         await Task.Delay(700);
         var texts=UnityEngine.Object.FindObjectsByType<TMP_Text>(FindObjectsSortMode.None)
-            .Where(t=>t.GetComponentInParent<RepairProgressDisplay>()!=null || t.GetComponentInParent<RestartDevice>()!=null
-                || t.GetComponentInParent<SecurityCodeMission>()!=null || t.GetComponentInParent<SwitchboardPanel>()!=null).ToArray();
+            .Where(t=>t.GetComponentInParent<RepairProgressDisplay>()!=null
+                || t.GetComponentInParent<SecurityCodeMission>()!=null || t.GetComponentInParent<SwitchboardPanel>()!=null).Where(t=>t.isActiveAndEnabled).ToArray();
         var missing=new List<string>();
         foreach(var text in texts)
         {
@@ -489,13 +301,13 @@ public static class DeviceFeedbackChecks
     public static object CleanUnusedMeshes()
     {
         var candidates=System.IO.File.ReadAllLines("../outputs/device-feedback-implemented/generated-mesh-candidates.txt");
-        string[] prefabs={"RepairStation","SecurityKeypad","Switchboard/SwitchboardMission","Switchboard/SwitchboardRemote",
-            "SynchronizedRestart/RestartDevice","SynchronizedRestart/RestartPressureDevice"};
+        string[] prefabs={"RepairStation","SecurityKeypad","Switchboard/SwitchboardMission","Switchboard/SwitchboardRemote"};
         var dependencies=new HashSet<string>(AssetDatabase.GetDependencies(prefabs.Select(p=>"Assets/_Project/Prefabs/Missions/"+p+".prefab").ToArray(),true));
         var deleted=new List<string>();
         foreach(var candidate in candidates)
         {
             if(!candidate.StartsWith("Assets/_Project/Art/Models/CoreMissions/",StringComparison.Ordinal) || !candidate.EndsWith(".asset",StringComparison.Ordinal)) throw new Exception("Unexpected cleanup path "+candidate);
+            if(!System.IO.File.Exists(candidate)) continue;
             if(!dependencies.Contains(candidate))
             {
                 if(!AssetDatabase.DeleteAsset(candidate)) throw new Exception("Could not delete unused generated mesh "+candidate);
@@ -528,87 +340,5 @@ public static class DeviceFeedbackChecks
         }
         Check(panel.Repaired,"four correct connections complete panel",checks);
         return new {checks,client=NetworkManager.Singleton.LocalClientId,side,frame=Time.frameCount};
-    }
-
-    public static object RestartSnapshot()
-    {
-        var mission=Mission.All.OfType<SynchronizedRestartMission>().Single();
-        return new {mission.Preparations,mission.FirstSide,mission.Deadline,mission.IsCompleted,
-            completed=MissionDirector.Instance.Completed,frame=Time.frameCount,
-            devices=RestartDevice.All.Select(d=> {
-                var display=(RestartDisplay)Field(d,"_display");
-                return new {d.Side,d.CallConnected,state=((TMP_Text)Field(display,"_state")).text,
-                    channels=((TMP_Text)Field(display,"_channels")).text,footer=((TMP_Text)Field(display,"_footer")).text};
-            }).ToArray()};
-    }
-
-    public static async Task<object> RestartTimeout()
-    {
-        var checks=new List<string>();
-        var mission=Mission.All.OfType<SynchronizedRestartMission>().Single();
-        double pressedAt=NetworkManager.Singleton.ServerTime.Time;
-        await PressRestart(0);
-        Check(mission.FirstSide==0,"first press starts server window",checks);
-        double deadline=mission.Deadline;
-        Check(Math.Abs(deadline-pressedAt-5)<.1,"five seconds from first press",checks);
-        await Task.Delay(1000);
-        Check(mission.FirstSide==0,"attempt remains active before deadline",checks);
-        await Task.Delay(4300);
-        Check(mission.FirstSide==-1 && mission.Deadline==0,"attempt expires after real five seconds",checks);
-        Check(mission.Preparations==15 && !mission.IsCompleted,"timeout preserves preparation without completion",checks);
-        Check(RestartDevice.All.All(d=>d.CallConnected),"timeout retains actual call",checks);
-        return new {checks,frame=Time.frameCount};
-    }
-
-    public static object RestartGuards()
-    {
-        var checks=new List<string>();
-        var mission=Mission.All.OfType<SynchronizedRestartMission>().Single();
-        foreach(var device in RestartDevice.All)
-        {
-            Check(!device.CallConnected,"call initially disconnected "+device.Side,checks);
-            for(int step=0;step<3;step++)
-            {
-                Check(!device.CanUse(Player,step),"no-call use blocked "+device.Side+"/"+step,checks);
-                typeof(RestartDevice).GetMethod("OperateRpc",Private).Invoke(device,new object[]{step,default(RpcParams)});
-            }
-        }
-        Check(mission.Preparations==0 && mission.FirstSide==-1,"server rejects direct no-call RPCs",checks);
-        return new {checks};
-    }
-
-    public static async Task<object> HangUpRestart(int side)
-    {
-        var device=RestartDevice.All.Single(d=>d.Side==side);
-        var phone=TelephoneBooth.All.Single(p=>device.BelongsTo(p));
-        phone.Interact(Player);
-        await Task.Delay(500);
-        return RestartSnapshot();
-    }
-
-    public static async Task<object> ResumeRestart(int side)
-    {
-        var device=RestartDevice.All.Single(d=>d.Side==side);
-        var phone=TelephoneBooth.All.Single(p=>device.BelongsTo(p));
-        ((TelephoneDeviceFocus)Field(phone.GetComponentInChildren<TelephoneScreen>(true),"_deviceFocus")).StartWalking();
-        await Task.Delay(250);
-        Move(phone.transform.TransformPoint(new Vector3(1.55f,.18f,1.35f)),device.transform.position+Vector3.up*1.4f);
-        await Task.Delay(700);
-        return new {side,device.CallConnected,canRestart=device.CanUse(Player,2)};
-    }
-
-    public static async Task<object> CompletedPromptPreview()
-    {
-        var checks=new List<string>();
-        var mission=Mission.All.OfType<SynchronizedRestartMission>().Single();
-        var controls=RestartDevice.All.SelectMany(d=>d.GetComponentsInChildren<RestartControl>()).ToArray();
-        Check(controls.Length==6,"six live controls",checks);
-        Check(controls.All(c=>c.Instruction.UnavailableEntry=="deviceCallRequired"),"unfinished devices request a call",checks);
-        ((NetworkVariable<int>)Field(mission,"_preparations")).Value=15;
-        ((NetworkVariable<bool>)Field(mission,"_completed")).Value=true;
-        await Task.Delay(1500);
-        Check(controls.All(c=>c.Instruction.UnavailableEntry==null),"completed devices do not request another call",checks);
-        Check(controls.All(c=>!c.CanInteract(Player)),"completed controls stay disabled",checks);
-        return new {checks,note="Server-state fixture for completed prompt regression and visual capture only; actual cooperative completion verified separately."};
     }
 }
