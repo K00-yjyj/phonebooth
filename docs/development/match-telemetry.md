@@ -1,0 +1,72 @@
+# 매치 로그 수집 (S15P31E107-370)
+
+배포한 게임에서 실제 사람이 한 판의 플레이어·괴물 움직임과 사건을 모아 괴물 AI 학습·분석에 쓴다. 설계 배경은 [괴물 방 선택 학습](monster-learning.md)의 "매치 로그" 섹션이다.
+
+## 흐름
+
+1. 괴물을 스폰한 서버(호스트)가 `MatchRecorder.Begin`으로 기록을 시작한다(`MonsterSpawner`). 클라이언트는 아무것도 기록·전송하지 않는다. 학습 씬은 `MonsterSpawner`를 쓰지 않으므로 기록하지 않는다.
+2. 줄은 메모리(`StringBuilder`)에 모으고 `_flushSeconds`(5초)마다 스레드 풀에서 `persistentDataPath/matchlogs/<UTC 시각>-<seed>.jsonl`에 덧붙인다.
+3. 결과 화면이 정해지면(`ElevatorSync.ResultsShown`) `end` 줄을 쓰고 백그라운드에서 `.jsonl.gz`로 압축한 뒤 업로드 대기열에 넣는다. 판 도중 씬이 사라지면(방 나가기·종료) `aborted`로 끝낸다.
+4. `MatchLogUploader`가 한 번에 하나씩 `POST https://k15e107.p.ssafy.io/api/telemetry/matches`(본문 gzip, `application/octet-stream`)로 보낸다. 성공·4xx면 파일을 지우고, 연결 실패·5xx면 남겨 다음 실행 때 다시 보낸다. 기록 중 꺼진 `.jsonl`도 다음 실행 때 압축해 보낸다. 남은 파일은 최대 20개, 넘으면 오래된 것부터 지운다.
+5. 백엔드(`backend/.../telemetry`)는 gzip 첫 줄이 `{"type":"match"`인지, 1 MB 이하인지, 디스크 여유가 1 GB 넘는지 확인하고 `telemetry/<UTC 날짜>/<ms>-<uuid>.jsonl.gz`로 저장한다. DB는 쓰지 않는다.
+
+## 호스트 부담을 줄인 방식
+
+- 숫자는 `StringBuilder`에 자릿수를 직접 써서 샘플마다 문자열을 만들지 않는다. 문자열 할당은 flush(5초에 한 번)와 처음 보는 방·플레이어 이름 정도다.
+- 파일 쓰기·압축·파일 읽기는 스레드 풀, 전송은 `UnityWebRequest` 비동기라 메인 스레드가 디스크·네트워크를 기다리지 않는다.
+- 예상 크기: 10분 4인 판에 위치 약 6천 줄 + 소음 약 5천 줄, 원본 1 MB 미만, 압축 후 약 100~200 KB.
+
+## 설정
+
+`Settings/Resources/MatchTelemetry.asset`(`MatchTelemetrySettings`)에서만 조정한다.
+
+| 값 | 기본 | 뜻 |
+| --- | --- | --- |
+| `_idleSampleSeconds` / `_chaseSampleSeconds` | 0.5 / 0.2 | 위치 샘플 간격. 괴물이 추격 중이면 짧은 쪽 |
+| `_uploadFromEditor` | 꺼짐 | 에디터 테스트 판이 학습 데이터에 섞이지 않게 한다. 파일은 에디터에서도 남는다 |
+| `_maxUploadBytes` | 1 MB | 서버 `app.telemetry.max-bytes`와 웹 Nginx 기본 요청 한도에 맞춘다 |
+
+`_enabled`를 끄면 기록·업로드를 모두 하지 않는다.
+
+## 형식 (schema 1)
+
+한 줄에 JSON 하나. 좌표는 **cm 정수**, `t`는 판 시작(괴물 스폰) 뒤 **ms 정수**, `yaw`는 도 단위다. 플레이어는 로비 자리 번호 `p0`~`p3`, 괴물은 `m`이다.
+
+```
+{"type":"match","schema":1,"seed":123,"version":"1.0","build":"...","utc":"...","players":4,"difficulty":0,"monsterMode":"Heuristic"}
+{"t":500,"type":"pos","who":"p0","x":1234,"y":0,"z":-560,"yaw":90,"alive":1,"light":0}
+{"t":500,"type":"pos","who":"m","x":...,"y":...,"z":...,"yaw":...,"state":"Patrol","vent":0,"target":"p1"}
+{"t":812,"type":"noise","kind":"Run","x":...,"y":...,"z":...,"floor":1}
+{"t":900,"type":"heard","x":...,"y":...,"z":...}  checked도 같음. 순찰 지점 위치(이름이 모두 같아서 위치로 구분)
+{"t":950,"type":"state","state":"Chase"}           괴물 상태가 바뀐 순간
+{"t":950,"type":"chase","target":"p0"}             hit·kill도 같은 모양
+{"t":990,"type":"vent","in":1}
+{"t":0,"type":"mission","completed":0,"target":4}   미션 배치 직후 한 번, 완료될 때마다
+{"t":1300,"type":"death","who":"p0"}
+{"t":463000,"type":"end","reason":"escaped","escaped":["p1"]}
+```
+
+- `end.reason`: `escaped`(1명 이상 탈출), `allDead`, `departedEmpty`(빈 엘리베이터 출발), `aborted`(결과 전에 끝남).
+- `noise`는 누가 냈는지 없다. 같은 시각 가장 가까운 플레이어 위치로 추정한다.
+- 맵 모양은 `seed`와 `version`으로 같은 맵을 다시 만들어 얻는다.
+- 형식을 바꾸면 `MatchRecorder.SchemaVersion`을 올리고 이 표를 고친다.
+
+## 개인정보
+
+닉네임·클라이언트 ID·IP·음성은 남기지 않는다. 음성 내용은 남지 않고, 말한 사실만 `noise`의 `Voice`로 남는다. **공개 배포 전에 첫 실행 안내와 끄기 설정을 붙여야 한다**(후속 Task).
+
+## 서버에서 내려받기
+
+```sh
+# EC2
+ls /home/ubuntu/game-server/telemetry/
+tar czf ~/telemetry-$(date +%F).tgz -C /home/ubuntu/game-server telemetry
+# 로컬
+scp ubuntu@k15e107.p.ssafy.io:~/telemetry-YYYY-MM-DD.tgz .
+```
+
+## 확인 방법
+
+- 로컬 호스트로 한 판 진행 → 결과 화면 뒤 `%USERPROFILE%/AppData/LocalLow/<회사>/<제품>/matchlogs/`에 `.jsonl.gz`가 생기는지, 첫 줄·`end` 줄을 확인한다.
+- 업로드까지 보려면 `_uploadFromEditor`를 잠시 켜고 `_uploadUrl`을 로컬 백엔드(`http://localhost:8080/telemetry/matches`)로 바꾼 뒤 `backend/data/telemetry/`에 파일이 생기는지 본다. 확인 뒤 되돌린다.
+- 부담: Profiler에서 `_enabled` 켬/끔으로 호스트 `MatchRecorder.Update` 시간과 GC Alloc을 비교한다.
