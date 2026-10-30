@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using FactoryEscape.Audio;
+using FactoryEscape.Escape;
+using FactoryEscape.Telephone;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.AI;
@@ -42,6 +44,10 @@ namespace FactoryEscape.Monster
         private MonsterSettings _settings;
 
         private readonly List<MonsterWaypoint> _candidates = new List<MonsterWaypoint>();
+        private readonly List<float> _exitWeights = new List<float>();
+
+        // 시작 엘리베이터. 탈출이 열리면(문이 다시 열려 출발할 수 있으면) 그 근처 방을 우선 순찰한다.
+        private ElevatorEntrySequence _exit;
 
         private NavMeshAgent _agent;
         private MonsterWaypoint _patrolWaypoint;
@@ -408,6 +414,13 @@ namespace FactoryEscape.Monster
         {
             _patrolPauseLeft = 0f;
             _awaitingRoom = false;
+            if (TryPickExitRoom(out MonsterWaypoint exitRoom))
+            {
+                _patrolWaypoint = exitRoom;
+                MoveTo(exitRoom.Position);
+                return;
+            }
+
             if (_roomChooser != null)
             {
                 CollectPatrolRooms();
@@ -426,6 +439,55 @@ namespace FactoryEscape.Monster
             {
                 MoveTo(_patrolWaypoint.Position);
             }
+        }
+
+        // 탈출이 열렸으면 확률적으로 탈출구 층의 방을 고른다. 탈출구에서 걸어서 가까울수록 자주 고르고, 나머지 순찰은 평소대로.
+        private bool TryPickExitRoom(out MonsterWaypoint room)
+        {
+            room = null;
+            if (_exit == null)
+            {
+                _exit = FindAnyObjectByType<ElevatorEntrySequence>();
+            }
+
+            if (_exit == null || !_exit.CanDepart || Random.value >= _settings.ExitPatrolChance)
+            {
+                return false;
+            }
+
+            // 층 사이 경로는 끊겨 직선거리로 재므로 위층 방이 가깝게 잡힌다. 탈출구와 같은 층 방만 본다.
+            Vector3 exit = _exit.transform.position;
+            int exitFloor = _settings.FloorOf(exit);
+            CollectPatrolRooms();
+            _candidates.RemoveAll(candidate => _settings.FloorOf(candidate.Position) != exitFloor);
+            if (_candidates.Count == 0)
+            {
+                return false;
+            }
+
+            _exitWeights.Clear();
+            float totalWeight = 0f;
+            foreach (MonsterWaypoint candidate in _candidates)
+            {
+                float weight =
+                    1f / (1f + WalkLength(exit, candidate.Position) / _settings.ExitPatrolFalloff);
+                _exitWeights.Add(weight);
+                totalWeight += weight;
+            }
+
+            float pick = Random.value * totalWeight;
+            for (int i = 0; i < _candidates.Count; i++)
+            {
+                pick -= _exitWeights[i];
+                if (pick <= 0f)
+                {
+                    room = _candidates[i];
+                    return true;
+                }
+            }
+
+            room = _candidates[_candidates.Count - 1];
+            return true;
         }
 
         // 고르는 사이에 소리를 듣거나 플레이어를 봐서 상태가 바뀌었으면 결과는 버린다.

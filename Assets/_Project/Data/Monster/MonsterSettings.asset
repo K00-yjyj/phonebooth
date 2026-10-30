@@ -22,6 +22,8 @@ MonoBehaviour:
   _chaseStaminaToResume: 30
   _tiredChaseSpeed: 3
   _patrolPause: 2
+  _exitPatrolChance: 0.7
+  _exitPatrolFalloff: 15
   _interestPerNoise: 1
   _maxInterest: 10
   _interestDecay: 0.1
