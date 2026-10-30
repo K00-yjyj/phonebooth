@@ -1,7 +1,7 @@
 # 배포
 
 `develop`에 머지되면 GitLab CI가 EC2의 Docker Compose 프로젝트 `game-server`에 백엔드와 게임 소개 사이트를 자동 배포한다.
-DB 연결 코드와 게임 파일(zip) 배포는 아직 없다(후속 티켓).
+게임 설치본은 CI가 아니라 각자 PC에서 Velopack으로 만들어 `downloads/`에 올린다([Velopack 문서](velopack.md#설치본-만들어-서버에-올리기-s15p31e107-393)).
 
 ## 흐름
 
@@ -25,7 +25,7 @@ DB 연결 코드와 게임 파일(zip) 배포는 아직 없다(후속 티켓).
   .env                    ADMIN_PASSWORD=<관리자 비밀번호>(저장소에 없음). 백엔드 첫 시작 때 admin@phonebooth.com 관리자를 만든다
   backups/                DB 백업
   host-nginx/             CI가 deploy/host-nginx/ 를 복사. 호스트 Nginx 스니펫 원본
-  downloads/              게임 파일 zip 자리. 여기 둔 파일은 http://<EC2>/downloads/<파일명> 으로 내려받는다
+  downloads/              게임 설치본(Velopack Setup.exe·패키지·releases.win.json). root 소유. https://k15e107.p.ssafy.io/downloads/<파일명> 으로 내려받는다
   frontend-dist/          예전 자리. 사이트는 이미지에 포함되므로 쓰지 않는다
 ```
 
