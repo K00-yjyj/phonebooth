@@ -83,6 +83,7 @@ namespace FactoryEscape.Missions
             var terminal = Instantiate(_terminalPrefab, spot.position, spot.rotation);
             terminal.Spawn(destroyWithScene: true);
             terminal.GetComponent<InfoTerminal>().Bind(this);
+            PairedDeviceFloorLabel.BindPair(this, terminal.GetComponent<InfoTerminal>());
 
             // 첫 정보는 다음 프레임에 정한다. 같은 프레임에 스폰되는 전화부스가 있어야 2인 이상 주기가 맞다.
             _nextChange.Value = 0d;

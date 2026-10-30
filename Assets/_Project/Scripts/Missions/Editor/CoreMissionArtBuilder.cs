@@ -92,6 +92,7 @@ namespace FactoryEscape.Missions.Editor
                     }
                     glow.ApplyModifiedPropertiesWithoutUndo();
                 }
+                PairedDeviceFloorLabelBuilder.Apply(prefab);
                 var saved = PrefabUtility.SaveAsPrefabAsset(prefab, path);
                 var networkObject = saved.GetComponent<Unity.Netcode.NetworkObject>();
                 if (networkObject != null)
