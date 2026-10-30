@@ -64,6 +64,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-356 괴물 학습 행동 확장: 방 도착 뒤 매복(0·30·60초)과 목소리 흉내(`PatrolChoice`, 행동 가지 [8,3,2]), 봇의 목소리 끌림·착각 반응
 - S15P31E107-357 괴물 학습 환풍구 선택 행동(걷기·환풍구·규칙)과 환풍구 경로 길이·걸어갈 수 있음 관측(76개)
 - S15P31E107-369 학습 봇 아이템 줍기·회복 캔 사용·손전등 배터리 소모와 교체·웅크리기 (`PlayerBot`, `PlayerBotSettings`, `TrainingMatch` 통계)
+- S15P31E107-374 학습 모델 게임 적용(`Monster.prefab`에 `MonsterAgent`, `MonsterTrainee` 삭제)과 미션 관측 어댑터(`Mission.All`·`MissionDirector` 읽기), 방 선택 응답 없을 때 규칙 복귀
 
 ## 작업 메모
 

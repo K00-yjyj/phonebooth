@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
+using FactoryEscape.Missions;
 using Unity.MLAgents;
 using Unity.MLAgents.Actuators;
+using Unity.MLAgents.Policies;
 using Unity.MLAgents.Sensors;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -10,7 +13,8 @@ namespace FactoryEscape.Monster.Learning
 {
     // 괴물이 순찰할 다음 방을 고르는 학습 에이전트(v1). 조사·추격·수색·공격은 MonsterBrain 규칙 그대로다.
     // 맵마다 방 수가 달라서 후보를 고정 8칸으로 줄여 넣는다. 설계: docs/development/monster-learning.md
-    // Behavior Parameters: 이름 MonsterRoomChoice, 관측 76(후보 8칸 × 9 + 공통 4), 이산 행동 1개(크기 8).
+    // Behavior Parameters: 이름 MonsterRoomChoice, 관측 76(후보 8칸 × 9 + 공통 4), 이산 행동 가지 [8, 3, 2, 3].
+    // Monster.prefab에 붙어 학습 씬(트레이너 연결)과 게임(서버에서 .onnx 추론)에 같이 쓰인다. 클라이언트에서는 꺼진다.
     // 보상 값은 학습 서버의 환경 파라미터(mission_penalty, hit_reward, kill_reward, escape_penalty, mission_obs)로 덮어쓸 수 있다.
     [RequireComponent(typeof(MonsterBrain))]
     public sealed class MonsterAgent : Agent, IPatrolRoomChooser
@@ -27,6 +31,9 @@ namespace FactoryEscape.Monster.Learning
         private const float ChaseScale = 300f;
         private const float EpisodeScale = 600f;
         private const float PlayerCount = 4f;
+
+        // 미션 자리에서 이 거리 안에 산 플레이어가 있으면 "작업 중"으로 본다. 학습 씬과 게임이 같은 규칙을 쓴다.
+        private const float MissionActiveRadius = 5f;
 
         [SerializeField]
         private float _chaseReward = 1f;
@@ -67,6 +74,7 @@ namespace FactoryEscape.Monster.Learning
 
         private readonly bool[] _slotHasMission = new bool[Slots];
         private readonly bool[] _slotMissionActive = new bool[Slots];
+        private readonly List<Vector3> _missionSpots = new List<Vector3>();
 
         [Header("행동 확장(S15P31E107-356). 끄면 행동 마스크로 막아 1차 모델과 같은 행동만 한다")]
         [SerializeField]
@@ -148,6 +156,20 @@ namespace FactoryEscape.Monster.Learning
             _mimicChaseBonus = parameters.GetWithDefault("mimic_chase_bonus", _mimicChaseBonus);
             _useVentChoice =
                 parameters.GetWithDefault("vent_choice", _useVentChoice ? 1f : 0f) > 0.5f;
+
+            // 괴물 판단은 서버에서만 돈다. 클라이언트의 에이전트는 결정을 받을 일이 없으니 끈다.
+            NetworkManager network = NetworkManager.Singleton;
+            if (network != null && network.IsListening && !network.IsServer)
+            {
+                enabled = false;
+                return;
+            }
+
+            BehaviorParameters behavior = GetComponent<BehaviorParameters>();
+            Debug.Log(
+                $"[MonsterAgent] 모델 {(behavior.Model != null ? behavior.Model.name : "없음(Heuristic)")}, "
+                    + $"동작 {behavior.BehaviorType}, 관측 {behavior.BrainParameters.VectorObservationSize}"
+            );
         }
 
         protected override void OnEnable()
@@ -226,45 +248,84 @@ namespace FactoryEscape.Monster.Learning
                 && _path.status == NavMeshPathStatus.PathComplete;
         }
 
-        // 후보 방마다 미션 자리가 있는지, 지금 봇이 그 미션을 맡아 있는지. 미션 자리는 가장 가까운 방에 속한 것으로 본다.
-        // 학습 씬의 TrainingMatch가 없으면(게임 씬) 전부 0이다.
+        // 후보 방마다 미션 자리가 있는지, 그 자리 근처에 산 플레이어가 있는지. 미션 자리는 가장 가까운 방에 속한 것으로 본다.
+        // 자리 목록은 학습 씬이면 TrainingMatch의 역할 자리, 게임이면 스폰된 Mission의 위치다. 두 쪽이 같은 규칙으로 계산해야
+        // 학습 때 본 입력과 게임에서 받는 입력이 같다.
         private void FillMissionSlots(IReadOnlyList<MonsterWaypoint> rooms)
         {
             Array.Clear(_slotHasMission, 0, Slots);
             Array.Clear(_slotMissionActive, 0, Slots);
-            TrainingMatch match = TrainingMatch.Current;
-            if (match == null || !_useMissionObservations)
+            if (!_useMissionObservations)
             {
                 return;
             }
 
-            foreach (TrainingMission mission in match.Missions)
+            CollectMissionSpots();
+            foreach (Vector3 spot in _missionSpots)
             {
-                if (mission.Completed)
+                int slot = Array.IndexOf(_slots, NearestRoom(rooms, spot));
+                if (slot < 0)
                 {
                     continue;
                 }
 
-                foreach (TrainingRole role in mission.Roles)
+                _slotHasMission[slot] = true;
+                if (HasAliveTargetNear(spot))
                 {
-                    if (role.Done)
-                    {
-                        continue;
-                    }
-
-                    int slot = Array.IndexOf(_slots, NearestRoom(rooms, role.Position));
-                    if (slot < 0)
-                    {
-                        continue;
-                    }
-
-                    _slotHasMission[slot] = true;
-                    if (role.Owner != null)
-                    {
-                        _slotMissionActive[slot] = true;
-                    }
+                    _slotMissionActive[slot] = true;
                 }
             }
+        }
+
+        private void CollectMissionSpots()
+        {
+            _missionSpots.Clear();
+            TrainingMatch match = TrainingMatch.Current;
+            if (match != null)
+            {
+                foreach (TrainingMission mission in match.Missions)
+                {
+                    if (mission.Completed)
+                    {
+                        continue;
+                    }
+
+                    foreach (TrainingRole role in mission.Roles)
+                    {
+                        if (!role.Done)
+                        {
+                            _missionSpots.Add(role.Position);
+                        }
+                    }
+                }
+
+                return;
+            }
+
+            foreach (Mission mission in Mission.All)
+            {
+                if (mission != null && !mission.IsCompleted)
+                {
+                    _missionSpots.Add(mission.transform.position);
+                }
+            }
+        }
+
+        private static bool HasAliveTargetNear(Vector3 spot)
+        {
+            foreach (MonsterTarget target in MonsterTarget.Active)
+            {
+                if (
+                    target.IsAlive
+                    && (target.Position - spot).sqrMagnitude
+                        <= MissionActiveRadius * MissionActiveRadius
+                )
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static MonsterWaypoint NearestRoom(
@@ -351,16 +412,29 @@ namespace FactoryEscape.Monster.Learning
             sensor.AddObservation(MissionProgress());
         }
 
-        // 완료/목표. 학습 씬이 아니면 0.
+        // 완료/목표. 학습 씬은 TrainingMatch, 게임은 MissionDirector에서 읽는다.
         private float MissionProgress()
         {
-            TrainingMatch match = TrainingMatch.Current;
-            if (match == null || !_useMissionObservations || match.Target <= 0)
+            if (!_useMissionObservations)
             {
                 return 0f;
             }
 
-            return Mathf.Clamp01(match.CompletedCount / (float)match.Target);
+            TrainingMatch match = TrainingMatch.Current;
+            if (match != null)
+            {
+                return match.Target > 0
+                    ? Mathf.Clamp01(match.CompletedCount / (float)match.Target)
+                    : 0f;
+            }
+
+            MissionDirector director = MissionDirector.Instance;
+            if (director == null || director.Target <= 0)
+            {
+                return 0f;
+            }
+
+            return Mathf.Clamp01(director.Completed / (float)director.Target);
         }
 
         // 학습 씬 진행자가 미션이 완료될 때 부른다.
