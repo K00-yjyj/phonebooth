@@ -939,6 +939,10 @@ MonoBehaviour:
     m_Key: pdaMissionSwitchboard
     m_Metadata:
       m_Items: []
+  - m_Id: 4320175922548748
+    m_Key: pdaMissionTelephoneLine
+    m_Metadata:
+      m_Items: []
   - m_Id: 4320175922548749
     m_Key: pdaMissionOther
     m_Metadata:
@@ -1005,6 +1009,42 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 4601245452668930
     m_Key: roundContinueWait
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4963668361678848
+    m_Key: pdaPairCodeDisplay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4963668420399104
+    m_Key: pdaPairCodeInput
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4963668420399105
+    m_Key: pdaPairPressureDisplay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4963668420399106
+    m_Key: pdaPairValve
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4963668420399107
+    m_Key: pdaPairSwitchboardA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4963668420399108
+    m_Key: pdaPairSwitchboardB
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4963668420399109
+    m_Key: pdaPairTelephoneA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4963668420399110
+    m_Key: pdaPairTelephoneB
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4963668420399111
+    m_Key: pdaPairLocating
     m_Metadata:
       m_Items: []
   m_Metadata:

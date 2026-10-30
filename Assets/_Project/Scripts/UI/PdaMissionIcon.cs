@@ -25,8 +25,9 @@ namespace FactoryEscape.UI
                 mesh,
                 _kind,
                 rectTransform.rect.center,
-                Mathf.Min(rectTransform.rect.width, rectTransform.rect.height) * 0.36f,
-                _completed
+                Mathf.Min(rectTransform.rect.width, rectTransform.rect.height) * 0.32f,
+                _completed,
+                true
             );
         }
 
@@ -167,6 +168,47 @@ namespace FactoryEscape.UI
                         );
                     }
                     break;
+                case PdaMissionKind.TelephoneLine:
+                    Arc(
+                        mesh,
+                        center + Vector2.right * radius * 0.25f,
+                        radius * 0.75f,
+                        130f,
+                        230f,
+                        tint,
+                        radius * 0.2f
+                    );
+                    Stroke(mesh, center, radius, -0.3f, 0.52f, -0.05f, 0.74f, tint, radius * 0.26f);
+                    Stroke(
+                        mesh,
+                        center,
+                        radius,
+                        -0.3f,
+                        -0.52f,
+                        -0.05f,
+                        -0.74f,
+                        tint,
+                        radius * 0.26f
+                    );
+                    Arc(
+                        mesh,
+                        center + Vector2.right * radius * 0.15f,
+                        radius * 0.38f,
+                        -52f,
+                        52f,
+                        tint,
+                        radius * 0.16f
+                    );
+                    Arc(
+                        mesh,
+                        center + Vector2.right * radius * 0.15f,
+                        radius * 0.74f,
+                        -52f,
+                        52f,
+                        tint,
+                        radius * 0.16f
+                    );
+                    break;
                 default:
                     Quad(mesh, center, radius * 1.5f, radius * 1.5f, tint);
                     Quad(mesh, center, radius, radius, new Color(0.02f, 0.05f, 0.035f));
@@ -176,7 +218,7 @@ namespace FactoryEscape.UI
             if (completed)
             {
                 Vector2 tick = center + new Vector2(1.1f, -0.7f) * radius;
-                var checkColor = new Color(0.6f, 0.75f, 0.66f);
+                var checkColor = new Color(0.54f, 1f, 0.73f);
                 Stroke(mesh, tick, radius, -0.2f, 0f, -0.03f, -0.2f, checkColor, width);
                 Stroke(mesh, tick, radius, -0.03f, -0.2f, 0.35f, 0.25f, checkColor, width);
             }

@@ -57,6 +57,8 @@ namespace FactoryEscape.UI
         private readonly List<PdaFloorGraphic> _floors = new List<PdaFloorGraphic>();
         private readonly List<Mission> _missionOrder = new();
         private readonly List<PdaMissionMarker> _missions = new();
+        private readonly List<PdaMissionEntry> _missionEntries = new();
+        private readonly PdaMissionLinks _missionLinks = new();
         private readonly List<TextMeshProUGUI> _missionLabels = new();
         private readonly StringVariable _pdaKey = new();
         private int _floor;
@@ -173,7 +175,7 @@ namespace FactoryEscape.UI
             }
             if (_missionPanel != null)
             {
-                _missionPanel.Render(_missions, missionPage ? -1 : _floor);
+                _missionPanel.Render(_missionEntries, missionPage ? -1 : _floor);
             }
 
             bool hasRooms = false;
@@ -196,6 +198,8 @@ namespace FactoryEscape.UI
         {
             _missionOrder.Clear();
             _missions.Clear();
+            _missionEntries.Clear();
+            _missionLinks.Refresh();
             foreach (var mission in Mission.All)
             {
                 if (mission != null && mission.IsSpawned)
@@ -208,10 +212,36 @@ namespace FactoryEscape.UI
             for (int index = 0; index < _missionOrder.Count; index++)
             {
                 var marker = new PdaMissionMarker(_missionOrder[index], index + 1);
+                var pair = _missionLinks.Read(marker, source);
+                if (pair.Paired)
+                {
+                    if (pair.Known)
+                    {
+                        _missionEntries.Add(new PdaMissionEntry(marker, pair));
+                    }
+                    if (pair.First.Known)
+                    {
+                        _missions.Add(
+                            new PdaMissionMarker(marker.Mission, marker.Number, pair.First.Position)
+                        );
+                    }
+                    if (pair.Second.Known)
+                    {
+                        _missions.Add(
+                            new PdaMissionMarker(
+                                marker.Mission,
+                                marker.Number,
+                                pair.Second.Position
+                            )
+                        );
+                    }
+                    continue;
+                }
                 var room = source.RoomAt(marker.Floor, marker.Position);
                 if (room != null && room.Explored)
                 {
                     _missions.Add(marker);
+                    _missionEntries.Add(new PdaMissionEntry(marker, default));
                 }
             }
         }
@@ -237,8 +267,8 @@ namespace FactoryEscape.UI
                 label.gameObject.SetActive(true);
                 label.text = marker.Number.ToString("00");
                 label.color = marker.Completed
-                    ? new Color(0.5f, 0.62f, 0.54f)
-                    : new Color(0.73f, 0.84f, 0.77f);
+                    ? new Color(0.27f, 0.82f, 0.52f)
+                    : new Color(0.33f, 1f, 0.63f);
                 label.rectTransform.anchoredPosition =
                     _map.MissionPoint(marker.Position) + Vector2.down * 36f;
             }

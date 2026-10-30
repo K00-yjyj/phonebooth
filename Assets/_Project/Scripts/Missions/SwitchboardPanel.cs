@@ -63,6 +63,9 @@ namespace FactoryEscape.Missions
         public bool Locked => IsSpawned && NetworkManager.ServerTime.Time < _lockedUntil.Value;
         public int HeldWire => _heldWire.Value;
         public ulong Holder => _holder.Value;
+        public int Side => _side.Value;
+        public SwitchboardMission SourceMission =>
+            IsSpawned && _mission.Value.TryGet(out SwitchboardMission mission) ? mission : null;
 
         private void Awake()
         {

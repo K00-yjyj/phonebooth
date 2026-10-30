@@ -60,8 +60,8 @@ namespace FactoryEscape.UI
                 Vector2 min = bounds.min + Vector2.one * 3f;
                 Vector2 max = bounds.max - Vector2.one * 3f;
                 Color border = _selected
-                    ? new Color(0.65f, 0.79f, 0.7f)
-                    : new Color(0.22f, 0.35f, 0.27f);
+                    ? new Color(0.33f, 1f, 0.63f)
+                    : new Color(0.18f, 0.6f, 0.36f);
                 float thickness = _selected ? 2.5f : 1.5f;
                 Edge(mesh, min, new Vector2(max.x, min.y), border, thickness);
                 Edge(mesh, new Vector2(max.x, min.y), max, border, thickness);
@@ -75,10 +75,10 @@ namespace FactoryEscape.UI
             var right = new Vector2(32f, 8f) * scale;
             var bottom = new Vector2(-28f, -19f) * scale;
             var drop = new Vector2(0f, -24f) * scale;
-            var tint = _selected ? new Color(0.65f, 1f, 0.8f) : new Color(0.3f, 0.65f, 0.44f);
+            var tint = _selected ? new Color(0.33f, 1f, 0.63f) : new Color(0.18f, 0.7f, 0.4f);
             if (_current && !_selected)
             {
-                tint = new Color(0.3f, 0.7f, 0.47f);
+                tint = new Color(0.33f, 1f, 0.63f);
             }
             if (_selected)
             {

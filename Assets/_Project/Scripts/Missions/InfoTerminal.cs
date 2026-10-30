@@ -27,6 +27,9 @@ namespace FactoryEscape.Missions
         private readonly NetworkVariable<NetworkBehaviourReference> _mission =
             new NetworkVariable<NetworkBehaviourReference>();
 
+        public InfoExchangeMission SourceMission =>
+            IsSpawned && _mission.Value.TryGet(out InfoExchangeMission mission) ? mission : null;
+
         // 서버에서 스폰 직후에 부른다. 스폰 전에 쓰면 NetworkVariable 경고가 난다.
         public void Bind(InfoExchangeMission mission)
         {

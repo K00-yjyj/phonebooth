@@ -18,10 +18,10 @@ namespace FactoryEscape.UI
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class PdaMapGraphic : UnityEngine.UI.MaskableGraphic
     {
-        private static readonly Color _green = new Color32(157, 191, 166, 255);
-        private static readonly Color _amber = new Color32(174, 151, 97, 255);
+        private static readonly Color _green = new Color(0.33f, 1f, 0.63f);
+        private static readonly Color _amber = new Color(1f, 0.78f, 0.28f);
         private static readonly Color _red = new Color(1f, 0.24f, 0.18f);
-        private static readonly Color _blue = new Color(0.4f, 0.7f, 1f);
+        private static readonly Color _orange = new Color32(255, 150, 60, 255);
         private PdaMapSource _source;
         private IReadOnlyList<PdaBoothMarker> _booths;
         private IReadOnlyList<PdaMissionMarker> _missions;
@@ -164,7 +164,7 @@ namespace FactoryEscape.UI
                 Box(
                     mesh,
                     Rect.MinMaxRect(min.x, min.y, max.x, max.y),
-                    new Color(0.025f, 0.065f, 0.045f, 0.3f)
+                    new Color(0.04f, 0.22f, 0.12f, 0.65f)
                 );
                 Line(mesh, min, new Vector2(max.x, min.y), roomColor, 3f);
                 Line(mesh, new Vector2(max.x, min.y), max, roomColor, 3f);
@@ -191,8 +191,7 @@ namespace FactoryEscape.UI
             {
                 if (
                     door.Floor == _floor
-                    && _source.IsKnown(door.FirstRoom)
-                    && _source.IsKnown(door.SecondRoom)
+                    && (_source.IsKnown(door.FirstRoom) || _source.IsKnown(door.SecondRoom))
                 )
                 {
                     Vector2 center = Project(door.Position);
@@ -205,7 +204,11 @@ namespace FactoryEscape.UI
 
             foreach (var room in _source.Rooms)
             {
-                if (room.Floor != _floor || !room.Explored || room.LabelKey != "pdaElevator")
+                if (
+                    room.Floor != _floor
+                    || room.LabelKey != "pdaElevator"
+                    || !IsElevatorKnown(room)
+                )
                 {
                     continue;
                 }
@@ -224,7 +227,7 @@ namespace FactoryEscape.UI
                         Vector2 point = MissionPoint(mission.Position);
                         if ((point - anchor).sqrMagnitude > 4f)
                         {
-                            Line(mesh, anchor, point, new Color(0.3f, 0.4f, 0.34f, 0.7f), 1f);
+                            Line(mesh, anchor, point, new Color(0.33f, 1f, 0.63f, 0.55f), 1f);
                         }
                         PdaMissionIcon.Draw(
                             mesh,
@@ -253,8 +256,8 @@ namespace FactoryEscape.UI
                 Vector2 center =
                     Project(new Vector2(booth.Position.x, booth.Position.z))
                     + new Vector2(-28f, 0f);
-                // 걸 수 있는 부스는 파랑, 누가 쓰거나 통화 중이면 빨강, 내가 든 부스는 노랑.
-                Color tint = booth.State == BoothState.Idle ? _blue : _red;
+                // 걸 수 있는 부스는 주황, 누가 쓰거나 통화 중이면 빨강, 내가 든 부스는 노랑.
+                Color tint = booth.State == BoothState.Idle ? _orange : _red;
                 if (booth.Mine)
                 {
                     tint = _amber;
@@ -264,34 +267,7 @@ namespace FactoryEscape.UI
                     tint = Color.Lerp(_red, _amber, Mathf.PingPong(Time.unscaledTime * 3f, 1f));
                 }
 
-                for (int segment = 0; segment < 24; segment++)
-                {
-                    float angle = segment * Mathf.PI / 12f;
-                    float next = (segment + 1) * Mathf.PI / 12f;
-                    Line(
-                        mesh,
-                        center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 19f,
-                        center + new Vector2(Mathf.Cos(next), Mathf.Sin(next)) * 19f,
-                        tint,
-                        2.5f
-                    );
-                }
-
-                Line(mesh, center + new Vector2(-8f, 8f), center + new Vector2(7f, -8f), tint, 5f);
-                Line(
-                    mesh,
-                    center + new Vector2(-10f, 9f),
-                    center + new Vector2(-4f, 12f),
-                    tint,
-                    6f
-                );
-                Line(
-                    mesh,
-                    center + new Vector2(4f, -11f),
-                    center + new Vector2(10f, -7f),
-                    tint,
-                    6f
-                );
+                DrawTelephone(mesh, center, tint);
             }
             if (_located && _playerFloor == _floor)
             {
@@ -302,6 +278,69 @@ namespace FactoryEscape.UI
                     direction = Vector2.up;
                 }
                 DrawPlayer(mesh, center, direction, rectTransform.rect);
+            }
+        }
+
+        private static void DrawTelephone(
+            UnityEngine.UI.VertexHelper mesh,
+            Vector2 center,
+            Color tint
+        )
+        {
+            Vector2 min = center - Vector2.one * 17.5f;
+            Vector2 max = center + Vector2.one * 17.5f;
+            Color background = new Color(0.015f, 0.04f, 0.025f);
+            Box(mesh, new Rect(min, max - min), background);
+            Line(mesh, min, new Vector2(max.x, min.y), tint, 2.5f);
+            Line(mesh, new Vector2(max.x, min.y), max, tint, 2.5f);
+            Line(mesh, max, new Vector2(min.x, max.y), tint, 2.5f);
+            Line(mesh, new Vector2(min.x, max.y), min, tint, 2.5f);
+
+            for (int segment = 0; segment < 12; segment++)
+            {
+                float angle = segment * Mathf.PI / 12f;
+                float next = (segment + 1) * Mathf.PI / 12f;
+                int vertex = mesh.currentVertCount;
+                mesh.AddVert(
+                    center + new Vector2(Mathf.Cos(angle) * 12f, 3f + Mathf.Sin(angle) * 9f),
+                    tint,
+                    Vector2.zero
+                );
+                mesh.AddVert(
+                    center + new Vector2(Mathf.Cos(angle) * 8f, 3f + Mathf.Sin(angle) * 4f),
+                    tint,
+                    Vector2.up
+                );
+                mesh.AddVert(
+                    center + new Vector2(Mathf.Cos(next) * 8f, 3f + Mathf.Sin(next) * 4f),
+                    tint,
+                    Vector2.one
+                );
+                mesh.AddVert(
+                    center + new Vector2(Mathf.Cos(next) * 12f, 3f + Mathf.Sin(next) * 9f),
+                    tint,
+                    Vector2.right
+                );
+                mesh.AddTriangle(vertex, vertex + 1, vertex + 2);
+                mesh.AddTriangle(vertex, vertex + 2, vertex + 3);
+            }
+            Box(mesh, new Rect(center + new Vector2(-15f, 0f), new Vector2(7f, 6f)), tint);
+            Box(mesh, new Rect(center + new Vector2(8f, 0f), new Vector2(7f, 6f)), tint);
+
+            int start = mesh.currentVertCount;
+            mesh.AddVert(center + new Vector2(-13f, -13f), tint, Vector2.zero);
+            mesh.AddVert(center + new Vector2(-9f, -2f), tint, Vector2.up);
+            mesh.AddVert(center + new Vector2(9f, -2f), tint, Vector2.one);
+            mesh.AddVert(center + new Vector2(13f, -13f), tint, Vector2.right);
+            mesh.AddTriangle(start, start + 1, start + 2);
+            mesh.AddTriangle(start, start + 2, start + 3);
+            for (int row = 0; row < 2; row++)
+            {
+                for (int column = 0; column < 3; column++)
+                {
+                    Vector2 key = center + new Vector2(-5f + column * 5f, -5f - row * 4f);
+                    Box(mesh, new Rect(key - Vector2.one * 1.2f, Vector2.one * 2.4f), background);
+                }
             }
         }
 
@@ -316,14 +355,14 @@ namespace FactoryEscape.UI
             float facing = Mathf.Atan2(direction.y, direction.x);
             float halfAngle = 42f * Mathf.Deg2Rad;
             int start = mesh.currentVertCount;
-            mesh.AddVert(center, new Color(0.78f, 0.88f, 0.81f, 0.24f), Vector2.zero);
+            mesh.AddVert(center, new Color(0.64f, 1f, 0.85f, 0.4f), Vector2.zero);
             for (int segment = 0; segment <= Segments; segment++)
             {
                 float angle = facing - halfAngle + 2f * halfAngle * segment / Segments;
                 Vector2 edge = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 80f;
                 edge.x = Mathf.Clamp(edge.x, bounds.xMin, bounds.xMax);
                 edge.y = Mathf.Clamp(edge.y, bounds.yMin, bounds.yMax);
-                mesh.AddVert(edge, new Color(0.78f, 0.88f, 0.81f, 0f), Vector2.zero);
+                mesh.AddVert(edge, new Color(0.64f, 1f, 0.85f, 0f), Vector2.zero);
                 if (segment > 0)
                 {
                     mesh.AddTriangle(start, start + segment, start + segment + 1);
@@ -331,7 +370,7 @@ namespace FactoryEscape.UI
             }
             Vector2 side = new Vector2(-direction.y, direction.x);
             int arrow = mesh.currentVertCount;
-            Color white = new Color(0.9f, 0.95f, 0.91f);
+            Color white = new Color(0.9f, 1f, 0.95f);
             mesh.AddVert(center + direction * 16f, white, Vector2.zero);
             mesh.AddVert(center - direction * 10f + side * 10f, white, Vector2.zero);
             mesh.AddVert(center - direction * 10f - side * 10f, white, Vector2.zero);
@@ -340,7 +379,7 @@ namespace FactoryEscape.UI
 
         private static void DrawElevator(UnityEngine.UI.VertexHelper mesh, Vector2 center)
         {
-            var tint = new Color(0.84f, 0.93f, 0.88f);
+            var tint = new Color(0.54f, 1f, 0.73f);
             Vector2 min = center - new Vector2(21f, 23f);
             Vector2 max = center + new Vector2(21f, 23f);
             Box(mesh, Rect.MinMaxRect(min.x, min.y, max.x, max.y), new Color(0.015f, 0.07f, 0.04f));
@@ -373,6 +412,30 @@ namespace FactoryEscape.UI
         private bool Known(PdaBoothMarker booth)
         {
             return booth.Floor == _floor && _source != null && _source.IsKnown(booth.RoomId);
+        }
+
+        private bool IsElevatorKnown(PdaRoom room)
+        {
+            if (room.Explored)
+            {
+                return true;
+            }
+
+            foreach (var door in _source.Doors)
+            {
+                if (
+                    door.Floor == room.Floor
+                    && (
+                        (door.FirstRoom == room.Id && _source.IsKnown(door.SecondRoom))
+                        || (door.SecondRoom == room.Id && _source.IsKnown(door.FirstRoom))
+                    )
+                )
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private void FindBounds()

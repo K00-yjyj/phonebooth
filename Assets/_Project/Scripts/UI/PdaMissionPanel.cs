@@ -38,7 +38,7 @@ namespace FactoryEscape.UI
         private int _floor = -1;
         private bool _unlocked;
 
-        public void Render(IReadOnlyList<PdaMissionMarker> missions, int floor)
+        public void Render(IReadOnlyList<PdaMissionEntry> missions, int floor)
         {
             var director = MissionDirector.Instance;
             int completed = director != null ? director.Completed : 0;
@@ -88,8 +88,8 @@ namespace FactoryEscape.UI
                 segment.gameObject.SetActive(index < target);
                 segment.color =
                     index < completed
-                        ? new Color(0.58f, 0.75f, 0.64f, 1f)
-                        : new Color(0.13f, 0.24f, 0.18f, 1f);
+                        ? new Color(0.33f, 1f, 0.63f, 1f)
+                        : new Color(0.06f, 0.3f, 0.16f, 1f);
             }
 
             int visible = missions.Count;
