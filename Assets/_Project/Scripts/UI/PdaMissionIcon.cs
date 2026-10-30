@@ -37,13 +37,19 @@ namespace FactoryEscape.UI
             Vector2 center,
             float radius,
             bool completed,
-            bool marker = false
+            bool marker = false,
+            bool check = true
         )
         {
             Color tint = PdaMissionMarker.Tint(kind);
             if (completed)
             {
                 tint = PdaMissionMarker.CompletedColor(tint);
+                // 체크 없이 그리는 지도 표식은 더 어둡게 해서 밝기만으로 구분되게 한다.
+                if (!check)
+                {
+                    tint *= new Color(0.7f, 0.7f, 0.7f, 1f);
+                }
             }
             if (marker)
             {
@@ -216,7 +222,7 @@ namespace FactoryEscape.UI
             }
 
             // 흐린 아이콘 위 한가운데에 큰 체크를 그린다. 어두운 테두리를 먼저 깔아 어느 색 위에서도 보이게 한다.
-            if (completed)
+            if (completed && check)
             {
                 var outline = new Color(0.01f, 0.03f, 0.02f);
                 var checkColor = new Color(0.54f, 1f, 0.73f);
