@@ -69,6 +69,21 @@ WEB_IMAGE=game-web:<짧은 SHA> docker compose up -d --no-deps web              
 
 `docker compose up -d`는 `compose.yaml`과 같은 폴더에서 실행해야 `postgres_password.txt` secret을 찾는다.
 
+## 베타 exe 열고 닫기 (S15P31E107-392)
+
+게임 exe는 시작화면이 처음 열릴 때 `https://k15e107.p.ssafy.io/api/game/status`를 5초 안에 확인한다. 응답이 `{"open":true}`가 아니면(서버 꺼짐·404·`false`) 다시 시도·게임 종료 버튼만 있는 화면으로 막는다. 이미 시작한 판은 확인하지 않고, 에디터에서는 건너뛴다(`BetaServerGate`).
+
+베타를 닫을 때는 사이트를 끄지 않고 서버 폴더 `.env`에 `GAME_OPEN=false`를 넣은 뒤 백엔드만 다시 띄운다. 다시 열 때는 `true`로 바꾼다.
+
+```sh
+cd /home/ubuntu/game-server
+echo "GAME_OPEN=false" | sudo tee -a .env          # 이미 줄이 있으면 직접 고친다
+sudo docker compose up -d --no-deps backend
+curl -s https://k15e107.p.ssafy.io/api/game/status  # {"open":false}
+```
+
+주의: EC2나 백엔드가 내려가 있는 동안(배포 중 재시작 40초 포함)에는 모든 베타 exe가 시작화면에서 막힌다. Mono 빌드라 코드를 고친 exe는 막을 수 없는 간단한 잠금이다.
+
 ## 로컬에서 같은 이미지 만들기
 
 Docker Desktop이 필요하다. 평소 개발은 `./gradlew bootRun`·`npm run dev`로 충분하다.
