@@ -3,8 +3,11 @@ package com.ssafy.backend;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -13,19 +16,22 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
 class BoardEndpointTests {
-    private static final String POST = "{\"title\":\"제목\",\"content\":\"본문\"}";
     private static final String NOTICE =
             "{\"type\":\"notice\",\"title\":\"점검 안내\",\"content\":\"내일 점검합니다.\"}";
+    private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 1, 2, 3};
 
     @Autowired private MockMvc mockMvc;
 
@@ -38,8 +44,10 @@ class BoardEndpointTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items", hasSize(1)))
                 .andExpect(jsonPath("$.items[0].authorNickname").value("작성자"))
+                .andExpect(jsonPath("$.items[0].category").value("free"))
+                .andExpect(jsonPath("$.items[0].imageUrl").doesNotExist())
                 .andExpect(jsonPath("$.items[0].commentCount").value(0));
-        send(put("/board/posts/" + id), token, "{\"title\":\"새 제목\",\"content\":\"새 본문\"}")
+        send(form(HttpMethod.PUT, "/board/posts/" + id, "새 제목", "새 본문"), token)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("새 제목"));
         send(delete("/board/posts/" + id), token, null).andExpect(status().isNoContent());
@@ -48,7 +56,8 @@ class BoardEndpointTests {
 
     @Test
     void writingRequiresLogin() throws Exception {
-        send(post("/board/posts"), null, POST).andExpect(status().isUnauthorized());
+        send(form(HttpMethod.POST, "/board/posts", "제목", "본문"), null)
+                .andExpect(status().isUnauthorized());
         send(post("/notices"), null, NOTICE).andExpect(status().isUnauthorized());
     }
 
@@ -58,9 +67,11 @@ class BoardEndpointTests {
         String other = signup("other@example.com", "다른이");
         long id = createPost(owner);
 
-        send(put("/board/posts/" + id), other, POST).andExpect(status().isForbidden());
+        send(form(HttpMethod.PUT, "/board/posts/" + id, "제목", "본문"), other)
+                .andExpect(status().isForbidden());
         send(delete("/board/posts/" + id), other, null).andExpect(status().isForbidden());
-        send(put("/board/posts/" + id), admin(), POST).andExpect(status().isForbidden());
+        send(form(HttpMethod.PUT, "/board/posts/" + id, "제목", "본문"), admin())
+                .andExpect(status().isForbidden());
         send(delete("/board/posts/" + id), admin(), null).andExpect(status().isNoContent());
     }
 
@@ -74,6 +85,7 @@ class BoardEndpointTests {
                 send(post("/board/posts/" + postId + "/comments"), other, "{\"content\":\"댓글\"}")
                         .andExpect(status().isCreated())
                         .andExpect(jsonPath("$.authorNickname").value("다른이"))
+                        .andExpect(jsonPath("$.likeCount").value(0))
                         .andReturn()
                         .getResponse()
                         .getContentAsString();
@@ -93,9 +105,163 @@ class BoardEndpointTests {
     }
 
     @Test
+    void likesToggleOncePerMember() throws Exception {
+        String owner = signup("owner@example.com", "주인");
+        String other = signup("other@example.com", "다른이");
+        long id = createPost(owner);
+
+        send(put("/board/posts/" + id + "/like"), null, null).andExpect(status().isUnauthorized());
+        send(put("/board/posts/" + id + "/like"), other, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.likeCount").value(1))
+                .andExpect(jsonPath("$.liked").value(true));
+        send(put("/board/posts/" + id + "/like"), other, null)
+                .andExpect(jsonPath("$.likeCount").value(1));
+        send(put("/board/posts/" + id + "/like"), owner, null)
+                .andExpect(jsonPath("$.likeCount").value(2));
+
+        send(get("/board/posts/" + id), other, null)
+                .andExpect(jsonPath("$.likeCount").value(2))
+                .andExpect(jsonPath("$.liked").value(true));
+        mockMvc.perform(get("/board/posts/" + id)).andExpect(jsonPath("$.liked").value(false));
+        send(get("/board/posts"), owner, null)
+                .andExpect(jsonPath("$.items[0].likeCount").value(2))
+                .andExpect(jsonPath("$.items[0].liked").value(true));
+
+        send(delete("/board/posts/" + id + "/like"), other, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.likeCount").value(1))
+                .andExpect(jsonPath("$.liked").value(false));
+        send(put("/board/posts/999999/like"), other, null).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void commentLikesToggleOncePerMember() throws Exception {
+        String owner = signup("owner@example.com", "주인");
+        String other = signup("other@example.com", "다른이");
+        long postId = createPost(owner);
+        String body =
+                send(post("/board/posts/" + postId + "/comments"), owner, "{\"content\":\"댓글\"}")
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        long commentId = ((Number) JsonPath.read(body, "$.id")).longValue();
+
+        send(put("/board/comments/" + commentId + "/like"), null, null)
+                .andExpect(status().isUnauthorized());
+        send(put("/board/comments/" + commentId + "/like"), other, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.likeCount").value(1))
+                .andExpect(jsonPath("$.liked").value(true));
+        send(put("/board/comments/" + commentId + "/like"), other, null)
+                .andExpect(jsonPath("$.likeCount").value(1));
+        send(get("/board/posts/" + postId), other, null)
+                .andExpect(jsonPath("$.comments[0].likeCount").value(1))
+                .andExpect(jsonPath("$.comments[0].liked").value(true));
+        send(get("/board/posts/" + postId), owner, null)
+                .andExpect(jsonPath("$.comments[0].liked").value(false));
+        send(delete("/board/comments/" + commentId + "/like"), other, null)
+                .andExpect(jsonPath("$.likeCount").value(0));
+        send(put("/board/comments/999999/like"), other, null).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void postCanCarryAnImage() throws Exception {
+        String token = signup("writer@example.com", "작성자");
+        String body =
+                send(form(HttpMethod.POST, "/board/posts", "제목", "본문").file(image("a.png")), token)
+                        .andExpect(status().isCreated())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        long id = ((Number) JsonPath.read(body, "$.id")).longValue();
+        String imageUrl = JsonPath.read(body, "$.imageUrl");
+
+        mockMvc.perform(get(imageUrl))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "image/png"))
+                .andExpect(content().bytes(PNG));
+
+        // 이미지를 떼면 주소가 사라지고 파일도 더는 내려받을 수 없다.
+        send(
+                        form(HttpMethod.PUT, "/board/posts/" + id, "제목", "본문")
+                                .param("removeImage", "true"),
+                        token)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.imageUrl").doesNotExist());
+        mockMvc.perform(get("/board/posts/" + id + "/image")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void galleryNeedsAnImageAndShowsUpByCategory() throws Exception {
+        String token = signup("writer@example.com", "작성자");
+        send(
+                        form(HttpMethod.POST, "/board/posts", null, "설명")
+                                .param("category", "screenshot"),
+                        token)
+                .andExpect(status().isBadRequest());
+        send(
+                        form(HttpMethod.POST, "/board/posts", null, "설명")
+                                .param("category", "screenshot")
+                                .file(
+                                        new MockMultipartFile(
+                                                "image", "a.txt", "text/plain", new byte[] {1})),
+                        token)
+                .andExpect(status().isBadRequest());
+        send(
+                        form(HttpMethod.POST, "/board/posts", null, "엘리베이터 앞에서 한 컷\n두 번째 줄")
+                                .param("category", "screenshot")
+                                .file(image("shot.png")),
+                        token)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.category").value("screenshot"))
+                .andExpect(jsonPath("$.title").value("엘리베이터 앞에서 한 컷"))
+                .andExpect(jsonPath("$.imageUrl").exists());
+        createPost(token);
+
+        mockMvc.perform(get("/board/posts")).andExpect(jsonPath("$.items", hasSize(1)));
+        mockMvc.perform(get("/board/posts?category=gallery"))
+                .andExpect(jsonPath("$.items", hasSize(1)))
+                .andExpect(jsonPath("$.items[0].content").value("엘리베이터 앞에서 한 컷\n두 번째 줄"));
+        mockMvc.perform(get("/board/posts?category=fanart"))
+                .andExpect(jsonPath("$.items", hasSize(0)));
+        mockMvc.perform(get("/board/posts?category=anything")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void inlineImagesUploadForMembersAndStayOutOfTheGallery() throws Exception {
+        String token = signup("writer@example.com", "작성자");
+        send(multipart("/board/images").file(image("a.png")), null)
+                .andExpect(status().isUnauthorized());
+        String body =
+                send(multipart("/board/images").file(image("a.png")), token)
+                        .andExpect(status().isCreated())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        String url = JsonPath.read(body, "$.url");
+        mockMvc.perform(get(url))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "image/png"))
+                .andExpect(content().bytes(PNG));
+        mockMvc.perform(get("/board/images/..%2Fsecret.png")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/board/images/not-a-file.png")).andExpect(status().isNotFound());
+
+        // 이미지가 든 자유게시판 글은 자유게시판에만 보이고 갤러리에는 나오지 않는다.
+        send(
+                        form(HttpMethod.POST, "/board/posts", "사진 글", "앞\n![](" + url + ")\n뒤")
+                                .file(image("b.png")),
+                        token)
+                .andExpect(status().isCreated());
+        mockMvc.perform(get("/board/posts")).andExpect(jsonPath("$.items", hasSize(1)));
+        mockMvc.perform(get("/board/posts?category=gallery"))
+                .andExpect(jsonPath("$.items", hasSize(0)));
+    }
+
+    @Test
     void emptyPostIsRejected() throws Exception {
         String token = signup("writer@example.com", "작성자");
-        send(post("/board/posts"), token, "{\"title\":\" \",\"content\":\"본문\"}")
+        send(form(HttpMethod.POST, "/board/posts", " ", "본문"), token)
                 .andExpect(status().isBadRequest());
     }
 
@@ -128,12 +294,25 @@ class BoardEndpointTests {
 
     private long createPost(String token) throws Exception {
         String body =
-                send(post("/board/posts"), token, POST)
+                send(form(HttpMethod.POST, "/board/posts", "제목", "본문"), token)
                         .andExpect(status().isCreated())
                         .andReturn()
                         .getResponse()
                         .getContentAsString();
         return ((Number) JsonPath.read(body, "$.id")).longValue();
+    }
+
+    private static MockMultipartHttpServletRequestBuilder form(
+            HttpMethod method, String path, String title, String content) {
+        var builder = multipart(method, path);
+        if (title != null) {
+            builder.param("title", title);
+        }
+        return builder.param("content", content);
+    }
+
+    private static MockMultipartFile image(String name) {
+        return new MockMultipartFile("image", name, "image/png", PNG);
     }
 
     private String signup(String email, String nickname) throws Exception {
@@ -163,7 +342,13 @@ class BoardEndpointTests {
         return JsonPath.read(body, "$.token");
     }
 
-    private ResultActions send(MockHttpServletRequestBuilder request, String token, String json)
+    private ResultActions send(AbstractMockHttpServletRequestBuilder<?> request, String token)
+            throws Exception {
+        return send(request, token, null);
+    }
+
+    private ResultActions send(
+            AbstractMockHttpServletRequestBuilder<?> request, String token, String json)
             throws Exception {
         if (token != null) {
             request.header("Authorization", "Bearer " + token);

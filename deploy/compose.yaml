@@ -49,8 +49,10 @@ services:
     secrets:
       - db_password
 
-    # 게임 호스트가 올린 매치 로그(괴물 AI 학습용). 서버 telemetry/<UTC 날짜>/ 에 쌓인다.
+    # 게시글 이미지(uploads 볼륨, app.uploads.dir 기본값 ./uploads = /app/uploads)와
+    # 게임 호스트가 올린 매치 로그(괴물 AI 학습용, 서버 telemetry/<UTC 날짜>/).
     volumes:
+      - uploads:/app/uploads
       - ./telemetry:/app/data/telemetry
 
     ports:
@@ -74,6 +76,7 @@ services:
 
 volumes:
   pg_data:
+  uploads:
 
 secrets:
   db_password:
