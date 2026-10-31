@@ -1,7 +1,7 @@
 # 배포
 
 `develop`에 머지되면 GitLab CI가 EC2의 Docker Compose 프로젝트 `game-server`에 백엔드와 게임 소개 사이트를 자동 배포한다.
-게임 설치본은 CI가 아니라 각자 PC에서 Velopack으로 만들어 `downloads/`에 올린다([Velopack 문서](velopack.md#설치본-만들어-서버에-올리기-s15p31e107-393)).
+`master`에 머지되면 웹은 다시 배포하지 않고, CI `game-release`가 같은 러너에서 Unity Windows 빌드 → Velopack 패키징 → `downloads/` 업로드를 한다([Velopack 문서](velopack.md#master-자동-배포-game-release)).
 
 ## 흐름
 
