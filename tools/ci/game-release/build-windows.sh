@@ -9,11 +9,14 @@ set -euo pipefail
 : "${RELEASE_VERSION:?RELEASE_VERSION이 필요합니다}"
 build_dir=Builds/Velopack/PhoneBooth
 
-# LFS 본문 대신 포인터 파일이 체크아웃되면 Unity는 오류 없이 빈 텍스처·음원으로 빌드한다. 미리 막는다.
-pointers=$(git ls-files -z -- '*.png' '*.wav' '*.fbx' | head -z -n 50 \
-  | xargs -0 -r grep -l -m1 '^version https://git-lfs.github.com/spec' 2>/dev/null || true)
+# LFS 본문 대신 포인터 파일이 체크아웃되면 Unity는 오류 없이 빈 모델·텍스처·음원으로 빌드한다(1.0.3에서 .FBX
+# 바닥·벽이 사라졌다). .gitattributes가 바뀌어도 이미 받은 포인터 파일은 다시 받지 않으므로 직접 채우고 전부 검사한다.
+git lfs pull
+pointers=$(git lfs ls-files -n | while IFS= read -r file; do
+  if head -c 40 "$file" | grep -q '^version https://git-lfs'; then echo "$file"; fi
+done)
 if [ -n "$pointers" ]; then
-  echo "LFS 본문을 받지 못했습니다(포인터 파일):"; echo "$pointers" | head -5; exit 1
+  echo "LFS 본문을 받지 못했습니다(포인터 파일 $(echo "$pointers" | wc -l)개):"; echo "$pointers" | head -5; exit 1
 fi
 
 return_license() {

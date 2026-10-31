@@ -28,6 +28,7 @@ Git에는 작은 포인터 파일만 커밋되고, 실제 파일은 GitLab의 LF
 
 확장자 일치는 Windows에서 대소문자를 구분하지 않지만 macOS·Linux에서는 구분한다.
 `.PNG`처럼 대문자 확장자 파일이 있으면 아래 확인 방법으로 LFS 적용 여부를 점검한다.
+대문자 확장자는 `.gitattributes`에 따로 적는다(현재 `*.FBX`, `*.WAV`). 빠지면 Linux CI 빌드(`game-release`)가 포인터 파일로 빌드해 모델이 사라진다(1.0.3 바닥·벽, S15P31E107-398). 점검: `git lfs ls-files -n | git -c core.ignorecase=false check-attr --stdin filter | grep -v 'filter: lfs'`가 비어 있어야 한다.
 
 ## 팀원 최초 설치
 
