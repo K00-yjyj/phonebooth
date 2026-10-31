@@ -1,4 +1,5 @@
 tools/git-hooks/** text eol=lf
+tools/ci/** text eol=lf
 *.cs text eol=lf
 *.csproj text eol=lf
 
