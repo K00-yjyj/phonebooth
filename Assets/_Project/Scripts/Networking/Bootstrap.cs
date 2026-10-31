@@ -1,3 +1,5 @@
+using System.Collections;
+using FactoryEscape.Core;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -18,8 +20,10 @@ namespace FactoryEscape.Networking
             NetworkSession.MaxPlayers = _maxPlayers;
         }
 
-        private void Start()
+        private IEnumerator Start()
         {
+            // 새 버전이 있으면 받아서 새 버전으로 다시 켜므로 메뉴로 넘어가지 않는다.
+            yield return VelopackStartup.UpdateBeforePlay();
             SceneManager.LoadScene(_firstSceneName);
         }
     }

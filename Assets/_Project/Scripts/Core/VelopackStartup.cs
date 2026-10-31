@@ -1,5 +1,7 @@
+using System.Collections;
 using UnityEngine;
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Velopack;
 #endif
@@ -9,11 +11,15 @@ namespace FactoryEscape.Core
     // Velopack 설치기는 설치·업데이트·제거 때 게임 exe를 특별 인자로 실행한다.
     // 그 인자를 가장 먼저 처리해야 하므로 씬보다 먼저 부른다. 에디터와 Windows 외 빌드에서는 하지 않는다.
     // 설치·업데이트 때 사이트 GAME START가 쓰는 phonebooth:// 주소를 등록하고, 제거 때 지운다.
-    // 설치본이면 켜질 때 서버에서 새 버전을 받아 두고, 다음 실행 때 Velopack이 적용한다.
+    // 설치본이면 켜질 때 새 버전을 확인하고, 있으면 Bootstrap이 메뉴로 넘어가기 전에 받아 적용한 뒤 새 버전으로 다시 켠다.
+    // 서버와 버전이 다른 클라이언트로 방에 들어가지 않게 하려는 것이다.
     public static class VelopackStartup
     {
         // 서버 downloads/ 폴더. 사이트 다운로드 버튼과 같은 릴리스 목록(releases.win.json)을 본다.
         private const string UpdateUrl = "https://k15e107.p.ssafy.io/downloads/";
+
+        // 서버가 응답하지 않으면 이 시간만 기다리고 지금 버전으로 켠다.
+        private const float CheckTimeoutSeconds = 10f;
 
         // 사이트 content.ts의 launchScheme(phonebooth://play)과 맞춘다.
         private const string LaunchScheme = "phonebooth";
@@ -24,11 +30,14 @@ namespace FactoryEscape.Core
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
             try
             {
+                // 훅 뒤 Velopack은 Environment.Exit으로 끝내려 하지만 Unity 플레이어에서는 멈춰서,
+                // 설치기가 30초 기다렸다 강제 종료했다. 훅마다 일을 마치면 직접 끝낸다.
                 VelopackApp
                     .Build()
-                    .OnAfterInstallFastCallback(_ => RegisterLaunchScheme())
-                    .OnAfterUpdateFastCallback(_ => RegisterLaunchScheme())
-                    .OnBeforeUninstallFastCallback(_ => UnregisterLaunchScheme())
+                    .OnAfterInstallFastCallback(_ => ExitAfter(RegisterLaunchScheme))
+                    .OnAfterUpdateFastCallback(_ => ExitAfter(RegisterLaunchScheme))
+                    .OnBeforeUpdateFastCallback(_ => ExitAfter(null))
+                    .OnBeforeUninstallFastCallback(_ => ExitAfter(UnregisterLaunchScheme))
                     .Run();
                 // 설치기로 깔지 않고 빌드 폴더에서 바로 켜면 버전이 비어 있다(정상).
                 var version = Velopack.Locators.VelopackLocator.Current.CurrentlyInstalledVersion;
@@ -37,8 +46,9 @@ namespace FactoryEscape.Core
                 );
                 if (version != null)
                 {
-                    // 받는 동안 게임 시작이 늦어지지 않게 백그라운드에서 한다.
-                    Task.Run(DownloadUpdate);
+                    // 씬을 불러오는 동안 미리 확인해 둔다. 결과는 UpdateBeforePlay가 기다린다.
+                    _manager = new UpdateManager(UpdateUrl);
+                    _check = Task.Run(() => _manager.CheckForUpdates());
                 }
             }
             catch (System.Exception exception)
@@ -49,27 +59,113 @@ namespace FactoryEscape.Core
 #endif
         }
 
+        // Bootstrap이 메뉴 씬으로 넘어가기 전에 기다린다. 새 버전이 있으면 받는 동안 진행률을 보여 주고,
+        // 다 받으면 게임을 끄고 Velopack이 적용한 뒤 새 버전으로 다시 켠다. 이때는 끝나지 않는다.
+        // 설치본이 아니거나, 최신이거나, 확인·다운로드가 실패하면 바로 끝나 지금 버전으로 진행한다.
+        public static IEnumerator UpdateBeforePlay()
+        {
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
-        private static void DownloadUpdate()
+            if (_check == null)
+            {
+                yield break;
+            }
+
+            float deadline = Time.realtimeSinceStartup + CheckTimeoutSeconds;
+            while (!_check.IsCompleted && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+
+            if (!_check.IsCompleted || _check.IsFaulted)
+            {
+                Debug.LogWarning(
+                    $"[Velopack] 업데이트 확인 실패, 지금 버전으로 시작합니다: {_check.Exception?.GetBaseException().Message ?? "시간 초과"}"
+                );
+                yield break;
+            }
+
+            UpdateInfo update = _check.Result;
+            if (update == null)
+            {
+                Debug.Log("[Velopack] 최신 버전입니다.");
+                yield break;
+            }
+
+            string target = update.TargetFullRelease.Version.ToString();
+            var overlay = new GameObject("[VelopackUpdate]").AddComponent<UpdateOverlay>();
+            Task download = Task.Run(() =>
+                _manager.DownloadUpdates(update, progress => overlay.Progress = progress)
+            );
+            while (!download.IsCompleted)
+            {
+                yield return null;
+            }
+
+            if (download.IsFaulted)
+            {
+                Debug.LogWarning(
+                    $"[Velopack] {target} 다운로드 실패, 지금 버전으로 시작합니다: {download.Exception.GetBaseException().Message}"
+                );
+                Object.Destroy(overlay.gameObject);
+                yield break;
+            }
+
+            // ApplyUpdatesAndRestart는 끝에 Environment.Exit을 불러 Unity 플레이어에서 멈춘다(설치 훅과 같은 문제).
+            // 적용기를 띄워 두고 게임은 Unity 정상 종료로 끝낸다. 적용기는 이 프로세스가 끝나길 기다렸다 새 버전을 켠다.
+            Debug.Log($"[Velopack] {target}을 받았습니다. 적용하고 다시 시작합니다.");
+            _manager.WaitExitThenApplyUpdates(update.TargetFullRelease, false, true, null);
+            Application.Quit();
+            while (true)
+            {
+                yield return null;
+            }
+#else
+            yield break;
+#endif
+        }
+
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+        private static UpdateManager _manager;
+        private static Task<UpdateInfo> _check;
+
+        // 다운로드 중 화면을 가리고 진행률을 보여 준다. 씬보다 먼저라 UI 프리팹 없이 IMGUI로 그린다.
+        private sealed class UpdateOverlay : MonoBehaviour
+        {
+            // 다운로드 스레드가 쓰고 OnGUI가 읽는다.
+            public volatile int Progress;
+
+            private GUIStyle _style;
+
+            private void OnGUI()
+            {
+                _style ??= new GUIStyle(GUI.skin.label)
+                {
+                    alignment = TextAnchor.MiddleCenter,
+                    fontSize = 28,
+                };
+                var screen = new Rect(0, 0, Screen.width, Screen.height);
+                GUI.Box(screen, GUIContent.none);
+                GUI.Label(screen, $"업데이트 중 / Updating  {Progress}%", _style);
+            }
+        }
+
+        // Process.Kill은 종료 코드가 -1이라 설치기가 "설치가 부분적으로 성공했습니다" 창을 띄운다.
+        // ExitProcess는 Unity 종료 처리에서 Environment.Exit처럼 멈추므로, 종료 처리 없이 0으로 바로 끝낸다.
+        [DllImport("kernel32.dll")]
+        private static extern System.IntPtr GetCurrentProcess();
+
+        [DllImport("kernel32.dll")]
+        private static extern bool TerminateProcess(System.IntPtr process, uint exitCode);
+
+        private static void ExitAfter(System.Action work)
         {
             try
             {
-                var manager = new UpdateManager(UpdateUrl);
-                var update = manager.CheckForUpdates();
-                if (update == null)
-                {
-                    Debug.Log("[Velopack] 최신 버전입니다.");
-                    return;
-                }
-
-                manager.DownloadUpdates(update);
-                Debug.Log(
-                    $"[Velopack] 새 버전 {update.TargetFullRelease.Version}을 받았습니다. 다음 실행 때 적용됩니다."
-                );
+                work?.Invoke();
             }
-            catch (System.Exception exception)
+            finally
             {
-                Debug.LogWarning($"[Velopack] 업데이트 확인 실패: {exception.Message}");
+                TerminateProcess(GetCurrentProcess(), 0);
             }
         }
 

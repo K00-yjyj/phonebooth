@@ -46,11 +46,12 @@
    ```
 
    다음 버전은 `--outputDir`을 같은 `Releases`로 두면 이전 패키지와 비교한 차이 패키지(delta)도 만든다.
-4. 서버에 올린다(`~/.ssh/config`의 `ec2`). `downloads/`는 root 소유라 홈에 올린 뒤 옮긴다.
+4. 서버에 올린다(`~/.ssh/config`의 `ec2`). `downloads/`는 root 소유라 홈에 다 올린 뒤 `mv`로 바꾼다. `cp`로 덮어쓰면 받는 중인 사람이 잘린 Setup.exe를 받아 "Zip error: Could not find EOCD"가 난다. `mv`는 이름만 바꿔서, 받는 중인 사람은 끝까지 이전 파일을 받는다. 목록(`releases.win.json`)은 패키지가 다 옮겨진 뒤 마지막에 바꾼다.
 
    ```sh
    scp Releases/* ec2:~/velopack-upload/
-   ssh ec2 "sudo cp ~/velopack-upload/* /home/ubuntu/game-server/downloads/ && rm -rf ~/velopack-upload"
+   ssh ec2 'cd ~/velopack-upload && D=/home/ubuntu/game-server/downloads && sudo chown root:root * &&
+     for f in *.nupkg *.exe *.zip RELEASES assets.win.json releases.win.json; do sudo mv -f "$f" "$D/$f"; done && rmdir ~/velopack-upload'
    ```
 5. `https://k15e107.p.ssafy.io/downloads/releases.win.json`이 새 버전을 보여 주는지 확인한다.
 
@@ -60,6 +61,7 @@
 | --- | --- | --- |
 | 1.0.2-beta.1 | `develop` 7d44a704(베타 서버 확인 S15P31E107-392 포함) | 2026-10-30 |
 | 1.0.2-beta.2 | S15P31E107-394 브랜치(GAME START 주소 등록·자동 업데이트) | 2026-10-30 |
+| 1.0.2-beta.5 | S15P31E107-395 브랜치(설치 훅 바로 종료). beta.3(종료 코드 -1)·beta.4(ExitProcess 멈춤)는 배포 전 교체. **아직 업로드 전**, 설치 훅 확인 필요 | 2026-10-30 |
 
 ## master 자동 배포 (game-release)
 
@@ -68,7 +70,7 @@
 1. EC2 러너(`backend-linux`)가 GameCI 이미지 `unityci/editor:ubuntu-6000.3.26f1-windows-mono-3.2.2`로 그 master 커밋을 받는다(LFS 포함). 작업 폴더와 `Library`는 다음 배포에서 재사용한다.
 2. `tools/ci/game-release/next-version.sh`가 서버 `releases.win.json`에서 버전을 정한다. 최신이 베타(`1.0.2-beta.5`)면 `1.0.2`, 정식이면 patch +1. minor·major를 올릴 때는 파이프라인 변수 `GAME_VERSION`을 준다.
 3. `build-windows.sh`가 `WindowsReleaseBuild.Build`(Windows 64비트, Mono, 빌드 목록의 켜진 씬)로 `Builds/Velopack/PhoneBooth/`에 빌드하고 Burst 디버그 폴더를 지운다.
-4. `publish-velopack.sh`가 서버의 이전 전체 패키지를 받아 `vpk [win] pack`(packId `PhoneBooth`, 채널 `win`)으로 전체 패키지와 Setup.exe를 만들고(이미지의 zstd 1.4.8이 작은 파일에서 실패해 delta는 만들지 않는다. 업데이트도 전체 패키지를 받는다), 패키지 → 설치 파일 → `releases.win.json` 순서로 `mv`해 올린다. 사이트 버튼과 설치본 자동 업데이트가 이 목록을 읽는다.
+4. 빌드를 서버 `game-server/.game-build/<파이프라인 ID>`로 넘기고, 다음 작업 `game-release-pack`(.NET SDK 이미지 `mcr.microsoft.com/dotnet/sdk:8.0-noble`)이 `publish-velopack.sh`로 서버의 이전 전체 패키지를 받아 `vpk [win] pack`(packId `PhoneBooth`, 채널 `win`)으로 전체·delta 패키지와 Setup.exe를 만들고, 패키지 → 설치 파일 → `releases.win.json` 순서로 `mv`해 올린다. 사이트 버튼과 설치본 자동 업데이트가 이 목록을 읽는다. 작업을 나눈 이유: Linux vpk는 delta를 시스템 zstd로 만드는데 Unity 이미지(Ubuntu 22.04)의 zstd 1.4.8은 수십 바이트 파일(Addressables `catalog.hash`)에서 "Parameter is out of bound"로 실패한다. Ubuntu 24.04의 1.5.5는 된다(1.0.2-beta.2 → 1.0.2 delta 6.6 MB).
 
 필요한 설정(한 번):
 
@@ -87,7 +89,8 @@
 
 - **다운로드**: 사이트(`frontend/src/lib/release.ts`)가 `/downloads/releases.win.json`에서 마지막 전체 패키지 버전·크기를 읽어 버튼에 보여 주고 `PhoneBooth-win-Setup.exe`를 내려받게 한다. 목록이 없으면 "준비 중"으로 보인다. 새 버전을 올리면 사이트는 다시 배포하지 않아도 바뀐다.
 - **GAME START**: 설치·업데이트 때 `VelopackStartup`이 `HKCU\Software\Classes\phonebooth`에 `"<설치 폴더>\current\S15P31E107.exe" "%1"`을 등록하고, 제거 때 지운다. 사이트 버튼은 `phonebooth://play`를 연다. 프로젝트가 .NET Standard 프로필이라 레지스트리는 `reg.exe`로 쓴다.
-- **자동 업데이트**: 설치본은 켜질 때 백그라운드에서 `https://k15e107.p.ssafy.io/downloads/`를 확인해 새 버전을 받아 두고, 다음 실행 때 Velopack이 적용한다. 1.0.2-beta.1에는 이 기능이 없어 beta.2를 한 번 새로 설치해야 한다.
+- **자동 업데이트(S15P31E107-397)**: 설치본은 켜질 때 `https://k15e107.p.ssafy.io/downloads/`를 확인한다. 새 버전이 있으면 `Bootstrap` 씬이 메뉴로 넘어가기 전에 진행률 화면(IMGUI)을 띄워 받고, `WaitExitThenApplyUpdates` 후 게임을 끄면 Velopack이 적용해 새 버전으로 다시 켠다. 서버 버전과 다른 클라이언트로 방에 들어가지 않게 하려는 것이다. 확인이 10초 안에 안 끝나거나 실패하면 지금 버전으로 켠다. `ApplyUpdatesAndRestart`는 끝에 `Environment.Exit`을 불러 Unity에서 멈추므로 쓰지 않는다. 이 기능 전 버전(1.0.2 이하)은 받아 둔 뒤 다음 실행에 적용하고, 1.0.2-beta.1에는 업데이트 기능이 없어 새로 설치해야 한다.
+- **설치 훅 종료(S15P31E107-395)**: 훅 뒤 Velopack은 `Environment.Exit`으로 끝내는데 Unity 플레이어에서는 멈춘다. 그러면 설치기가 30초 기다렸다 강제 종료하고 "설치가 부분적으로 성공했습니다" 창을 띄운 뒤 30초 더 지나 게임을 켰다. 훅마다 일을 마치면 `TerminateProcess(..., 0)`으로 바로 끝낸다. `Process.Kill`은 종료 코드가 -1이라 같은 창이 뜨고, `ExitProcess(0)`은 `Environment.Exit`처럼 멈춰서 쓰지 않는다. 확인은 `--silent` 없이 Setup.exe를 실행해 창이 안 뜨는지로 한다.
 - 위 코드는 `UNITY_STANDALONE_WIN && !UNITY_EDITOR` 안이라 에디터 컴파일로는 검사되지 않는다. 고치면 Windows 빌드까지 해서 확인한다.
 
 ## 다음 단계
