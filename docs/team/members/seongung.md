@@ -22,6 +22,7 @@
 - S15P31E107-396 master 게임 자동 배포: CI `game-release`가 master 머지마다 기존 EC2 러너에서 GameCI 이미지로 Unity Windows(Mono) 빌드 → `vpk [win] pack`(delta 포함) → `downloads/` 업로드, master에서 웹 작업 제외, 작업 브랜치 수동 실행은 시험 모드(`tools/ci/game-release/`, `WindowsReleaseBuild`)
 - S15P31E107-392 베타 exe 실행 서버 확인: 백엔드 `GET /game/status`(`app.game.open`, 서버 `.env` `GAME_OPEN`), 시작화면이 처음 열릴 때 확인해 응답 없음·닫힘이면 다시 시도·종료 화면으로 막는 `BetaServerGate`(에디터 제외)
 - S15P31E107-385 플레이 테스트 오류 수정: 로비 설정 버튼(설정 씬 겹쳐 열기), 사망 시 안내 방송 중단·1분마다 생존 인원 안내, 숨소리를 복제된 스태미나로 판정해 관전 중 계속 들리던 문제와 달려야만 꺼지던 문제 수정(회복 45%에서 2초 페이드), 숫자 키로 배터리 칸을 골랐을 때만 손전등 재장전 안내·입력, PDA 완료 미션 표식을 확실히 어둡게(미션 탭은 큰 체크, 지도는 체크 없이 더 어둡게)(서유정 님 영역 `pda-map.md` 기준 변경)
+- S15P31E107-395 설치 훅이 Unity에서 끝나지 않아 "설치가 부분적으로 성공했습니다" 창 뒤 약 1분 늦게 켜지던 문제 수정(`TerminateProcess(..., 0)`), 업로드를 `mv` 교체로 바꿔 받는 중 잘린 Setup.exe(Zip EOCD 오류) 방지, 1.0.2-beta.5 빌드(업로드·확인 전)
 - S15P31E107-394 웹사이트만으로 설치·실행: 다운로드 버튼이 서버 Velopack 릴리스 목록에서 최신 버전·크기를 읽어 Setup.exe 연결, 설치·업데이트 때 `phonebooth://` 등록·제거 때 해제로 GAME START 실행, 설치본 시작 시 새 버전 자동 다운로드(다음 실행 적용), 브라우저 "앱 열기" 확인 창에서 다운로드 페이지로 튀던 문제 수정, 1.0.2-beta.2 배포
 - S15P31E107-393 Velopack 설치본 첫 배포: develop 7d44a704(베타 서버 확인 포함) Windows 빌드를 `vpk pack`(PhoneBooth 1.0.2-beta.1)으로 Setup.exe·포터블 zip·업데이트 패키지로 만들어 EC2 `downloads/`에 업로드, 빌드·패키징·업로드 절차 문서화
 - S15P31E107-382 Velopack Unity 적용 검증: netstandard2.0 `Velopack.dll`과 씬 이전 시작 처리(`VelopackStartup`), Windows 플레이어 컴파일·개발 빌드 실행에서 예외 없이 동작 확인, `docs/development/velopack.md`
