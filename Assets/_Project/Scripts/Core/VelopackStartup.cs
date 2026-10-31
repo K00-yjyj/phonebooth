@@ -1,5 +1,6 @@
 using UnityEngine;
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Velopack;
 #endif
@@ -24,11 +25,14 @@ namespace FactoryEscape.Core
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
             try
             {
+                // 훅 뒤 Velopack은 Environment.Exit으로 끝내려 하지만 Unity 플레이어에서는 멈춰서,
+                // 설치기가 30초 기다렸다 강제 종료했다. 훅마다 일을 마치면 직접 끝낸다.
                 VelopackApp
                     .Build()
-                    .OnAfterInstallFastCallback(_ => RegisterLaunchScheme())
-                    .OnAfterUpdateFastCallback(_ => RegisterLaunchScheme())
-                    .OnBeforeUninstallFastCallback(_ => UnregisterLaunchScheme())
+                    .OnAfterInstallFastCallback(_ => ExitAfter(RegisterLaunchScheme))
+                    .OnAfterUpdateFastCallback(_ => ExitAfter(RegisterLaunchScheme))
+                    .OnBeforeUpdateFastCallback(_ => ExitAfter(null))
+                    .OnBeforeUninstallFastCallback(_ => ExitAfter(UnregisterLaunchScheme))
                     .Run();
                 // 설치기로 깔지 않고 빌드 폴더에서 바로 켜면 버전이 비어 있다(정상).
                 var version = Velopack.Locators.VelopackLocator.Current.CurrentlyInstalledVersion;
@@ -50,6 +54,26 @@ namespace FactoryEscape.Core
         }
 
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+        // Process.Kill은 종료 코드가 -1이라 설치기가 "설치가 부분적으로 성공했습니다" 창을 띄운다.
+        // ExitProcess는 Unity 종료 처리에서 Environment.Exit처럼 멈추므로, 종료 처리 없이 0으로 바로 끝낸다.
+        [DllImport("kernel32.dll")]
+        private static extern System.IntPtr GetCurrentProcess();
+
+        [DllImport("kernel32.dll")]
+        private static extern bool TerminateProcess(System.IntPtr process, uint exitCode);
+
+        private static void ExitAfter(System.Action work)
+        {
+            try
+            {
+                work?.Invoke();
+            }
+            finally
+            {
+                TerminateProcess(GetCurrentProcess(), 0);
+            }
+        }
+
         private static void DownloadUpdate()
         {
             try
