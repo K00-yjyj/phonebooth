@@ -19,6 +19,7 @@
 
 ## 한 일
 
+- S15P31E107-398 CI 게임 빌드(1.0.3)에서 바닥·벽·방이 안 보이던 문제 수정: 대문자 확장자 `.FBX` 289개·`.WAV` 5개가 Linux 러너에서 LFS 패턴(소문자)과 맞지 않아 포인터 파일로 빌드됨. `.gitattributes`에 대문자 패턴 추가, CI가 `git lfs pull` 후 모든 LFS 파일의 포인터 여부를 검사
 - S15P31E107-397 시작 시 업데이트: 설치본이 켜질 때 새 버전이 있으면 `Bootstrap`에서 진행률 화면으로 받고 적용 후 새 버전으로 재시작(확인 10초 초과·실패 시 지금 버전), master 배포를 빌드(`game-release`)·패키징(`game-release-pack`, Ubuntu 24.04 zstd)으로 나눠 delta 패키지 복구
 - S15P31E107-396 master 게임 자동 배포: CI `game-release`가 master 머지마다 기존 EC2 러너에서 GameCI 이미지로 Unity Windows(Mono) 빌드 → `vpk [win] pack`(delta 포함) → `downloads/` 업로드, master에서 웹 작업 제외, 작업 브랜치 수동 실행은 시험 모드(`tools/ci/game-release/`, `WindowsReleaseBuild`)
 - S15P31E107-392 베타 exe 실행 서버 확인: 백엔드 `GET /game/status`(`app.game.open`, 서버 `.env` `GAME_OPEN`), 시작화면이 처음 열릴 때 확인해 응답 없음·닫힘이면 다시 시도·종료 화면으로 막는 `BetaServerGate`(에디터 제외)
