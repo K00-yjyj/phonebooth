@@ -251,6 +251,8 @@ deploy-frontend:
 # master 머지(develop → master)마다 그 커밋을 Windows 64비트(Mono)로 빌드해 Velopack으로 패키징하고
 # 서버 downloads/ 에 올린다. 사이트 다운로드 버튼과 설치본 자동 업데이트는 같은 releases.win.json을 읽으므로
 # 사이트를 다시 배포하지 않아도 새 버전이 보인다. 절차·라이선스 변수·되돌리기는 docs/development/velopack.md.
+# 빌드(game-release)와 패키징(game-release-pack)을 나눈다. 차이 패키지(delta)에 zstd 1.5 이상이 필요한데
+# Unity 이미지(Ubuntu 22.04)의 zstd 1.4.8은 작은 파일에서 실패하기 때문이다. 빌드 결과는 서버 폴더로 넘긴다.
 game-release:
   stage: deploy
   tags:
@@ -259,7 +261,7 @@ game-release:
   image: unityci/editor:ubuntu-6000.3.26f1-windows-mono-3.2.2
   # Library가 없는 첫 빌드는 에셋 전체 임포트로 오래 걸린다.
   timeout: 3h
-  # 두 master 배포가 같은 작업 폴더와 downloads/ 를 동시에 쓰지 않게 한 번에 하나만 돌린다.
+  # 두 master 배포가 같은 작업 폴더를 동시에 쓰지 않게 한 번에 하나만 돌린다.
   resource_group: game-release
   variables:
     # 웹 작업(LFS 생략·얕은 clone)과 작업 폴더를 나눠 LFS 본문과 Unity Library를 이 작업만 쓴다.
@@ -267,25 +269,29 @@ game-release:
     GIT_STRATEGY: fetch
     GIT_DEPTH: "1"
     GIT_SUBMODULE_STRATEGY: none
-    # Library(임포트 캐시)와 .dotnet(vpk)은 다음 배포에서 재사용한다.
-    GIT_CLEAN_FLAGS: -ffdx -e Library/ -e .dotnet/
+    # Library(임포트 캐시)는 다음 배포에서 재사용한다.
+    GIT_CLEAN_FLAGS: -ffdx -e Library/
     DOWNLOADS_DIR: /home/ubuntu/game-server/downloads
+    GAME_BUILD_ROOT: /home/ubuntu/game-server/.game-build
   script:
     - test -f "$DOWNLOADS_DIR/releases.win.json" || { echo "러너에 $DOWNLOADS_DIR 볼륨이 없습니다. config.toml volumes 설정을 확인하세요."; exit 1; }
     - RELEASE_VERSION=$(bash tools/ci/game-release/next-version.sh "$DOWNLOADS_DIR/releases.win.json")
     - export RELEASE_VERSION
     - echo "배포 버전 $RELEASE_VERSION ($CI_COMMIT_SHORT_SHA)"
     - bash tools/ci/game-release/build-windows.sh
-    - bash tools/ci/game-release/publish-velopack.sh
+    # 패키징 작업이 못 돌고 남은 하루 지난 빌드는 지운다. 파이프라인마다 폴더를 나눠 다른 배포와 섞이지 않는다.
+    - mkdir -p "$GAME_BUILD_ROOT"
+    - find "$GAME_BUILD_ROOT" -mindepth 1 -maxdepth 1 -mmin +1440 -exec rm -rf {} +
+    - rm -rf "$GAME_BUILD_ROOT/$CI_PIPELINE_ID" && cp -a Builds/Velopack/PhoneBooth "$GAME_BUILD_ROOT/$CI_PIPELINE_ID"
+    - echo "RELEASE_VERSION=$RELEASE_VERSION" > release.env
   # 실패 원인 확인용 Unity 전체 로그. 작업 화면 오른쪽 Job artifacts에서 받는다.
   artifacts:
     when: always
     expire_in: 1 week
     paths:
       - Builds/unity-build.log
-  environment:
-    name: game-release
-    url: https://k15e107.p.ssafy.io/download
+    reports:
+      dotenv: release.env
   rules:
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "master"
     - if: $CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == "master"
@@ -293,5 +299,31 @@ game-release:
     # 다른 브랜치에서 수동 실행하면 빌드·패키징까지만 하고 서버에는 올리지 않는다(첫 설정 확인용).
     - if: $CI_PIPELINE_SOURCE == "web"
       when: manual
+
+# game-release의 빌드를 패키징해 올린다. Ubuntu 24.04 이미지라 apt의 zstd(1.5.5)로 delta를 만든다.
+game-release-pack:
+  stage: deploy
+  tags:
+    - backend-linux
+  image: mcr.microsoft.com/dotnet/sdk:8.0-noble
+  needs:
+    - game-release
+  # 두 배포가 downloads/ 를 동시에 바꾸지 않게 한 번에 하나만 돌린다.
+  resource_group: game-release-pack
+  variables:
+    GIT_LFS_SKIP_SMUDGE: "1"
+    GIT_DEPTH: "1"
+    DOWNLOADS_DIR: /home/ubuntu/game-server/downloads
+    GAME_BUILD_ROOT: /home/ubuntu/game-server/.game-build
+  script:
+    - export GAME_BUILD_DIR="$GAME_BUILD_ROOT/$CI_PIPELINE_ID"
+    - bash tools/ci/game-release/publish-velopack.sh
+  environment:
+    name: game-release
+    url: https://k15e107.p.ssafy.io/download
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "master"
+    - if: $CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == "master"
+    - if: $CI_PIPELINE_SOURCE == "web"
       variables:
         GAME_RELEASE_DRY_RUN: "1"

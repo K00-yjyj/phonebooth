@@ -19,6 +19,7 @@
 
 ## 한 일
 
+- S15P31E107-397 시작 시 업데이트: 설치본이 켜질 때 새 버전이 있으면 `Bootstrap`에서 진행률 화면으로 받고 적용 후 새 버전으로 재시작(확인 10초 초과·실패 시 지금 버전), master 배포를 빌드(`game-release`)·패키징(`game-release-pack`, Ubuntu 24.04 zstd)으로 나눠 delta 패키지 복구
 - S15P31E107-396 master 게임 자동 배포: CI `game-release`가 master 머지마다 기존 EC2 러너에서 GameCI 이미지로 Unity Windows(Mono) 빌드 → `vpk [win] pack`(delta 포함) → `downloads/` 업로드, master에서 웹 작업 제외, 작업 브랜치 수동 실행은 시험 모드(`tools/ci/game-release/`, `WindowsReleaseBuild`)
 - S15P31E107-392 베타 exe 실행 서버 확인: 백엔드 `GET /game/status`(`app.game.open`, 서버 `.env` `GAME_OPEN`), 시작화면이 처음 열릴 때 확인해 응답 없음·닫힘이면 다시 시도·종료 화면으로 막는 `BetaServerGate`(에디터 제외)
 - S15P31E107-385 플레이 테스트 오류 수정: 로비 설정 버튼(설정 씬 겹쳐 열기), 사망 시 안내 방송 중단·1분마다 생존 인원 안내, 숨소리를 복제된 스태미나로 판정해 관전 중 계속 들리던 문제와 달려야만 꺼지던 문제 수정(회복 45%에서 2초 페이드), 숫자 키로 배터리 칸을 골랐을 때만 손전등 재장전 안내·입력, PDA 완료 미션 표식을 확실히 어둡게(미션 탭은 큰 체크, 지도는 체크 없이 더 어둡게)(서유정 님 영역 `pda-map.md` 기준 변경)
