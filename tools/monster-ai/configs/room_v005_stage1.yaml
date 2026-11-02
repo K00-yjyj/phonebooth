@@ -1,0 +1,40 @@
+# 괴물 순찰 방 선택 처음부터 다시 학습(room-v005). 369·374·375로 학습 환경과 관측 의미가 바뀌어서 이전 모델에서 이어 학습하지 않는다.
+# 바뀐 것: 봇 아이템·손전등·웅크리기(369), 미션 "작업 중" = 괴물이 들은 작업 소리(374), 판 1200초·난이도 1~3·봇 1~4명·재추격 0.25배(375).
+# 1단계는 방 선택만 배운다(매복·흉내·환풍구 선택 끔). 2단계는 --initialize-from=room-v005 로 ambush·mimic을, 3단계는 vent_choice를 켠다.
+# 실행: mlagents-learn configs/room_v005_stage1.yaml --env=builds/room-v005/MonsterTraining.x86_64 \
+#   --run-id=room-v005 --no-graphics --num-envs=8 --time-scale=10 --torch-device cuda:0 --timeout-wait=600
+behaviors:
+  MonsterRoomChoice:
+    trainer_type: ppo
+    hyperparameters:
+      batch_size: 64
+      buffer_size: 1024
+      learning_rate: 3.0e-4
+      beta: 5.0e-3
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+      learning_rate_schedule: linear
+    network_settings:
+      normalize: false
+      hidden_units: 128
+      num_layers: 2
+    reward_signals:
+      extrinsic:
+        gamma: 0.99
+        strength: 1.0
+    # 판당 결정 10~20회(375 측정: 3~37회), 환경 8개·배속 10이면 시간당 약 1만 스텝. 30000이면 약 3시간.
+    max_steps: 30000
+    time_horizon: 32
+    summary_freq: 1000
+
+environment_parameters:
+  mission_obs: 1.0
+  mission_penalty: 0.25
+  hit_reward: 0.5
+  kill_reward: 1.0
+  escape_penalty: 1.0
+  rechase_scale: 0.25
+  ambush: 0.0
+  mimic: 0.0
+  vent_choice: 0.0
