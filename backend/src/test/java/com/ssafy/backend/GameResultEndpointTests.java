@@ -18,11 +18,13 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 게임이 판마다 보내는 내 결과가 탈출 랭킹에 더해진다. */
+/** 게임이 판마다 보내는 내 결과가 탈출 랭킹에 더해진다. 키가 틀리거나 말이 안 되는 결과는 거절한다. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
 class GameResultEndpointTests {
+    static final String KEY = "test-key";
+
     @Autowired private MockMvc mockMvc;
     @Autowired private JdbcTemplate jdbc;
 
@@ -57,15 +59,12 @@ class GameResultEndpointTests {
 
     @Test
     void matchDetailsAreKeptForLaterRecalculation() throws Exception {
-        mockMvc.perform(
-                        post("/game/results")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(
-                                        "{\"matchId\":\"match-0009\",\"playerId\":\"playerA\","
-                                                + "\"nickname\":\"봉민\",\"escaped\":true,"
-                                                + "\"outcome\":\"escaped\",\"players\":4,\"difficulty\":2,"
-                                                + "\"seconds\":431,\"missionsCompleted\":6,"
-                                                + "\"missionsTarget\":6,\"version\":\"0.3.1\"}"))
+        sendRaw(
+                        KEY,
+                        "{\"matchId\":\"match-0009\",\"playerId\":\"playerA\",\"nickname\":\"봉민\","
+                                + "\"escaped\":true,\"outcome\":\"escaped\",\"players\":4,"
+                                + "\"difficulty\":2,\"seconds\":431,\"missionsCompleted\":6,"
+                                + "\"missionsTarget\":6,\"version\":\"0.3.1\"}")
                 .andExpect(status().isCreated());
 
         var row =
@@ -81,31 +80,57 @@ class GameResultEndpointTests {
         assertEquals("0.3.1", row.get("GAME_VERSION"));
     }
 
+    @Test
+    void wrongOrMissingKeyIsForbidden() throws Exception {
+        String body = body("match-0001", "playerA", "봉민", true);
+        sendRaw("wrong-key", body).andExpect(status().isForbidden());
+        mockMvc.perform(post("/game/results").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+    }
+
     @ParameterizedTest
     @ValueSource(
             strings = {
-                "{\"matchId\":\"short\",\"playerId\":\"p\",\"nickname\":\"a\",\"escaped\":true}",
-                "{\"matchId\":\"match-0001\",\"playerId\":\"p q\",\"nickname\":\"a\",\"escaped\":true}",
-                "{\"matchId\":\"match-0001\",\"playerId\":\"p\",\"nickname\":\" \",\"escaped\":true}",
-                "{\"matchId\":\"match-0001\",\"playerId\":\"p\",\"nickname\":\"<b>\",\"escaped\":true}",
-                "{\"matchId\":\"match-0001\",\"playerId\":\"p\",\"nickname\":\"12345678901234567\",\"escaped\":true}",
+                // 형식
+                "{\"matchId\":\"short\",\"playerId\":\"p\",\"nickname\":\"a\",\"escaped\":false}",
+                "{\"matchId\":\"match-0001\",\"playerId\":\"p q\",\"nickname\":\"a\",\"escaped\":false}",
+                "{\"matchId\":\"match-0001\",\"playerId\":\"p\",\"nickname\":\" \",\"escaped\":false}",
+                "{\"matchId\":\"match-0001\",\"playerId\":\"p\",\"nickname\":\"<b>\",\"escaped\":false}",
+                "{\"matchId\":\"match-0001\",\"playerId\":\"p\",\"nickname\":\"12345678901234567\",\"escaped\":false}",
                 "{\"matchId\":\"match-0001\",\"playerId\":\"p\",\"nickname\":\"a\"}",
-                "{\"matchId\":\"match-0001\",\"playerId\":\"p\",\"nickname\":\"a\",\"escaped\":true,\"players\":0}",
-                "{\"matchId\":\"match-0001\",\"playerId\":\"p\",\"nickname\":\"a\",\"escaped\":true,\"seconds\":-1}",
-                "{\"matchId\":\"match-0001\",\"playerId\":\"p\",\"nickname\":\"a\",\"escaped\":true,\"outcome\":\"won\"}"
+                "{\"matchId\":\"match-0001\",\"playerId\":\"p\",\"nickname\":\"a\",\"escaped\":false,\"players\":0}",
+                "{\"matchId\":\"match-0001\",\"playerId\":\"p\",\"nickname\":\"a\",\"escaped\":false,\"seconds\":-1}",
+                "{\"matchId\":\"match-0001\",\"playerId\":\"p\",\"nickname\":\"a\",\"escaped\":false,\"outcome\":\"won\"}",
+                // 말이 안 되는 결과: 미션 정보 없는 탈출, 목표 미달 탈출, 너무 짧은 탈출, 시간 없는 탈출, 종류 불일치
+                "{\"matchId\":\"match-0001\",\"playerId\":\"p\",\"nickname\":\"a\",\"escaped\":true,\"seconds\":300}",
+                "{\"matchId\":\"match-0001\",\"playerId\":\"p\",\"nickname\":\"a\",\"escaped\":true,\"seconds\":300,\"missionsCompleted\":3,\"missionsTarget\":4}",
+                "{\"matchId\":\"match-0001\",\"playerId\":\"p\",\"nickname\":\"a\",\"escaped\":true,\"seconds\":20,\"missionsCompleted\":4,\"missionsTarget\":4}",
+                "{\"matchId\":\"match-0001\",\"playerId\":\"p\",\"nickname\":\"a\",\"escaped\":true,\"missionsCompleted\":4,\"missionsTarget\":4}",
+                "{\"matchId\":\"match-0001\",\"playerId\":\"p\",\"nickname\":\"a\",\"escaped\":false,\"outcome\":\"escaped\"}"
             })
     void invalidResultIsRejected(String body) throws Exception {
-        mockMvc.perform(post("/game/results").contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isBadRequest());
+        sendRaw(KEY, body).andExpect(status().isBadRequest());
+    }
+
+    // 정상 판처럼 보이는 결과(2인, 300초, 미션 4/4).
+    static String body(String matchId, String playerId, String nickname, boolean escaped) {
+        return String.format(
+                "{\"matchId\":\"%s\",\"playerId\":\"%s\",\"nickname\":\"%s\",\"escaped\":%s,"
+                        + "\"outcome\":\"%s\",\"players\":2,\"seconds\":300,"
+                        + "\"missionsCompleted\":4,\"missionsTarget\":4}",
+                matchId, playerId, nickname, escaped, escaped ? "escaped" : "dead");
     }
 
     private ResultActions send(String matchId, String playerId, String nickname, boolean escaped)
             throws Exception {
-        String body =
-                String.format(
-                        "{\"matchId\":\"%s\",\"playerId\":\"%s\",\"nickname\":\"%s\",\"escaped\":%s}",
-                        matchId, playerId, nickname, escaped);
+        return sendRaw(KEY, body(matchId, playerId, nickname, escaped));
+    }
+
+    private ResultActions sendRaw(String key, String body) throws Exception {
         return mockMvc.perform(
-                post("/game/results").contentType(MediaType.APPLICATION_JSON).content(body));
+                post("/game/results")
+                        .header("X-Game-Key", key)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body));
     }
 }
