@@ -53,12 +53,17 @@ class GameResultEndpointTests {
     }
 
     @Test
-    void guestResultIsKeptButNotShownOnSite() throws Exception {
+    void guestResultIsInMatchHistoryButNotRanked() throws Exception {
         sendRaw(KEY, body("match-0001", "guestpc1", "guest1234", true))
                 .andExpect(status().isCreated());
 
         mockMvc.perform(get("/rankings")).andExpect(jsonPath("$.totalElements").value(0));
-        mockMvc.perform(get("/matches")).andExpect(jsonPath("$.totalElements").value(0));
+        mockMvc.perform(get("/matches"))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.items[0].hostNickname").value("guest1234"));
+        mockMvc.perform(get("/matches/match-0001"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stages[0].members[0].playerId").doesNotExist());
         mockMvc.perform(get("/players/guestpc1")).andExpect(status().isNotFound());
         assertEquals(
                 1,

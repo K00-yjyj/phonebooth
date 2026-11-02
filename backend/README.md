@@ -52,7 +52,7 @@ macOS/Linux에서는 `sh ./gradlew bootRun`을 사용한다.
 | `POST /auth/launch-code` | 로그인 필요. 게임 실행용 1회용 코드 `{ code }`(2분, 한 번만). 사이트 GAME START가 `phonebooth://play?code=`로 넘긴다 |
 | `POST /auth/launch-code/exchange` | `{ code }` → `{ token, user }`. 게임이 코드를 세션으로 바꾼다. 만료·이미 쓴 코드는 401 |
 
-이메일은 소문자로 저장한다. 닉네임 2~12자, 비밀번호 8자 이상·72바이트 이하(BCrypt 한계). 비밀번호는 BCrypt 해시, 토큰은 무작위 값을 응답으로만 주고 DB에는 SHA-256 해시만 30일 보관한다. `POST /game/results`는 토큰이 있으면 계정 결과(S15P31E107-423)로 받는다. 플레이어 ID는 `user-<id>`, 닉네임은 계정 닉네임으로 바꿔 저장해 게임에서 보낸 값은 쓰지 않는다. 토큰이 없으면 게스트(`guest####`)이고 `game_results` 원본(`user_id` NULL)에만 남기며 랭킹·전적·개인 전적에는 보이지 않는다. 계정 결과가 하나도 없는 판은 전적 상세가 404다.
+이메일은 소문자로 저장한다. 닉네임 2~12자, 비밀번호 8자 이상·72바이트 이하(BCrypt 한계). 비밀번호는 BCrypt 해시, 토큰은 무작위 값을 응답으로만 주고 DB에는 SHA-256 해시만 30일 보관한다. `POST /game/results`는 토큰이 있으면 계정 결과(S15P31E107-423)로 받는다. 플레이어 ID는 `user-<id>`, 닉네임은 계정 닉네임으로 바꿔 저장해 게임에서 보낸 값은 쓰지 않는다. 토큰이 없으면 게스트(`guest####`)이고 `game_results` 원본(`user_id` NULL)에 남긴다. 게스트 결과도 전적 목록·상세에는 보이지만(S15P31E107-424, 1.0.6 이전 기록 포함) 랭킹·개인 전적에는 집계하지 않고 전적 상세의 `playerId`는 null이다.
 
 관리자: 시작 시 `app.admin.email`(기본 `admin@phonebooth.com`) 계정이 없으면 `app.admin.password`로 `is_admin = true` 계정(닉네임 `관리자`)을 만든다. 이미 있으면 건드리지 않는다. 로컬 기본 비밀번호는 `phonebooth`, 배포는 서버 `.env`의 `ADMIN_PASSWORD`이며 비어 있으면 만들지 않는다.
 
