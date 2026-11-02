@@ -468,7 +468,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1698696693223439
-    m_Localized: "[WHEEL] Floor\n[{key}] Hang up \xB7 [TAB] Close"
+    m_Localized: "[WHEEL] Floor \xB7 [{key}] Hang up"
     m_Metadata:
       m_Items:
       - rid: 313224911569813585
@@ -1227,6 +1227,14 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 5005736882671624
     m_Localized: CALL PARTNER
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6044626635251712
+    m_Localized: Drop item
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6044626735915008
+    m_Localized: DROP ITEM
     m_Metadata:
       m_Items: []
   references:

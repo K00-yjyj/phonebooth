@@ -11,7 +11,7 @@ export const site = {
   facts: [
     { label: '인원', value: '1~4인 협동' },
     { label: '플랫폼', value: 'Windows PC' },
-    { label: '한 판', value: '약 20~30분' },
+    { label: '한 판', value: '약 5~10분' },
   ],
   // 설치된 게임을 사이트에서 바로 실행하는 URL 스킴. 게임 설치기가 Windows에 등록한다.
   launchScheme: 'phonebooth://play',

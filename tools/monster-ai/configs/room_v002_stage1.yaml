@@ -1,0 +1,37 @@
+# 괴물 순찰 방 선택 1차 본 학습(room-v002). 학습 씬에 실제 미션·탈출 루프(346)와 봇 생존 행동(349)이 들어간 뒤 첫 학습이다.
+# 1단계 비교 기준: 관측 76·미션 완료 패널티·타격·처치 보상(355)은 켜고, 매복·흉내(356)·환풍구 선택(357)은 끈다.
+# 2단계는 --initialize-from=room-v002 로 이어서 ambush·mimic을 1로, 3단계는 vent_choice를 1로 켠다.
+behaviors:
+  MonsterRoomChoice:
+    trainer_type: ppo
+    hyperparameters:
+      batch_size: 64
+      buffer_size: 1024
+      learning_rate: 3.0e-4
+      beta: 5.0e-3
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+      learning_rate_schedule: linear
+    network_settings:
+      normalize: false
+      hidden_units: 128
+      num_layers: 2
+    reward_signals:
+      extrinsic:
+        gamma: 0.99
+        strength: 1.0
+    # 판당 결정 10~20회, 환경 8개·배속 10이면 시간당 약 1만 스텝. 30000이면 약 3시간.
+    max_steps: 30000
+    time_horizon: 32
+    summary_freq: 1000
+
+environment_parameters:
+  mission_obs: 1.0
+  mission_penalty: 0.25
+  hit_reward: 0.5
+  kill_reward: 1.0
+  escape_penalty: 1.0
+  ambush: 0.0
+  mimic: 0.0
+  vent_choice: 0.0

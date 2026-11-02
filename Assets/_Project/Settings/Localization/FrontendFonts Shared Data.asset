@@ -23,6 +23,10 @@ MonoBehaviour:
     m_Key: PDA
     m_Metadata:
       m_Items: []
+  - m_Id: 5819394915241984
+    m_Key: Telephone
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items:
     - rid: 7197556378191265872
@@ -43,5 +47,9 @@ MonoBehaviour:
           m_TableCodes:
           - en
           - ko
+        - m_KeyId: 5819394915241984
+          m_TableCodes:
+          - ko
+          - en
         m_TypeString: TMPro.TMP_FontAsset, Unity.TextMeshPro, Version=0.0.0.0, Culture=neutral,
           PublicKeyToken=null

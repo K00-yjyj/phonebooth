@@ -64,6 +64,7 @@ Jira 상태와 코드 구현·Unity 검증 상태는 서로 다른 정보다. Ji
 | S15P31E107-323 | 플레이어 사망 시 시체가 바닥에 파묻히는 문제 수정 | 진행 중 | 래그돌 중 모델 발 높이 보정 중단. 컴파일·UnityLint·임시 씬 Play 확인. |
 | S15P31E107-351 | 1인칭 다리·신발 표시와 발 높이 보정 수정 | 진행 중 | 1인칭에서 발목 입구를 막은 안전화 복사본만 표시, 아래 시점 한계 70°, 발 높이 보정을 밑창 기준으로. UnityLint·LocalGameplay·MPPM Host/Client 확인. 키보드 직접 조작 미검증. |
 | S15P31E107-368 | 관전 대상 플레이어 이동 애니메이션 동기화 오류 수정 | 진행 중 | 피격 모션이 끝나면 모든 피어에서 이동 상태로 복귀. 컴파일·UnityLint·MPPM Host/Client 양방향 관전 측정 확인. 피격 후 Run 복귀와 육안 확인은 미검증. |
+| S15P31E107-406 | 게임 중 생존자 보고 안내방송 음성 재생 오류 수정 | 진행 중 | 생존 인원 안내(`AliveCount`) 1~4명 임시 TTS 음성 8개를 만들어 성우 에셋에 연결. 기존 음성 재생성 비교·GUID 연결·텍스트 일치 확인. Unity Play·Host/Client 미검증. |
 
 ## 4. 구현된 기능 및 검증 상태
 
@@ -227,3 +228,12 @@ Jira 번호 미정 항목은 Task가 생성되고 담당 범위가 확인되기 
 - 수행한 테스트와 결과: 컴파일 오류 0개, UnityLint 오류 0개. 실제 로비 흐름으로 MPPM Host/Client를 Gameplay에 접속해 서버 `TakeHit`·`KillOnLateJoin`으로 측정했다. 일반 원격 플레이어, Host 사망 후 Client 관전, Client 사망 후 Host 관전에서 피격 후 Idle/Walk 복귀와 보이는 상태의 뼈 회전 갱신, 소유자 쪽 복귀를 확인했다.
 - 미검증 사항 및 알려진 문제: 피격 후 Run 복귀, 0.45초 피격 모션 육안 확인, 손전등·감정 표현·시체 운반 중 피격, 관전 화면 육안 확인
 - 다음 작업: 관전 화면에서 피격 후 달리기 육안 확인
+
+### 2026-11-02, S15P31E107-406
+
+- 원인: 생존 인원 안내(`AliveCount`, S15P31E107-385)는 성우 에셋(`NarrationVoice_TempTTS`)에 녹음이 없어 `Narrator`가 설계대로 안내음과 자막만 냈다. 코드·볼륨·네트워크 문제는 아니었다.
+- 구현한 기능: 기존 임시 TTS(Heami·Zira, 속도 -2, `narration.md`의 기계음 처리)로 생존 1~4명 한영 음성 8개를 만들고 성우 에셋에 `AliveCount` Count 1~4 항목만 추가. 개발 테스트 전용(배포 라이선스 미확인)
+- 변경한 파일: `Audio/Narration/TempTTS/{ko,en}_AliveCount_{1~4}.wav`(+`.meta`), `Audio/Narration/NarrationVoice_TempTTS.asset`(성웅 님 에셋, 항목 추가만), `docs/development/narration.md`, `docs/development/team-agreements.md`, `docs/team/members/yunji.md`
+- 수행한 테스트와 결과: 기존 음성 3개를 같은 방식으로 재생성해 길이 차 0.04초 이내·형식·최고 음량 일치 확인. 새 음성 대사가 대본 자막과 문자 단위로 일치, GUID 8개가 새 파일과 연결, 기존 녹음 15개 항목·WAV 30개·코드·씬·프리팹 무변경을 git diff로 확인
+- 미검증 사항 및 알려진 문제: Unity import·Play, Host/Client 재생, 한국어 숫자("1명") 발음 청취
+- 다음 작업: Unity에서 생존 인원 안내 음성 청취와 Host/Client 확인

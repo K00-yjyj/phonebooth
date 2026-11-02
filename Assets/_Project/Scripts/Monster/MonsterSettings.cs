@@ -53,6 +53,18 @@ namespace FactoryEscape.Monster
         [SerializeField]
         private float _exitPatrolFalloff = 15f;
 
+        // 게임에서 순찰 방을 고를 때 이 확률로 플레이어 목소리를 흉내 낸다. 한 번 흉내 내면 쿨다운 동안은 다시 하지 않는다.
+        [SerializeField, Range(0f, 1f)]
+        private float _mimicChance = 0.3f;
+
+        [SerializeField]
+        private float _mimicCooldown = 30f;
+
+        // 게임에서 순찰 방을 학습 모델로 고를지. 끄면 규칙으로 고른다. 학습 씬은 이 값과 상관없이 모델을 쓴다.
+        // 모델이 같은 시드 비교에서 규칙보다 나을 때만 켠다(room-v005는 무작위 수준이었다).
+        [SerializeField]
+        private bool _useLearnedRoomChoice;
+
         [Header(
             "소음 기억: 들은 소리마다 가까운 방의 관심도를 올리고, 순찰 때 관심도 높은 방을 더 자주 고른다"
         )]
@@ -151,6 +163,10 @@ namespace FactoryEscape.Monster
         [SerializeField]
         private float _targetHeight = 1.5f;
 
+        // 웅크린 플레이어(키 1.1 m)는 이 높이를 본다.
+        [SerializeField]
+        private float _crouchTargetHeight = 0.9f;
+
         [Header(
             "알아채기: 시야 안에 머문 시간이 거리별 시간을 채우면 추격한다. 추격·수색 중에는 바로 반응한다"
         )]
@@ -206,6 +222,9 @@ namespace FactoryEscape.Monster
         public float PatrolPause => _patrolPause;
         public float ExitPatrolChance => _exitPatrolChance;
         public float ExitPatrolFalloff => _exitPatrolFalloff;
+        public float MimicChance => _mimicChance;
+        public float MimicCooldown => _mimicCooldown;
+        public bool UseLearnedRoomChoice => _useLearnedRoomChoice;
         public float InterestPerNoise => _interestPerNoise;
         public float MaxInterest => _maxInterest;
         public float InterestDecay => _interestDecay;
@@ -231,6 +250,7 @@ namespace FactoryEscape.Monster
         public float ViewDistance => _viewDistance;
         public float EyeHeight => _eyeHeight;
         public float TargetHeight => _targetHeight;
+        public float CrouchTargetHeight => _crouchTargetHeight;
         public float NoticeTimeNear => _noticeTimeNear;
         public float NoticeTimeFar => _noticeTimeFar;
         public float SearchNoticeScale => _searchNoticeScale;

@@ -74,3 +74,19 @@ MonoBehaviour:
     Count: 0
     Korean: {fileID: 8300000, guid: b887d01d6ed949d40b6bd043f091780e, type: 3}
     English: {fileID: 8300000, guid: 748bbf860c27d41428cc98698d3842b8, type: 3}
+  - Cue: 9
+    Count: 1
+    Korean: {fileID: 8300000, guid: e2e222f16471412ca8f98d46f06ef467, type: 3}
+    English: {fileID: 8300000, guid: 1b801674a4b94a4eb03c03de5fc36aff, type: 3}
+  - Cue: 9
+    Count: 2
+    Korean: {fileID: 8300000, guid: 7bd44ea6c3494d7ea44d5e4c8df1aec2, type: 3}
+    English: {fileID: 8300000, guid: fc9b2c6f188d40dca37de842ba42503a, type: 3}
+  - Cue: 9
+    Count: 3
+    Korean: {fileID: 8300000, guid: 45207b1e2fcd4dee9e257f6cd3ab8e68, type: 3}
+    English: {fileID: 8300000, guid: 1e3ee715c1f2469ba8b987f75d2995ec, type: 3}
+  - Cue: 9
+    Count: 4
+    Korean: {fileID: 8300000, guid: 7f3dd43797744e8db4f4b564ea7d9391, type: 3}
+    English: {fileID: 8300000, guid: 84d9bc9cac4843e39941e6e17c0ba473, type: 3}

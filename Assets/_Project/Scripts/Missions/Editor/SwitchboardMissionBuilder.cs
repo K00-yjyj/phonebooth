@@ -376,28 +376,32 @@ namespace FactoryEscape.Missions.Editor
             rect.offsetMin = rect.offsetMax = Vector2.zero;
             var view = root.AddComponent<TelephoneMemoView>();
             float tabHeight = TelephoneMemoView.TabHeight;
+            var background = UiBox(rect, "Mission background", Vector2.zero, Vector2.zero);
+            background.anchorMin = Vector2.zero;
+            background.anchorMax = Vector2.one;
+            background.offsetMin = background.offsetMax = Vector2.zero;
+            background.GetComponent<Image>().color = new Color(0.018f, 0.034f, 0.027f, 1f);
+            background.GetComponent<Image>().raycastTarget = false;
+            background.gameObject.SetActive(false);
+            Set(view, "_missionBackground", background.gameObject);
             var header = UiBox(
                 rect,
                 "Tab header",
-                new Vector2(0, -tabHeight * 0.5f),
-                new Vector2(1400, tabHeight)
+                new Vector2(0, -TelephoneMemoView.TabTopInset),
+                new Vector2(-40, tabHeight)
             );
-            var map = UiBox(
-                rect,
-                "Map tab",
-                new Vector2(-350, -tabHeight * 0.5f),
-                new Vector2(700, 64)
-            );
-            var memo = UiBox(
-                rect,
-                "Memo tab",
-                new Vector2(350, -tabHeight * 0.5f),
-                new Vector2(700, 64)
-            );
-            foreach (var tab in new[] { header, map, memo })
-            {
-                tab.anchorMin = tab.anchorMax = new Vector2(0.5f, 1f);
-            }
+            header.anchorMin = new Vector2(0f, 1f);
+            header.anchorMax = Vector2.one;
+            header.pivot = new Vector2(0.5f, 1f);
+            header.anchoredPosition = new Vector2(0f, -TelephoneMemoView.TabTopInset);
+            var map = UiBox(header, "Map tab", Vector2.zero, Vector2.zero);
+            map.anchorMin = Vector2.zero;
+            map.anchorMax = new Vector2(0.5f, 1f);
+            map.offsetMin = map.offsetMax = Vector2.zero;
+            var memo = UiBox(header, "Memo tab", Vector2.zero, Vector2.zero);
+            memo.anchorMin = new Vector2(0.5f, 0f);
+            memo.anchorMax = Vector2.one;
+            memo.offsetMin = memo.offsetMax = Vector2.zero;
             Localize(Text(map, "", Vector2.zero, new Vector2(680, 60), 34), "serviceMapTab");
             Localize(Text(memo, "", Vector2.zero, new Vector2(680, 60), 34), "serviceMemoTab");
             var content = UiBox(rect, "Memo content", Vector2.zero, Vector2.zero);
@@ -412,6 +416,14 @@ namespace FactoryEscape.Missions.Editor
             Set(view, "_content", content.gameObject);
             Set(view, "_text", text);
             content.gameObject.SetActive(false);
+            var phoneFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(
+                "Assets/_Project/UI/Fonts/Monoplex/Telephone-MonoplexKR.asset"
+            );
+            foreach (var label in root.GetComponentsInChildren<TMP_Text>(true))
+            {
+                label.font = phoneFont;
+                label.GetComponent<LocalizedFontBinding>().SetFontEntry("Telephone");
+            }
             var prefab = PrefabUtility.SaveAsPrefabAsset(
                 root,
                 Folder + "/TelephoneMemoView.prefab"

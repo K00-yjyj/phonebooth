@@ -125,6 +125,9 @@ namespace FactoryEscape.Monster
         public event System.Action<MonsterVent> VentEntered;
         public event System.Action<MonsterVent> VentExited;
 
+        // 순찰할 다음 방을 고르기 직전. 게임의 목소리 흉내(MonsterVoiceMimic)가 이때 발동 여부를 정한다.
+        public event System.Action PatrolRoomPicking;
+
         public MonsterState State { get; private set; }
         public MonsterTarget Chased => _chased;
         public int Floor => _settings.FloorOf(transform.position);
@@ -165,8 +168,24 @@ namespace FactoryEscape.Monster
             }
 
             _appearedTime = Time.time;
-            _roomChooser = GetComponent<IPatrolRoomChooser>();
+            _roomChooser = UsesLearnedRoomChoice ? GetComponent<IPatrolRoomChooser>() : null;
             EnterPatrol();
+        }
+
+        // 학습 에이전트가 붙어 있고, 네트워크 게임이면 설정에서 켰을 때만 모델로 방을 고른다.
+        public bool UsesLearnedRoomChoice
+        {
+            get
+            {
+                if (GetComponent<IPatrolRoomChooser>() == null)
+                {
+                    return false;
+                }
+
+                NetworkManager network = NetworkManager.Singleton;
+                bool inGame = network != null && network.IsListening;
+                return !inGame || _settings.UseLearnedRoomChoice;
+            }
         }
 
         // 들은 소리는 그 방의 관심도로 남긴다. 추격 중에는 소리보다 눈에 보이는 플레이어를 우선하되,
@@ -419,8 +438,8 @@ namespace FactoryEscape.Monster
             }
         }
 
-        // 플레이어 목소리 흉내. 학습 씬에서는 Voice 소음 하나로 봇을 꾀고, 실제 재생은 음성 담당과 별도로 붙인다.
-        private void MimicVoice()
+        // 플레이어 목소리 흉내. 학습 씬에서는 Voice 소음 하나로 봇을 꾀고, 게임에서는 MonsterVoiceMimic이 실제 목소리를 함께 튼다.
+        public void MimicVoice()
         {
             _mimicUntil = Time.time + MimicSeconds;
             _ignoreNoiseUntil = Time.time + 0.2f;
@@ -431,6 +450,7 @@ namespace FactoryEscape.Monster
         {
             _patrolPauseLeft = 0f;
             _awaitingRoom = false;
+            PatrolRoomPicking?.Invoke();
             if (TryPickExitRoom(out MonsterWaypoint exitRoom))
             {
                 _patrolWaypoint = exitRoom;

@@ -1,0 +1,157 @@
+using System.Collections.Generic;
+using FactoryEscape.Voice;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace FactoryEscape.Monster
+{
+    // 게임에서 괴물이 순찰 방을 고를 때 확률로 플레이어 목소리를 흉내 낸다(쿨다운은 MonsterSettings).
+    // 서버는 누구 목소리인지만 정해 알리고, 각 클라이언트가 자기가 받아 둔 그 사람의 최근 발화를 괴물 위치에서 튼다.
+    // 흉내 당한 본인은 자기 목소리를 받지 않아 듣지 못한다.
+    // 학습 씬은 네트워크 없이 돌아 여기서 아무것도 하지 않는다(학습 흉내는 MonsterAgent가 소음으로만 낸다).
+    [RequireComponent(typeof(MonsterBrain))]
+    public sealed class MonsterVoiceMimic : NetworkBehaviour
+    {
+        // 마이크 녹음은 효과음보다 훨씬 작다. 근거리 음성의 기본 배율(5배)로 키우고 1을 넘지 않게 부드럽게 누른다.
+        private const float Gain = 5f;
+
+        // 근거리 음성(ProximityVoiceOutput)과 같은 들리는 거리.
+        private const float FullVolumeDistance = 3f;
+        private const float HearingDistance = 25f;
+
+        private const float MouthHeight = 1.6f;
+
+        // 서버: 한 번이라도 말한 사람. 말한 적 없는 사람을 고르면 아무 소리도 안 난다.
+        private readonly HashSet<ulong> _spokenClients = new();
+        private readonly List<ulong> _candidates = new();
+
+        private MonsterBrain _brain;
+        private ProximityVoice _voice;
+        private AudioSource _source;
+        private float _nextMimicTime;
+
+        private void Awake()
+        {
+            _brain = GetComponent<MonsterBrain>();
+        }
+
+        public override void OnNetworkSpawn()
+        {
+            var mouth = new GameObject("MimicVoice");
+            mouth.transform.SetParent(transform, false);
+            mouth.transform.localPosition = Vector3.up * MouthHeight;
+            _source = mouth.AddComponent<AudioSource>();
+            _source.playOnAwake = false;
+            _source.spatialBlend = 1f;
+            _source.rolloffMode = AudioRolloffMode.Linear;
+            _source.minDistance = FullVolumeDistance;
+            _source.maxDistance = HearingDistance;
+
+            if (IsServer)
+            {
+                _nextMimicTime = Time.time + _brain.Settings.MimicCooldown;
+                _brain.PatrolRoomPicking += OnPatrolRoomPicking;
+            }
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            _brain.PatrolRoomPicking -= OnPatrolRoomPicking;
+            if (_source != null && _source.clip != null)
+            {
+                Destroy(_source.clip);
+            }
+        }
+
+        private void Update()
+        {
+            if (!IsSpawned || !IsServer)
+            {
+                return;
+            }
+
+            if (_voice == null)
+            {
+                _voice = FindAnyObjectByType<ProximityVoice>();
+                if (_voice == null)
+                {
+                    return;
+                }
+            }
+
+            foreach (ulong clientId in NetworkManager.ConnectedClientsIds)
+            {
+                if (_voice.IsSpeaking(clientId))
+                {
+                    _spokenClients.Add(clientId);
+                }
+            }
+        }
+
+        private void OnPatrolRoomPicking()
+        {
+            if (Time.time < _nextMimicTime || Random.value >= _brain.Settings.MimicChance)
+            {
+                return;
+            }
+
+            _candidates.Clear();
+            foreach (ulong clientId in _spokenClients)
+            {
+                if (NetworkManager.ConnectedClients.ContainsKey(clientId))
+                {
+                    _candidates.Add(clientId);
+                }
+            }
+
+            if (_candidates.Count == 0)
+            {
+                return;
+            }
+
+            _nextMimicTime = Time.time + _brain.Settings.MimicCooldown;
+            ulong speakerId = _candidates[Random.Range(0, _candidates.Count)];
+            _brain.MimicVoice();
+            PlayMimicRpc(speakerId);
+        }
+
+        [Rpc(SendTo.ClientsAndHost)]
+        private void PlayMimicRpc(ulong speakerId)
+        {
+            if (
+                speakerId == NetworkManager.LocalClientId
+                || !MimicVoiceMemory.TryGetUtterance(
+                    speakerId,
+                    out float[] samples,
+                    out int frequency,
+                    out int channels
+                )
+            )
+            {
+                return;
+            }
+
+            for (int i = 0; i < samples.Length; i++)
+            {
+                samples[i] = (float)System.Math.Tanh(samples[i] * Gain);
+            }
+
+            if (_source.clip != null)
+            {
+                Destroy(_source.clip);
+            }
+
+            var clip = AudioClip.Create(
+                "MimicVoice",
+                samples.Length / channels,
+                channels,
+                frequency,
+                false
+            );
+            clip.SetData(samples, 0);
+            _source.clip = clip;
+            _source.Play();
+            Debug.Log($"[MonsterVoiceMimic] {speakerId}번 목소리 흉내 {clip.length:0.0}초");
+        }
+    }
+}

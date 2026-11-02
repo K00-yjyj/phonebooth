@@ -48,6 +48,10 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: -326.45282
       objectReference: {fileID: 0}
+    - target: {fileID: 276491201005334103, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: _font.m_TableEntryReference.m_Key
+      value: Telephone
+      objectReference: {fileID: 0}
     - target: {fileID: 333862524702269498, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_SizeDelta.x
       value: 1396
@@ -59,6 +63,10 @@ PrefabInstance:
     - target: {fileID: 339214638213510310, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_AnchoredPosition.y
       value: 260
+      objectReference: {fileID: 0}
+    - target: {fileID: 357639593014936999, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: _font.m_TableEntryReference.m_Key
+      value: Telephone
       objectReference: {fileID: 0}
     - target: {fileID: 430494631187557212, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_SizeDelta.x
@@ -108,6 +116,14 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 108.817604
       objectReference: {fileID: 0}
+    - target: {fileID: 751449228886304881, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_fontAsset
+      value:
+      objectReference: {fileID: 11400000, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
+    - target: {fileID: 751449228886304881, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_sharedMaterial
+      value:
+      objectReference: {fileID: 4828408602495914523, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
     - target: {fileID: 770268038009178158, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_SizeDelta.x
       value: 1396
@@ -116,6 +132,22 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 177.82388
       objectReference: {fileID: 0}
+    - target: {fileID: 1022843348617459828, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_fontAsset
+      value:
+      objectReference: {fileID: 11400000, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
+    - target: {fileID: 1022843348617459828, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_sharedMaterial
+      value:
+      objectReference: {fileID: 4828408602495914523, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
+    - target: {fileID: 1079599478556189856, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_fontAsset
+      value:
+      objectReference: {fileID: 11400000, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
+    - target: {fileID: 1079599478556189856, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_sharedMaterial
+      value:
+      objectReference: {fileID: 4828408602495914523, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
     - target: {fileID: 1147980509862792715, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_SizeDelta.x
       value: 1396
@@ -320,6 +352,10 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 151.28302
       objectReference: {fileID: 0}
+    - target: {fileID: 1974113337105225793, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: _font.m_TableEntryReference.m_Key
+      value: Telephone
+      objectReference: {fileID: 0}
     - target: {fileID: 2059887425409984718, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_SizeDelta.x
       value: 1396
@@ -500,6 +536,14 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: -368.91824
       objectReference: {fileID: 0}
+    - target: {fileID: 2988733281609527774, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_fontAsset
+      value:
+      objectReference: {fileID: 11400000, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
+    - target: {fileID: 2988733281609527774, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_sharedMaterial
+      value:
+      objectReference: {fileID: 4828408602495914523, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
     - target: {fileID: 3029626142631895301, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_SizeDelta.x
       value: 1396
@@ -636,6 +680,14 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: -98.201256
       objectReference: {fileID: 0}
+    - target: {fileID: 3549256389919432826, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_fontAsset
+      value:
+      objectReference: {fileID: 11400000, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
+    - target: {fileID: 3549256389919432826, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_sharedMaterial
+      value:
+      objectReference: {fileID: 4828408602495914523, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
     - target: {fileID: 3577298789974927467, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_SizeDelta.x
       value: 1396
@@ -748,6 +800,22 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: -135.35849
       objectReference: {fileID: 0}
+    - target: {fileID: 4041955991217775559, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: _font.m_TableEntryReference.m_Key
+      value: Telephone
+      objectReference: {fileID: 0}
+    - target: {fileID: 4134252249841164060, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_fontAsset
+      value:
+      objectReference: {fileID: 11400000, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
+    - target: {fileID: 4134252249841164060, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_sharedMaterial
+      value:
+      objectReference: {fileID: 4828408602495914523, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
+    - target: {fileID: 4166745748100655643, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: _font.m_TableEntryReference.m_Key
+      value: Telephone
+      objectReference: {fileID: 0}
     - target: {fileID: 4221337620063373270, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_SizeDelta.x
       value: 1396
@@ -799,6 +867,10 @@ PrefabInstance:
     - target: {fileID: 4500700970325935147, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_AnchoredPosition.y
       value: -193.74843
+      objectReference: {fileID: 0}
+    - target: {fileID: 4666804195963597956, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: _font.m_TableEntryReference.m_Key
+      value: Telephone
       objectReference: {fileID: 0}
     - target: {fileID: 4732858519840940678, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_Enabled
@@ -884,6 +956,10 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: -199.0566
       objectReference: {fileID: 0}
+    - target: {fileID: 5177151198281573998, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: _font.m_TableEntryReference.m_Key
+      value: Telephone
+      objectReference: {fileID: 0}
     - target: {fileID: 5182999757280975552, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_AnchoredPosition.y
       value: -339
@@ -895,6 +971,10 @@ PrefabInstance:
     - target: {fileID: 5186555819629215621, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_AnchoredPosition.y
       value: 204.36479
+      objectReference: {fileID: 0}
+    - target: {fileID: 5192203415313880673, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: _font.m_TableEntryReference.m_Key
+      value: Telephone
       objectReference: {fileID: 0}
     - target: {fileID: 5218088299761062336, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_SizeDelta.x
@@ -1056,6 +1136,14 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: -331.76102
       objectReference: {fileID: 0}
+    - target: {fileID: 5892894801188140127, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_fontAsset
+      value:
+      objectReference: {fileID: 11400000, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
+    - target: {fileID: 5892894801188140127, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_sharedMaterial
+      value:
+      objectReference: {fileID: 4828408602495914523, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
     - target: {fileID: 5921609545777058272, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_SizeDelta.x
       value: 1396
@@ -1063,6 +1151,22 @@ PrefabInstance:
     - target: {fileID: 5921609545777058272, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_AnchoredPosition.y
       value: -119.43397
+      objectReference: {fileID: 0}
+    - target: {fileID: 5985938511806221833, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_fontAsset
+      value:
+      objectReference: {fileID: 11400000, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
+    - target: {fileID: 5985938511806221833, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_fontSizeMin
+      value: 24
+      objectReference: {fileID: 0}
+    - target: {fileID: 5985938511806221833, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_sharedMaterial
+      value:
+      objectReference: {fileID: 4828408602495914523, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
+    - target: {fileID: 5985938511806221833, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_TextWrappingMode
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5988218970264375895, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_SizeDelta.x
@@ -1144,6 +1248,22 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: -358.30188
       objectReference: {fileID: 0}
+    - target: {fileID: 6376802040491449708, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: _font.m_TableEntryReference.m_Key
+      value: Telephone
+      objectReference: {fileID: 0}
+    - target: {fileID: 6376968197183086679, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: _font.m_TableEntryReference.m_Key
+      value: Telephone
+      objectReference: {fileID: 0}
+    - target: {fileID: 6392080646583800715, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_fontAsset
+      value:
+      objectReference: {fileID: 11400000, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
+    - target: {fileID: 6392080646583800715, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_sharedMaterial
+      value:
+      objectReference: {fileID: 4828408602495914523, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
     - target: {fileID: 6457632394110763022, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_AnchoredPosition.y
       value: -373
@@ -1204,6 +1324,14 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: -395.4591
       objectReference: {fileID: 0}
+    - target: {fileID: 6967521148458352303, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_fontAsset
+      value:
+      objectReference: {fileID: 11400000, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
+    - target: {fileID: 6967521148458352303, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_sharedMaterial
+      value:
+      objectReference: {fileID: 4828408602495914523, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
     - target: {fileID: 7036046960193316757, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_SizeDelta.x
       value: 1396
@@ -1252,6 +1380,14 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: -241.52202
       objectReference: {fileID: 0}
+    - target: {fileID: 7257246275139612051, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_fontAsset
+      value:
+      objectReference: {fileID: 11400000, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
+    - target: {fileID: 7257246275139612051, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_sharedMaterial
+      value:
+      objectReference: {fileID: 4828408602495914523, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
     - target: {fileID: 7314336683135904052, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_SizeDelta.x
       value: 1396
@@ -1267,6 +1403,10 @@ PrefabInstance:
     - target: {fileID: 7314885351655405882, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_AnchoredPosition.y
       value: 262.75473
+      objectReference: {fileID: 0}
+    - target: {fileID: 7341275534992804528, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: _font.m_TableEntryReference.m_Key
+      value: Telephone
       objectReference: {fileID: 0}
     - target: {fileID: 7357063432409891130, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_AnchoredPosition.y
@@ -1320,6 +1460,14 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 268.0629
       objectReference: {fileID: 0}
+    - target: {fileID: 7662696954691394547, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_fontAsset
+      value:
+      objectReference: {fileID: 11400000, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
+    - target: {fileID: 7662696954691394547, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_sharedMaterial
+      value:
+      objectReference: {fileID: 4828408602495914523, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
     - target: {fileID: 7761319484842381377, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_SizeDelta.x
       value: 1396
@@ -1364,6 +1512,10 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: -177.82388
       objectReference: {fileID: 0}
+    - target: {fileID: 8085196865515857396, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: _font.m_TableEntryReference.m_Key
+      value: Telephone
+      objectReference: {fileID: 0}
     - target: {fileID: 8171353910425545322, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_SizeDelta.x
       value: 1396
@@ -1388,6 +1540,14 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 183.13206
       objectReference: {fileID: 0}
+    - target: {fileID: 8215031741089335111, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_fontAsset
+      value:
+      objectReference: {fileID: 11400000, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
+    - target: {fileID: 8215031741089335111, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_sharedMaterial
+      value:
+      objectReference: {fileID: 4828408602495914523, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
     - target: {fileID: 8269241859983476268, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_SizeDelta.x
       value: 1396
@@ -1436,6 +1596,14 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 246.83017
       objectReference: {fileID: 0}
+    - target: {fileID: 8441931694445525995, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_fontAsset
+      value:
+      objectReference: {fileID: 11400000, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
+    - target: {fileID: 8441931694445525995, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_sharedMaterial
+      value:
+      objectReference: {fileID: 4828408602495914523, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
     - target: {fileID: 8546547415715076711, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_SizeDelta.x
       value: 1396
@@ -1443,6 +1611,10 @@ PrefabInstance:
     - target: {fileID: 8546547415715076711, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_AnchoredPosition.y
       value: -145.97482
+      objectReference: {fileID: 0}
+    - target: {fileID: 8589382722454712531, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: _font.m_TableEntryReference.m_Key
+      value: Telephone
       objectReference: {fileID: 0}
     - target: {fileID: 8665902845485364374, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_SizeDelta.x
@@ -1484,6 +1656,10 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: -299.91196
       objectReference: {fileID: 0}
+    - target: {fileID: 8969624125383831554, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: _font.m_TableEntryReference.m_Key
+      value: Telephone
+      objectReference: {fileID: 0}
     - target: {fileID: 9031339844347303948, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_SizeDelta.x
       value: 1396
@@ -1493,8 +1669,20 @@ PrefabInstance:
       value: -246.83018
       objectReference: {fileID: 0}
     - target: {fileID: 9039755332265943016, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 550
+      objectReference: {fileID: 0}
+    - target: {fileID: 9039755332265943016, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 48
+      objectReference: {fileID: 0}
+    - target: {fileID: 9039755332265943016, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 375
+      objectReference: {fileID: 0}
+    - target: {fileID: 9039755332265943016, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -379
+      value: -373
       objectReference: {fileID: 0}
     - target: {fileID: 9045785490112355284, guid: 1048eb14b709a6347953abeac27fdbbc, type: 3}
       propertyPath: m_SizeDelta.x

@@ -236,6 +236,7 @@ GameObject:
   - component: {fileID: 4708776364928475502}
   - component: {fileID: 2985475649861202316}
   - component: {fileID: 3254345571038977175}
+  - component: {fileID: 1845904437768793742}
   m_Layer: 0
   m_Name: Value
   m_TagString: Untagged
@@ -292,8 +293,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: +
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: aded84fd8ab575f40a8171573418c9d3, type: 2}
-  m_sharedMaterial: {fileID: -657815800616084418, guid: aded84fd8ab575f40a8171573418c9d3, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
+  m_sharedMaterial: {fileID: 4828408602495914523, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -362,6 +363,28 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &1845904437768793742
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1246600536267422900}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 792a9075ad30e6c4ca01ffe98978dc24, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.UI.LocalizedFontBinding
+  _font:
+    m_TableReference:
+      m_TableCollectionName: FrontendFonts
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key: Telephone
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!1 &1554893116780075406
 GameObject:
   m_ObjectHideFlags: 0
@@ -524,6 +547,7 @@ GameObject:
   - component: {fileID: 7333275833882297611}
   - component: {fileID: 6646431680854151489}
   - component: {fileID: 865262620641337810}
+  - component: {fileID: 3992506758933760362}
   m_Layer: 0
   m_Name: lineOutput
   m_TagString: Untagged
@@ -580,8 +604,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: 
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: aded84fd8ab575f40a8171573418c9d3, type: 2}
-  m_sharedMaterial: {fileID: -657815800616084418, guid: aded84fd8ab575f40a8171573418c9d3, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
+  m_sharedMaterial: {fileID: 4828408602495914523, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -690,6 +714,28 @@ MonoBehaviour:
   references:
     version: 2
     RefIds: []
+--- !u!114 &3992506758933760362
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2240090809259895349}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 792a9075ad30e6c4ca01ffe98978dc24, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.UI.LocalizedFontBinding
+  _font:
+    m_TableReference:
+      m_TableCollectionName: FrontendFonts
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key: Telephone
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!1 &2291473087402781694
 GameObject:
   m_ObjectHideFlags: 0
@@ -776,6 +822,7 @@ GameObject:
   - component: {fileID: 8748095982939288303}
   - component: {fileID: 1230661284113502673}
   - component: {fileID: 2637727313266458674}
+  - component: {fileID: 7687832290228865984}
   m_Layer: 0
   m_Name: Value
   m_TagString: Untagged
@@ -832,8 +879,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: "\u2212"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: aded84fd8ab575f40a8171573418c9d3, type: 2}
-  m_sharedMaterial: {fileID: -657815800616084418, guid: aded84fd8ab575f40a8171573418c9d3, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
+  m_sharedMaterial: {fileID: 4828408602495914523, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -902,6 +949,28 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &7687832290228865984
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2308284999238782703}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 792a9075ad30e6c4ca01ffe98978dc24, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.UI.LocalizedFontBinding
+  _font:
+    m_TableReference:
+      m_TableCollectionName: FrontendFonts
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key: Telephone
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!1 &2334429413093748597
 GameObject:
   m_ObjectHideFlags: 0
@@ -1007,6 +1076,7 @@ GameObject:
   - component: {fileID: 2951184719567943874}
   - component: {fileID: 8958657597077050815}
   - component: {fileID: 1688527119649279551}
+  - component: {fileID: 2816613637884392940}
   m_Layer: 0
   m_Name: Value
   m_TagString: Untagged
@@ -1063,8 +1133,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: 
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: aded84fd8ab575f40a8171573418c9d3, type: 2}
-  m_sharedMaterial: {fileID: -657815800616084418, guid: aded84fd8ab575f40a8171573418c9d3, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
+  m_sharedMaterial: {fileID: 4828408602495914523, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -1133,6 +1203,28 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &2816613637884392940
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2522685603208472062}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 792a9075ad30e6c4ca01ffe98978dc24, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.UI.LocalizedFontBinding
+  _font:
+    m_TableReference:
+      m_TableCollectionName: FrontendFonts
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key: Telephone
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!1 &2829735393285208685
 GameObject:
   m_ObjectHideFlags: 0
@@ -1144,6 +1236,7 @@ GameObject:
   - component: {fileID: 2218012275604410690}
   - component: {fileID: 5546776386840219228}
   - component: {fileID: 8896596972291362978}
+  - component: {fileID: 3534211527103416258}
   m_Layer: 0
   m_Name: Value
   m_TagString: Untagged
@@ -1200,8 +1293,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: 
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: aded84fd8ab575f40a8171573418c9d3, type: 2}
-  m_sharedMaterial: {fileID: -657815800616084418, guid: aded84fd8ab575f40a8171573418c9d3, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
+  m_sharedMaterial: {fileID: 4828408602495914523, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -1270,6 +1363,28 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &3534211527103416258
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2829735393285208685}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 792a9075ad30e6c4ca01ffe98978dc24, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.UI.LocalizedFontBinding
+  _font:
+    m_TableReference:
+      m_TableCollectionName: FrontendFonts
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key: Telephone
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!1 &2986389665353423507
 GameObject:
   m_ObjectHideFlags: 0
@@ -1879,6 +1994,7 @@ GameObject:
   - component: {fileID: 2780002538677759809}
   - component: {fileID: 8899589596600085970}
   - component: {fileID: 785589414019299090}
+  - component: {fileID: 4212334857429467133}
   m_Layer: 0
   m_Name: lineFault
   m_TagString: Untagged
@@ -1935,8 +2051,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: 
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: aded84fd8ab575f40a8171573418c9d3, type: 2}
-  m_sharedMaterial: {fileID: -657815800616084418, guid: aded84fd8ab575f40a8171573418c9d3, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
+  m_sharedMaterial: {fileID: 4828408602495914523, guid: 8d10a0e03253a5f48ac973b7c1c350e3, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -2045,6 +2161,28 @@ MonoBehaviour:
   references:
     version: 2
     RefIds: []
+--- !u!114 &4212334857429467133
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6481152876581301793}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 792a9075ad30e6c4ca01ffe98978dc24, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.UI.LocalizedFontBinding
+  _font:
+    m_TableReference:
+      m_TableCollectionName: FrontendFonts
+    m_TableEntryReference:
+      m_KeyId: 0
+      m_Key: Telephone
+    m_FallbackState: 0
+    m_WaitForCompletion: 0
+  _waitingForFont: 0
+  _textWasEnabled: 0
 --- !u!1 &6824392432751112844
 GameObject:
   m_ObjectHideFlags: 0
