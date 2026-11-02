@@ -49,6 +49,18 @@ public class MatchHistoryRepository {
         return PageResponse.of(items, page, size, count);
     }
 
+    // 개인 전적의 최근 게임 목록처럼 게임 ID를 이미 알 때. 넘긴 순서를 지킨다.
+    public List<GameSummary> summaries(List<String> gameIds) {
+        Map<String, List<Row>> rows = rows(gameIds);
+        List<GameSummary> items = new ArrayList<>();
+        for (String id : gameIds) {
+            if (rows.containsKey(id)) {
+                items.add(summarize(id, stages(rows.get(id))));
+            }
+        }
+        return items;
+    }
+
     public Optional<GameDetail> game(String gameId) {
         List<Row> rows = rows(List.of(gameId)).get(gameId);
         if (rows == null) {
@@ -67,7 +79,8 @@ public class MatchHistoryRepository {
 
         String marks = String.join(", ", Collections.nCopies(ids.size(), "?"));
         jdbc.query(
-                "SELECT COALESCE(gr.run_id, gr.match_id) AS game_id, gr.match_id, gr.created_at,"
+                "SELECT COALESCE(gr.run_id, gr.match_id) AS game_id, gr.match_id, gr.player_id,"
+                        + " gr.created_at,"
                         + " COALESCE(gr.nickname, ps.nickname) AS nickname, gr.host, gr.escaped,"
                         + " gr.outcome, gr.players, gr.difficulty, gr.seconds,"
                         + " gr.missions_completed, gr.missions_target, gr.game_version"
@@ -81,6 +94,7 @@ public class MatchHistoryRepository {
                             .add(
                                     new Row(
                                             row.getString("match_id"),
+                                            row.getString("player_id"),
                                             row.getObject("created_at", OffsetDateTime.class),
                                             row.getString("nickname"),
                                             (Boolean) row.getObject("host"),
@@ -200,6 +214,7 @@ public class MatchHistoryRepository {
 
     private record Row(
             String matchId,
+            String playerId,
             OffsetDateTime createdAt,
             String nickname,
             Boolean host,
@@ -214,7 +229,7 @@ public class MatchHistoryRepository {
 
         MatchPlayer toPlayer(boolean representative) {
             String result = outcome != null ? outcome : escaped ? "escaped" : "dead";
-            return new MatchPlayer(nickname, result, escaped, representative);
+            return new MatchPlayer(playerId, nickname, result, escaped, representative);
         }
     }
 
@@ -247,7 +262,8 @@ public class MatchHistoryRepository {
             List<MatchPlayer> members) {}
 
     // host는 그 단계의 대표(방장, 표시가 없으면 가장 먼저 보낸 사람)다.
-    public record MatchPlayer(String nickname, String outcome, boolean escaped, boolean host) {}
+    public record MatchPlayer(
+            String playerId, String nickname, String outcome, boolean escaped, boolean host) {}
 
     public record GameDetail(GameSummary game, List<StageRecord> stages) {}
 }

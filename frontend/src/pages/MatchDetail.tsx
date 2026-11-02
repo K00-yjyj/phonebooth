@@ -72,6 +72,8 @@ export function MatchDetail() {
 
 function StageSection({ stage }: { stage: StageRecord }) {
   const missing = stage.players - stage.reported;
+  const count = (outcome: string) =>
+    stage.members.filter((member) => member.outcome === outcome).length;
   return (
     <section className="border-line bg-surface mt-6 overflow-hidden rounded-lg border">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-white/10 px-4 py-3 sm:px-6">
@@ -87,6 +89,9 @@ function StageSection({ stage }: { stage: StageRecord }) {
             ` · 수리 미션 ${stage.missionsCompleted ?? 0}/${stage.missionsTarget}`}
           {stage.version !== null && ` · ${stage.version}`}
         </span>
+        <span className="text-fog ml-auto text-xs">
+          탈출 {count('escaped')} · 사망 {count('dead')} · 낙오 {count('leftBehind')}
+        </span>
       </header>
       <table className="w-full text-left text-sm">
         <caption className="sr-only">이 단계에 참가한 팀원의 결과</caption>
@@ -94,7 +99,12 @@ function StageSection({ stage }: { stage: StageRecord }) {
           {stage.members.map((member, index) => (
             <tr key={`${member.nickname}-${index}`}>
               <td className="max-w-48 truncate px-4 py-3 sm:px-6">
-                {member.nickname}
+                <Link
+                  to={`/players/${encodeURIComponent(member.playerId)}`}
+                  className="hover:text-ember-light transition"
+                >
+                  {member.nickname}
+                </Link>
                 {member.host && (
                   <span className="border-ember/40 text-ember-light ml-2 rounded border px-1.5 py-0.5 text-[10px]">
                     방장

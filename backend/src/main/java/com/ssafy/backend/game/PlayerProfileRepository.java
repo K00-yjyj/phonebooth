@@ -1,0 +1,200 @@
+package com.ssafy.backend.game;
+
+import com.ssafy.backend.game.MatchHistoryRepository.GameSummary;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+// 사이트 개인 전적. 랭킹 집계(player_stats)와 판 결과 원본(game_results)에서 한 사람의 기록을 모은다.
+@Repository
+@Transactional(readOnly = true)
+public class PlayerProfileRepository {
+    private static final int RECENT_GAMES = 10;
+    private static final int TEAMMATES = 5;
+
+    private final JdbcTemplate jdbc;
+    private final MatchHistoryRepository games;
+
+    public PlayerProfileRepository(JdbcTemplate jdbc, MatchHistoryRepository games) {
+        this.jdbc = jdbc;
+        this.games = games;
+    }
+
+    public Optional<PlayerProfile> profile(String playerId) {
+        List<Map<String, Object>> stats =
+                jdbc.queryForList(
+                        "SELECT nickname, best_stage, escapes, matches FROM player_stats"
+                                + " WHERE player_id = ?",
+                        playerId);
+        if (stats.isEmpty()) {
+            return Optional.empty();
+        }
+
+        Map<String, Object> stat = stats.get(0);
+        int bestStage = number(stat.get("best_stage"));
+        int escapes = number(stat.get("escapes"));
+        long rank =
+                jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM player_stats WHERE matches > 0 AND"
+                                        + " (best_stage > ? OR (best_stage = ? AND escapes > ?))",
+                                Long.class,
+                                bestStage,
+                                bestStage,
+                                escapes)
+                        + 1;
+
+        Map<String, Object> totals =
+                jdbc.queryForMap(
+                        "SELECT SUM(CASE WHEN outcome = 'dead' THEN 1 ELSE 0 END) AS deaths,"
+                                + " SUM(CASE WHEN outcome = 'leftBehind' THEN 1 ELSE 0 END) AS left_behind,"
+                                + " SUM(COALESCE(seconds, 0)) AS seconds, MAX(seconds) AS longest,"
+                                + " COUNT(DISTINCT COALESCE(run_id, match_id)) AS games,"
+                                + " MIN(created_at) AS first_at, MAX(created_at) AS last_at"
+                                + " FROM game_results WHERE player_id = ?",
+                        playerId);
+
+        List<StageStat> stages =
+                jdbc.query(
+                        "SELECT difficulty, COUNT(*) AS plays,"
+                                + " SUM(CASE WHEN escaped THEN 1 ELSE 0 END) AS escapes,"
+                                + " MIN(CASE WHEN escaped THEN seconds END) AS fastest"
+                                + " FROM game_results WHERE player_id = ? AND difficulty IS NOT NULL"
+                                + " GROUP BY difficulty ORDER BY difficulty",
+                        (row, index) ->
+                                new StageStat(
+                                        row.getInt("difficulty"),
+                                        row.getInt("plays"),
+                                        row.getInt("escapes"),
+                                        (Integer) row.getObject("fastest")),
+                        playerId);
+
+        return Optional.of(
+                new PlayerProfile(
+                        playerId,
+                        (String) stat.get("nickname"),
+                        rank,
+                        bestStage,
+                        number(stat.get("matches")),
+                        escapes,
+                        number(totals.get("deaths")),
+                        number(totals.get("left_behind")),
+                        number(totals.get("games")),
+                        longNumber(totals.get("seconds")),
+                        integerOrNull(totals.get("longest")),
+                        time(totals.get("first_at")),
+                        time(totals.get("last_at")),
+                        stages,
+                        recentGames(playerId),
+                        teammates(playerId)));
+    }
+
+    // 최근 게임과 그 게임에서 이 사람의 마지막 단계 결과.
+    private List<PlayerGame> recentGames(String playerId) {
+        Map<String, String[]> mine = new LinkedHashMap<>();
+        jdbc.query(
+                "SELECT COALESCE(run_id, match_id) AS game_id, difficulty, outcome, escaped"
+                        + " FROM game_results WHERE player_id = ? ORDER BY created_at DESC",
+                (row) -> {
+                    String id = row.getString("game_id");
+                    if (mine.containsKey(id) || mine.size() >= RECENT_GAMES) {
+                        return;
+                    }
+                    String outcome = row.getString("outcome");
+                    mine.put(
+                            id,
+                            new String[] {
+                                row.getString("difficulty"),
+                                outcome != null
+                                        ? outcome
+                                        : row.getBoolean("escaped") ? "escaped" : "dead"
+                            });
+                },
+                playerId);
+
+        List<PlayerGame> items = new ArrayList<>();
+        for (GameSummary game : games.summaries(new ArrayList<>(mine.keySet()))) {
+            String[] own = mine.get(game.gameId());
+            Integer stage = own[0] != null ? Integer.valueOf(own[0]) : null;
+            items.add(new PlayerGame(game, stage, own[1]));
+        }
+        return items;
+    }
+
+    private List<Teammate> teammates(String playerId) {
+        return jdbc.query(
+                "SELECT other.player_id, ps.nickname,"
+                        + " COUNT(DISTINCT COALESCE(other.run_id, other.match_id)) AS games"
+                        + " FROM game_results mine JOIN game_results other"
+                        + " ON other.match_id = mine.match_id AND other.player_id <> mine.player_id"
+                        + " LEFT JOIN player_stats ps ON ps.player_id = other.player_id"
+                        + " WHERE mine.player_id = ? GROUP BY other.player_id, ps.nickname"
+                        + " ORDER BY games DESC, other.player_id LIMIT ?",
+                (row, index) ->
+                        new Teammate(
+                                row.getString("player_id"),
+                                row.getString("nickname"),
+                                row.getInt("games")),
+                playerId,
+                TEAMMATES);
+    }
+
+    private static int number(Object value) {
+        return value == null ? 0 : ((Number) value).intValue();
+    }
+
+    private static long longNumber(Object value) {
+        return value == null ? 0 : ((Number) value).longValue();
+    }
+
+    private static Integer integerOrNull(Object value) {
+        return value == null ? null : ((Number) value).intValue();
+    }
+
+    private static OffsetDateTime time(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof OffsetDateTime offset) {
+            return offset;
+        }
+        if (value instanceof java.time.Instant instant) {
+            return instant.atOffset(java.time.ZoneOffset.UTC);
+        }
+        if (value instanceof java.sql.Timestamp timestamp) {
+            return timestamp.toInstant().atOffset(java.time.ZoneOffset.UTC);
+        }
+        return OffsetDateTime.parse(value.toString());
+    }
+
+    // rank는 랭킹 화면과 같은 기준(최고 단계, 탈출 횟수)이다. longest는 가장 오래 걸린 단계 시간(초)이다.
+    public record PlayerProfile(
+            String playerId,
+            String nickname,
+            long rank,
+            int bestStage,
+            int matches,
+            int escapes,
+            int deaths,
+            int leftBehind,
+            int games,
+            long seconds,
+            Integer longest,
+            OffsetDateTime firstPlayedAt,
+            OffsetDateTime lastPlayedAt,
+            List<StageStat> stages,
+            List<PlayerGame> recentGames,
+            List<Teammate> teammates) {}
+
+    // fastest는 그 단계를 탈출한 판 중 가장 빨랐던 시간(초)이다.
+    public record StageStat(int stage, int plays, int escapes, Integer fastest) {}
+
+    public record PlayerGame(GameSummary game, Integer stage, String outcome) {}
+
+    public record Teammate(String playerId, String nickname, int games) {}
+}
