@@ -480,7 +480,7 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1698696693223439
     m_Localized: "[\uD720] \uCE35 \uBCF4\uAE30\n[{key}] \uC218\uD654\uAE30 \uB0B4\uB9AC\uAE30
-      \xB7 [TAB] \uB2EB\uAE30"
+      \xB7 [{pdaKey}] \uB2EB\uAE30"
     m_Metadata:
       m_Items:
       - rid: 313224911569813584

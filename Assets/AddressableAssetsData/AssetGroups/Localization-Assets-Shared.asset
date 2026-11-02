@@ -20,6 +20,13 @@ MonoBehaviour:
     m_ReadOnly: 1
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8d10a0e03253a5f48ac973b7c1c350e3
+    m_Address: Telephone-MonoplexKR
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-en
+    - Locale-ko
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e4075fdd1baa00243948a57e4a4591dc
     m_Address: Assets/_Project/Settings/Localization/FrontendFonts Shared Data.asset
     m_ReadOnly: 1
