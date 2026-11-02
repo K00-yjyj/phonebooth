@@ -3324,6 +3324,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 2624566909678251312, guid: e95a0ab6562aed64d9211311aca95614, type: 3}
       insertIndex: -1
       addedObject: {fileID: 8689686927743421420}
+    - targetCorrespondingSourceObject: {fileID: 2624566909678251312, guid: e95a0ab6562aed64d9211311aca95614, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 698617001187847460}
   m_SourcePrefab: {fileID: 100100000, guid: e95a0ab6562aed64d9211311aca95614, type: 3}
 --- !u!95 &34803143286987925 stripped
 Animator:
@@ -3515,6 +3518,10 @@ MonoBehaviour:
       NameHash: 1080829965
       Synchronize: 1
       ParameterType: 9
+    - name: OpenDoor
+      NameHash: 207596745
+      Synchronize: 1
+      ParameterType: 9
   AnimatorParametersExpanded: 0
 --- !u!114 &8883935749921155424
 MonoBehaviour:
@@ -3632,5 +3639,20 @@ MonoBehaviour:
   _mimicCost: 0.1
   _mimicChaseBonus: 0.5
   _mimicWindow: 60
+  _rechaseWindow: 30
+  _rechaseScale: 0.25
   _useVentChoice: 1
   _heuristicExplores: 0
+--- !u!114 &698617001187847460
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6760001165108026453}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4002933b875573a46b215eefac67bb76, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.MonsterVoiceMimic
+  ShowTopMostFoldoutHeaderGroup: 1

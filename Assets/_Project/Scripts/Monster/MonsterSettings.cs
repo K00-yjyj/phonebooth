@@ -53,6 +53,13 @@ namespace FactoryEscape.Monster
         [SerializeField]
         private float _exitPatrolFalloff = 15f;
 
+        // 게임에서 순찰 방을 고를 때 이 확률로 플레이어 목소리를 흉내 낸다. 한 번 흉내 내면 쿨다운 동안은 다시 하지 않는다.
+        [SerializeField, Range(0f, 1f)]
+        private float _mimicChance = 0.3f;
+
+        [SerializeField]
+        private float _mimicCooldown = 30f;
+
         [Header(
             "소음 기억: 들은 소리마다 가까운 방의 관심도를 올리고, 순찰 때 관심도 높은 방을 더 자주 고른다"
         )]
@@ -206,6 +213,8 @@ namespace FactoryEscape.Monster
         public float PatrolPause => _patrolPause;
         public float ExitPatrolChance => _exitPatrolChance;
         public float ExitPatrolFalloff => _exitPatrolFalloff;
+        public float MimicChance => _mimicChance;
+        public float MimicCooldown => _mimicCooldown;
         public float InterestPerNoise => _interestPerNoise;
         public float MaxInterest => _maxInterest;
         public float InterestDecay => _interestDecay;
