@@ -215,7 +215,7 @@
 
 TelephoneBeacon은 기존 Ringing 상태와 서버 시각을 읽어 벨과 함께 약한 주황색 스폿 하나를 0.5초에 한 바퀴 회전시키고, 수신·취소·종료 시 끈다. 각 클라이언트에서 빛이 카메라를 향할 때 렌즈도 밝아진다. 따뜻한 천장등·간판·전화기 에셋은 프리팹에 함께 저장된다. 최종 구성과 검증 한계는 [전화부스 문서](phone-booth.md)를 따른다.
 
-TelephoneBoothDoor의 문 소리는 기존 `_open` 상태 변경에서 각 피어가 재생한다(S15P31E107-307). 열리기 시작하면 경첩음, 닫힌 각도에 도착하면 닫힘음을 한 번 재생하며 반전하면 이전 소리와 대기 중인 닫힘음을 취소한다. 늦은 접속 시 이전 소리는 재생하지 않는다. `DoorAudio`는 문 자식 3D AudioSource이며 Effects 음량 설정을 따른다. [음원 출처·가공과 검증](phone-booth-door-sfx.md).
+TelephoneBoothDoor의 문 소리는 기존 `_open` 상태 변경에서 각 피어가 재생한다(S15P31E107-307, S15P31E107-399). 승인한 v13에 맞춰 `_openClip`은 맨 앞 기존 열림음→A 경첩음, 새 `_closingHingeClip`은 닫는 동안의 A 경첩음으로 분리한다. 닫힌 각도에 도착하면 움직임 소리를 멈추고 기존 `_closeClip`을 `PlayOneShot`으로 한 번 재생한다. 개폐 속도는 기존 110°/s(100° 회전 약 0.909초)를 유지하며, 반전하면 이전 재생과 대기 충격음을 취소한다. 늦은 접속 시 과거 소리는 재생하지 않는다. 기존 열림·닫힘 GUID를 유지하고 새 `Telephone_BoothDoorHinge.wav`를 프리팹에 연결한다. `DoorAudio`는 문 자식 3D AudioSource이며 Effects 음량 설정을 따른다. [음원 출처·가공과 검증](phone-booth-door-sfx.md).
 
 수신 벨의 플레이어 청취 거리는 Linear 20 m이며, `TelephoneBellAcoustics`가 실제 활성 AudioListener와 부스의 층 차이를 적용한다(S15P31E107-315). 한 층 차이는 700 Hz Low-pass, 두 층 이상 차이는 벨만 무음이며 같은 층으로 돌아오면 복원한다. MonsterSettings의 공용 층 높이를 사용한다. 벨 WAV는 청감 후속에서 원본 대비 1.2배 증폭했다. 수화기 2D 연결음·통화 음성·NoiseSettings의 괴물 PhoneRingRadius(35 m)·서버 Ringing 상태는 이 청취 제한과 별개다. 수화기 Earpiece AudioSource만 TelephoneEarpieceVolume을 사용해 Effects × 1.6(최대 1)로 재생하며 기존 AudioVolumeBinding은 해당 자식에서만 제거했다. 성웅의 음성 작업 S15P31E107-310과 범위를 분리해 공용 음성/AudioVolumeBinding 코드는 수정하지 않는다.
 

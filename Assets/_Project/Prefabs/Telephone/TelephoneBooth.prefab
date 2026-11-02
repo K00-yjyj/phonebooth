@@ -870,6 +870,7 @@ MonoBehaviour:
   _degreesPerSecond: 110
   _doorAudio: {fileID: 8023065666850698505}
   _openClip: {fileID: 8300000, guid: 88c8eb00fd495f74da48acc3f2047ccb, type: 3}
+  _closingHingeClip: {fileID: 8300000, guid: 2edc4f2f2aed2d24ebad7aee323d68bb, type: 3}
   _closeClip: {fileID: 8300000, guid: 1dd7a76bb7f9e754bafc18323e659458, type: 3}
 --- !u!114 &7020762690651224962
 MonoBehaviour:
