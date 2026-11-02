@@ -38,7 +38,7 @@ macOS/Linux에서는 `sh ./gradlew bootRun`을 사용한다.
 | `GET /matches/{gameId}` | `GET /api/matches/{gameId}` | 게임 상세 `{ game, stages: [{ matchId, stage, success, escaped, seconds, missionsCompleted, missionsTarget, members: [{ nickname, outcome, escaped, host }] }] }`. 단계 순, 대표(방장)가 첫 줄. 없으면 404 |
 | `POST /game/results` | `POST /api/game/results` | 게임이 판마다 보내는 내 결과 `{ matchId, playerId, nickname, escaped }`. 헤더 `X-Game-Key` 필요. 처음이면 201, 같은 판·같은 플레이어면 200(다시 세지 않음), 키가 틀리면 403, 형식이 틀리거나 말이 안 되는 결과면 400, 같은 플레이어가 30초 안에 다른 판을 또 보내면 429 |
 
-목록 응답은 `{ items, page, size, totalElements, totalPages }`다. page는 0 이상, size는 1~50이다. 잘못된 분류·페이지는 400이다. 공개일이 지난 글만 공개일·ID 내림차순으로 조회한다. 랭킹은 플레이 횟수가 1 이상인 기록만 최고 도달 단계, 탈출 횟수 내림차순으로 조회하며, 둘 다 같으면 같은 순위(1, 1, 3)를 부여한다. 최고 도달 단계(`player_stats.best_stage`)는 플레이한 가장 높은 단계(`game_results.difficulty`)이고 백엔드 시작 때 원본으로 다시 맞춘다. 같은 순위 안에서는 playerId 순으로 고정한다. 상세 응답과 필드 계약은 `frontend/README.md`, `site/` DTO를 따른다.
+목록 응답은 `{ items, page, size, totalElements, totalPages }`다. page는 0 이상, size는 1~50이다. 잘못된 분류·페이지는 400이다. 공개일이 지난 글만 공개일·ID 내림차순으로 조회한다. 랭킹은 플레이 횟수가 1 이상인 기록만 최고 도달 단계, 탈출 횟수 내림차순으로 조회하며, 둘 다 같으면 같은 순위(1, 1, 3)를 부여한다. 게임 ID(`run_id`)가 없는 1.0.6 이전 기록은 `LegacyRunLinker`가 백엔드 시작 때와 게임 ID 없는 2단계 이상 결과를 받을 때, 다음 단계 시작 직전 15분 안에 끝난 앞 단계 클리어 판 중 같은 플레이어가 겹치는 가장 가까운 판과 묶는다(run_id = 첫 판의 match_id). 최고 도달 단계(`player_stats.best_stage`)는 플레이한 가장 높은 단계(`game_results.difficulty`)이고 백엔드 시작 때 원본으로 다시 맞춘다. 같은 순위 안에서는 playerId 순으로 고정한다. 상세 응답과 필드 계약은 `frontend/README.md`, `site/` DTO를 따른다.
 
 ## 인증 API
 

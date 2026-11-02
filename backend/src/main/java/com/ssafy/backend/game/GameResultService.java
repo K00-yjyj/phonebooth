@@ -36,13 +36,16 @@ public class GameResultService {
     private final byte[] resultKey;
     private final int minEscapeSeconds;
     private final int minIntervalSeconds;
+    private final LegacyRunLinker legacyRuns;
 
     public GameResultService(
             JdbcTemplate jdbc,
+            LegacyRunLinker legacyRuns,
             @Value("${app.game.result-key}") String resultKey,
             @Value("${app.game.min-escape-seconds}") int minEscapeSeconds,
             @Value("${app.game.min-result-interval-seconds}") int minIntervalSeconds) {
         this.jdbc = jdbc;
+        this.legacyRuns = legacyRuns;
         this.resultKey = resultKey.getBytes(StandardCharsets.UTF_8);
         this.minEscapeSeconds = minEscapeSeconds;
         this.minIntervalSeconds = minIntervalSeconds;
@@ -124,6 +127,11 @@ public class GameResultService {
                     nickname,
                     escapes,
                     stage);
+        }
+
+        // 게임 ID를 보내지 않는 1.0.6 이전 게임에서 온 다음 단계 결과는 앞 단계 판과 묶는다.
+        if (request.runId() == null && stage >= 2) {
+            legacyRuns.link();
         }
         return true;
     }
