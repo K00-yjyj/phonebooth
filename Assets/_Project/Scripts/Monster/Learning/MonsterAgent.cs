@@ -183,10 +183,20 @@ namespace FactoryEscape.Monster.Learning
                 return;
             }
 
-            // 게임 흉내는 MonsterVoiceMimic이 규칙(확률·쿨다운)으로 낸다. 모델이 흉내 가지를 배우지 않았으면 남발할 수 있다.
+            // 게임에서 규칙 순찰을 쓰면 에이전트는 할 일이 없다.
+            if (!GetComponent<MonsterBrain>().UsesLearnedRoomChoice)
+            {
+                enabled = false;
+                return;
+            }
+
+            // 게임에서는 방 고르기만 맡긴다. 매복·환풍구는 1단계 모델이 배우지 않아 아무렇게나 고르고(방에서 30·60초 서 있기),
+            // 흉내는 MonsterVoiceMimic이 규칙(확률·쿨다운)으로 낸다. 해당 단계를 학습한 모델로 비교한 뒤에 켠다.
             if (network != null && network.IsListening)
             {
+                _useAmbush = false;
                 _useMimic = false;
+                _useVentChoice = false;
             }
 
             BehaviorParameters behavior = GetComponent<BehaviorParameters>();
@@ -199,6 +209,13 @@ namespace FactoryEscape.Monster.Learning
         protected override void OnEnable()
         {
             base.OnEnable();
+
+            // 초기화에서 스스로 꺼졌으면(클라이언트·규칙 순찰) 보상 이벤트를 받지 않는다.
+            if (!enabled)
+            {
+                return;
+            }
+
             GetComponent<MonsterHearing>().Heard += OnHeard;
             MonsterBrain brain = GetComponent<MonsterBrain>();
             brain.NoiseHeard += OnNoiseHeard;

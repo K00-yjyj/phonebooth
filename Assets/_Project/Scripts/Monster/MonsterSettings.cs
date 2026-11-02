@@ -60,6 +60,11 @@ namespace FactoryEscape.Monster
         [SerializeField]
         private float _mimicCooldown = 30f;
 
+        // 게임에서 순찰 방을 학습 모델로 고를지. 끄면 규칙으로 고른다. 학습 씬은 이 값과 상관없이 모델을 쓴다.
+        // 모델이 같은 시드 비교에서 규칙보다 나을 때만 켠다(room-v005는 무작위 수준이었다).
+        [SerializeField]
+        private bool _useLearnedRoomChoice;
+
         [Header(
             "소음 기억: 들은 소리마다 가까운 방의 관심도를 올리고, 순찰 때 관심도 높은 방을 더 자주 고른다"
         )]
@@ -215,6 +220,7 @@ namespace FactoryEscape.Monster
         public float ExitPatrolFalloff => _exitPatrolFalloff;
         public float MimicChance => _mimicChance;
         public float MimicCooldown => _mimicCooldown;
+        public bool UseLearnedRoomChoice => _useLearnedRoomChoice;
         public float InterestPerNoise => _interestPerNoise;
         public float MaxInterest => _maxInterest;
         public float InterestDecay => _interestDecay;
