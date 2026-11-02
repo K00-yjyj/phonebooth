@@ -12,6 +12,8 @@ React 19 + Vite 8 + TypeScript 5.9 + Tailwind CSS 4 + React Router 7로 만든 P
 | `/notices`          | 전체 소식, 공지·업데이트·이벤트 분류, 10개 단위 페이지 이동 |
 | `/notices/:id`      | 소식 본문                                                   |
 | `/ranking`          | 탈출 랭킹, 20명 단위 페이지 이동                            |
+| `/matches`          | 판 단위 전적(방장 대표·결과·인원·판 길이), 20판 단위        |
+| `/matches/:id`      | 판 상세: 판 정보와 팀원 전원의 결과(탈출·사망·낙오)         |
 | `/gallery`          | 공식 스크린샷 + 회원 스크린샷·팬아트, 업로드·확대 보기      |
 | `/guide`            | 플레이 흐름·FAQ                                             |
 | `/download`         | 다운로드 상태·실행 환경                                     |

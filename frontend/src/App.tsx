@@ -9,6 +9,8 @@ import { GameInfo } from './pages/GameInfo';
 import { Notices } from './pages/Notices';
 import { NoticeDetail } from './pages/NoticeDetail';
 import { Rankings } from './pages/Rankings';
+import { Matches } from './pages/Matches';
+import { MatchDetail } from './pages/MatchDetail';
 import { Guide } from './pages/Guide';
 import { DownloadPage } from './pages/DownloadPage';
 import { NotFound } from './pages/NotFound';
@@ -79,6 +81,8 @@ function App() {
         <Route path="/board/:id/edit" element={<BoardWrite />} />
         <Route path="/gallery" element={<Gallery />} />
         <Route path="/ranking" element={<Rankings />} />
+        <Route path="/matches" element={<Matches />} />
+        <Route path="/matches/:id" element={<MatchDetail />} />
         {/* 미디어는 갤러리로 합쳤다. 예전 링크는 갤러리로 보낸다. */}
         <Route path="/media" element={<Navigate to="/gallery" replace />} />
         <Route path="/guide" element={<Guide />} />

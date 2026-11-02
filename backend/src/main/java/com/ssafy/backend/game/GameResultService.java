@@ -80,11 +80,14 @@ public class GameResultService {
 
         try {
             jdbc.update(
-                    "INSERT INTO game_results (match_id, player_id, escaped, outcome, players,"
-                            + " difficulty, seconds, missions_completed, missions_target,"
-                            + " game_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO game_results (match_id, player_id, nickname, host, escaped,"
+                            + " outcome, players, difficulty, seconds, missions_completed,"
+                            + " missions_target, game_version)"
+                            + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     request.matchId(),
                     request.playerId(),
+                    nickname,
+                    request.host(),
                     request.escaped(),
                     request.outcome(),
                     request.players(),

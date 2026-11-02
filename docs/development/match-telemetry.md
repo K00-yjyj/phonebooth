@@ -77,6 +77,6 @@ scp ubuntu@k15e107.p.ssafy.io:~/telemetry-YYYY-MM-DD.tgz .
 
 - 판 ID: 서버가 결과 RPC(`ElevatorSync.ShowResultsRpc`)에 GUID를 실어 보낸다. 같은 판·같은 플레이어는 백엔드가 한 번만 센다.
 - 플레이어 ID: 이 PC의 `PlayerPrefs["RankingPlayerId"]`에 한 번 만든 GUID. Unity 익명 로그인 ID는 실행마다 프로필을 새로 만들어(`NetworkSession`) 매번 바뀌므로 쓰지 않는다. PlayerPrefs를 지우면 새 사람으로 센다.
-- 보내는 값: 닉네임(없으면 `작업자`), 탈출 여부, 결과 종류(`escaped`·`dead`·`leftBehind`), 인원, 난이도, 판 길이(게임 씬을 연 뒤 초), 완료·목표 미션 수, 게임 버전.
+- 보내는 값: 닉네임(없으면 `작업자`), 방장 여부(1.0.7부터, 사이트 전적 대표), 탈출 여부, 결과 종류(`escaped`·`dead`·`leftBehind`), 인원, 난이도, 판 길이(게임 씬을 연 뒤 초), 완료·목표 미션 수, 게임 버전.
 - 랭킹 화면은 지금 탈출 횟수 순이다. 산정 방식을 바꾸면 백엔드 `game_results` 원본으로 지난 기록을 다시 계산한다.
 - 조작 방지: 요청 헤더 `X-Game-Key`(`_resultKey`, 백엔드 `app.game.result-key`와 같은 값), 말이 안 되는 결과 거절, 같은 플레이어 30초 간격, IP당 분당 10회. exe를 뜯으면 키가 보이므로 쉬운 조작만 막는다. 자세한 규칙은 `backend/README.md`.
