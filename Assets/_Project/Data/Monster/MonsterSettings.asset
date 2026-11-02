@@ -52,6 +52,7 @@ MonoBehaviour:
   _viewDistance: 18
   _eyeHeight: 2.1
   _targetHeight: 1.5
+  _crouchTargetHeight: 0.9
   _noticeTimeNear: 0.2
   _noticeTimeFar: 2.5
   _searchNoticeScale: 0.5

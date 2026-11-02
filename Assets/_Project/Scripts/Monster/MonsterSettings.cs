@@ -163,6 +163,10 @@ namespace FactoryEscape.Monster
         [SerializeField]
         private float _targetHeight = 1.5f;
 
+        // 웅크린 플레이어(키 1.1 m)는 이 높이를 본다.
+        [SerializeField]
+        private float _crouchTargetHeight = 0.9f;
+
         [Header(
             "알아채기: 시야 안에 머문 시간이 거리별 시간을 채우면 추격한다. 추격·수색 중에는 바로 반응한다"
         )]
@@ -246,6 +250,7 @@ namespace FactoryEscape.Monster
         public float ViewDistance => _viewDistance;
         public float EyeHeight => _eyeHeight;
         public float TargetHeight => _targetHeight;
+        public float CrouchTargetHeight => _crouchTargetHeight;
         public float NoticeTimeNear => _noticeTimeNear;
         public float NoticeTimeFar => _noticeTimeFar;
         public float SearchNoticeScale => _searchNoticeScale;

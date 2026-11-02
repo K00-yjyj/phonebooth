@@ -27,6 +27,9 @@ namespace FactoryEscape.Monster
         // 켜져 있으면 괴물이 더 멀리서 보고, 불빛이 괴물에 닿으면 시야 밖에서도 알아챈다.
         public bool IsFlashlightOn { get; set; }
 
+        // 플레이어 조작(웅크리기 동기화)과 학습 봇이 켜고 끈다. 웅크리면 괴물이 낮은 곳을 본다.
+        public bool IsCrouching { get; set; }
+
         public Vector3 FlashlightForward =>
             (_flashlightAim != null ? _flashlightAim : transform).forward;
 

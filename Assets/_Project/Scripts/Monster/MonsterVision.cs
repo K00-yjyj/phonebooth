@@ -73,6 +73,9 @@ namespace FactoryEscape.Monster
 
         public MonsterTarget FindVisibleTarget(out float nearestDistance)
         {
+            // 몸 쪽 지점은 머리 쪽 높이의 이 비율(서면 0.9 m, 웅크리면 0.54 m).
+            const float BodyHeightRatio = 0.6f;
+
             Vector3 eye = transform.position + Vector3.up * _settings.EyeHeight;
             MonsterTarget nearest = null;
             nearestDistance = float.MaxValue;
@@ -84,7 +87,12 @@ namespace FactoryEscape.Monster
                     continue;
                 }
 
-                Vector3 point = target.Position + Vector3.up * _settings.TargetHeight;
+                // 머리 쪽과 몸 쪽 중 하나라도 보이면 본 것이다. 웅크리면 둘 다 낮아져 낮은 엄폐물 뒤에 숨을 수 있다.
+                float headHeight = target.IsCrouching
+                    ? _settings.CrouchTargetHeight
+                    : _settings.TargetHeight;
+                Vector3 point = target.Position + Vector3.up * headHeight;
+                Vector3 body = target.Position + Vector3.up * (headHeight * BodyHeightRatio);
                 Vector3 toTarget = point - eye;
                 float distance = toTarget.magnitude;
                 if (
@@ -92,7 +100,7 @@ namespace FactoryEscape.Monster
                     || !(
                         IsInView(target, toTarget, distance) || IsLitBy(target, toTarget, distance)
                     )
-                    || IsBlocked(eye, point, target)
+                    || (IsBlocked(eye, point, target) && IsBlocked(eye, body, target))
                 )
                 {
                     continue;
