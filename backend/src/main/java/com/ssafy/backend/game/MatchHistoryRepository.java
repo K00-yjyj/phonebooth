@@ -20,10 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class MatchHistoryRepository {
     private static final String GAME_ID = "COALESCE(run_id, match_id)";
 
-    // 사이트에는 계정 플레이어가 한 명이라도 있는 게임만 보인다. 게스트끼리 한 게임은 원본에만 있다.
-    private static final String HAS_ACCOUNT =
-            " HAVING MAX(CASE WHEN user_id IS NOT NULL THEN 1 ELSE 0 END) = 1";
-
     private final JdbcTemplate jdbc;
 
     public MatchHistoryRepository(JdbcTemplate jdbc) {
@@ -33,13 +29,7 @@ public class MatchHistoryRepository {
     public PageResponse<GameSummary> games(int page, int size) {
         long count =
                 jdbc.queryForObject(
-                        "SELECT COUNT(*) FROM (SELECT "
-                                + GAME_ID
-                                + " FROM game_results GROUP BY "
-                                + GAME_ID
-                                + HAS_ACCOUNT
-                                + ") games",
-                        Long.class);
+                        "SELECT COUNT(DISTINCT " + GAME_ID + ") FROM game_results", Long.class);
         List<String> ids =
                 jdbc.query(
                         "SELECT "
@@ -47,7 +37,6 @@ public class MatchHistoryRepository {
                                 + " AS game_id, MIN(created_at) AS played_at FROM game_results"
                                 + " GROUP BY "
                                 + GAME_ID
-                                + HAS_ACCOUNT
                                 + " ORDER BY played_at DESC, game_id LIMIT ? OFFSET ?",
                         (row, index) -> row.getString("game_id"),
                         size,
@@ -74,7 +63,7 @@ public class MatchHistoryRepository {
 
     public Optional<GameDetail> game(String gameId) {
         List<Row> rows = rows(List.of(gameId)).get(gameId);
-        if (rows == null || rows.stream().noneMatch(Row::account)) {
+        if (rows == null) {
             return Optional.empty();
         }
 

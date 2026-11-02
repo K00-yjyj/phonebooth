@@ -75,7 +75,7 @@ scp ubuntu@k15e107.p.ssafy.io:~/telemetry-YYYY-MM-DD.tgz .
 
 매치 로그와 별개로, 결과 화면이 뜰 때 **각 피어가 자기 결과 한 줄**을 `POST https://k15e107.p.ssafy.io/api/game/results`로 보낸다(`GameResultReporter`, 주소는 `MatchTelemetry.asset`의 `_resultUrl`). 에디터 판은 `_uploadFromEditor`를 따른다.
 
-계정(S15P31E107-423): 사이트에 로그인한 채 GAME START로 켜면 `PlayerAccount`가 실행 코드를 세션 토큰으로 바꿔 `PlayerPrefs`(`AccountToken`)에 저장하고, 다음 실행부터는 그 토큰을 `/auth/me`로 확인한다. 로그인하면 결과에 `Authorization: Bearer`를 붙이고 닉네임은 계정 닉네임으로 고정된다(로비에서 바꿀 수 없다). 토큰이 없거나 만료면 게스트 `guest` + PC마다 고정된 4자리 번호(`GuestNumber`)이고, 결과는 서버 원본에만 남아 사이트에는 보이지 않는다. 에디터는 항상 게스트다.
+계정(S15P31E107-423): 사이트에 로그인한 채 GAME START로 켜면 `PlayerAccount`가 실행 코드를 세션 토큰으로 바꿔 `PlayerPrefs`(`AccountToken`)에 저장하고, 다음 실행부터는 그 토큰을 `/auth/me`로 확인한다. 로그인하면 결과에 `Authorization: Bearer`를 붙이고 닉네임은 계정 닉네임으로 고정된다(로비에서 바꿀 수 없다). 토큰이 없거나 만료면 게스트 `guest` + PC마다 고정된 4자리 번호(`GuestNumber`)이고, 결과는 사이트 전적에는 보이지만 랭킹·개인 전적에는 들어가지 않는다. 에디터는 항상 게스트다.
 
 - 판 ID: 서버가 결과 RPC(`ElevatorSync.ShowResultsRpc`)에 GUID를 실어 보낸다. 같은 판·같은 플레이어는 백엔드가 한 번만 센다.
 - 게임 ID(`runId`, 1.0.7부터): `RoundContinuation.RunId`. 성공해서 다음 단계로 이어지는 동안 같고, 실패·방 나가기(`RoundContinuation.Clear`) 뒤 새로 만든다. 사이트 전적이 단계들을 한 게임으로 묶는다. 단계는 `difficulty`(= `MissionDirector.Difficulty`)다.
