@@ -74,6 +74,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-402 학습 설정 3개(`room_v002_stage1`·`room_v004_stage2`·`room_v005_stage1.yaml`), 학습 과정 기록(`notes/monster-ai-journey.md`), 10/23~10/30 TIL 추가
 - S15P31E107-405 괴물이 순찰 중 확률 0.3·쿨다운 30초로 무작위 플레이어의 최근 발화를 괴물 위치에서 재생(`MonsterVoiceMimic`, `MimicVoiceMemory`, `ProximityVoice` 기록 2줄은 성웅 님 영역), 게임에서는 모델 흉내 가지 끔
 - S15P31E107-407 게임 괴물 순찰 방은 기본 규칙(`MonsterSettings._useLearnedRoomChoice` 끔, 에이전트 비활성), 켜도 학습 안 된 매복·환풍구·흉내 가지는 게임에서 끔, 매치 로그 `monsterMode`가 실제 방식 기록
+- S15P31E107-408 괴물 시야가 전화부스 유리·문을 비쳐 보게 수정(문 닫은 부스 안이 어디서도 안 보이던 문제, `MonsterVision`)
 
 ## 작업 메모
 
