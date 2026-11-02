@@ -1582,6 +1582,11 @@ namespace FactoryEscape.Player
         private void OnCrouchingChanged(bool previousValue, bool currentValue)
         {
             _localCrouching = currentValue;
+            if (_monsterTarget != null)
+            {
+                _monsterTarget.IsCrouching = currentValue;
+            }
+
             if (_animator != null)
             {
                 _animator.SetBool(_isCrouchingParameter, currentValue);

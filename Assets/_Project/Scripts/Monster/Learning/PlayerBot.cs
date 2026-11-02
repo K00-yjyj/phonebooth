@@ -995,6 +995,7 @@ namespace FactoryEscape.Monster.Learning
         {
             bool moving = _state == State.Travel || _state == State.Flee;
             _crouching = moving && ShouldSneak();
+            _target.IsCrouching = _crouching;
             bool running = moving && _wantsRun && !_exhausted && !_crouching;
             if (running)
             {
