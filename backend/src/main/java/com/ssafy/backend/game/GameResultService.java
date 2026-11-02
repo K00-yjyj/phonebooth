@@ -68,23 +68,26 @@ public class GameResultService {
             return false;
         }
 
-        Integer recent =
-                jdbc.queryForObject(
-                        "SELECT COUNT(*) FROM game_results WHERE player_id = ? AND created_at > ?",
-                        Integer.class,
-                        request.playerId(),
-                        OffsetDateTime.now().minusSeconds(minIntervalSeconds));
-        if (recent != null && recent > 0) {
-            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "결과를 너무 자주 보냈습니다.");
+        if (minIntervalSeconds > 0) {
+            Integer recent =
+                    jdbc.queryForObject(
+                            "SELECT COUNT(*) FROM game_results WHERE player_id = ? AND created_at > ?",
+                            Integer.class,
+                            request.playerId(),
+                            OffsetDateTime.now().minusSeconds(minIntervalSeconds));
+            if (recent != null && recent > 0) {
+                throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "결과를 너무 자주 보냈습니다.");
+            }
         }
 
         try {
             jdbc.update(
-                    "INSERT INTO game_results (match_id, player_id, nickname, host, escaped,"
-                            + " outcome, players, difficulty, seconds, missions_completed,"
+                    "INSERT INTO game_results (match_id, run_id, player_id, nickname, host,"
+                            + " escaped, outcome, players, difficulty, seconds, missions_completed,"
                             + " missions_target, game_version)"
-                            + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                            + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     request.matchId(),
+                    request.runId(),
                     request.playerId(),
                     nickname,
                     request.host(),
@@ -101,20 +104,26 @@ public class GameResultService {
         }
 
         int escapes = request.escaped() ? 1 : 0;
+
+        // 단계(difficulty)를 플레이했다면 그 단계에 도달한 것이다. 랭킹은 최고 도달 단계가 우선이다.
+        int stage = request.difficulty() != null ? request.difficulty() : 0;
         int updated =
                 jdbc.update(
                         "UPDATE player_stats SET nickname = ?, matches = matches + 1,"
-                                + " escapes = escapes + ? WHERE player_id = ?",
+                                + " escapes = escapes + ?, best_stage = GREATEST(best_stage, ?)"
+                                + " WHERE player_id = ?",
                         nickname,
                         escapes,
+                        stage,
                         request.playerId());
         if (updated == 0) {
             jdbc.update(
-                    "INSERT INTO player_stats (player_id, nickname, escapes, matches)"
-                            + " VALUES (?, ?, ?, 1)",
+                    "INSERT INTO player_stats (player_id, nickname, escapes, matches, best_stage)"
+                            + " VALUES (?, ?, ?, 1, ?)",
                     request.playerId(),
                     nickname,
-                    escapes);
+                    escapes,
+                    stage);
         }
         return true;
     }
@@ -122,6 +131,9 @@ public class GameResultService {
     private static String validate(GameResultRequest request) {
         if (request.matchId() == null || !MATCH_ID.matcher(request.matchId()).matches()) {
             throw badRequest("판 ID가 올바르지 않습니다.");
+        }
+        if (request.runId() != null && !MATCH_ID.matcher(request.runId()).matches()) {
+            throw badRequest("게임 ID가 올바르지 않습니다.");
         }
         if (request.playerId() == null || !PLAYER_ID.matcher(request.playerId()).matches()) {
             throw badRequest("플레이어 ID가 올바르지 않습니다.");

@@ -76,6 +76,7 @@ scp ubuntu@k15e107.p.ssafy.io:~/telemetry-YYYY-MM-DD.tgz .
 매치 로그와 별개로, 결과 화면이 뜰 때 **각 피어가 자기 결과 한 줄**을 `POST https://k15e107.p.ssafy.io/api/game/results`로 보낸다(`GameResultReporter`, 주소는 `MatchTelemetry.asset`의 `_resultUrl`). 에디터 판은 `_uploadFromEditor`를 따른다.
 
 - 판 ID: 서버가 결과 RPC(`ElevatorSync.ShowResultsRpc`)에 GUID를 실어 보낸다. 같은 판·같은 플레이어는 백엔드가 한 번만 센다.
+- 게임 ID(`runId`, 1.0.7부터): `RoundContinuation.RunId`. 성공해서 다음 단계로 이어지는 동안 같고, 실패·방 나가기(`RoundContinuation.Clear`) 뒤 새로 만든다. 사이트 전적이 단계들을 한 게임으로 묶는다. 단계는 `difficulty`(= `MissionDirector.Difficulty`)다.
 - 플레이어 ID: 이 PC의 `PlayerPrefs["RankingPlayerId"]`에 한 번 만든 GUID. Unity 익명 로그인 ID는 실행마다 프로필을 새로 만들어(`NetworkSession`) 매번 바뀌므로 쓰지 않는다. PlayerPrefs를 지우면 새 사람으로 센다.
 - 보내는 값: 닉네임(없으면 `작업자`), 방장 여부(1.0.7부터, 사이트 전적 대표), 탈출 여부, 결과 종류(`escaped`·`dead`·`leftBehind`), 인원, 난이도, 판 길이(게임 씬을 연 뒤 초), 완료·목표 미션 수, 게임 버전.
 - 랭킹 화면은 지금 탈출 횟수 순이다. 산정 방식을 바꾸면 백엔드 `game_results` 원본으로 지난 기록을 다시 계산한다.

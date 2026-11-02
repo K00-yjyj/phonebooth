@@ -13,4 +13,5 @@ public record GameResultRequest(
         Integer missionsCompleted,
         Integer missionsTarget,
         String version,
-        Boolean host) {}
+        Boolean host,
+        String runId) {}

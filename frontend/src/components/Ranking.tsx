@@ -27,7 +27,9 @@ export function Ranking() {
             />
           ))}
       </div>
-      <p className="text-fog mt-4 text-xs">탈출 횟수가 같으면 같은 순위로 표시됩니다.</p>
+      <p className="text-fog mt-4 text-xs">
+        최고 단계와 탈출 횟수가 모두 같으면 같은 순위로 표시됩니다.
+      </p>
       {state.status === 'ready' && <Pagination page={page} totalPages={state.data.totalPages} />}
     </div>
   );

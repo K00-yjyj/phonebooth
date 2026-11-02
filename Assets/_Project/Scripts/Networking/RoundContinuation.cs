@@ -17,7 +17,13 @@ namespace FactoryEscape.Networking
 
         private static readonly Dictionary<ulong, PlayerState> _players = new();
 
+        private static string _runId;
+
         internal static int CompletedRounds { get; private set; }
+
+        // 성공해서 다음 단계로 이어지는 판들을 한 게임으로 묶는 ID. 사이트 전적이 단계들을 한 줄로 보여 준다.
+        // 실패하거나 방을 나가 이어하기가 초기화되면 다음 판에서 새로 만든다.
+        internal static string RunId => _runId ??= System.Guid.NewGuid().ToString("N");
 
         internal static void Capture()
         {
@@ -93,6 +99,7 @@ namespace FactoryEscape.Networking
         {
             _players.Clear();
             CompletedRounds = 0;
+            _runId = null;
         }
     }
 }

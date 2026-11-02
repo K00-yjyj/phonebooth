@@ -24,7 +24,6 @@ export const navLinks = [
   { href: '/board', label: '자유게시판' },
   { href: '/gallery', label: '갤러리' },
   { href: '/ranking', label: '랭킹' },
-  { href: '/matches', label: '전적' },
   { href: '/guide', label: '가이드' },
 ] as const;
 
