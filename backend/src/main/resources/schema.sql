@@ -50,6 +50,11 @@ ALTER TABLE player_stats ADD COLUMN IF NOT EXISTS best_stage INTEGER DEFAULT 0 N
 UPDATE player_stats SET best_stage = COALESCE(
     (SELECT MAX(gr.difficulty) FROM game_results gr WHERE gr.player_id = player_stats.player_id), 0);
 
+-- 사이트 계정으로 게임 로그인(S15P31E107-423). GAME START가 받는 1회용 코드는 해시만 둔다.
+-- user_id가 있는 결과·통계만 사이트(랭킹·전적·개인 전적)에 보인다. 게스트(user_id 없음)는 원본에만 남는다.
+ALTER TABLE game_results ADD COLUMN IF NOT EXISTS user_id BIGINT;
+ALTER TABLE player_stats ADD COLUMN IF NOT EXISTS user_id BIGINT;
+
 CREATE INDEX IF NOT EXISTS player_stats_stage_ranking_idx
     ON player_stats (best_stage DESC, escapes DESC, player_id);
 
@@ -65,6 +70,13 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS user_sessions (
     token_hash CHAR(64) PRIMARY KEY,
     user_id BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL
+);
+
+-- 사이트 GAME START가 게임에 넘기는 1회용 코드(S15P31E107-423). 해시만 둔다.
+CREATE TABLE IF NOT EXISTS launch_codes (
+    code_hash VARCHAR(64) PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     expires_at TIMESTAMP WITH TIME ZONE NOT NULL
 );
 

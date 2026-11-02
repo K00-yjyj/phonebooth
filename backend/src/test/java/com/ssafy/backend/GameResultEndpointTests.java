@@ -27,24 +27,62 @@ class GameResultEndpointTests {
 
     @Autowired private MockMvc mockMvc;
     @Autowired private JdbcTemplate jdbc;
+    private TestAccounts accounts;
+
+    @org.junit.jupiter.api.BeforeEach
+    void setUpAccounts() {
+        accounts = new TestAccounts(mockMvc);
+    }
 
     @Test
     void resultsAccumulateIntoRanking() throws Exception {
         send("match-0001", "playerA", "봉민", true).andExpect(status().isCreated());
         send("match-0001", "playerB", "윤지", false).andExpect(status().isCreated());
-        send("match-0002", "playerA", "봉민2", true).andExpect(status().isCreated());
+        send("match-0002", "playerA", "봉민", true).andExpect(status().isCreated());
         send("match-0002", "playerB", "윤지", true).andExpect(status().isCreated());
         send("match-0003", "playerB", "윤지", true).andExpect(status().isCreated());
 
         mockMvc.perform(get("/rankings"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items[0].playerId").value("playerA"))
-                .andExpect(jsonPath("$.items[0].nickname").value("봉민2"))
+                .andExpect(jsonPath("$.items[0].nickname").value("봉민"))
                 .andExpect(jsonPath("$.items[0].escapes").value(2))
                 .andExpect(jsonPath("$.items[0].matches").value(2))
-                .andExpect(jsonPath("$.items[1].playerId").value("playerB"))
+                .andExpect(jsonPath("$.items[1].nickname").value("윤지"))
                 .andExpect(jsonPath("$.items[1].escapes").value(2))
                 .andExpect(jsonPath("$.items[1].matches").value(3));
+    }
+
+    @Test
+    void guestResultIsKeptButNotShownOnSite() throws Exception {
+        sendRaw(KEY, body("match-0001", "guestpc1", "guest1234", true))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/rankings")).andExpect(jsonPath("$.totalElements").value(0));
+        mockMvc.perform(get("/matches")).andExpect(jsonPath("$.totalElements").value(0));
+        mockMvc.perform(get("/players/guestpc1")).andExpect(status().isNotFound());
+        assertEquals(
+                1,
+                jdbc.queryForObject(
+                        "SELECT COUNT(*) FROM game_results WHERE player_id = 'guestpc1' AND user_id IS NULL",
+                        Integer.class));
+    }
+
+    @Test
+    void accountNicknameReplacesSentNickname() throws Exception {
+        String bearer = accounts.bearer("계정닉");
+        mockMvc.perform(
+                        post("/game/results")
+                                .header("X-Game-Key", KEY)
+                                .header("Authorization", bearer)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body("match-0001", "anypc", "아무거나", true)))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/rankings"))
+                .andExpect(jsonPath("$.items[0].nickname").value("계정닉"))
+                .andExpect(
+                        jsonPath("$.items[0].playerId")
+                                .value(org.hamcrest.Matchers.startsWith("user-")));
     }
 
     @Test
@@ -123,7 +161,12 @@ class GameResultEndpointTests {
 
     private ResultActions send(String matchId, String playerId, String nickname, boolean escaped)
             throws Exception {
-        return sendRaw(KEY, body(matchId, playerId, nickname, escaped));
+        return mockMvc.perform(
+                post("/game/results")
+                        .header("X-Game-Key", KEY)
+                        .header("Authorization", accounts.bearer(nickname))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(matchId, playerId, nickname, escaped)));
     }
 
     private ResultActions sendRaw(String key, String body) throws Exception {

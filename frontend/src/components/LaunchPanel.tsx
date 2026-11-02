@@ -97,7 +97,8 @@ export function LaunchPanel({ layout = 'column' }: { layout?: 'row' | 'column' }
       >
         <div className="flex items-center gap-3">{account}</div>
         <p className="text-fog text-xs">
-          설치되어 있으면 바로 실행됩니다. 처음이면 다운로드로 설치하세요.
+          설치되어 있으면 바로 실행됩니다. 로그인하고 누르면 계정으로 기록되고, 로그인하지 않으면
+          게스트로 플레이합니다.
         </p>
         {notice && (
           <p role="status" className="text-ember-light max-w-xs text-sm">

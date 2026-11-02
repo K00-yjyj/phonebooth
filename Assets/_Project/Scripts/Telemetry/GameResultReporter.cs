@@ -2,6 +2,7 @@ using System;
 using System.Text;
 using FactoryEscape.Escape;
 using FactoryEscape.Missions;
+using FactoryEscape.Networking;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -110,6 +111,12 @@ namespace FactoryEscape.Telemetry
             };
             request.SetRequestHeader("Content-Type", "application/json");
             request.SetRequestHeader("X-Game-Key", key ?? string.Empty);
+
+            // 로그인했으면 계정으로 쌓인다. 게스트는 헤더 없이 보내 원본에만 남는다.
+            if (PlayerAccount.Token != null)
+            {
+                request.SetRequestHeader("Authorization", "Bearer " + PlayerAccount.Token);
+            }
             request.SendWebRequest().completed += _ =>
             {
                 if (request.result != UnityWebRequest.Result.Success)

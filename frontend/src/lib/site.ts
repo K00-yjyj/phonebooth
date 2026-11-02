@@ -44,8 +44,9 @@ export type GameSummary = {
   seconds: number | null;
   version: string | null;
 };
+// playerId가 null이면 게스트다(개인 전적 없음).
 export type MatchMember = {
-  playerId: string;
+  playerId: string | null;
   nickname: string;
   outcome: MatchOutcome;
   escaped: boolean;

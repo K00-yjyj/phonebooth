@@ -34,6 +34,21 @@ public class AuthController {
         return service.requireUser(header);
     }
 
+    // 사이트 GAME START가 로그인 상태면 받아 phonebooth://play?code= 로 게임에 넘긴다.
+    @PostMapping("/auth/launch-code")
+    public LaunchCode launchCode(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String header) {
+        return new LaunchCode(service.createLaunchCode(header));
+    }
+
+    // 게임이 실행 코드를 세션 토큰으로 바꾼다. 이후 게임은 이 토큰을 저장해 Authorization으로 쓴다.
+    @PostMapping("/auth/launch-code/exchange")
+    public SessionResponse exchangeLaunchCode(@RequestBody LaunchCode request) {
+        return service.exchangeLaunchCode(request.code());
+    }
+
+    public record LaunchCode(String code) {}
+
     @PostMapping("/auth/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void logout(

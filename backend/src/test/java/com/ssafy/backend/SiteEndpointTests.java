@@ -174,10 +174,13 @@ class SiteEndpointTests {
                 OffsetDateTime.parse("2026-01-01T12:00:00+09:00").plusDays(day));
     }
 
+    // 랭킹에는 계정 플레이어만 보이므로 user_id를 붙인다(게스트는 user_id가 없다).
     private void player(String id, String nickname, int escapes, int matches) {
         jdbc.update(
-                "INSERT INTO player_stats (player_id, nickname, escapes, matches) VALUES (?, ?, ?, ?)",
+                "INSERT INTO player_stats (player_id, user_id, nickname, escapes, matches)"
+                        + " VALUES (?, ?, ?, ?, ?)",
                 id,
+                (long) id.hashCode(),
                 nickname,
                 escapes,
                 matches);

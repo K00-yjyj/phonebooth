@@ -87,11 +87,12 @@ namespace FactoryEscape.UI
             _background.color = isLocal ? _localBackground : _otherBackground;
             _localMark.SetActive(isLocal);
 
-            // 내 줄은 닉네임을 수정하고, 다른 참가자의 줄은 듣기 볼륨을 조절한다.
+            // 다른 참가자의 줄은 듣기 볼륨을 조절한다. 닉네임은 사이트 계정(게스트면 guest 번호)으로 고정이라
+            // 게임 안에서 바꾸는 입력은 숨긴다(PlayerAccount, S15P31E107-423).
             _muteButton.gameObject.SetActive(!isLocal);
             _voiceVolume.gameObject.SetActive(!isLocal);
-            _nickname.gameObject.SetActive(isLocal);
-            _applyNickname.gameObject.SetActive(isLocal);
+            _nickname.gameObject.SetActive(false);
+            _applyNickname.gameObject.SetActive(false);
             _nickname.placeholder.GetComponent<TMP_Text>().text = Translate("lobbyNickname");
             _applyNickname.GetComponentInChildren<TMP_Text>().text = Translate(
                 "lobbyNicknameApply"

@@ -20,6 +20,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class MatchHistoryRepository {
     private static final String GAME_ID = "COALESCE(run_id, match_id)";
 
+    // 사이트에는 계정 플레이어가 한 명이라도 있는 게임만 보인다. 게스트끼리 한 게임은 원본에만 있다.
+    private static final String HAS_ACCOUNT =
+            " HAVING MAX(CASE WHEN user_id IS NOT NULL THEN 1 ELSE 0 END) = 1";
+
     private final JdbcTemplate jdbc;
 
     public MatchHistoryRepository(JdbcTemplate jdbc) {
@@ -29,7 +33,13 @@ public class MatchHistoryRepository {
     public PageResponse<GameSummary> games(int page, int size) {
         long count =
                 jdbc.queryForObject(
-                        "SELECT COUNT(DISTINCT " + GAME_ID + ") FROM game_results", Long.class);
+                        "SELECT COUNT(*) FROM (SELECT "
+                                + GAME_ID
+                                + " FROM game_results GROUP BY "
+                                + GAME_ID
+                                + HAS_ACCOUNT
+                                + ") games",
+                        Long.class);
         List<String> ids =
                 jdbc.query(
                         "SELECT "
@@ -37,6 +47,7 @@ public class MatchHistoryRepository {
                                 + " AS game_id, MIN(created_at) AS played_at FROM game_results"
                                 + " GROUP BY "
                                 + GAME_ID
+                                + HAS_ACCOUNT
                                 + " ORDER BY played_at DESC, game_id LIMIT ? OFFSET ?",
                         (row, index) -> row.getString("game_id"),
                         size,
@@ -63,7 +74,7 @@ public class MatchHistoryRepository {
 
     public Optional<GameDetail> game(String gameId) {
         List<Row> rows = rows(List.of(gameId)).get(gameId);
-        if (rows == null) {
+        if (rows == null || rows.stream().noneMatch(Row::account)) {
             return Optional.empty();
         }
 
@@ -80,7 +91,7 @@ public class MatchHistoryRepository {
         String marks = String.join(", ", Collections.nCopies(ids.size(), "?"));
         jdbc.query(
                 "SELECT COALESCE(gr.run_id, gr.match_id) AS game_id, gr.match_id, gr.player_id,"
-                        + " gr.created_at,"
+                        + " gr.user_id, gr.created_at,"
                         + " COALESCE(gr.nickname, ps.nickname) AS nickname, gr.host, gr.escaped,"
                         + " gr.outcome, gr.players, gr.difficulty, gr.seconds,"
                         + " gr.missions_completed, gr.missions_target, gr.game_version"
@@ -95,6 +106,7 @@ public class MatchHistoryRepository {
                                     new Row(
                                             row.getString("match_id"),
                                             row.getString("player_id"),
+                                            row.getObject("user_id") != null,
                                             row.getObject("created_at", OffsetDateTime.class),
                                             row.getString("nickname"),
                                             (Boolean) row.getObject("host"),
@@ -215,6 +227,7 @@ public class MatchHistoryRepository {
     private record Row(
             String matchId,
             String playerId,
+            boolean account,
             OffsetDateTime createdAt,
             String nickname,
             Boolean host,
@@ -229,7 +242,9 @@ public class MatchHistoryRepository {
 
         MatchPlayer toPlayer(boolean representative) {
             String result = outcome != null ? outcome : escaped ? "escaped" : "dead";
-            return new MatchPlayer(playerId, nickname, result, escaped, representative);
+            // 게스트는 개인 전적이 없으므로 플레이어 ID를 내보내지 않는다.
+            return new MatchPlayer(
+                    account ? playerId : null, nickname, result, escaped, representative);
         }
     }
 

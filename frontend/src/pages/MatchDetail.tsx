@@ -99,12 +99,16 @@ function StageSection({ stage }: { stage: StageRecord }) {
           {stage.members.map((member, index) => (
             <tr key={`${member.nickname}-${index}`}>
               <td className="max-w-48 truncate px-4 py-3 sm:px-6">
-                <Link
-                  to={`/players/${encodeURIComponent(member.playerId)}`}
-                  className="hover:text-ember-light transition"
-                >
-                  {member.nickname}
-                </Link>
+                {member.playerId === null ? (
+                  <span className="text-fog">{member.nickname}</span>
+                ) : (
+                  <Link
+                    to={`/players/${encodeURIComponent(member.playerId)}`}
+                    className="hover:text-ember-light transition"
+                  >
+                    {member.nickname}
+                  </Link>
+                )}
                 {member.host && (
                   <span className="border-ember/40 text-ember-light ml-2 rounded border px-1.5 py-0.5 text-[10px]">
                     방장

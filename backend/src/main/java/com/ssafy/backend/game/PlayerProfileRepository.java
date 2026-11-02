@@ -30,7 +30,7 @@ public class PlayerProfileRepository {
         List<Map<String, Object>> stats =
                 jdbc.queryForList(
                         "SELECT nickname, best_stage, escapes, matches FROM player_stats"
-                                + " WHERE player_id = ?",
+                                + " WHERE player_id = ? AND user_id IS NOT NULL",
                         playerId);
         if (stats.isEmpty()) {
             return Optional.empty();
@@ -41,7 +41,8 @@ public class PlayerProfileRepository {
         int escapes = number(stat.get("escapes"));
         long rank =
                 jdbc.queryForObject(
-                                "SELECT COUNT(*) FROM player_stats WHERE matches > 0 AND"
+                                "SELECT COUNT(*) FROM player_stats WHERE matches > 0"
+                                        + " AND user_id IS NOT NULL AND"
                                         + " (best_stage > ? OR (best_stage = ? AND escapes > ?))",
                                 Long.class,
                                 bestStage,
@@ -132,7 +133,8 @@ public class PlayerProfileRepository {
                         + " COUNT(DISTINCT COALESCE(other.run_id, other.match_id)) AS games"
                         + " FROM game_results mine JOIN game_results other"
                         + " ON other.match_id = mine.match_id AND other.player_id <> mine.player_id"
-                        + " LEFT JOIN player_stats ps ON ps.player_id = other.player_id"
+                        + " JOIN player_stats ps ON ps.player_id = other.player_id"
+                        + " AND ps.user_id IS NOT NULL"
                         + " WHERE mine.player_id = ? GROUP BY other.player_id, ps.nickname"
                         + " ORDER BY games DESC, other.player_id LIMIT ?",
                 (row, index) ->
