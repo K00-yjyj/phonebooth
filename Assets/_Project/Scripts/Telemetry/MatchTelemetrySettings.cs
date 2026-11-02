@@ -29,6 +29,14 @@ namespace FactoryEscape.Telemetry
         [SerializeField]
         private string _uploadUrl = "https://k15e107.p.ssafy.io/api/telemetry/matches";
 
+        // 판마다 내 결과를 보내는 탈출 랭킹 주소(GameResultReporter). 에디터 판은 아래 설정을 따른다.
+        [SerializeField]
+        private string _resultUrl = "https://k15e107.p.ssafy.io/api/game/results";
+
+        // 백엔드 app.game.result-key와 같은 값. exe를 뜯으면 보이므로 쉬운 조작만 막는다.
+        [SerializeField]
+        private string _resultKey;
+
         // 에디터 테스트 판이 학습 데이터에 섞이지 않게 기본은 끈다. 파일은 에디터에서도 남는다.
         [SerializeField]
         private bool _uploadFromEditor;
@@ -46,6 +54,8 @@ namespace FactoryEscape.Telemetry
         public float ChaseSampleSeconds => _chaseSampleSeconds;
         public float FlushSeconds => _flushSeconds;
         public string UploadUrl => _uploadUrl;
+        public string ResultUrl => _resultUrl;
+        public string ResultKey => _resultKey;
         public bool UploadFromEditor => _uploadFromEditor;
         public int MaxUploadBytes => _maxUploadBytes;
         public int MaxPendingFiles => _maxPendingFiles;

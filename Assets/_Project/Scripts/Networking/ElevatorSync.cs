@@ -4,6 +4,8 @@ using System.Linq;
 using FactoryEscape.Escape;
 using FactoryEscape.Monster;
 using FactoryEscape.Player;
+using FactoryEscape.Telemetry;
+using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -304,18 +306,22 @@ namespace FactoryEscape.Networking
                 results.ToArray(),
                 _awaitingNextRound ? 0d : NetworkManager.ServerTime.Time + ResultSeconds,
                 departed,
-                _awaitingNextRound
+                _awaitingNextRound,
+                new FixedString64Bytes(System.Guid.NewGuid().ToString("N"))
             );
         }
 
+        // matchId는 탈출 랭킹이 같은 판을 두 번 세지 않게 서버가 판마다 하나 만든다.
         [Rpc(SendTo.Everyone)]
         private void ShowResultsRpc(
             RoundPlayerResult[] results,
             double returnAt,
             bool departed,
-            bool succeeded
+            bool succeeded,
+            FixedString64Bytes matchId
         )
         {
+            GameResultReporter.Send(results, matchId.ToString());
             if (departed)
             {
                 var entry = FindAnyObjectByType<ElevatorEntrySequence>();
