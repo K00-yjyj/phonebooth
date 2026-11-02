@@ -16,6 +16,8 @@ export type RankingRow = {
   bestStage: number;
   escapes: number;
   matches: number;
+  deaths: number;
+  seconds: number;
 };
 export type PageResult<T> = {
   items: T[];
@@ -43,6 +45,7 @@ export type GameSummary = {
   version: string | null;
 };
 export type MatchMember = {
+  playerId: string;
   nickname: string;
   outcome: MatchOutcome;
   escaped: boolean;
@@ -64,6 +67,27 @@ export type StageRecord = {
   members: MatchMember[];
 };
 export type GameDetail = { game: GameSummary; stages: StageRecord[] };
+
+// 개인 전적. rank는 랭킹과 같은 기준, longest는 가장 오래 걸린 단계 시간(초),
+// stages[].fastest는 그 단계를 탈출한 판 중 가장 빨랐던 시간(초)이다.
+export type PlayerProfile = {
+  playerId: string;
+  nickname: string;
+  rank: number;
+  bestStage: number;
+  matches: number;
+  escapes: number;
+  deaths: number;
+  leftBehind: number;
+  games: number;
+  seconds: number;
+  longest: number | null;
+  firstPlayedAt: string | null;
+  lastPlayedAt: string | null;
+  stages: { stage: number; plays: number; escapes: number; fastest: number | null }[];
+  recentGames: { game: GameSummary; stage: number | null; outcome: MatchOutcome }[];
+  teammates: { playerId: string; nickname: string | null; games: number }[];
+};
 export type NoticeInput = { type: NoticeType; title: string; content: string };
 
 // 갤러리 분류. 자유게시판 글은 category가 free다.
@@ -112,6 +136,7 @@ export const siteApi = {
   rankings: (page: number) => api.get<PageResult<RankingRow>>(`/rankings?page=${page}&size=20`),
   games: (page: number) => api.get<PageResult<GameSummary>>(`/matches?page=${page}&size=20`),
   game: (id: string) => api.get<GameDetail>(`/matches/${encodeURIComponent(id)}`),
+  player: (id: string) => api.get<PlayerProfile>(`/players/${encodeURIComponent(id)}`),
   // 공지 쓰기는 관리자만 된다. 서버가 403으로 막는다.
   createNotice: (input: NoticeInput) => api.post<NoticeDetail>('/notices', input),
   updateNotice: (id: string, input: NoticeInput) =>
@@ -225,10 +250,17 @@ export function stageResult(stage: number | null, cleared: boolean) {
   return `${label}${cleared ? '클리어' : '실패'}`;
 }
 
+// 탈출률(%). 판이 없으면 대시.
+export function escapeRate(escapes: number, plays: number) {
+  return plays > 0 ? `${Math.round((escapes / plays) * 100)}%` : '-';
+}
+
 // 판 길이(초)를 "7분 12초"로. 기록이 없으면 대시.
 export function formatDuration(seconds: number | null) {
   if (seconds === null) return '-';
-  const minutes = Math.floor(seconds / 60);
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  if (hours > 0) return `${hours}시간 ${minutes}분`;
   return minutes > 0 ? `${minutes}분 ${seconds % 60}초` : `${seconds}초`;
 }
 

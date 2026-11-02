@@ -33,7 +33,8 @@ macOS/Linux에서는 `sh ./gradlew bootRun`을 사용한다.
 | `GET /home` | `GET /api/home` | 최신 소식 5개와 랭킹 상위 5명 |
 | `GET /notices` | `GET /api/notices` | 소식 목록. 선택 type=notice/update/event, page=0, size=10 |
 | `GET /notices/{id}` | `GET /api/notices/{id}` | 본문을 포함한 소식 상세. 없는 글·미공개 예약 글은 404 |
-| `GET /rankings` | `GET /api/rankings` | 랭킹. 최고 도달 단계(`bestStage`) 순, 같으면 탈출 횟수 순. page=0, size=20 |
+| `GET /rankings` | `GET /api/rankings` | 랭킹. 최고 도달 단계(`bestStage`) 순, 같으면 탈출 횟수 순. 항목에 사망 수(`deaths`)·총 플레이 시간(`seconds`) 포함. page=0, size=20 |
+| `GET /players/{playerId}` | `GET /api/players/{playerId}` | 개인 전적: 순위·최고 단계·판·게임 수, 탈출·사망·낙오, 총 플레이 시간·가장 긴 판, 첫·최근 플레이, 단계별(플레이·탈출·최단 탈출), 최근 10게임과 그 게임의 내 결과, 자주 함께한 팀원 5명. 없으면 404 |
 | `GET /matches` | `GET /api/matches` | 게임 단위 전적(이어진 단계들을 `runId`로 묶음, 없으면 판 하나). 최근 게임부터, page=0, size=20. 항목 `{ gameId, playedAt, hostNickname, players, stage, stages, cleared, escaped, seconds, version }` |
 | `GET /matches/{gameId}` | `GET /api/matches/{gameId}` | 게임 상세 `{ game, stages: [{ matchId, stage, success, escaped, seconds, missionsCompleted, missionsTarget, members: [{ nickname, outcome, escaped, host }] }] }`. 단계 순, 대표(방장)가 첫 줄. 없으면 404 |
 | `POST /game/results` | `POST /api/game/results` | 게임이 판마다 보내는 내 결과 `{ matchId, playerId, nickname, escaped }`. 헤더 `X-Game-Key` 필요. 처음이면 201, 같은 판·같은 플레이어면 200(다시 세지 않음), 키가 틀리면 403, 형식이 틀리거나 말이 안 되는 결과면 400, 같은 플레이어가 30초 안에 다른 판을 또 보내면 429 |

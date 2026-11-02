@@ -12,6 +12,7 @@ React 19 + Vite 8 + TypeScript 5.9 + Tailwind CSS 4 + React Router 7로 만든 P
 | `/notices`          | 전체 소식, 공지·업데이트·이벤트 분류, 10개 단위 페이지 이동                       |
 | `/notices/:id`      | 소식 본문                                                                         |
 | `/ranking`          | 탭 `개인 랭킹`(최고 도달 단계 순)·`전적`(`?tab=games`, 게임 단위)                 |
+| `/players/:id`      | 개인 전적(랭킹·전적에서 닉네임 클릭): 요약·단계별 기록·최근 게임·자주 함께한 팀원 |
 | `/matches/:id`      | 게임 상세: 단계별 결과와 팀원 전원(탈출·사망·낙오). `/matches`는 전적 탭으로 이동 |
 | `/gallery`          | 공식 스크린샷 + 회원 스크린샷·팬아트, 업로드·확대 보기                            |
 | `/guide`            | 플레이 흐름·FAQ                                                                   |

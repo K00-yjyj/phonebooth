@@ -68,10 +68,16 @@ public class SiteRepository {
                         "SELECT COUNT(*) FROM player_stats WHERE matches > 0", Long.class);
         var items =
                 jdbc.query(
-                        "SELECT RANK() OVER (ORDER BY best_stage DESC, escapes DESC) AS position,"
-                                + " player_id, nickname, best_stage, escapes, matches"
-                                + " FROM player_stats WHERE matches > 0"
-                                + " ORDER BY best_stage DESC, escapes DESC, player_id LIMIT ? OFFSET ?",
+                        "SELECT RANK() OVER (ORDER BY ps.best_stage DESC, ps.escapes DESC) AS position,"
+                                + " ps.player_id, ps.nickname, ps.best_stage, ps.escapes, ps.matches,"
+                                + " COALESCE(gr.deaths, 0) AS deaths, COALESCE(gr.seconds, 0) AS seconds"
+                                + " FROM player_stats ps LEFT JOIN (SELECT player_id,"
+                                + " SUM(CASE WHEN outcome = 'dead' THEN 1 ELSE 0 END) AS deaths,"
+                                + " SUM(COALESCE(seconds, 0)) AS seconds FROM game_results"
+                                + " GROUP BY player_id) gr ON gr.player_id = ps.player_id"
+                                + " WHERE ps.matches > 0"
+                                + " ORDER BY ps.best_stage DESC, ps.escapes DESC, ps.player_id"
+                                + " LIMIT ? OFFSET ?",
                         (row, index) ->
                                 new RankingEntry(
                                         row.getLong("position"),
@@ -79,7 +85,9 @@ public class SiteRepository {
                                         row.getString("nickname"),
                                         row.getInt("best_stage"),
                                         row.getInt("escapes"),
-                                        row.getInt("matches")),
+                                        row.getInt("matches"),
+                                        row.getInt("deaths"),
+                                        row.getLong("seconds")),
                         size,
                         (long) page * size);
         return PageResponse.of(items, page, size, count);
