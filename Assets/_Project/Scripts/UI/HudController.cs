@@ -193,11 +193,11 @@ namespace FactoryEscape.UI
             _completedMissions = director.Completed;
             _missionTarget = director.Target;
             _missionLocale = locale;
-            string completion = LocalizationSettings.StringDatabase.GetLocalizedString(
+            string progress = LocalizationSettings.StringDatabase.GetLocalizedString(
                 "Frontend",
-                "pdaMissionComplete"
+                "hudMissionProgress"
             );
-            _missionProgress.SetText("{0}/{1} " + completion, _completedMissions, _missionTarget);
+            _missionProgress.SetText(progress, _completedMissions, _missionTarget);
         }
 
         private void UpdateDeathOpacity()

@@ -1095,6 +1095,14 @@ MonoBehaviour:
     m_Key: interactionDropItem
     m_Metadata:
       m_Items: []
+  - m_Id: 6229016739717120
+    m_Key: pdaMissionTotal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6229016794243072
+    m_Key: hudMissionProgress
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

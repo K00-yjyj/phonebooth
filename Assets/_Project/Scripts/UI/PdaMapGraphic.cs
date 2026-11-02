@@ -23,6 +23,7 @@ namespace FactoryEscape.UI
         private static readonly Color _amber = new Color(1f, 0.78f, 0.28f);
         private static readonly Color _red = new Color(1f, 0.24f, 0.18f);
         private static readonly Color _orange = new Color32(255, 150, 60, 255);
+        internal static Color EscapeColor => new Color32(255, 64, 48, 255);
         private PdaMapSource _source;
         private IReadOnlyList<PdaBoothMarker> _booths;
         private IReadOnlyList<PdaMissionMarker> _missions;
@@ -162,10 +163,16 @@ namespace FactoryEscape.UI
                 Vector2 min = Project(room.Area.min);
                 Vector2 max = Project(room.Area.max);
                 Color roomColor = room.Shared ? _amber : _green;
+                if (room.EscapeElevator)
+                {
+                    roomColor = EscapeColor;
+                }
                 Box(
                     mesh,
                     Rect.MinMaxRect(min.x, min.y, max.x, max.y),
-                    new Color(0.04f, 0.22f, 0.12f, 0.65f)
+                    room.EscapeElevator
+                        ? new Color(0.18f, 0.035f, 0.025f, 0.85f)
+                        : new Color(0.04f, 0.22f, 0.12f, 0.65f)
                 );
                 Line(mesh, min, new Vector2(max.x, min.y), roomColor, 3f);
                 Line(mesh, new Vector2(max.x, min.y), max, roomColor, 3f);
@@ -213,7 +220,15 @@ namespace FactoryEscape.UI
                 {
                     continue;
                 }
-                DrawElevator(mesh, Project(room.Area.center));
+                Vector2 center = Project(room.Area.center);
+                if (room.EscapeElevator)
+                {
+                    DrawEscapeElevator(mesh, center);
+                }
+                else
+                {
+                    DrawElevator(mesh, center);
+                }
             }
 
             if (_missions != null)
@@ -423,7 +438,23 @@ namespace FactoryEscape.UI
                 && (booth.Repair || _source.IsKnown(booth.RoomId));
         }
 
-        private bool IsElevatorKnown(PdaRoom room)
+        private static void DrawEscapeElevator(UnityEngine.UI.VertexHelper mesh, Vector2 center)
+        {
+            Color glow = EscapeColor;
+            for (int ring = 3; ring > 0; ring--)
+            {
+                Vector2 half = new Vector2(52f, 22f) + Vector2.one * ring * 3f;
+                glow.a = 0.035f * (4 - ring);
+                Box(mesh, new Rect(center - half, half * 2f), glow);
+            }
+            Box(
+                mesh,
+                new Rect(center - new Vector2(52f, 22f), new Vector2(104f, 44f)),
+                new Color(0.01f, 0.012f, 0.01f)
+            );
+        }
+
+        internal bool IsElevatorKnown(PdaRoom room)
         {
             if (room.Explored)
             {

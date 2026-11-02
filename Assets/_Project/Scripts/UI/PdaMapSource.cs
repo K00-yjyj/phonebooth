@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using FactoryEscape.Escape;
 using FactoryEscape.Exploration;
 using UnityEngine;
 
@@ -14,6 +15,7 @@ namespace FactoryEscape.UI
         public string LabelKey;
         public bool Explored;
         public bool Shared;
+        public bool EscapeElevator;
     }
 
     [Serializable]
@@ -177,6 +179,8 @@ namespace FactoryEscape.UI
                         Floor = baseFloor + level,
                         Area = area,
                         LabelKey = LabelFor(placedRoom.name),
+                        EscapeElevator =
+                            placedRoom.GetComponentInChildren<ElevatorEntrySequence>(true) != null,
                     };
                     _rooms.Add(room);
                     foreach (Transform point in points)

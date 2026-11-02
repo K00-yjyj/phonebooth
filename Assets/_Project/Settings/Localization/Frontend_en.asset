@@ -1237,6 +1237,14 @@ MonoBehaviour:
     m_Localized: DROP ITEM
     m_Metadata:
       m_Items: []
+  - m_Id: 6229016739717120
+    m_Localized: TOTAL MISSIONS {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6229016794243072
+    m_Localized: TASKS {0}/{1} COMPLETE
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
