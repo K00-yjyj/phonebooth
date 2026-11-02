@@ -267,6 +267,7 @@ namespace FactoryEscape.Voice
             }
 
             _lastVoiceTimes.Clear();
+            MimicVoiceMemory.Clear();
         }
 
         private void RestartMicIfDeviceChanged()
@@ -375,6 +376,9 @@ namespace FactoryEscape.Voice
                 }
 
                 var samples = Utils.Bytes.BytesToFloats(input.samples);
+
+                // 괴물 목소리 흉내용. 듣는 사람별 볼륨·통화 처리 전의 원래 목소리를 남긴다.
+                MimicVoiceMemory.Record(SpeakerId, samples, input.frequency, input.channelCount);
                 for (int i = 0; i < samples.Length; i++)
                 {
                     float boosted = samples[i] * gain;

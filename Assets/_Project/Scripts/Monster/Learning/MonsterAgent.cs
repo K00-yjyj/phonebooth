@@ -183,6 +183,12 @@ namespace FactoryEscape.Monster.Learning
                 return;
             }
 
+            // 게임 흉내는 MonsterVoiceMimic이 규칙(확률·쿨다운)으로 낸다. 모델이 흉내 가지를 배우지 않았으면 남발할 수 있다.
+            if (network != null && network.IsListening)
+            {
+                _useMimic = false;
+            }
+
             BehaviorParameters behavior = GetComponent<BehaviorParameters>();
             Debug.Log(
                 $"[MonsterAgent] 모델 {(behavior.Model != null ? behavior.Model.name : "없음(Heuristic)")}, "
