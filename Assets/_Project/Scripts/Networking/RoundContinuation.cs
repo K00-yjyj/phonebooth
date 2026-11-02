@@ -44,7 +44,10 @@ namespace FactoryEscape.Networking
                 };
                 for (int slot = 0; slot < Inventories.SlotCount; slot++)
                 {
-                    if (Inventories.Instance.TryGetSlot(client.ClientId, slot, out var kind))
+                    if (
+                        !health.IsDead
+                        && Inventories.Instance.TryGetSlot(client.ClientId, slot, out var kind)
+                    )
                     {
                         state.Items[slot] = kind;
                     }
