@@ -34,7 +34,7 @@ macOS/Linux에서는 `sh ./gradlew bootRun`을 사용한다.
 | `GET /notices` | `GET /api/notices` | 소식 목록. 선택 type=notice/update/event, page=0, size=10 |
 | `GET /notices/{id}` | `GET /api/notices/{id}` | 본문을 포함한 소식 상세. 없는 글·미공개 예약 글은 404 |
 | `GET /rankings` | `GET /api/rankings` | 탈출 랭킹. page=0, size=20 |
-| `POST /game/results` | `POST /api/game/results` | 게임이 판마다 보내는 내 결과 `{ matchId, playerId, nickname, escaped }`. 처음이면 201, 같은 판·같은 플레이어면 200(다시 세지 않음), 형식이 틀리면 400 |
+| `POST /game/results` | `POST /api/game/results` | 게임이 판마다 보내는 내 결과 `{ matchId, playerId, nickname, escaped }`. 헤더 `X-Game-Key` 필요. 처음이면 201, 같은 판·같은 플레이어면 200(다시 세지 않음), 키가 틀리면 403, 형식이 틀리거나 말이 안 되는 결과면 400, 같은 플레이어가 30초 안에 다른 판을 또 보내면 429 |
 
 목록 응답은 `{ items, page, size, totalElements, totalPages }`다. page는 0 이상, size는 1~50이다. 잘못된 분류·페이지는 400이다. 공개일이 지난 글만 공개일·ID 내림차순으로 조회한다. 랭킹은 플레이 횟수가 1 이상인 기록만 탈출 횟수 내림차순으로 조회하며, 동률은 같은 순위(1, 1, 3)를 부여한다. 같은 순위 안에서는 playerId 순으로 고정한다. 상세 응답과 필드 계약은 `frontend/README.md`, `site/` DTO를 따른다.
 
@@ -73,7 +73,7 @@ macOS/Linux에서는 `sh ./gradlew bootRun`을 사용한다.
 
 관리자도 남의 글·댓글은 수정하지 못하고 삭제만 한다. 이미지는 JPG·PNG·WEBP·GIF 5MB 이하만 받고(넘으면 400, 요청 전체 6MB), `app.uploads.dir`(로컬 `./uploads`, 배포 compose `uploads` 볼륨 `/app/uploads`)에 무작위 이름으로 저장한다. 본문 이미지는 글을 지워도 파일이 남는다.
 
-공지 등록은 위 API로 관리자만 한다. 게임 결과는 `POST /game/results`로 받는다(S15P31E107-413). 판 ID는 8~64자 영문·숫자·하이픈, 플레이어 ID는 1~128자 영문·숫자·`_`·`-`(게임이 PC마다 한 번 만든 값), 닉네임은 1~16자(제어 문자·꺾쇠 불가)다. 원본은 `game_results`에 남기고 `player_stats`에 판 수·탈출 수를 더하며 닉네임은 마지막 값으로 바꾼다. 로그인 없이 받으므로 조작을 막지 못한다(공개 배포 전 보호 필요). 가짜 공지·랭킹은 넣지 않으며, 등록된 기록이 없으면 빈 목록을 반환한다.
+공지 등록은 위 API로 관리자만 한다. 게임 결과는 `POST /game/results`로 받는다(S15P31E107-413). 판 ID는 8~64자 영문·숫자·하이픈, 플레이어 ID는 1~128자 영문·숫자·`_`·`-`(게임이 PC마다 한 번 만든 값), 닉네임은 1~16자(제어 문자·꺾쇠 불가)다. 원본은 `game_results`에 남기고 `player_stats`에 판 수·탈출 수를 더하며 닉네임은 마지막 값으로 바꾼다. 로그인 없이 받으므로 완벽히 막지는 못하고 쉬운 조작만 막는다. ① 게임 키 `app.game.result-key`(게임 `MatchTelemetry.asset`의 `_resultKey`와 같은 값, 서버에서 바꾸려면 compose backend 환경에 `GAME_RESULT_KEY`를 넘기고 게임도 다시 빌드), ② 탈출이면 완료 미션 ≥ 목표 미션, 판 길이 ≥ `app.game.min-escape-seconds`(60초), 결과 종류와 탈출 여부 일치, ③ 같은 플레이어의 다른 판 제출 간격 ≥ `app.game.min-result-interval-seconds`(30초), ④ 웹 Nginx(`frontend/nginx/default.conf`)가 IP당 분당 10회(버스트 10)로 제한. 뚫리면 `game_results` 원본에서 지우고 `player_stats`를 다시 계산한다. 가짜 공지·랭킹은 넣지 않으며, 등록된 기록이 없으면 빈 목록을 반환한다.
 
 ## DB
 

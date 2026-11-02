@@ -63,7 +63,7 @@ namespace FactoryEscape.Telemetry
                 }
 
                 json.Append('}');
-                Post(settings.ResultUrl, json.ToString());
+                Post(settings.ResultUrl, settings.ResultKey, json.ToString());
                 return;
             }
         }
@@ -97,7 +97,7 @@ namespace FactoryEscape.Telemetry
             return id;
         }
 
-        private static void Post(string url, string json)
+        private static void Post(string url, string key, string json)
         {
             var request = new UnityWebRequest(url, UnityWebRequest.kHttpVerbPOST)
             {
@@ -105,6 +105,7 @@ namespace FactoryEscape.Telemetry
                 downloadHandler = new DownloadHandlerBuffer(),
             };
             request.SetRequestHeader("Content-Type", "application/json");
+            request.SetRequestHeader("X-Game-Key", key ?? string.Empty);
             request.SendWebRequest().completed += _ =>
             {
                 if (request.result != UnityWebRequest.Result.Success)

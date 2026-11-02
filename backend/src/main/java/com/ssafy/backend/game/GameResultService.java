@@ -1,7 +1,11 @@
 package com.ssafy.backend.game;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.OffsetDateTime;
 import java.util.Set;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -9,8 +13,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-// 게임이 판이 끝날 때 보낸 내 결과를 탈출 랭킹(player_stats)에 더한다.
-// 로그인 없이 받으므로 같은 판·같은 플레이어 중복과 형식만 막는다. 플레이어 ID는 Unity 익명 로그인 PlayerId다.
+// 게임이 판이 끝날 때 보낸 내 결과를 탈출 랭킹(player_stats)에 더한다. 플레이어 ID는 게임이 PC마다 한 번 만든 값이다.
+// 로그인 없이 받으므로 완벽히 막을 수는 없다. 게임 키, 말이 안 되는 결과(미션을 다 못 했는데 탈출, 너무 짧은 판) 거절,
+// 같은 플레이어의 짧은 간격 연속 제출 거절로 쉬운 조작을 막고, 뚫리면 game_results 원본으로 지우고 다시 계산한다.
 @Service
 public class GameResultService {
     private static final Pattern MATCH_ID = Pattern.compile("[A-Za-z0-9-]{8,64}");
@@ -28,15 +33,51 @@ public class GameResultService {
     private static final Pattern VERSION = Pattern.compile("[A-Za-z0-9._+-]{1,32}");
 
     private final JdbcTemplate jdbc;
+    private final byte[] resultKey;
+    private final int minEscapeSeconds;
+    private final int minIntervalSeconds;
 
-    public GameResultService(JdbcTemplate jdbc) {
+    public GameResultService(
+            JdbcTemplate jdbc,
+            @Value("${app.game.result-key}") String resultKey,
+            @Value("${app.game.min-escape-seconds}") int minEscapeSeconds,
+            @Value("${app.game.min-result-interval-seconds}") int minIntervalSeconds) {
         this.jdbc = jdbc;
+        this.resultKey = resultKey.getBytes(StandardCharsets.UTF_8);
+        this.minEscapeSeconds = minEscapeSeconds;
+        this.minIntervalSeconds = minIntervalSeconds;
     }
 
     // 처음 받은 결과면 true, 이미 반영한 판이면 false(게임이 다시 보내도 두 번 세지 않는다).
     @Transactional
-    public boolean record(GameResultRequest request) {
+    public boolean record(GameResultRequest request, String key) {
+        if (key == null
+                || !MessageDigest.isEqual(resultKey, key.getBytes(StandardCharsets.UTF_8))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "게임 키가 올바르지 않습니다.");
+        }
+
         String nickname = validate(request);
+        checkPlausible(request);
+        Integer already =
+                jdbc.queryForObject(
+                        "SELECT COUNT(*) FROM game_results WHERE match_id = ? AND player_id = ?",
+                        Integer.class,
+                        request.matchId(),
+                        request.playerId());
+        if (already != null && already > 0) {
+            return false;
+        }
+
+        Integer recent =
+                jdbc.queryForObject(
+                        "SELECT COUNT(*) FROM game_results WHERE player_id = ? AND created_at > ?",
+                        Integer.class,
+                        request.playerId(),
+                        OffsetDateTime.now().minusSeconds(minIntervalSeconds));
+        if (recent != null && recent > 0) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "결과를 너무 자주 보냈습니다.");
+        }
+
         try {
             jdbc.update(
                     "INSERT INTO game_results (match_id, player_id, escaped, outcome, players,"
@@ -107,6 +148,26 @@ public class GameResultService {
             throw badRequest("닉네임은 1~16자이며 제어 문자·꺾쇠를 쓸 수 없습니다.");
         }
         return nickname;
+    }
+
+    // 정상 판에서는 생길 수 없는 결과를 거절한다. 탈출은 목표 미션을 모두 마쳐야 열리고 시간도 걸린다.
+    private void checkPlausible(GameResultRequest request) {
+        boolean escapedOutcome = "escaped".equals(request.outcome());
+        if (request.outcome() != null && escapedOutcome != request.escaped()) {
+            throw badRequest("탈출 여부와 결과 종류가 맞지 않습니다.");
+        }
+        if (!request.escaped()) {
+            return;
+        }
+        if (request.missionsCompleted() == null
+                || request.missionsTarget() == null
+                || request.missionsTarget() < 1
+                || request.missionsCompleted() < request.missionsTarget()) {
+            throw badRequest("목표 미션을 마치지 않은 탈출입니다.");
+        }
+        if (request.seconds() == null || request.seconds() < minEscapeSeconds) {
+            throw badRequest("탈출까지 걸린 시간이 너무 짧습니다.");
+        }
     }
 
     private static boolean inRange(Integer value, int min, int max) {
