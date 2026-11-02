@@ -168,8 +168,24 @@ namespace FactoryEscape.Monster
             }
 
             _appearedTime = Time.time;
-            _roomChooser = GetComponent<IPatrolRoomChooser>();
+            _roomChooser = UsesLearnedRoomChoice ? GetComponent<IPatrolRoomChooser>() : null;
             EnterPatrol();
+        }
+
+        // 학습 에이전트가 붙어 있고, 네트워크 게임이면 설정에서 켰을 때만 모델로 방을 고른다.
+        public bool UsesLearnedRoomChoice
+        {
+            get
+            {
+                if (GetComponent<IPatrolRoomChooser>() == null)
+                {
+                    return false;
+                }
+
+                NetworkManager network = NetworkManager.Singleton;
+                bool inGame = network != null && network.IsListening;
+                return !inGame || _settings.UseLearnedRoomChoice;
+            }
         }
 
         // 들은 소리는 그 방의 관심도로 남긴다. 추격 중에는 소리보다 눈에 보이는 플레이어를 우선하되,

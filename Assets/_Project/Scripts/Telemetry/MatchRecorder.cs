@@ -97,10 +97,7 @@ namespace FactoryEscape.Telemetry
             AppendText("utc", DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture));
             AppendNumber("players", MonsterTarget.Active.Count);
             AppendNumber("difficulty", _missions != null ? _missions.Difficulty : -1);
-            AppendText(
-                "monsterMode",
-                _monster.GetComponent<IPatrolRoomChooser>() != null ? "Learned" : "Heuristic"
-            );
+            AppendText("monsterMode", _monster.UsesLearnedRoomChoice ? "Learned" : "Heuristic");
             EndLine();
         }
 
