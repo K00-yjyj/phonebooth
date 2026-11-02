@@ -126,7 +126,8 @@ namespace FactoryEscape.UI
 
             bool altHeld = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
             if (
-                !altHeld
+                _held == null
+                && !altHeld
                 && (_pause == null || !_pause.CapturesInput)
                 && Input.GetKeyDown(GameSettings.GetKey(GameKeyAction.PdaToggle))
             )

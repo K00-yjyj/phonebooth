@@ -468,7 +468,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1698696693223439
-    m_Localized: "[WHEEL] Floor\n[{key}] Hang up \xB7 [{pdaKey}] Close"
+    m_Localized: "[WHEEL] Floor \xB7 [{key}] Hang up"
     m_Metadata:
       m_Items:
       - rid: 313224911569813585
