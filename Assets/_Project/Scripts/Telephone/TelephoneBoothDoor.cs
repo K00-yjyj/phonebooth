@@ -23,6 +23,9 @@ namespace FactoryEscape.Telephone
         private AudioClip _openClip;
 
         [SerializeField]
+        private AudioClip _closingHingeClip;
+
+        [SerializeField]
         private AudioClip _closeClip;
 
         private readonly NetworkVariable<bool> _open = new NetworkVariable<bool>();
@@ -58,11 +61,8 @@ namespace FactoryEscape.Telephone
         {
             _doorAudio.Stop();
             _closeSoundPending = !opened;
-            if (opened)
-            {
-                _doorAudio.clip = _openClip;
-                _doorAudio.Play();
-            }
+            _doorAudio.clip = opened ? _openClip : _closingHingeClip;
+            _doorAudio.Play();
         }
 
         private void Update()
@@ -85,8 +85,8 @@ namespace FactoryEscape.Telephone
             )
             {
                 _closeSoundPending = false;
-                _doorAudio.clip = _closeClip;
-                _doorAudio.Play();
+                _doorAudio.Stop();
+                _doorAudio.PlayOneShot(_closeClip);
             }
             else if (
                 IsOpen
