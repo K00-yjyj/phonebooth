@@ -29,6 +29,10 @@ namespace FactoryEscape.Items
         // 플레이어의 상호작용 거리(2.5 m)에 네트워크 지연·카메라 높이만큼 여유를 둔 서버 확인 거리.
         private const float MaxPickupDistance = 4f;
 
+        // 플레이어가 버린 아이템이면 종류 + 1, 맵 아이템이면 0. 스폰할 때 함께 보낸다.
+        private readonly NetworkVariable<byte> _droppedKind = new NetworkVariable<byte>();
+
+        private byte _pendingDroppedKind;
         private ItemKind _kind;
         private GameObject _visual;
         private bool _taken;
@@ -42,8 +46,27 @@ namespace FactoryEscape.Items
         public FactoryEscape.UI.InteractionInstruction Instruction =>
             new(_kind == ItemKind.Battery ? "interactionPickupBattery" : "interactionPickupCan");
 
+        // 서버에서 Spawn 전에 부른다. 맵 자리와 짝짓지 않고 같은 종류 모델을 복사해 쓴다.
+        // 스폰 전 NetworkVariable 쓰기는 경고가 나서 값만 받아 두고 서버 OnNetworkSpawn에서 넣는다.
+        public void SetDropped(ItemKind kind)
+        {
+            _pendingDroppedKind = (byte)((byte)kind + 1);
+        }
+
         public override void OnNetworkSpawn()
         {
+            if (IsServer && _pendingDroppedKind != 0)
+            {
+                _droppedKind.Value = _pendingDroppedKind;
+            }
+
+            if (_droppedKind.Value != 0)
+            {
+                _kind = (ItemKind)(_droppedKind.Value - 1);
+                _visual = CopyVisual(_kind);
+                return;
+            }
+
             _visual = FindVisual();
             if (_visual != null)
             {
@@ -53,7 +76,16 @@ namespace FactoryEscape.Items
 
         public override void OnNetworkDespawn()
         {
-            if (_visual != null)
+            if (_visual == null)
+            {
+                return;
+            }
+
+            if (_droppedKind.Value != 0)
+            {
+                Destroy(_visual);
+            }
+            else
             {
                 _visual.SetActive(false);
             }
@@ -139,6 +171,30 @@ namespace FactoryEscape.Items
             }
 
             return nearest;
+        }
+
+        // 맵 생성기가 놓은 같은 종류 모델(주워져 꺼진 것도 포함)을 복사해 버린 자리에 둔다.
+        // 이름도 같게 두어 봇처럼 맵 아이템 모델을 찾는 쪽도 그대로 본다.
+        private GameObject CopyVisual(ItemKind kind)
+        {
+            var markers = GameObject.Find("SpawnMarkers");
+            string markerName = kind == ItemKind.Battery ? BatteryMarkerName : RecoveryMarkerName;
+            var template = markers != null ? markers.transform.Find(markerName) : null;
+            if (template == null)
+            {
+                Debug.LogWarning($"[ItemPickup] 복사할 {markerName} 모델이 맵에 없습니다.");
+                return null;
+            }
+
+            var copy = Instantiate(
+                template.gameObject,
+                transform.position,
+                template.rotation,
+                markers.transform
+            );
+            copy.name = markerName;
+            copy.SetActive(true);
+            return copy;
         }
 
         public static bool IsItemMarker(string markerName)

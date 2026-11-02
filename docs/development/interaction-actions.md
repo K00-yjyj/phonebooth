@@ -49,6 +49,7 @@ public InteractionInstruction Instruction =>
 | 행동 ID | 기본 키 | 입력 소비자 |
 | --- | --- | --- |
 | `item.use` | E | 플레이어 `KeyInteraction` → `RecoveryItemUse.UseSelected` |
+| `item.drop` | G | 플레이어 자식 `ItemDrop`의 `KeyInteraction` → `ItemDrop.DropSelected` |
 | `flashlight.toggle` | F | `Flashlights.ReadInput` |
 | `flashlight.reload` | R | `Flashlights.ReadInput` |
 | `pda.toggle` | Tab | `PdaController.Update` |
