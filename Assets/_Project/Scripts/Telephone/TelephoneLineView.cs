@@ -43,6 +43,7 @@ namespace FactoryEscape.Telephone
         private float _nextRefresh;
 
         public bool IsAvailable => _mission != null && !_mission.IsCompleted;
+        public bool IsOpen => IsAvailable && _content.activeSelf;
 
         public void OpenPhone(TelephoneBooth booth, Camera camera, PdaView map)
         {

@@ -1,5 +1,6 @@
 using System.Linq;
 using FactoryEscape.Missions;
+using FactoryEscape.UI;
 using TMPro;
 using Unity.Netcode;
 using UnityEditor;
@@ -21,7 +22,7 @@ namespace FactoryEscape.Telephone.Editor
         public static void Build()
         {
             _font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(
-                "Assets/_Project/UI/Fonts/Frontend-Korean-Static.asset"
+                "Assets/_Project/UI/Fonts/Monoplex/Telephone-MonoplexKR.asset"
             );
             AddStrings();
             var view = BuildView();
@@ -310,6 +311,7 @@ namespace FactoryEscape.Telephone.Editor
             text.color = _ink;
             text.alignment = TextAlignmentOptions.Center;
             text.raycastTarget = false;
+            go.AddComponent<LocalizedFontBinding>().SetFontEntry("Telephone");
             if (key != null)
             {
                 var localize = go.AddComponent<LocalizeStringEvent>();
