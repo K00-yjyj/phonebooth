@@ -24,6 +24,30 @@ export type PageResult<T> = {
   totalPages: number;
 };
 export type HomeSummary = { notices: Notice[]; rankings: RankingRow[] };
+
+// 판 단위 전적. hostNickname은 방장(방장 표시가 없는 옛 기록은 가장 먼저 결과를 보낸 사람).
+export type MatchOutcome = 'escaped' | 'dead' | 'leftBehind';
+export type MatchSummary = {
+  matchId: string;
+  playedAt: string;
+  hostNickname: string;
+  players: number;
+  reported: number;
+  escaped: number;
+  success: boolean;
+  difficulty: number | null;
+  seconds: number | null;
+  missionsCompleted: number | null;
+  missionsTarget: number | null;
+  version: string | null;
+};
+export type MatchMember = {
+  nickname: string;
+  outcome: MatchOutcome;
+  escaped: boolean;
+  host: boolean;
+};
+export type MatchDetail = { match: MatchSummary; members: MatchMember[] };
 export type NoticeInput = { type: NoticeType; title: string; content: string };
 
 // 갤러리 분류. 자유게시판 글은 category가 free다.
@@ -70,6 +94,8 @@ export const siteApi = {
     api.get<PageResult<Notice>>(`/notices?page=${page}&size=10${type ? `&type=${type}` : ''}`),
   notice: (id: string) => api.get<NoticeDetail>(`/notices/${encodeURIComponent(id)}`),
   rankings: (page: number) => api.get<PageResult<RankingRow>>(`/rankings?page=${page}&size=20`),
+  matches: (page: number) => api.get<PageResult<MatchSummary>>(`/matches?page=${page}&size=20`),
+  match: (id: string) => api.get<MatchDetail>(`/matches/${encodeURIComponent(id)}`),
   // 공지 쓰기는 관리자만 된다. 서버가 403으로 막는다.
   createNotice: (input: NoticeInput) => api.post<NoticeDetail>('/notices', input),
   updateNotice: (id: string, input: NoticeInput) =>
@@ -169,6 +195,19 @@ export function formatDateTime(value: string) {
     minute: '2-digit',
     timeZone: 'Asia/Seoul',
   });
+}
+
+export const outcomeLabels: Record<MatchOutcome, string> = {
+  escaped: '탈출',
+  dead: '사망',
+  leftBehind: '낙오',
+};
+
+// 판 길이(초)를 "7분 12초"로. 기록이 없으면 대시.
+export function formatDuration(seconds: number | null) {
+  if (seconds === null) return '-';
+  const minutes = Math.floor(seconds / 60);
+  return minutes > 0 ? `${minutes}분 ${seconds % 60}초` : `${seconds}초`;
 }
 
 export function formatDate(value: string) {

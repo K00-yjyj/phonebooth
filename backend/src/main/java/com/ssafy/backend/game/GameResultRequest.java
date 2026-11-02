@@ -12,4 +12,5 @@ public record GameResultRequest(
         Integer seconds,
         Integer missionsCompleted,
         Integer missionsTarget,
-        String version) {}
+        String version,
+        Boolean host) {}

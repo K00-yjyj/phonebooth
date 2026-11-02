@@ -54,6 +54,9 @@ namespace FactoryEscape.Telemetry
                 // 게임 씬은 판이 시작될 때 모두 함께 불러오므로 씬을 연 뒤 지난 시간을 판 길이로 본다.
                 json.Append(",\"seconds\":").Append(Mathf.RoundToInt(Time.timeSinceLevelLoad));
                 json.Append(",\"version\":").Append(Quote(Application.version));
+
+                // 사이트 전적 목록은 방장 닉네임을 대표로 보여 준다.
+                json.Append(",\"host\":").Append(network.IsHost ? "true" : "false");
                 MissionDirector missions = MissionDirector.Instance;
                 if (missions != null)
                 {
