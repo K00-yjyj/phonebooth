@@ -65,7 +65,8 @@ public class SiteRepository {
     public PageResponse<RankingEntry> rankings(int page, int size) {
         long count =
                 jdbc.queryForObject(
-                        "SELECT COUNT(*) FROM player_stats WHERE matches > 0", Long.class);
+                        "SELECT COUNT(*) FROM player_stats WHERE matches > 0 AND user_id IS NOT NULL",
+                        Long.class);
         var items =
                 jdbc.query(
                         "SELECT RANK() OVER (ORDER BY ps.best_stage DESC, ps.escapes DESC) AS position,"
@@ -75,7 +76,7 @@ public class SiteRepository {
                                 + " SUM(CASE WHEN outcome = 'dead' THEN 1 ELSE 0 END) AS deaths,"
                                 + " SUM(COALESCE(seconds, 0)) AS seconds FROM game_results"
                                 + " GROUP BY player_id) gr ON gr.player_id = ps.player_id"
-                                + " WHERE ps.matches > 0"
+                                + " WHERE ps.matches > 0 AND ps.user_id IS NOT NULL"
                                 + " ORDER BY ps.best_stage DESC, ps.escapes DESC, ps.player_id"
                                 + " LIMIT ? OFFSET ?",
                         (row, index) ->

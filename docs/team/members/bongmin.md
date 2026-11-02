@@ -80,6 +80,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-419 랭킹 최고 도달 단계 순(`player_stats.best_stage`), 전적을 랭킹 탭으로 옮기고 이어진 단계를 한 게임으로 묶음(`RoundContinuation.RunId`, `ElevatorSync` 결과 RPC는 성웅 님 영역)
 - S15P31E107-417 사이트 판 단위 전적(`/matches` 목록은 방장 대표, 상세는 팀원 전원 결과), 백엔드 `GET /matches`·`/matches/{id}`, 게임 결과에 방장 여부 추가
 - S15P31E107-421 사이트 개인 전적(`/players/:id`)과 랭킹 탈출률·사망·플레이 시간 열, 전적 상세 단계별 탈출·사망·낙오 수와 팀원 링크
+- S15P31E107-423 사이트 계정으로 게임 로그인(GAME START 1회용 코드, `PlayerAccount`), 게임 닉네임 고정, 게스트 `guest####` 결과는 원본에만 남기고 사이트 랭킹·전적에서 제외(로비 UI·`Networking`은 성웅 님 영역)
 - S15P31E107-418 사이트 `index.html`에 `Cache-Control: no-cache`(배포 직후 예전 화면이 남던 문제, `frontend/nginx/default.conf`)
 - S15P31E107-407 게임 괴물 순찰 방은 기본 규칙(`MonsterSettings._useLearnedRoomChoice` 끔, 에이전트 비활성), 켜도 학습 안 된 매복·환풍구·흉내 가지는 게임에서 끔, 매치 로그 `monsterMode`가 실제 방식 기록
 - S15P31E107-408 괴물 시야가 전화부스 유리·문을 비쳐 보게 수정(문 닫은 부스 안이 어디서도 안 보이던 문제, `MonsterVision`)

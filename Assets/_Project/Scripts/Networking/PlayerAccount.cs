@@ -1,0 +1,163 @@
+using System;
+using System.Collections;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+using UnityEngine.Networking;
+
+namespace FactoryEscape.Networking
+{
+    // 사이트 계정 로그인 상태. 게임 안 닉네임은 이 값으로 고정된다(로비에서 바꿀 수 없다).
+    // 사이트에 로그인한 채 GAME START를 누르면 phonebooth://play?code=… 로 켜지고, 그 1회용 코드를 세션 토큰으로 바꿔 저장한다.
+    // 다음 실행부터는 저장한 토큰을 서버에 확인한다. 코드도 토큰도 없거나 실패하면 게스트(guest + PC마다 고정 번호)다.
+    // 게스트 결과는 서버 원본에만 남고 사이트 랭킹·전적에는 보이지 않는다.
+    public static class PlayerAccount
+    {
+        private const string ApiUrl = "https://k15e107.p.ssafy.io/api";
+        private const string LaunchScheme = "phonebooth://";
+        private const string TokenKey = "AccountToken";
+        private const string GuestNumberKey = "GuestNumber";
+        private const int TimeoutSeconds = 5;
+
+        public static string Nickname { get; private set; }
+
+        // 로그인했으면 세션 토큰, 게스트면 null. 결과 전송에 Authorization으로 붙인다.
+        public static string Token { get; private set; }
+
+        public static bool IsGuest => Token == null;
+
+        public static event Action Changed;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void Initialize()
+        {
+            Nickname = GuestNickname();
+            Token = null;
+
+            // 에디터 테스트는 게스트로 둔다. 사이트 계정 기록이 테스트 판으로 섞이지 않게 한다.
+            if (Application.isEditor)
+            {
+                return;
+            }
+
+            var runner = new GameObject("[PlayerAccount]");
+            UnityEngine.Object.DontDestroyOnLoad(runner);
+            runner.hideFlags = HideFlags.HideInHierarchy;
+            runner.AddComponent<Runner>().StartCoroutine(SignIn(runner));
+        }
+
+        private static IEnumerator SignIn(GameObject runner)
+        {
+            string code = LaunchCode();
+            if (code != null)
+            {
+                yield return Exchange(code);
+            }
+
+            if (Token == null && PlayerPrefs.HasKey(TokenKey))
+            {
+                yield return Resume(PlayerPrefs.GetString(TokenKey));
+            }
+
+            UnityEngine.Object.Destroy(runner);
+        }
+
+        // 1회용 코드를 세션 토큰으로 바꾼다. 실패하면 저장한 토큰으로 넘어간다.
+        private static IEnumerator Exchange(string code)
+        {
+            string json = "{\"code\":\"" + code.Replace("\"", string.Empty) + "\"}";
+            using var request = new UnityWebRequest(
+                ApiUrl + "/auth/launch-code/exchange",
+                UnityWebRequest.kHttpVerbPOST
+            )
+            {
+                uploadHandler = new UploadHandlerRaw(System.Text.Encoding.UTF8.GetBytes(json)),
+                downloadHandler = new DownloadHandlerBuffer(),
+                timeout = TimeoutSeconds,
+            };
+            request.SetRequestHeader("Content-Type", "application/json");
+            yield return request.SendWebRequest();
+
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                Debug.LogWarning($"[PlayerAccount] 실행 코드 로그인 실패: {request.responseCode}");
+                yield break;
+            }
+
+            var session = JObject.Parse(request.downloadHandler.text);
+            string token = (string)session["token"];
+            PlayerPrefs.SetString(TokenKey, token);
+            PlayerPrefs.Save();
+            SignedIn(token, (string)session["user"]?["nickname"]);
+        }
+
+        // 저장한 토큰이 아직 살아 있는지 확인하고 지금 닉네임을 받는다. 401이면 지우고 게스트로 남는다.
+        private static IEnumerator Resume(string token)
+        {
+            using var request = UnityWebRequest.Get(ApiUrl + "/auth/me");
+            request.timeout = TimeoutSeconds;
+            request.SetRequestHeader("Authorization", "Bearer " + token);
+            yield return request.SendWebRequest();
+
+            if (request.result == UnityWebRequest.Result.Success)
+            {
+                SignedIn(token, (string)JObject.Parse(request.downloadHandler.text)["nickname"]);
+            }
+            else if (request.responseCode == 401)
+            {
+                PlayerPrefs.DeleteKey(TokenKey);
+                PlayerPrefs.Save();
+            }
+        }
+
+        private static void SignedIn(string token, string nickname)
+        {
+            if (string.IsNullOrWhiteSpace(nickname))
+            {
+                return;
+            }
+
+            Token = token;
+            Nickname = nickname.Trim();
+            Debug.Log($"[PlayerAccount] 계정으로 로그인: {Nickname}");
+            Changed?.Invoke();
+        }
+
+        // 설치기가 등록한 주소로 켜지면 명령줄에 phonebooth://play?code=… 가 그대로 들어온다.
+        private static string LaunchCode()
+        {
+            foreach (string arg in Environment.GetCommandLineArgs())
+            {
+                if (!arg.StartsWith(LaunchScheme, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                int start = arg.IndexOf("code=", StringComparison.Ordinal);
+                if (start < 0)
+                {
+                    return null;
+                }
+
+                string code = arg.Substring(start + "code=".Length);
+                int end = code.IndexOfAny(new[] { '&', '/', '"' });
+                return Uri.UnescapeDataString(end >= 0 ? code.Substring(0, end) : code);
+            }
+
+            return null;
+        }
+
+        private static string GuestNickname()
+        {
+            if (!PlayerPrefs.HasKey(GuestNumberKey))
+            {
+                PlayerPrefs.SetInt(GuestNumberKey, UnityEngine.Random.Range(1000, 10000));
+                PlayerPrefs.Save();
+            }
+
+            return "guest" + PlayerPrefs.GetInt(GuestNumberKey);
+        }
+
+        // 정적 클래스에서 코루틴을 돌리기 위한 빈 컴포넌트.
+        private sealed class Runner : MonoBehaviour { }
+    }
+}

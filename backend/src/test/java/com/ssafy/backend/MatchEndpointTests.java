@@ -23,6 +23,12 @@ import org.springframework.transaction.annotation.Transactional;
 class MatchEndpointTests {
     @Autowired private MockMvc mockMvc;
     @Autowired private JdbcTemplate jdbc;
+    private TestAccounts accounts;
+
+    @org.junit.jupiter.api.BeforeEach
+    void setUpAccounts() {
+        accounts = new TestAccounts(mockMvc);
+    }
 
     @Test
     void stagesOfOneRunAreOneGame() throws Exception {
@@ -85,12 +91,22 @@ class MatchEndpointTests {
     }
 
     @Test
-    void nicknameIsKeptPerMatch() throws Exception {
-        send("match-0001", null, 1, "playerA", "옛이름", "dead", true);
-        send("match-0002", null, 1, "playerA", "새이름", "dead", true);
+    void guestTeammateHasNoProfileLink() throws Exception {
+        send("match-0001", null, 1, "playerA", "봉민", "dead", true);
+        mockMvc.perform(
+                        post("/game/results")
+                                .header("X-Game-Key", GameResultEndpointTests.KEY)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"matchId\":\"match-0001\",\"playerId\":\"guestpc\","
+                                                + "\"nickname\":\"guest0042\",\"escaped\":false,"
+                                                + "\"outcome\":\"dead\",\"difficulty\":1}"))
+                .andExpect(status().isCreated());
 
         mockMvc.perform(get("/matches/match-0001"))
-                .andExpect(jsonPath("$.stages[0].members[0].nickname").value("옛이름"));
+                .andExpect(jsonPath("$.stages[0].members", hasSize(2)))
+                .andExpect(jsonPath("$.stages[0].members[1].nickname").value("guest0042"))
+                .andExpect(jsonPath("$.stages[0].members[1].playerId").doesNotExist());
     }
 
     @Test
@@ -128,6 +144,7 @@ class MatchEndpointTests {
         mockMvc.perform(
                         post("/game/results")
                                 .header("X-Game-Key", GameResultEndpointTests.KEY)
+                                .header("Authorization", accounts.bearer(nickname))
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(body))
                 .andExpect(status().isCreated());

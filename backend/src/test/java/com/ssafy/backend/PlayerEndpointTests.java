@@ -20,6 +20,18 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 class PlayerEndpointTests {
     @Autowired private MockMvc mockMvc;
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbc;
+    private TestAccounts accounts;
+
+    @org.junit.jupiter.api.BeforeEach
+    void setUpAccounts() {
+        accounts = new TestAccounts(mockMvc);
+    }
+
+    private String idOf(String nickname) {
+        return jdbc.queryForObject(
+                "SELECT player_id FROM player_stats WHERE nickname = ?", String.class, nickname);
+    }
 
     @Test
     void profileCollectsOnePlayersRecords() throws Exception {
@@ -30,7 +42,7 @@ class PlayerEndpointTests {
         send("stage-0002", "run-00000001", 2, "playerB", "윤지", "leftBehind", 300);
         send("solo-0001", null, 1, "playerA", "봉민", "dead", 120);
 
-        mockMvc.perform(get("/players/playerA"))
+        mockMvc.perform(get("/players/" + idOf("봉민")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nickname").value("봉민"))
                 .andExpect(jsonPath("$.rank").value(1))
@@ -52,7 +64,7 @@ class PlayerEndpointTests {
                 .andExpect(jsonPath("$.teammates[0].nickname").value("윤지"))
                 .andExpect(jsonPath("$.teammates[0].games").value(1));
 
-        mockMvc.perform(get("/players/playerB"))
+        mockMvc.perform(get("/players/" + idOf("윤지")))
                 .andExpect(jsonPath("$.leftBehind").value(1))
                 .andExpect(jsonPath("$.rank").value(1));
 
@@ -95,6 +107,7 @@ class PlayerEndpointTests {
         mockMvc.perform(
                         post("/game/results")
                                 .header("X-Game-Key", GameResultEndpointTests.KEY)
+                                .header("Authorization", accounts.bearer(nickname))
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(body))
                 .andExpect(status().isCreated());
