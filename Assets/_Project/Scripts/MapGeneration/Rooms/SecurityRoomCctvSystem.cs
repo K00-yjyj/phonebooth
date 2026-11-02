@@ -70,6 +70,10 @@ namespace FactoryEscape.MapGeneration.Rooms
 
         private IEnumerator BindWhenMapIsReady()
         {
+            // The map generator instantiates rooms one by one in a single frame, so OnEnable runs
+            // before later rooms exist. Waiting a frame lets the whole map be searched at once.
+            yield return null;
+
             for (var attempt = 0; attempt < BindRetryCount; attempt++)
             {
                 var targets = FindFeedTargets();
@@ -104,19 +108,26 @@ namespace FactoryEscape.MapGeneration.Rooms
                 return new List<Transform>();
             }
 
-            var allRooms = map.GetComponentsInChildren<Transform>(true);
-            var result = new List<Transform>(4);
+            // Rooms are direct children of the map. The security room itself is never a feed.
+            var allRooms = map
+                .transform.Cast<Transform>()
+                .Where(room => !transform.IsChildOf(room))
+                .OrderBy(room => (room.position - transform.position).sqrMagnitude)
+                .ToList();
+            var feedLimit = Mathf.Min(4, _screenRenderers.Length);
+            var result = new List<Transform>(feedLimit);
 
-            var corridors = allRooms
-                .Where(t => MatchesGeneratedRoomName(t.name, "Corridor_A"))
-                .OrderBy(t => (t.position - transform.position).sqrMagnitude)
-                .Take(2);
-            result.AddRange(corridors);
-
+            result.AddRange(
+                allRooms.Where(t => MatchesGeneratedRoomName(t.name, "Corridor_A")).Take(2)
+            );
             AddNearestRoom(allRooms, result, "ElevatorShaft_A");
             AddNearestRoom(allRooms, result, "MachineRoom_A");
 
-            return result.Take(Mathf.Min(4, _screenRenderers.Length)).ToList();
+            // Fill the remaining screens with the nearest other rooms so every screen shows a
+            // different place even when a preferred room was not generated.
+            result.AddRange(allRooms.Where(room => !result.Contains(room)));
+
+            return result.Take(feedLimit).ToList();
         }
 
         private void AddNearestRoom(
@@ -125,10 +136,7 @@ namespace FactoryEscape.MapGeneration.Rooms
             string roomName
         )
         {
-            var room = allRooms
-                .Where(t => MatchesGeneratedRoomName(t.name, roomName))
-                .OrderBy(t => (t.position - transform.position).sqrMagnitude)
-                .FirstOrDefault();
+            var room = allRooms.FirstOrDefault(t => MatchesGeneratedRoomName(t.name, roomName));
             if (room != null && !result.Contains(room))
             {
                 result.Add(room);
@@ -179,7 +187,12 @@ namespace FactoryEscape.MapGeneration.Rooms
                 _renderRoutine = StartCoroutine(RenderFeeds());
                 Debug.Log(
                     $"[SecurityRoomCCTV] 실시간 CCTV {_connectedFeedCount}개 연결: "
-                        + string.Join(", ", targets.Take(_connectedFeedCount).Select(t => t.name)),
+                        + string.Join(
+                            ", ",
+                            targets
+                                .Take(_connectedFeedCount)
+                                .Select(t => $"{t.name}({t.position.x:0},{t.position.z:0})")
+                        ),
                     this
                 );
             }
