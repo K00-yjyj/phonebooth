@@ -71,6 +71,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-381 학습 판 봇 수 가중치 4명 80%({1, 1, 2, 16}, `MonsterTrainingBootstrap`, `MonsterTraining.unity`)
 - S15P31E107-388 미션 오입력 경보 청각 반경 30 m → 60 m(실효 거리 기준으로 같은 층 방 0~2개에서만 들리던 문제, `NoiseSettings.asset`)
 - S15P31E107-389 탈출 해금 뒤 괴물이 70% 확률로 탈출구 층을 순찰하고 그 층에서는 탈출구 근처를 더 자주 들름(`MonsterBrain`, `MonsterSettings`)
+- S15P31E107-402 학습 설정 3개(`room_v002_stage1`·`room_v004_stage2`·`room_v005_stage1.yaml`), 학습 과정 기록(`notes/monster-ai-journey.md`), 10/23~10/30 TIL 추가
 
 ## 작업 메모
 
