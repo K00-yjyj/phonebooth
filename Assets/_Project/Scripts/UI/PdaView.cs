@@ -60,6 +60,7 @@ namespace FactoryEscape.UI
         private readonly List<PdaMissionEntry> _missionEntries = new();
         private readonly PdaMissionLinks _missionLinks = new();
         private readonly List<TextMeshProUGUI> _missionLabels = new();
+        private TextMeshProUGUI _escapeElevatorLabel;
         private readonly StringVariable _pdaKey = new();
         private int _floor;
         private int _floorCount = 1;
@@ -177,6 +178,7 @@ namespace FactoryEscape.UI
                     _missions
                 );
                 ShowMissionNumbers();
+                ShowEscapeElevator(source);
             }
             if (_missionPanel != null)
             {
@@ -285,6 +287,47 @@ namespace FactoryEscape.UI
             for (int index = count; index < _missionLabels.Count; index++)
             {
                 _missionLabels[index].gameObject.SetActive(false);
+            }
+        }
+
+        private void ShowEscapeElevator(PdaMapSource source)
+        {
+            if (_escapeElevatorLabel != null)
+            {
+                _escapeElevatorLabel.gameObject.SetActive(false);
+            }
+            if (_missionLabelTemplate == null)
+            {
+                return;
+            }
+            foreach (var room in source.Rooms)
+            {
+                if (room.Floor != _floor || !room.EscapeElevator || !_map.IsElevatorKnown(room))
+                {
+                    continue;
+                }
+                if (_escapeElevatorLabel == null)
+                {
+                    _escapeElevatorLabel = Instantiate(_missionLabelTemplate, _map.transform);
+                    _escapeElevatorLabel.name = "EscapeElevatorLabel";
+                    _escapeElevatorLabel.rectTransform.sizeDelta = new Vector2(104f, 44f);
+                    _escapeElevatorLabel.fontSize = 32f;
+                    _escapeElevatorLabel.fontStyle = FontStyles.Bold;
+                    _escapeElevatorLabel.alignment = TextAlignmentOptions.Center;
+                    _escapeElevatorLabel.enableAutoSizing = false;
+                }
+                _escapeElevatorLabel.gameObject.SetActive(true);
+                _escapeElevatorLabel.text = "EXIT";
+                _escapeElevatorLabel.color = PdaMapGraphic.EscapeColor;
+                // 언어 전환으로 글꼴 재질이 바뀌면 새 재질에도 외곽선을 적용한다.
+                var material = _escapeElevatorLabel.fontMaterial;
+                material.SetColor(ShaderUtilities.ID_OutlineColor, Color.black);
+                material.SetFloat(ShaderUtilities.ID_OutlineWidth, 0.15f);
+                _escapeElevatorLabel.UpdateMeshPadding();
+                _escapeElevatorLabel.rectTransform.anchoredPosition = _map.Project(
+                    room.Area.center
+                );
+                break;
             }
         }
 
