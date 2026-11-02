@@ -8,6 +8,7 @@ using UnityEngine;
 namespace FactoryEscape.Missions
 {
     // 일반 수리: 한 사람당 최대 절반까지 채운다. 중단해도 전체·개인 진행도는 남는다.
+    // 살아 있는 사람이 혼자 남으면 한도를 풀어 혼자서도 끝낼 수 있다.
     // 작업 중에는 일정 간격으로 기계 소음을 내 괴물을 부른다. 한 번에 한 사람만 작업한다.
     public sealed class RepairMission : Mission, IInteractable
     {
@@ -139,6 +140,12 @@ namespace FactoryEscape.Missions
 
         private void UpdateServer()
         {
+            bool alone = CountAlivePlayers() <= 1;
+            if (alone && _cappedWorkers.Count > 0)
+            {
+                _cappedWorkers.Clear();
+            }
+
             if (_worker.Value == NoClient)
             {
                 return;
@@ -151,9 +158,10 @@ namespace FactoryEscape.Missions
             }
 
             var settings = MissionDirector.Instance.Settings;
+            float limit = alone ? 1f : MaxPlayerContribution;
             _contributions.TryGetValue(_worker.Value, out float contribution);
             contribution = Mathf.Min(
-                MaxPlayerContribution,
+                limit,
                 contribution + Time.deltaTime / settings.RepairHoldSeconds
             );
             _contributions[_worker.Value] = contribution;
@@ -171,7 +179,7 @@ namespace FactoryEscape.Missions
                 NoiseEvents.Emit(NoiseType.Machine, transform.position, Floor);
             }
 
-            if (contribution >= MaxPlayerContribution)
+            if (!alone && contribution >= MaxPlayerContribution)
             {
                 _cappedWorkers.Add(_worker.Value);
                 _worker.Value = NoClient;
@@ -182,6 +190,26 @@ namespace FactoryEscape.Missions
                 _worker.Value = NoClient;
                 Complete();
             }
+        }
+
+        // 나간 사람은 ConnectedClientsList에서 빠지므로 남은 사람 중 살아 있는 수만 센다.
+        private int CountAlivePlayers()
+        {
+            int alive = 0;
+            foreach (var client in NetworkManager.ConnectedClientsList)
+            {
+                var player = client.PlayerObject;
+                if (
+                    player != null
+                    && player.TryGetComponent<PlayerHealth>(out var health)
+                    && !health.IsDead
+                )
+                {
+                    alive++;
+                }
+            }
+
+            return alive;
         }
 
         // 작업자 본인 화면에서 E를 떼거나 시선이 벗어나면 멈춘다. 서버는 거리만 본다.
