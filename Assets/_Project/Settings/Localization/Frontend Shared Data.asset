@@ -1087,6 +1087,14 @@ MonoBehaviour:
     m_Key: lineCallPartner
     m_Metadata:
       m_Items: []
+  - m_Id: 6044626635251712
+    m_Key: keyItemDrop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6044626735915008
+    m_Key: interactionDropItem
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

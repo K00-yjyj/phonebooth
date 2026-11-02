@@ -1,0 +1,133 @@
+using FactoryEscape.Missions;
+using FactoryEscape.Player;
+using FactoryEscape.UI;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace FactoryEscape.Items
+{
+    // 고른 칸의 아이템을 발 앞 바닥에 버린다. 입력과 안내는 같은 오브젝트의 KeyInteraction(item.drop)이 맡는다.
+    // 플레이어에는 이미 item.use용 KeyInteraction이 있어 플레이어 프리팹의 자식 오브젝트에 붙인다.
+    // 배터리·캔은 맵 아이템과 같은 ItemPickup으로, 발전기 부품은 발전기 미션이 놓아 수리 완료 뒤 정리에 함께 잡힌다.
+    [RequireComponent(typeof(KeyInteraction))]
+    public sealed class ItemDrop : NetworkBehaviour
+    {
+        private const float ForwardDistance = 0.8f;
+        private const float FloorSearch = 1f;
+        private const float HandHeight = 1f;
+
+        [SerializeField]
+        private ItemPickup _pickupPrefab;
+
+        private KeyInteraction _interaction;
+
+        private void Awake()
+        {
+            _interaction = GetComponent<KeyInteraction>();
+            _interaction.SetAvailable(false);
+        }
+
+        private void Update()
+        {
+            _interaction.SetAvailable(IsSpawned && IsOwner && HasItem(HotbarView.SelectedSlot));
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            _interaction.SetAvailable(false);
+        }
+
+        public void DropSelected()
+        {
+            if (
+                !IsSpawned
+                || !IsOwner
+                || FirstPersonPlayerController.InputBlocked
+                || !HasItem(HotbarView.SelectedSlot)
+            )
+            {
+                return;
+            }
+
+            DropRpc(HotbarView.SelectedSlot);
+        }
+
+        [Rpc(SendTo.Server, RequireOwnership = true)]
+        private void DropRpc(int slot)
+        {
+            var player = NetworkObject.transform;
+            if (
+                !HasItem(slot)
+                || (player.TryGetComponent<PlayerHealth>(out var health) && health.IsDead)
+                || !Inventories.Instance.TryGetSlot(OwnerClientId, slot, out var kind)
+            )
+            {
+                return;
+            }
+
+            var generator = kind == ItemKind.GeneratorPart ? FindGenerator() : null;
+            if (
+                (kind == ItemKind.GeneratorPart && generator == null)
+                || !Inventories.Instance.TryTake(OwnerClientId, slot, out _)
+            )
+            {
+                return;
+            }
+
+            Vector3 floor = FindFloor(player);
+            if (generator != null)
+            {
+                generator.DropPart(floor, player.position + Vector3.up * HandHeight);
+                return;
+            }
+
+            var pickup = Instantiate(_pickupPrefab, floor, Quaternion.identity);
+            pickup.SetDropped(kind);
+            pickup.NetworkObject.Spawn(destroyWithScene: true);
+        }
+
+        // 발 앞까지 바닥으로 걸어갈 수 있으면 그곳, 벽 등에 막히면 발밑에 놓는다.
+        // 물리 검사 대신 NavMesh로 보아 앞서 버린 아이템 충돌체에 걸리지 않는다.
+        private static Vector3 FindFloor(Transform player)
+        {
+            if (
+                !NavMesh.SamplePosition(
+                    player.position,
+                    out var feet,
+                    FloorSearch,
+                    NavMesh.AllAreas
+                )
+            )
+            {
+                return player.position;
+            }
+
+            Vector3 front = feet.position + player.forward * ForwardDistance;
+            return NavMesh.Raycast(feet.position, front, out var blocked, NavMesh.AllAreas)
+                ? feet.position
+                : blocked.position;
+        }
+
+        private static GeneratorMission FindGenerator()
+        {
+            foreach (var mission in Mission.All)
+            {
+                if (mission is GeneratorMission generator && !generator.IsCompleted)
+                {
+                    return generator;
+                }
+            }
+
+            return null;
+        }
+
+        private bool HasItem(int slot)
+        {
+            var inventories = Inventories.Instance;
+            return inventories != null
+                && inventories.IsSpawned
+                && inventories.TryGetSlot(OwnerClientId, slot, out _);
+        }
+    }
+}

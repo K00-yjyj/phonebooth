@@ -350,6 +350,12 @@ namespace FactoryEscape.Missions
             }
         }
 
+        // 서버에서만 부른다. 플레이어가 버린 부품을 놓아 수리 완료 때 남은 부품 정리에 함께 잡히게 한다.
+        public void DropPart(Vector3 floor, Vector3 from)
+        {
+            SpawnPart(floor).PlayDropFromRpc(from);
+        }
+
         // 마인크래프트처럼 주변에 흩뿌린다. 벽 너머로 가지 않게 NavMesh 위로만 민다.
         // 벽 옆이면 막힌 방향이 많아 몇 번 다시 뽑고, 끝내 못 찾으면 죽은 자리에 둔다.
         private static Vector3 ScatterAround(Vector3 origin)
