@@ -13,8 +13,11 @@ export type RankingRow = {
   rank: number;
   playerId: string;
   nickname: string;
+  bestStage: number;
   escapes: number;
   matches: number;
+  deaths: number;
+  seconds: number;
 };
 export type PageResult<T> = {
   items: T[];
@@ -24,6 +27,68 @@ export type PageResult<T> = {
   totalPages: number;
 };
 export type HomeSummary = { notices: Notice[]; rankings: RankingRow[] };
+
+// 게임 단위 전적. 한 게임은 성공해서 다음 단계로 이어진 판들이다.
+// hostNickname은 방장(방장 표시가 없는 옛 기록은 가장 먼저 결과를 보낸 사람).
+// stage는 마지막(가장 높은) 단계, cleared는 그 단계에서 누군가 탈출했는지다.
+export type MatchOutcome = 'escaped' | 'dead' | 'leftBehind';
+export type GameSummary = {
+  gameId: string;
+  playedAt: string;
+  hostNickname: string;
+  players: number;
+  stage: number | null;
+  stages: number;
+  cleared: boolean;
+  escaped: number;
+  seconds: number | null;
+  version: string | null;
+};
+// playerId가 null이면 게스트다(개인 전적 없음).
+export type MatchMember = {
+  playerId: string | null;
+  nickname: string;
+  outcome: MatchOutcome;
+  escaped: boolean;
+  host: boolean;
+};
+export type StageRecord = {
+  matchId: string;
+  stage: number | null;
+  playedAt: string;
+  players: number;
+  reported: number;
+  escaped: number;
+  success: boolean;
+  seconds: number | null;
+  missionsCompleted: number | null;
+  missionsTarget: number | null;
+  hostNickname: string;
+  version: string | null;
+  members: MatchMember[];
+};
+export type GameDetail = { game: GameSummary; stages: StageRecord[] };
+
+// 개인 전적. rank는 랭킹과 같은 기준, longest는 가장 오래 걸린 단계 시간(초),
+// stages[].fastest는 그 단계를 탈출한 판 중 가장 빨랐던 시간(초)이다.
+export type PlayerProfile = {
+  playerId: string;
+  nickname: string;
+  rank: number;
+  bestStage: number;
+  matches: number;
+  escapes: number;
+  deaths: number;
+  leftBehind: number;
+  games: number;
+  seconds: number;
+  longest: number | null;
+  firstPlayedAt: string | null;
+  lastPlayedAt: string | null;
+  stages: { stage: number; plays: number; escapes: number; fastest: number | null }[];
+  recentGames: { game: GameSummary; stage: number | null; outcome: MatchOutcome }[];
+  teammates: { playerId: string; nickname: string | null; games: number }[];
+};
 export type NoticeInput = { type: NoticeType; title: string; content: string };
 
 // 갤러리 분류. 자유게시판 글은 category가 free다.
@@ -70,6 +135,9 @@ export const siteApi = {
     api.get<PageResult<Notice>>(`/notices?page=${page}&size=10${type ? `&type=${type}` : ''}`),
   notice: (id: string) => api.get<NoticeDetail>(`/notices/${encodeURIComponent(id)}`),
   rankings: (page: number) => api.get<PageResult<RankingRow>>(`/rankings?page=${page}&size=20`),
+  games: (page: number) => api.get<PageResult<GameSummary>>(`/matches?page=${page}&size=20`),
+  game: (id: string) => api.get<GameDetail>(`/matches/${encodeURIComponent(id)}`),
+  player: (id: string) => api.get<PlayerProfile>(`/players/${encodeURIComponent(id)}`),
   // 공지 쓰기는 관리자만 된다. 서버가 403으로 막는다.
   createNotice: (input: NoticeInput) => api.post<NoticeDetail>('/notices', input),
   updateNotice: (id: string, input: NoticeInput) =>
@@ -169,6 +237,32 @@ export function formatDateTime(value: string) {
     minute: '2-digit',
     timeZone: 'Asia/Seoul',
   });
+}
+
+export const outcomeLabels: Record<MatchOutcome, string> = {
+  escaped: '탈출',
+  dead: '사망',
+  leftBehind: '낙오',
+};
+
+// 전적 결과 표기. "2단계 실패", 단계 정보가 없으면 "실패".
+export function stageResult(stage: number | null, cleared: boolean) {
+  const label = stage === null ? '' : `${stage}단계 `;
+  return `${label}${cleared ? '클리어' : '실패'}`;
+}
+
+// 탈출률(%). 판이 없으면 대시.
+export function escapeRate(escapes: number, plays: number) {
+  return plays > 0 ? `${Math.round((escapes / plays) * 100)}%` : '-';
+}
+
+// 판 길이(초)를 "7분 12초"로. 기록이 없으면 대시.
+export function formatDuration(seconds: number | null) {
+  if (seconds === null) return '-';
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  if (hours > 0) return `${hours}시간 ${minutes}분`;
+  return minutes > 0 ? `${minutes}분 ${seconds % 60}초` : `${seconds}초`;
 }
 
 export function formatDate(value: string) {

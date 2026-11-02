@@ -1,8 +1,11 @@
 package com.ssafy.backend.game;
 
+import com.ssafy.backend.auth.AuthService;
+import com.ssafy.backend.auth.AuthUser;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.OffsetDateTime;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,13 +39,19 @@ public class GameResultService {
     private final byte[] resultKey;
     private final int minEscapeSeconds;
     private final int minIntervalSeconds;
+    private final LegacyRunLinker legacyRuns;
+    private final AuthService auth;
 
     public GameResultService(
             JdbcTemplate jdbc,
+            LegacyRunLinker legacyRuns,
+            AuthService auth,
             @Value("${app.game.result-key}") String resultKey,
             @Value("${app.game.min-escape-seconds}") int minEscapeSeconds,
             @Value("${app.game.min-result-interval-seconds}") int minIntervalSeconds) {
         this.jdbc = jdbc;
+        this.legacyRuns = legacyRuns;
+        this.auth = auth;
         this.resultKey = resultKey.getBytes(StandardCharsets.UTF_8);
         this.minEscapeSeconds = minEscapeSeconds;
         this.minIntervalSeconds = minIntervalSeconds;
@@ -50,41 +59,54 @@ public class GameResultService {
 
     // 처음 받은 결과면 true, 이미 반영한 판이면 false(게임이 다시 보내도 두 번 세지 않는다).
     @Transactional
-    public boolean record(GameResultRequest request, String key) {
+    public boolean record(GameResultRequest request, String key, String authorization) {
         if (key == null
                 || !MessageDigest.isEqual(resultKey, key.getBytes(StandardCharsets.UTF_8))) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "게임 키가 올바르지 않습니다.");
         }
 
-        String nickname = validate(request);
+        String sentNickname = validate(request);
         checkPlausible(request);
+
+        // 로그인한 게임은 계정으로 쌓고 닉네임은 계정 닉네임을 쓴다. 로그인하지 않은 게스트는 PC ID로 원본에만 남긴다.
+        Optional<AuthUser> user = auth.currentUser(authorization);
+        Long userId = user.map(found -> Long.parseLong(found.id())).orElse(null);
+        String playerId = user.map(found -> "user-" + found.id()).orElse(request.playerId());
+        String nickname = user.map(AuthUser::nickname).orElse(sentNickname);
         Integer already =
                 jdbc.queryForObject(
                         "SELECT COUNT(*) FROM game_results WHERE match_id = ? AND player_id = ?",
                         Integer.class,
                         request.matchId(),
-                        request.playerId());
+                        playerId);
         if (already != null && already > 0) {
             return false;
         }
 
-        Integer recent =
-                jdbc.queryForObject(
-                        "SELECT COUNT(*) FROM game_results WHERE player_id = ? AND created_at > ?",
-                        Integer.class,
-                        request.playerId(),
-                        OffsetDateTime.now().minusSeconds(minIntervalSeconds));
-        if (recent != null && recent > 0) {
-            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "결과를 너무 자주 보냈습니다.");
+        if (minIntervalSeconds > 0) {
+            Integer recent =
+                    jdbc.queryForObject(
+                            "SELECT COUNT(*) FROM game_results WHERE player_id = ? AND created_at > ?",
+                            Integer.class,
+                            playerId,
+                            OffsetDateTime.now().minusSeconds(minIntervalSeconds));
+            if (recent != null && recent > 0) {
+                throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "결과를 너무 자주 보냈습니다.");
+            }
         }
 
         try {
             jdbc.update(
-                    "INSERT INTO game_results (match_id, player_id, escaped, outcome, players,"
-                            + " difficulty, seconds, missions_completed, missions_target,"
-                            + " game_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO game_results (match_id, run_id, player_id, user_id, nickname,"
+                            + " host, escaped, outcome, players, difficulty, seconds,"
+                            + " missions_completed, missions_target, game_version)"
+                            + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     request.matchId(),
-                    request.playerId(),
+                    request.runId(),
+                    playerId,
+                    userId,
+                    nickname,
+                    request.host(),
                     request.escaped(),
                     request.outcome(),
                     request.players(),
@@ -97,28 +119,54 @@ public class GameResultService {
             return false;
         }
 
+        // 게스트는 랭킹 집계(player_stats)에 넣지 않는다.
+        if (userId == null) {
+            linkLegacyRun(request);
+            return true;
+        }
+
         int escapes = request.escaped() ? 1 : 0;
+
+        // 단계(difficulty)를 플레이했다면 그 단계에 도달한 것이다. 랭킹은 최고 도달 단계가 우선이다.
+        int stage = request.difficulty() != null ? request.difficulty() : 0;
         int updated =
                 jdbc.update(
                         "UPDATE player_stats SET nickname = ?, matches = matches + 1,"
-                                + " escapes = escapes + ? WHERE player_id = ?",
+                                + " escapes = escapes + ?, best_stage = GREATEST(best_stage, ?)"
+                                + " WHERE player_id = ?",
                         nickname,
                         escapes,
-                        request.playerId());
+                        stage,
+                        playerId);
         if (updated == 0) {
             jdbc.update(
-                    "INSERT INTO player_stats (player_id, nickname, escapes, matches)"
-                            + " VALUES (?, ?, ?, 1)",
-                    request.playerId(),
+                    "INSERT INTO player_stats"
+                            + " (player_id, user_id, nickname, escapes, matches, best_stage)"
+                            + " VALUES (?, ?, ?, ?, 1, ?)",
+                    playerId,
+                    userId,
                     nickname,
-                    escapes);
+                    escapes,
+                    stage);
         }
+
+        linkLegacyRun(request);
         return true;
+    }
+
+    // 게임 ID를 보내지 않는 1.0.6 이전 게임에서 온 다음 단계 결과는 앞 단계 판과 묶는다.
+    private void linkLegacyRun(GameResultRequest request) {
+        if (request.runId() == null && request.difficulty() != null && request.difficulty() >= 2) {
+            legacyRuns.link();
+        }
     }
 
     private static String validate(GameResultRequest request) {
         if (request.matchId() == null || !MATCH_ID.matcher(request.matchId()).matches()) {
             throw badRequest("판 ID가 올바르지 않습니다.");
+        }
+        if (request.runId() != null && !MATCH_ID.matcher(request.runId()).matches()) {
+            throw badRequest("게임 ID가 올바르지 않습니다.");
         }
         if (request.playerId() == null || !PLAYER_ID.matcher(request.playerId()).matches()) {
             throw badRequest("플레이어 ID가 올바르지 않습니다.");

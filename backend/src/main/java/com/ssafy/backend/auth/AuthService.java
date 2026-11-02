@@ -25,6 +25,7 @@ public class AuthService {
     private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+");
     private static final String BEARER = "Bearer ";
     private static final int SESSION_DAYS = 30;
+    private static final int LAUNCH_CODE_MINUTES = 2;
     // BCrypt는 72바이트 뒤를 무시하므로 더 긴 비밀번호는 받지 않는다.
     private static final int PASSWORD_MAX_BYTES = 72;
     private static final RowMapper<AuthUser> USER =
@@ -86,16 +87,64 @@ public class AuthService {
                                         new ResponseStatusException(
                                                 HttpStatus.UNAUTHORIZED,
                                                 "이메일 또는 비밀번호가 올바르지 않습니다."));
-        byte[] bytes = new byte[32];
-        random.nextBytes(bytes);
-        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        return newSession(account.user());
+    }
+
+    /**
+     * 사이트 GAME START용 1회용 코드. 게임이 이 코드를 {@link #exchangeLaunchCode}로 세션 토큰으로 바꾼다. 주소창·명령줄에 남는 값이라
+     * 짧게(LAUNCH_CODE_MINUTES) 살고 한 번 쓰면 지운다.
+     */
+    public String createLaunchCode(String authorization) {
+        AuthUser user = requireUser(authorization);
+        jdbc.update("DELETE FROM launch_codes WHERE expires_at <= ?", OffsetDateTime.now());
+        String code = randomToken();
+        jdbc.update(
+                "INSERT INTO launch_codes (code_hash, user_id, expires_at) VALUES (?, ?, ?)",
+                hash(code),
+                Long.parseLong(user.id()),
+                OffsetDateTime.now().plusMinutes(LAUNCH_CODE_MINUTES));
+        return code;
+    }
+
+    public SessionResponse exchangeLaunchCode(String code) {
+        String codeHash = hash(code == null ? "" : code);
+        ResponseStatusException used =
+                new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED, "게임 실행 코드가 만료되었거나 이미 사용되었습니다.");
+        AuthUser user =
+                jdbc
+                        .query(
+                                "SELECT u.id, u.nickname, u.is_admin FROM launch_codes c"
+                                        + " JOIN users u ON u.id = c.user_id"
+                                        + " WHERE c.code_hash = ? AND c.expires_at > ?",
+                                USER,
+                                codeHash,
+                                OffsetDateTime.now())
+                        .stream()
+                        .findFirst()
+                        .orElseThrow(() -> used);
+        // 같은 코드로 동시에 온 요청 중 실제로 지운 쪽만 세션을 받는다.
+        if (jdbc.update("DELETE FROM launch_codes WHERE code_hash = ?", codeHash) == 0) {
+            throw used;
+        }
+        return newSession(user);
+    }
+
+    private SessionResponse newSession(AuthUser user) {
+        String token = randomToken();
         // 토큰 원문은 응답으로만 주고 DB에는 해시만 둔다.
         jdbc.update(
                 "INSERT INTO user_sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)",
                 hash(token),
-                Long.parseLong(account.user().id()),
+                Long.parseLong(user.id()),
                 OffsetDateTime.now().plusDays(SESSION_DAYS));
-        return new SessionResponse(token, account.user());
+        return new SessionResponse(token, user);
+    }
+
+    private String randomToken() {
+        byte[] bytes = new byte[32];
+        random.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
     /** Authorization 헤더(Bearer 토큰)의 사용자. 없거나 만료되면 비어 있다. */

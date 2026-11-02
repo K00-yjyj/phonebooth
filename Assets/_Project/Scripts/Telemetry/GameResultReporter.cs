@@ -2,6 +2,7 @@ using System;
 using System.Text;
 using FactoryEscape.Escape;
 using FactoryEscape.Missions;
+using FactoryEscape.Networking;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -16,7 +17,7 @@ namespace FactoryEscape.Telemetry
         private const string PlayerIdKey = "RankingPlayerId";
         private const string FallbackNickname = "작업자";
 
-        public static void Send(RoundPlayerResult[] results, string matchId)
+        public static void Send(RoundPlayerResult[] results, string matchId, string runId)
         {
             var settings = MatchTelemetrySettings.Load();
             NetworkManager network = NetworkManager.Singleton;
@@ -44,6 +45,7 @@ namespace FactoryEscape.Telemetry
                 // 나중에 바꿀 때 지난 기록으로 다시 계산하려고 서버 원본에만 남긴다.
                 var json = new StringBuilder("{");
                 json.Append("\"matchId\":").Append(Quote(matchId));
+                json.Append(",\"runId\":").Append(Quote(runId));
                 json.Append(",\"playerId\":").Append(Quote(LocalPlayerId()));
                 json.Append(",\"nickname\":")
                     .Append(Quote(nickname.Length > 0 ? nickname : FallbackNickname));
@@ -54,6 +56,9 @@ namespace FactoryEscape.Telemetry
                 // 게임 씬은 판이 시작될 때 모두 함께 불러오므로 씬을 연 뒤 지난 시간을 판 길이로 본다.
                 json.Append(",\"seconds\":").Append(Mathf.RoundToInt(Time.timeSinceLevelLoad));
                 json.Append(",\"version\":").Append(Quote(Application.version));
+
+                // 사이트 전적 목록은 방장 닉네임을 대표로 보여 준다.
+                json.Append(",\"host\":").Append(network.IsHost ? "true" : "false");
                 MissionDirector missions = MissionDirector.Instance;
                 if (missions != null)
                 {
@@ -106,6 +111,12 @@ namespace FactoryEscape.Telemetry
             };
             request.SetRequestHeader("Content-Type", "application/json");
             request.SetRequestHeader("X-Game-Key", key ?? string.Empty);
+
+            // 로그인했으면 계정으로 쌓인다. 게스트는 헤더 없이 보내 원본에만 남는다.
+            if (PlayerAccount.Token != null)
+            {
+                request.SetRequestHeader("Authorization", "Bearer " + PlayerAccount.Token);
+            }
             request.SendWebRequest().completed += _ =>
             {
                 if (request.result != UnityWebRequest.Result.Success)

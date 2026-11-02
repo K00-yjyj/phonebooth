@@ -75,8 +75,11 @@ scp ubuntu@k15e107.p.ssafy.io:~/telemetry-YYYY-MM-DD.tgz .
 
 매치 로그와 별개로, 결과 화면이 뜰 때 **각 피어가 자기 결과 한 줄**을 `POST https://k15e107.p.ssafy.io/api/game/results`로 보낸다(`GameResultReporter`, 주소는 `MatchTelemetry.asset`의 `_resultUrl`). 에디터 판은 `_uploadFromEditor`를 따른다.
 
+계정(S15P31E107-423): 사이트에 로그인한 채 GAME START로 켜면 `PlayerAccount`가 실행 코드를 세션 토큰으로 바꿔 `PlayerPrefs`(`AccountToken`)에 저장하고, 다음 실행부터는 그 토큰을 `/auth/me`로 확인한다. 로그인하면 결과에 `Authorization: Bearer`를 붙이고 닉네임은 계정 닉네임으로 고정된다(로비에서 바꿀 수 없다). 토큰이 없거나 만료면 게스트 `guest` + PC마다 고정된 4자리 번호(`GuestNumber`)이고, 결과는 서버 원본에만 남아 사이트에는 보이지 않는다. 에디터는 항상 게스트다.
+
 - 판 ID: 서버가 결과 RPC(`ElevatorSync.ShowResultsRpc`)에 GUID를 실어 보낸다. 같은 판·같은 플레이어는 백엔드가 한 번만 센다.
+- 게임 ID(`runId`, 1.0.7부터): `RoundContinuation.RunId`. 성공해서 다음 단계로 이어지는 동안 같고, 실패·방 나가기(`RoundContinuation.Clear`) 뒤 새로 만든다. 사이트 전적이 단계들을 한 게임으로 묶는다. 단계는 `difficulty`(= `MissionDirector.Difficulty`)다.
 - 플레이어 ID: 이 PC의 `PlayerPrefs["RankingPlayerId"]`에 한 번 만든 GUID. Unity 익명 로그인 ID는 실행마다 프로필을 새로 만들어(`NetworkSession`) 매번 바뀌므로 쓰지 않는다. PlayerPrefs를 지우면 새 사람으로 센다.
-- 보내는 값: 닉네임(없으면 `작업자`), 탈출 여부, 결과 종류(`escaped`·`dead`·`leftBehind`), 인원, 난이도, 판 길이(게임 씬을 연 뒤 초), 완료·목표 미션 수, 게임 버전.
+- 보내는 값: 닉네임(없으면 `작업자`), 방장 여부(1.0.7부터, 사이트 전적 대표), 탈출 여부, 결과 종류(`escaped`·`dead`·`leftBehind`), 인원, 난이도, 판 길이(게임 씬을 연 뒤 초), 완료·목표 미션 수, 게임 버전.
 - 랭킹 화면은 지금 탈출 횟수 순이다. 산정 방식을 바꾸면 백엔드 `game_results` 원본으로 지난 기록을 다시 계산한다.
 - 조작 방지: 요청 헤더 `X-Game-Key`(`_resultKey`, 백엔드 `app.game.result-key`와 같은 값), 말이 안 되는 결과 거절, 같은 플레이어 30초 간격, IP당 분당 10회. exe를 뜯으면 키가 보이므로 쉬운 조작만 막는다. 자세한 규칙은 `backend/README.md`.

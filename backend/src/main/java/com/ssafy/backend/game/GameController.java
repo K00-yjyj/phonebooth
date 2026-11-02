@@ -31,9 +31,12 @@ public class GameController {
     @PostMapping("/game/results")
     public ResponseEntity<Void> result(
             @RequestHeader(value = "X-Game-Key", required = false) String key,
+            @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestBody GameResultRequest request) {
         return ResponseEntity.status(
-                        results.record(request, key) ? HttpStatus.CREATED : HttpStatus.OK)
+                        results.record(request, key, authorization)
+                                ? HttpStatus.CREATED
+                                : HttpStatus.OK)
                 .build();
     }
 

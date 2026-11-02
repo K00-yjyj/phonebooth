@@ -5,17 +5,19 @@ React 19 + Vite 8 + TypeScript 5.9 + Tailwind CSS 4 + React Router 7로 만든 P
 
 ## 페이지
 
-| 주소                | 내용                                                        |
-| ------------------- | ----------------------------------------------------------- |
-| `/`                 | 게임 시작·최신 소식·상위 랭킹·각 페이지 미리보기            |
-| `/about`            | 게임 소개·주요 특징                                         |
-| `/notices`          | 전체 소식, 공지·업데이트·이벤트 분류, 10개 단위 페이지 이동 |
-| `/notices/:id`      | 소식 본문                                                   |
-| `/ranking`          | 탈출 랭킹, 20명 단위 페이지 이동                            |
-| `/gallery`          | 공식 스크린샷 + 회원 스크린샷·팬아트, 업로드·확대 보기      |
-| `/guide`            | 플레이 흐름·FAQ                                             |
-| `/download`         | 다운로드 상태·실행 환경                                     |
-| `/login`, `/signup` | 기존 계정 화면, 인증 API는 후속 구현                        |
+| 주소                | 내용                                                                              |
+| ------------------- | --------------------------------------------------------------------------------- |
+| `/`                 | 게임 시작·최신 소식·상위 랭킹·각 페이지 미리보기                                  |
+| `/about`            | 게임 소개·주요 특징                                                               |
+| `/notices`          | 전체 소식, 공지·업데이트·이벤트 분류, 10개 단위 페이지 이동                       |
+| `/notices/:id`      | 소식 본문                                                                         |
+| `/ranking`          | 탭 `개인 랭킹`(최고 도달 단계 순)·`전적`(`?tab=games`, 게임 단위)                 |
+| `/players/:id`      | 개인 전적(랭킹·전적에서 닉네임 클릭): 요약·단계별 기록·최근 게임·자주 함께한 팀원 |
+| `/matches/:id`      | 게임 상세: 단계별 결과와 팀원 전원(탈출·사망·낙오). `/matches`는 전적 탭으로 이동 |
+| `/gallery`          | 공식 스크린샷 + 회원 스크린샷·팬아트, 업로드·확대 보기                            |
+| `/guide`            | 플레이 흐름·FAQ                                                                   |
+| `/download`         | 다운로드 상태·실행 환경                                                           |
+| `/login`, `/signup` | 기존 계정 화면, 인증 API는 후속 구현                                              |
 
 이전 `/#about` 등의 링크는 해당 새 페이지로 이동한다. 메뉴는 현재 페이지를 표시하며, 경로가 바뀌면 화면 상단으로 이동한다. 잘못된 주소에는 페이지 안내를 표시한다.
 
@@ -36,7 +38,7 @@ React 19 + Vite 8 + TypeScript 5.9 + Tailwind CSS 4 + React Router 7로 만든 P
 
 공지·랭킹은 DB에서 조회하고, 데이터가 없으면 빈 목록을 표시한다. 샘플 공지·플레이 기록은 자동으로 만들지 않는다. 관리자(`user.admin`)에게만 공지 작성(`/notices/write`)과 상세의 수정·삭제가 보인다. 갤러리(`/gallery`)는 예전 미디어 페이지를 합친 것으로 공식 스크린샷과 회원이 올린 스크린샷·팬아트(이미지 하나 + 한두 문장)를 전체/스크린샷/팬아트로 보여 주고 누르면 확대한다. `/media`는 갤러리로 넘긴다. 없는 주소는 게임 분위기의 404 페이지(`NotFound`)로 간다. 자유게시판은 `/board`(목록, 본문 첫 이미지 썸네일), `/board/:id`(상세·댓글·글/댓글 좋아요, 본문 중간 이미지), `/board/write`, `/board/:id/edit`이다. 글쓰기 내용 칸에 이미지를 끌어다 놓거나 붙여넣으면 올린 뒤 커서 위치에 `![](url)` 한 줄을 넣고(`ImageTextArea`), 상세는 그 줄만 이미지로 바꿔 보여 준다(`splitContent`, `/board/images/` 주소만). 자유게시판 글은 이미지가 있어도 갤러리에 나오지 않는다. 상세에서 좋아요·댓글 작성·수정·삭제는 글을 다시 불러오지 않고 받은 응답으로 화면 상태만 바꾼다. 좋아요는 누르는 즉시 숫자를 바꾸고 실패하면 되돌린다(낙관적 갱신). 버튼 표시는 편의일 뿐이고 권한은 서버가 확인한다. API는 `backend/README.md`의 공지 작성·자유게시판 절, 호출 함수는 `src/lib/site.ts`의 `siteApi`·`boardApi`. 랭킹 데이터는 게임이 판마다 보내는 결과(`POST /api/game/results`, `backend/README.md`)로 쌓인다.
 
-인증 API: `POST /api/auth/login` `{ email, password }`, `POST /api/auth/signup` `{ email, nickname, password }` → `{ token, user: { id, nickname, admin } }`. 틀린 비밀번호는 401, 중복 이메일·닉네임은 409, 잘못된 입력은 400이다. `GET /api/auth/me`는 토큰의 사용자(만료·없음 401), `POST /api/auth/logout`은 서버 세션을 지운다(204). 사이트는 시작할 때 `/auth/me`로 저장된 로그인이 유효한지 확인한다.
+인증 API: `POST /api/auth/login` `{ email, password }`, `POST /api/auth/signup` `{ email, nickname, password }` → `{ token, user: { id, nickname, admin } }`. 틀린 비밀번호는 401, 중복 이메일·닉네임은 409, 잘못된 입력은 400이다. `GET /api/auth/me`는 토큰의 사용자(만료·없음 401), `POST /api/auth/logout`은 서버 세션을 지운다(204). 사이트는 시작할 때 `/auth/me`로 저장된 로그인이 유효한지 확인한다. GAME START(`useGameLaunch`)는 로그인 상태면 `POST /api/auth/launch-code`로 1회용 코드를 받아 `phonebooth://play?code=`로 게임을 켠다. 로그인하지 않았거나 코드를 못 받으면 코드 없이 켜고 게임은 게스트로 시작한다. 전적 상세의 `playerId`가 null이면 게스트라 개인 전적 링크를 걸지 않는다.
 
 토큰은 `localStorage`(`lib/authStorage.ts`)에 두고 모든 요청에 `Authorization: Bearer`로 붙인다.
 

@@ -73,6 +73,7 @@ namespace FactoryEscape.UI
             Cursor.visible = true;
             _roster.Changed += Refresh;
             LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
+            PlayerAccount.Changed += Refresh;
             _copyButton.onClick.AddListener(CopyJoinCode);
             _leaveButton.onClick.AddListener(Leave);
             _settingsButton.onClick.AddListener(OpenSettings);
@@ -96,6 +97,7 @@ namespace FactoryEscape.UI
             }
 
             LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
+            PlayerAccount.Changed -= Refresh;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneUnloaded -= OnSceneUnloaded;
         }
@@ -215,8 +217,21 @@ namespace FactoryEscape.UI
                     continue;
                 }
 
-                var name = DescribePlayer(member);
                 var isLocal = member.ClientId == localClientId;
+
+                // 내 닉네임은 사이트 계정(게스트면 guest 번호)으로 고정한다. 서버 값이 다르면 맞춰 달라고 보낸다.
+                // 게임이 받지 않는 이름(<, > 포함 등)이면 보내지 않는다. 계속 거절돼 매번 다시 보내게 된다.
+                if (
+                    isLocal
+                    && _roster.IsSpawned
+                    && member.Nickname.ToString() != PlayerAccount.Nickname
+                    && LobbyRoster.IsValidNickname(PlayerAccount.Nickname)
+                )
+                {
+                    _roster.SetNicknameRpc(new FixedString64Bytes(PlayerAccount.Nickname));
+                }
+
+                var name = DescribePlayer(member);
                 _stampSlots[seat].Show(name, member.Signed, _roster.IsSpawned && isLocal);
                 ShowPlayerRow(rowCount++, member, name, isLocal);
             }
