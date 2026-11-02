@@ -70,3 +70,13 @@ scp ubuntu@k15e107.p.ssafy.io:~/telemetry-YYYY-MM-DD.tgz .
 - 로컬 호스트로 한 판 진행 → 결과 화면 뒤 `%USERPROFILE%/AppData/LocalLow/<회사>/<제품>/matchlogs/`에 `.jsonl.gz`가 생기는지, 첫 줄·`end` 줄을 확인한다.
 - 업로드까지 보려면 `_uploadFromEditor`를 잠시 켜고 `_uploadUrl`을 로컬 백엔드(`http://localhost:8080/telemetry/matches`)로 바꾼 뒤 `backend/data/telemetry/`에 파일이 생기는지 본다. 확인 뒤 되돌린다.
 - 부담: Profiler에서 `_enabled` 켬/끔으로 호스트 `MatchRecorder.Update` 시간과 GC Alloc을 비교한다.
+
+## 탈출 랭킹 결과 (S15P31E107-413)
+
+매치 로그와 별개로, 결과 화면이 뜰 때 **각 피어가 자기 결과 한 줄**을 `POST https://k15e107.p.ssafy.io/api/game/results`로 보낸다(`GameResultReporter`, 주소는 `MatchTelemetry.asset`의 `_resultUrl`). 에디터 판은 `_uploadFromEditor`를 따른다.
+
+- 판 ID: 서버가 결과 RPC(`ElevatorSync.ShowResultsRpc`)에 GUID를 실어 보낸다. 같은 판·같은 플레이어는 백엔드가 한 번만 센다.
+- 플레이어 ID: 이 PC의 `PlayerPrefs["RankingPlayerId"]`에 한 번 만든 GUID. Unity 익명 로그인 ID는 실행마다 프로필을 새로 만들어(`NetworkSession`) 매번 바뀌므로 쓰지 않는다. PlayerPrefs를 지우면 새 사람으로 센다.
+- 보내는 값: 닉네임(없으면 `작업자`), 탈출 여부, 결과 종류(`escaped`·`dead`·`leftBehind`), 인원, 난이도, 판 길이(게임 씬을 연 뒤 초), 완료·목표 미션 수, 게임 버전.
+- 랭킹 화면은 지금 탈출 횟수 순이다. 산정 방식을 바꾸면 백엔드 `game_results` 원본으로 지난 기록을 다시 계산한다.
+- 로그인 없이 받으므로 조작을 막지 못한다. 공개 배포 전 게임 전용 키 등 보호가 필요하다.
