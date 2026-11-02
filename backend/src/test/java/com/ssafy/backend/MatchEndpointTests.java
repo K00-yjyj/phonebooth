@@ -16,7 +16,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 판 단위 전적: 목록은 방장을 대표로, 상세는 팀원 전원을 보여 준다. */
+/** 게임 단위 전적: 이어진 단계는 한 게임으로 묶고, 목록은 방장을 대표로, 상세는 단계별 팀원을 보여 준다. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
@@ -25,54 +25,76 @@ class MatchEndpointTests {
     @Autowired private JdbcTemplate jdbc;
 
     @Test
-    void matchesGroupResultsWithHostAsRepresentative() throws Exception {
-        // 첫 판: 방장 표시 없는 옛 기록(1.0.6)이라 먼저 보낸 사람이 대표다.
-        send("match-0001", "playerA", "봉민", "escaped", null);
-        send("match-0001", "playerB", "윤지", "dead", null);
-        // 두 번째 판: 나중에 보냈어도 방장이 대표다.
-        send("match-0002", "playerB", "윤지", "dead", false);
-        send("match-0002", "playerC", "수원", "escaped", true);
-        // 한 테스트 트랜잭션 안에서는 기록 시각이 모두 같으므로 첫 판을 앞당겨 순서를 만든다.
+    void stagesOfOneRunAreOneGame() throws Exception {
+        // 한 게임: 1단계 둘 다 탈출 → 2단계 방장만 사망(실패).
+        send("stage-0001", "run-00000001", 1, "playerA", "봉민", "escaped", true);
+        send("stage-0001", "run-00000001", 1, "playerB", "윤지", "escaped", false);
+        send("stage-0002", "run-00000001", 2, "playerA", "봉민", "dead", true);
+        send("stage-0002", "run-00000001", 2, "playerB", "윤지", "dead", false);
+        // 옛 기록: run_id 없이 판 하나가 한 게임이다.
+        send("match-0009", null, 1, "playerC", "수원", "dead", null);
         jdbc.update(
-                "UPDATE game_results SET created_at = ? WHERE match_id = 'match-0001'",
+                "UPDATE game_results SET created_at = ? WHERE match_id = 'match-0009'",
+                OffsetDateTime.now().minusMinutes(30));
+        jdbc.update(
+                "UPDATE game_results SET created_at = ? WHERE match_id = 'stage-0001'",
                 OffsetDateTime.now().minusMinutes(10));
 
         mockMvc.perform(get("/matches"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(2))
-                .andExpect(jsonPath("$.items", hasSize(2)))
-                .andExpect(jsonPath("$.items[0].matchId").value("match-0002"))
-                .andExpect(jsonPath("$.items[0].hostNickname").value("수원"))
-                .andExpect(jsonPath("$.items[0].players").value(2))
-                .andExpect(jsonPath("$.items[0].escaped").value(1))
-                .andExpect(jsonPath("$.items[0].success").value(true))
-                .andExpect(jsonPath("$.items[0].seconds").value(300))
-                .andExpect(jsonPath("$.items[0].missionsCompleted").value(4))
-                .andExpect(jsonPath("$.items[1].hostNickname").value("봉민"));
+                .andExpect(jsonPath("$.items[0].gameId").value("run-00000001"))
+                .andExpect(jsonPath("$.items[0].hostNickname").value("봉민"))
+                .andExpect(jsonPath("$.items[0].stage").value(2))
+                .andExpect(jsonPath("$.items[0].stages").value(2))
+                .andExpect(jsonPath("$.items[0].cleared").value(false))
+                .andExpect(jsonPath("$.items[0].seconds").value(600))
+                .andExpect(jsonPath("$.items[1].gameId").value("match-0009"))
+                .andExpect(jsonPath("$.items[1].hostNickname").value("수원"));
 
-        mockMvc.perform(get("/matches/match-0002"))
+        mockMvc.perform(get("/matches/run-00000001"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.match.hostNickname").value("수원"))
-                .andExpect(jsonPath("$.members", hasSize(2)))
-                .andExpect(jsonPath("$.members[0].nickname").value("수원"))
-                .andExpect(jsonPath("$.members[0].host").value(true))
-                .andExpect(jsonPath("$.members[0].outcome").value("escaped"))
-                .andExpect(jsonPath("$.members[1].nickname").value("윤지"))
-                .andExpect(jsonPath("$.members[1].host").value(false))
-                .andExpect(jsonPath("$.members[1].outcome").value("dead"));
+                .andExpect(jsonPath("$.game.stage").value(2))
+                .andExpect(jsonPath("$.stages", hasSize(2)))
+                .andExpect(jsonPath("$.stages[0].stage").value(1))
+                .andExpect(jsonPath("$.stages[0].success").value(true))
+                .andExpect(jsonPath("$.stages[0].members", hasSize(2)))
+                .andExpect(jsonPath("$.stages[0].members[0].nickname").value("봉민"))
+                .andExpect(jsonPath("$.stages[0].members[0].host").value(true))
+                .andExpect(jsonPath("$.stages[1].stage").value(2))
+                .andExpect(jsonPath("$.stages[1].success").value(false))
+                .andExpect(jsonPath("$.stages[1].members[1].outcome").value("dead"));
+    }
+
+    @Test
+    void rankingPutsHigherStageFirst() throws Exception {
+        // A는 1단계만 두 번 탈출, B는 2단계까지 갔지만 탈출은 1번.
+        send("match-0101", null, 1, "playerA", "봉민", "escaped", true);
+        send("match-0102", null, 1, "playerA", "봉민", "escaped", true);
+        send("match-0201", "run-00000002", 1, "playerB", "윤지", "escaped", true);
+        send("match-0202", "run-00000002", 2, "playerB", "윤지", "dead", true);
+
+        mockMvc.perform(get("/rankings"))
+                .andExpect(jsonPath("$.items[0].nickname").value("윤지"))
+                .andExpect(jsonPath("$.items[0].bestStage").value(2))
+                .andExpect(jsonPath("$.items[0].rank").value(1))
+                .andExpect(jsonPath("$.items[1].nickname").value("봉민"))
+                .andExpect(jsonPath("$.items[1].bestStage").value(1))
+                .andExpect(jsonPath("$.items[1].escapes").value(2))
+                .andExpect(jsonPath("$.items[1].rank").value(2));
     }
 
     @Test
     void nicknameIsKeptPerMatch() throws Exception {
-        send("match-0001", "playerA", "옛이름", "dead", true);
-        send("match-0002", "playerA", "새이름", "dead", true);
+        send("match-0001", null, 1, "playerA", "옛이름", "dead", true);
+        send("match-0002", null, 1, "playerA", "새이름", "dead", true);
 
         mockMvc.perform(get("/matches/match-0001"))
-                .andExpect(jsonPath("$.members[0].nickname").value("옛이름"));
+                .andExpect(jsonPath("$.stages[0].members[0].nickname").value("옛이름"));
     }
 
     @Test
-    void unknownMatchIsNotFoundAndBadPageIsRejected() throws Exception {
+    void unknownGameIsNotFoundAndBadPageIsRejected() throws Exception {
         mockMvc.perform(get("/matches/nope-nope")).andExpect(status().isNotFound());
         mockMvc.perform(get("/matches?size=0")).andExpect(status().isBadRequest());
         mockMvc.perform(get("/matches"))
@@ -81,20 +103,28 @@ class MatchEndpointTests {
     }
 
     private void send(
-            String matchId, String playerId, String nickname, String outcome, Boolean host)
+            String matchId,
+            String runId,
+            int stage,
+            String playerId,
+            String nickname,
+            String outcome,
+            Boolean host)
             throws Exception {
         boolean escaped = outcome.equals("escaped");
         String body =
                 String.format(
                         "{\"matchId\":\"%s\",\"playerId\":\"%s\",\"nickname\":\"%s\",\"escaped\":%s,"
-                                + "\"outcome\":\"%s\",\"players\":2,\"difficulty\":1,\"seconds\":300,"
-                                + "\"missionsCompleted\":4,\"missionsTarget\":4%s}",
+                                + "\"outcome\":\"%s\",\"players\":2,\"difficulty\":%d,\"seconds\":300,"
+                                + "\"missionsCompleted\":4,\"missionsTarget\":4%s%s}",
                         matchId,
                         playerId,
                         nickname,
                         escaped,
                         outcome,
-                        host == null ? "" : ",\"host\":" + host);
+                        stage,
+                        host == null ? "" : ",\"host\":" + host,
+                        runId == null ? "" : ",\"runId\":\"" + runId + "\"");
         mockMvc.perform(
                         post("/game/results")
                                 .header("X-Game-Key", GameResultEndpointTests.KEY)

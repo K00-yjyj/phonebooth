@@ -68,14 +68,16 @@ public class SiteRepository {
                         "SELECT COUNT(*) FROM player_stats WHERE matches > 0", Long.class);
         var items =
                 jdbc.query(
-                        "SELECT RANK() OVER (ORDER BY escapes DESC) AS position, player_id, nickname, escapes, matches"
+                        "SELECT RANK() OVER (ORDER BY best_stage DESC, escapes DESC) AS position,"
+                                + " player_id, nickname, best_stage, escapes, matches"
                                 + " FROM player_stats WHERE matches > 0"
-                                + " ORDER BY escapes DESC, player_id LIMIT ? OFFSET ?",
+                                + " ORDER BY best_stage DESC, escapes DESC, player_id LIMIT ? OFFSET ?",
                         (row, index) ->
                                 new RankingEntry(
                                         row.getLong("position"),
                                         row.getString("player_id"),
                                         row.getString("nickname"),
+                                        row.getInt("best_stage"),
                                         row.getInt("escapes"),
                                         row.getInt("matches")),
                         size,

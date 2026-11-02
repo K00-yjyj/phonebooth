@@ -16,7 +16,7 @@ namespace FactoryEscape.Telemetry
         private const string PlayerIdKey = "RankingPlayerId";
         private const string FallbackNickname = "작업자";
 
-        public static void Send(RoundPlayerResult[] results, string matchId)
+        public static void Send(RoundPlayerResult[] results, string matchId, string runId)
         {
             var settings = MatchTelemetrySettings.Load();
             NetworkManager network = NetworkManager.Singleton;
@@ -44,6 +44,7 @@ namespace FactoryEscape.Telemetry
                 // 나중에 바꿀 때 지난 기록으로 다시 계산하려고 서버 원본에만 남긴다.
                 var json = new StringBuilder("{");
                 json.Append("\"matchId\":").Append(Quote(matchId));
+                json.Append(",\"runId\":").Append(Quote(runId));
                 json.Append(",\"playerId\":").Append(Quote(LocalPlayerId()));
                 json.Append(",\"nickname\":")
                     .Append(Quote(nickname.Length > 0 ? nickname : FallbackNickname));

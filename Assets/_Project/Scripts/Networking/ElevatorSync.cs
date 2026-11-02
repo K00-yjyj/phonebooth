@@ -263,6 +263,8 @@ namespace FactoryEscape.Networking
 
         private void ShowResults(ulong[] escaped, bool departed)
         {
+            // 이어하기 상태를 정리하기 전에 이 판이 속한 게임 ID를 잡아 둔다.
+            string runId = RoundContinuation.RunId;
             _awaitingNextRound = escaped.Length > 0;
             if (_awaitingNextRound)
             {
@@ -307,21 +309,23 @@ namespace FactoryEscape.Networking
                 _awaitingNextRound ? 0d : NetworkManager.ServerTime.Time + ResultSeconds,
                 departed,
                 _awaitingNextRound,
-                new FixedString64Bytes(System.Guid.NewGuid().ToString("N"))
+                new FixedString64Bytes(System.Guid.NewGuid().ToString("N")),
+                new FixedString64Bytes(runId)
             );
         }
 
-        // matchId는 탈출 랭킹이 같은 판을 두 번 세지 않게 서버가 판마다 하나 만든다.
+        // matchId는 탈출 랭킹이 같은 판을 두 번 세지 않게 서버가 판마다 하나 만든다. runId는 단계가 이어지는 동안 같다.
         [Rpc(SendTo.Everyone)]
         private void ShowResultsRpc(
             RoundPlayerResult[] results,
             double returnAt,
             bool departed,
             bool succeeded,
-            FixedString64Bytes matchId
+            FixedString64Bytes matchId,
+            FixedString64Bytes runId
         )
         {
-            GameResultReporter.Send(results, matchId.ToString());
+            GameResultReporter.Send(results, matchId.ToString(), runId.ToString());
             if (departed)
             {
                 var entry = FindAnyObjectByType<ElevatorEntrySequence>();
