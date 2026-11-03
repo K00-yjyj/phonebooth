@@ -19,7 +19,7 @@ namespace FactoryEscape.Telemetry
     // 닉네임·클라이언트 ID·음성은 남기지 않는다. 플레이어는 로비 자리 번호(p0~p3)로만 구분한다.
     public sealed class MatchRecorder : MonoBehaviour
     {
-        private const int SchemaVersion = 1;
+        private const int SchemaVersion = 2;
         private const string MonsterId = "m";
 
         private static readonly string[] _noiseNames = Enum.GetNames(typeof(NoiseType));
@@ -293,6 +293,23 @@ namespace FactoryEscape.Telemetry
             BeginEvent("mission");
             AppendNumber("completed", _missions.Completed);
             AppendNumber("target", _missions.Target);
+            var operators = _missions.LastOperators;
+            if (operators.Count > 0)
+            {
+                _lines.Append(",\"by\":[");
+                for (int i = 0; i < operators.Count; i++)
+                {
+                    if (i > 0)
+                    {
+                        _lines.Append(',');
+                    }
+
+                    _lines.Append('"').Append(SeatId(operators[i])).Append('"');
+                }
+
+                _lines.Append(']');
+            }
+
             EndLine();
         }
 
