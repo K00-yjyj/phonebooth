@@ -228,6 +228,7 @@ namespace FactoryEscape.Missions
             {
                 return;
             }
+            mission.Credit(rpcParams.Receive.SenderClientId);
             _connected.Value |= socket << (wire * 3);
             Release();
             if (!AllConnected)

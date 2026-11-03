@@ -55,6 +55,7 @@ namespace FactoryEscape.Missions
                 return;
             }
 
+            Credit(rpcParams.Receive.SenderClientId);
             string input = _input.Value.ToString();
             switch (key)
             {

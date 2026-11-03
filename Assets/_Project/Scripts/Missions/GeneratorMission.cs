@@ -177,6 +177,7 @@ namespace FactoryEscape.Missions
                 return;
             }
 
+            Credit(sender);
             _inserted.Value++;
         }
 
@@ -194,6 +195,7 @@ namespace FactoryEscape.Missions
                 return;
             }
 
+            Credit(sender);
             _worker.Value = sender;
             _nextNoise = Time.time;
         }

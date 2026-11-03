@@ -181,6 +181,7 @@ namespace FactoryEscape.Missions
             {
                 return;
             }
+            Credit(rpcParams.Receive.SenderClientId);
             _nextInput[side] = NetworkManager.ServerTime.Time + 0.10;
             var output = side == 0 ? _firstOutput : _secondOutput;
             output.Value = Mathf.Clamp(output.Value + delta, 0, MaxOutput);

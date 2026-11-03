@@ -17,6 +17,9 @@ namespace FactoryEscape.Missions
 
         private readonly List<Pose> _extraSpots = new List<Pose>();
 
+        // 서버만 채운다. 장치를 조작한 사람은 성공 여부와 관계없이 넣고, 완료 때 모두 1회씩 받는다.
+        private readonly List<ulong> _operators = new List<ulong>();
+
         private readonly NetworkVariable<bool> _completed = new NetworkVariable<bool>();
 
         public static IReadOnlyList<Mission> All => _all;
@@ -71,7 +74,16 @@ namespace FactoryEscape.Missions
             }
 
             _completed.Value = true;
-            MissionDirector.Instance.ReportCompleted(this);
+            MissionDirector.Instance.ReportCompleted(this, _operators);
+        }
+
+        // 서버에서 검증을 통과한 조작마다 부른다. 정보를 불러 준 사람은 장치를 만지지 않으므로 들어가지 않는다.
+        internal void Credit(ulong clientId)
+        {
+            if (IsServer && !IsCompleted && clientId != NoClient && !_operators.Contains(clientId))
+            {
+                _operators.Add(clientId);
+            }
         }
 
         // 기획서 부스와 같은 기준: 수평 거리와 높이 차 안에 살아 있는 플레이어가 있어야 조작할 수 있다.

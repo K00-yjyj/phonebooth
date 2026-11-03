@@ -103,6 +103,7 @@ namespace FactoryEscape.Missions
                 return;
             }
 
+            Credit(sender);
             _worker.Value = sender;
             _direction.Value = (sbyte)System.Math.Sign(direction);
             _nextNoise = Time.time;
@@ -129,6 +130,7 @@ namespace FactoryEscape.Missions
                 return;
             }
 
+            Credit(rpcParams.Receive.SenderClientId);
             _worker.Value = NoClient;
             if (Mathf.Abs(_pressure.Value - _target.Value) <= _tolerance)
             {

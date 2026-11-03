@@ -61,6 +61,17 @@ namespace FactoryEscape.Missions
 
         public bool GoalReached => _escapeUnlocked.Value;
 
+        // 서버 전용. 이번 판 플레이어별 미션 완료 수(결과 화면 통계용).
+        private readonly Dictionary<ulong, int> _completionsBy = new Dictionary<ulong, int>();
+
+        // 서버 전용. CompletedChanged가 완료로 발생한 동안에만 그 미션을 조작한 사람이 들어 있다.
+        public IReadOnlyList<ulong> LastOperators { get; private set; } = Array.Empty<ulong>();
+
+        public int CompletionsBy(ulong clientId)
+        {
+            return _completionsBy.TryGetValue(clientId, out int count) ? count : 0;
+        }
+
         // 시간제한 미션의 유효 시간에 곱한다. 수리가 진행될수록 줄어든다.
         public float TimeLimitScale =>
             _settings.TimeLimitScale(
@@ -102,14 +113,23 @@ namespace FactoryEscape.Missions
         }
 
         // 서버에서 Mission.Complete()가 부른다.
-        public void ReportCompleted(Mission mission)
+        public void ReportCompleted(Mission mission, IReadOnlyList<ulong> operators)
         {
             if (!IsServer)
             {
                 return;
             }
 
+            foreach (ulong clientId in operators)
+            {
+                _completionsBy.TryGetValue(clientId, out int count);
+                _completionsBy[clientId] = count + 1;
+            }
+
+            // 완료 수 변경 알림(CompletedChanged)은 서버에서 아래 대입 중에 바로 발생하므로 그동안만 채워 둔다.
+            LastOperators = operators;
             _completed.Value++;
+            LastOperators = Array.Empty<ulong>();
             UnlockIfGoalReached();
 
             Debug.Log(

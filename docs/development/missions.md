@@ -37,7 +37,7 @@ S15P31E107-373 [공중전화 협동 회선 수리](telephone-line-repair.md)는 
 
 ## 새 미션 만들기
 
-1. `Assets/_Project/Scripts/Missions/`에 `Mission`을 상속한 컴포넌트를 만든다. 조작만 구현하고, 성공하면 **서버에서** `Complete()`를 부른다. 판정·상태는 서버가 정하고 `NetworkVariable`로 동기화한다.
+1. `Assets/_Project/Scripts/Missions/`에 `Mission`을 상속한 컴포넌트를 만든다. 조작만 구현하고, 성공하면 **서버에서** `Complete()`를 부른다. 판정·상태는 서버가 정하고 `NetworkVariable`로 동기화한다. 서버 검증을 통과한 조작마다 `Credit(조작한 clientId)`를 불러야 그 사람의 미션 완료 수와 매치 로그 `by`에 들어간다(S15P31E107-433).
 2. 조작은 `IInteractable`(E)로 받는다. 여러 조작부가 있으면 조작부마다 충돌체와 `IInteractable` 컴포넌트를 붙이고(예: `ValveControl`), 전용 안내는 같은 오브젝트의 `InteractionHint`에 Frontend 한영 키를 넣는다. 공통 규칙은 [상호작용 문서](interaction-actions.md)를 따른다.
 3. 거리 판정은 `IsPlayerInRange`, 소음은 서버에서 `NoiseEvents.Emit`을 쓴다.
 4. 프리팹을 `Assets/_Project/Prefabs/Missions/`에 만든다. 루트에 `NetworkObject`와 미션 컴포넌트를 둔다. 뒤판(+Z)이 벽을 보고 앞(-Z)에서 조작하게 만든다(`SpawnMarkers.FacingAwayFromWall`).
