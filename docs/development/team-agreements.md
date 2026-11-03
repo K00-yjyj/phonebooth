@@ -33,7 +33,7 @@
 
 ## 재세동기 부활 (S15P31E107-432)
 
-- 맵 생성기가 층마다 `DefibrillatorStationSpawnPoint`(모양 없는 위치 표시) 1곳을 고른다. 전화부스를 고른 뒤 남은 자리 중 복도(`Corridor_A`·`LongCorridor_A`)의 전화부스 자리 → 복도 아이템 자리 → 그 층 아무 방의 전화부스 자리 순서다. 고른 아이템 자리는 배터리·캔에 쓰지 않는다. 전화부스 자리 규칙을 바꾸면 이 순서도 확인한다. 시간제한 미션 옆으로 부스를 옮기는 `TimedMissionBooths`도 스테이션 표시 2 m 안은 피한다(스폰 순서와 무관).
+- 맵 생성기가 맵 전체에 `DefibrillatorStationSpawnPoint`(모양 없는 위치 표시) 1곳만 고른다(층은 판마다 무작위). 전화부스를 고른 뒤 남은 자리 중 복도(`Corridor_A`·`LongCorridor_A`)의 전화부스 자리 → 복도 아이템 자리 → 아무 방의 전화부스 자리 순서다. 고른 아이템 자리는 배터리·캔에 쓰지 않는다. 전화부스 자리 규칙을 바꾸면 이 순서도 확인한다. 시간제한 미션 옆으로 부스를 옮기는 `TimedMissionBooths`도 스테이션 표시 2 m 안은 피한다(스폰 순서와 무관).
 - `Gameplay` 씬의 `DefibrillatorStationSpawner`(서버)가 그 자리에 `DefibrillatorStation`을 스폰하고, 재세동기를 든 사람이 죽으면 시체 옆 바닥에 `ItemPickup`(재세동기)으로 떨어뜨린다. 스테이션 프리팹·떨어진 재세동기 모델·스포너·한영 문구는 `Factory Escape/Revive/Build Defibrillator Station`으로 다시 만든다.
 - `ItemKind.Defibrillator`는 열거형 끝에 추가했다(칸 값이 종류+1 바이트라 순서를 바꾸지 않는다). 스테이션은 배터리를 1개씩 받아 4개가 차면 넣은 사람 칸에 재세동기를 넣고 0으로 돌아간다. 사용 횟수 제한은 없다.
 - 고른 칸이 재세동기면 시체 E는 끌기 대신 `interactionRevive`(Hold 2초)다. 서버가 살아 있는 사용자·거리 3.5 m·재세동기 칸을 확인해 소비하고 `PlayerHealth`의 사망을 풀며 체력을 1칸(`HitsToDie - 1`)으로 둔다. 재접속·늦은 참가로 시작 엘리베이터에 있는 시체도 대상이다. 소리는 `Audio/SFX/Revive/`: 배터리 넣기 `BatteryInsert`(스테이션, 모든 피어), 누르는 동안 `DefibrillatorUse`(누르는 사람만, 손을 떼면 멈춤), 부활 순간 `ReviveComplete`(`PlayerHealthSettings`, 모든 피어).
