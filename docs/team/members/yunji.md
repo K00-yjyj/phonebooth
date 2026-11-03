@@ -247,3 +247,11 @@ Jira 번호 미정 항목은 Task가 생성되고 담당 범위가 확인되기 
 - 수행한 테스트와 결과: 컴파일 오류 0개. PlayerControllerTest MPPM Host/Client에서 사망 동기화, 운반 시 양쪽 피어 `Corpse Carry` 가중치 1, 줍기 거리 1.9·1.6m 차단, 1.2·0.9m 잡기·내려놓기·다시 잡기 성공을 측정했다.
 - 미검증 사항 및 알려진 문제: 늘어남 해소와 팔 자세 육안 확인, 벽 근처 운반, 관전 화면 육안 확인. 래그돌을 피어마다 따로 시뮬레이션해 같은 위치에서도 서버·클라이언트 거리가 최대 약 0.3m 달라 1.375m 경계에서 안내와 서버 판정이 어긋날 수 있다.
 - 다음 작업: Gameplay 씬에서 운반 육안 확인
+
+### 2026-11-03, S15P31E107-441
+
+- 구현한 기능: 제세동기로 사망 상태에서 생존 상태로 전환될 때 `Standing Up.fbx` 기상 모션을 한 번 재생하고, 모션이 끝나면 현재 이동 상태로 복귀
+- 변경한 파일: `FirstPersonPlayerController.cs`, `NetworkPlayer.controller`, `Standing Up.fbx`(+`.meta`), `docs/development/team-agreements.md`, `docs/team/members/yunji.md`
+- 수행한 테스트와 결과: `Standing Up.fbx`를 기존 플레이어 Avatar를 사용하는 Humanoid로 임포트하고 Animator의 `Revive Get Up` 상태가 해당 클립을 참조하는지 확인. Unity 재컴파일 실패 없음·콘솔 오류 0개, UnityLint C# 236개 오류 0개
+- 미검증 사항 및 알려진 문제: Gameplay Host/Client에서 실제 제세동기 부활과 기상 모션의 원격 동기화·육안 확인 전
+- 다음 작업: Gameplay Host/Client에서 제세동기로 부활시켜 기상 모션 재생과 종료 후 이동 복귀 확인
