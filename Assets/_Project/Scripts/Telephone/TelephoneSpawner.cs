@@ -43,6 +43,26 @@ namespace FactoryEscape.Telephone
                 return;
             }
 
+            // 미션 배치가 시간제한 미션 방으로 부스 자리를 옮기므로, 같은 로드 이벤트에서 먼저 불려도 배치가 끝난 뒤 스폰한다.
+            var director = FactoryEscape.Missions.MissionDirector.Instance;
+            if (director != null && !director.MissionsPlaced)
+            {
+                director.MissionsPlacedOnServer += SpawnAfterMissions;
+                return;
+            }
+
+            SpawnAtMarkers();
+        }
+
+        private void SpawnAfterMissions()
+        {
+            FactoryEscape.Missions.MissionDirector.Instance.MissionsPlacedOnServer -=
+                SpawnAfterMissions;
+            SpawnAtMarkers();
+        }
+
+        private void SpawnAtMarkers()
+        {
             int count = 0;
             foreach (var marker in SpawnMarkers.Find(SpawnMarkerName))
             {
