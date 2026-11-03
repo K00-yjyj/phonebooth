@@ -26,6 +26,10 @@ namespace FactoryEscape.Monster
 
         public float Awareness => _awareness;
 
+        // 서버 전용. 이번 프레임 시야에 보인 가장 가까운 플레이어와 거리(m). 매치 로그가 읽는다.
+        public MonsterTarget Visible { get; private set; }
+        public float VisibleDistance { get; private set; }
+
         public Vector3 EyePosition => transform.position + Vector3.up * _settings.EyeHeight;
 
         private void Awake()
@@ -38,10 +42,13 @@ namespace FactoryEscape.Monster
             // 클라이언트에서는 MonsterBrain이 꺼지므로 시야 판정도 서버에서만 한다.
             if (!_brain.enabled || _brain.IsInVent)
             {
+                Visible = null;
                 return;
             }
 
             MonsterTarget seen = FindVisibleTarget(out float distance);
+            Visible = seen;
+            VisibleDistance = distance;
             if (seen == null)
             {
                 _awareness = Mathf.MoveTowards(

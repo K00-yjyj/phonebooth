@@ -128,6 +128,12 @@ namespace FactoryEscape.Monster
         // 순찰할 다음 방을 고르기 직전. 게임의 목소리 흉내(MonsterVoiceMimic)가 이때 발동 여부를 정한다.
         public event System.Action PatrolRoomPicking;
 
+        // 순찰 방이 정해진 순간. 방식("exit" 탈출구 쪽, "learned" 학습 모델, "rule" 관심도 가중치)과 결정. 매치 로그가 받는다.
+        // 발생하는 동안 PatrolCandidates에 그때 고를 수 있던 방이 들어 있다.
+        public event System.Action<string, PatrolChoice> PatrolChosen;
+
+        public IReadOnlyList<MonsterWaypoint> PatrolCandidates => _candidates;
+
         public MonsterState State { get; private set; }
         public MonsterTarget Chased => _chased;
         public int Floor => _settings.FloorOf(transform.position);
@@ -454,6 +460,7 @@ namespace FactoryEscape.Monster
             if (TryPickExitRoom(out MonsterWaypoint exitRoom))
             {
                 _patrolWaypoint = exitRoom;
+                PatrolChosen?.Invoke("exit", new PatrolChoice { Room = exitRoom });
                 MoveTo(exitRoom.Position);
                 return;
             }
@@ -474,6 +481,7 @@ namespace FactoryEscape.Monster
             _patrolWaypoint = PickPatrolWaypoint();
             if (_patrolWaypoint != null)
             {
+                PatrolChosen?.Invoke("rule", new PatrolChoice { Room = _patrolWaypoint });
                 MoveTo(_patrolWaypoint.Position);
             }
         }
@@ -538,6 +546,7 @@ namespace FactoryEscape.Monster
             _awaitingRoom = false;
             _patrolWaypoint = choice.Room;
             _ambushSeconds = choice.AmbushSeconds;
+            PatrolChosen?.Invoke("learned", choice);
             if (choice.MimicVoice)
             {
                 MimicVoice();
