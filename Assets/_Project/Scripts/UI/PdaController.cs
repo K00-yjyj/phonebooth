@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using FactoryEscape.Audio;
+using FactoryEscape.Escape;
 using FactoryEscape.Exploration;
 using FactoryEscape.Monster;
 using FactoryEscape.Player;
@@ -72,6 +73,12 @@ namespace FactoryEscape.UI
 
         private void Update()
         {
+            if (EscapeResultScreen.IsShowing)
+            {
+                Close();
+                return;
+            }
+
             if (!_preview)
             {
                 var network = NetworkManager.Singleton;
@@ -195,7 +202,12 @@ namespace FactoryEscape.UI
 
         public void Open()
         {
-            if (_view == null || IsOpen || (_pause != null && _pause.CapturesInput))
+            if (
+                EscapeResultScreen.IsShowing
+                || _view == null
+                || IsOpen
+                || (_pause != null && _pause.CapturesInput)
+            )
             {
                 return;
             }
@@ -251,7 +263,7 @@ namespace FactoryEscape.UI
                 _handheld.SetRaised(false);
             }
 
-            if (_pause == null || !_pause.CapturesInput)
+            if (!EscapeResultScreen.IsShowing && (_pause == null || !_pause.CapturesInput))
             {
                 // 판이 끝나 내 캐릭터가 사라진 뒤 닫히면 로비·메뉴 버튼을 눌러야 하므로 잠그지 않고 풀어 둔다.
                 bool inGame = _player != null && _player.IsSpawned;
