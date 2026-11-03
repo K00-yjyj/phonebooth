@@ -45,6 +45,10 @@ namespace FactoryEscape.Networking
         // 모든 피어에서 결과 화면을 띄울 때 발생한다. 성공(1명 이상 탈출) 여부. 안내 방송이 받는다.
         public event System.Action<bool> ResultsDisplayed;
 
+        // 서버에서 허락한 엘리베이터 요청마다 발생한다. 종류("floor" 층 이동, "depart" 출발, "cancel" 출발 취소),
+        // 요청한 clientId, 층(출발·취소는 -1). 매치 로그가 받는다.
+        public event System.Action<string, ulong, int> RequestAccepted;
+
         public static ElevatorSync Instance { get; private set; }
 
         public override void OnNetworkSpawn()
@@ -103,6 +107,7 @@ namespace FactoryEscape.Networking
                 return;
             }
 
+            RequestAccepted?.Invoke("floor", rpcParams.Receive.SenderClientId, floor);
             RunFloorRpc(shaftIndex, floor);
         }
 
@@ -181,6 +186,7 @@ namespace FactoryEscape.Networking
             }
 
             _departureAt.Value = NetworkManager.ServerTime.Time + DepartureDelaySeconds;
+            RequestAccepted?.Invoke("depart", rpcParams.Receive.SenderClientId, -1);
             BeginDepartureRpc();
             _departure = StartCoroutine(Departure(entry));
         }
@@ -203,6 +209,7 @@ namespace FactoryEscape.Networking
             StopCoroutine(_departure);
             _departure = null;
             _departureAt.Value = 0d;
+            RequestAccepted?.Invoke("cancel", rpcParams.Receive.SenderClientId, -1);
             CancelDepartureRpc();
         }
 
@@ -299,7 +306,24 @@ namespace FactoryEscape.Networking
                     outcome = EscapeResultScreen.Outcome.Dead;
                 }
 
-                results.Add(new RoundPlayerResult { Member = member, Outcome = outcome });
+                var missions = Missions.MissionDirector.Instance;
+                var stats = RoundStats.Of(client.ClientId);
+                results.Add(
+                    new RoundPlayerResult
+                    {
+                        Member = member,
+                        Outcome = outcome,
+                        MissionsDone =
+                            missions != null ? missions.CompletionsBy(client.ClientId) : 0,
+                        Hits = player.TryGetComponent<PlayerHealth>(out var hurt) ? hurt.Hits : 0,
+                        SurvivalSeconds = Mathf.RoundToInt(stats.AliveSeconds),
+                        Distance = Mathf.RoundToInt(stats.Distance),
+                        CallSeconds = Mathf.RoundToInt(stats.CallSeconds),
+                        Mimicked = stats.Mimicked,
+                        Chased = stats.Chased,
+                        DiedInCall = stats.DiedInCall,
+                    }
+                );
             }
 
             results.Sort((first, second) => first.Member.Seat.CompareTo(second.Member.Seat));

@@ -16,7 +16,17 @@ namespace FactoryEscape.Player
         [SerializeField]
         private AudioClip _hitSound;
 
+        // 재세동기를 시체에 대고 누르는 동안 누르는 사람에게 나는 소리(S15P31E107-432).
+        [SerializeField]
+        private AudioClip _defibrillatorUseSound;
+
+        // 재세동기로 부활하는 순간 일어난 자리에서 모든 피어에 나는 소리.
+        [SerializeField]
+        private AudioClip _reviveSound;
+
         public int HitsToDie => _hitsToDie;
         public AudioClip HitSound => _hitSound;
+        public AudioClip DefibrillatorUseSound => _defibrillatorUseSound;
+        public AudioClip ReviveSound => _reviveSound;
     }
 }

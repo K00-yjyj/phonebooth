@@ -38,7 +38,13 @@ namespace FactoryEscape.Player
         private static readonly int _moveXParameter = Animator.StringToHash("MoveX");
         private static readonly int _moveYParameter = Animator.StringToHash("MoveY");
         private static readonly int _hitReactionState = Animator.StringToHash("Hit Reaction");
+        private static readonly int _reviveGetUpState = Animator.StringToHash("Revive Get Up");
+        private const float HitReactionSeconds = 0.45f;
         private static readonly int _corpseCarryState = Animator.StringToHash("Corpse Drag");
+        private const string CorpseCarryLayerName = "Corpse Carry";
+        private static readonly int _corpseCarryHoldState = Animator.StringToHash(
+            "Corpse Carry Hold"
+        );
         private static readonly int _idleState = Animator.StringToHash("Idle");
         private static readonly int _walkState = Animator.StringToHash("Walk");
         private static readonly int _runState = Animator.StringToHash("Run");
@@ -251,6 +257,9 @@ namespace FactoryEscape.Player
         private int _lastPresentedHits;
         private float _hitReactionUntil;
         private bool _hitReactionPlaying;
+        private bool _reviveGetUpPlaying;
+        private bool _reviveGetUpStarted;
+        private bool _wasDead;
         private PlayerEmotes _emotes;
 
         public bool IsSpectating => HasInputAuthority && IsDead && _spectatorCamera != null;
@@ -367,6 +376,7 @@ namespace FactoryEscape.Player
             if (_health != null)
             {
                 _lastPresentedHits = _health.Hits;
+                _wasDead = _health.IsDead;
                 _health.Changed += OnHealthChanged;
             }
         }
@@ -472,6 +482,11 @@ namespace FactoryEscape.Player
                     }
 
                     return;
+                }
+
+                if (_deathApplied)
+                {
+                    RecoverFromDeath();
                 }
 
                 if (!InputBlocked)
@@ -902,6 +917,22 @@ namespace FactoryEscape.Player
             }
         }
 
+        // 재세동기로 부활하면 관전 카메라를 치우고 1인칭 시점·몸 표시를 사망 전처럼 되돌린다(S15P31E107-432).
+        private void RecoverFromDeath()
+        {
+            _deathApplied = false;
+            StopMonsterSpectating();
+            RestoreSpectatedModel();
+            if (_spectatorCamera != null)
+            {
+                Destroy(_spectatorCamera.gameObject);
+                _spectatorCamera = null;
+            }
+
+            SetLocalViewEnabled(true);
+            SetCharacterVisible(false);
+        }
+
         private void RestoreSpectatedModel()
         {
             if (_hiddenSpectatorModel != null)
@@ -1082,14 +1113,30 @@ namespace FactoryEscape.Player
         {
             _isCarryingCorpse = dragging;
             _corpseCarryGrip = dragging ? grip : null;
-            if (_animator == null || IsDead)
+            if (_animator == null)
+            {
+                return;
+            }
+
+            // 다리는 이동 모션을 따르고 팔만 운반 클립 끝 자세로 고정한다.
+            int carryLayer = _animator.GetLayerIndex(CorpseCarryLayerName);
+            if (carryLayer >= 0)
+            {
+                _animator.SetLayerWeight(carryLayer, dragging && !IsDead ? 1f : 0f);
+                if (dragging)
+                {
+                    _animator.Play(_corpseCarryHoldState, carryLayer, 1f);
+                }
+            }
+
+            if (IsDead)
             {
                 return;
             }
 
             if (dragging)
             {
-                _animator.CrossFade(_corpseCarryState, 0.12f);
+                _animator.CrossFade(GetCarryState(_localAnimation), 0.12f);
             }
             else
             {
@@ -1164,19 +1211,46 @@ namespace FactoryEscape.Player
                 return;
             }
 
-            if (_health.Hits > _lastPresentedHits && !_health.IsDead)
+            bool revived = _wasDead && !_health.IsDead;
+            if (revived)
             {
-                _hitReactionUntil = Time.time + 0.45f;
-                _hitReactionPlaying = true;
-                _animator?.CrossFade(_hitReactionState, 0.05f);
+                PlayReviveGetUp();
+            }
+            else if (_health.Hits > _lastPresentedHits && !_health.IsDead)
+            {
+                PlayHitReaction();
             }
 
             _lastPresentedHits = _health.Hits;
+            _wasDead = _health.IsDead;
             if (_health.IsDead)
             {
                 _hitReactionPlaying = false;
+                _reviveGetUpPlaying = false;
                 SetCorpseDragging(false);
             }
+        }
+
+        private void PlayHitReaction()
+        {
+            _hitReactionUntil = Time.time + HitReactionSeconds;
+            _hitReactionPlaying = true;
+            _reviveGetUpPlaying = false;
+            _animator?.CrossFade(_hitReactionState, 0.05f);
+        }
+
+        private void PlayReviveGetUp()
+        {
+            if (_animator == null)
+            {
+                return;
+            }
+
+            _hitReactionUntil = Time.time;
+            _hitReactionPlaying = true;
+            _reviveGetUpPlaying = true;
+            _reviveGetUpStarted = false;
+            _animator.CrossFade(_reviveGetUpState, 0.05f);
         }
 
         public IInteractable FindInteractable()
@@ -1235,12 +1309,7 @@ namespace FactoryEscape.Player
                 !InputBlocked && Input.GetKey(GameSettings.GetKey(GameControlAction.Sprint));
             UpdateSprintExhaustion(sprintHeld);
             IsSprinting =
-                !_isCarryingCorpse
-                && !IsCrouching
-                && IsMoving
-                && sprintHeld
-                && !_sprintExhausted
-                && CurrentStamina > 0f;
+                !IsCrouching && IsMoving && sprintHeld && !_sprintExhausted && CurrentStamina > 0f;
             float speed = _walkSpeed;
             if (IsCrouching)
             {
@@ -1541,7 +1610,7 @@ namespace FactoryEscape.Player
 
             if (_isCarryingCorpse && _animator != null)
             {
-                _animator.CrossFade(_corpseCarryState, 0.12f);
+                _animator.CrossFade(GetCarryState(nextAnimation), 0.12f);
             }
         }
 
@@ -1554,6 +1623,25 @@ namespace FactoryEscape.Player
                 return false;
             }
 
+            if (_reviveGetUpPlaying)
+            {
+                AnimatorStateInfo state = _animator.GetCurrentAnimatorStateInfo(0);
+                if (state.shortNameHash == _reviveGetUpState)
+                {
+                    _reviveGetUpStarted = true;
+                    if (state.normalizedTime < 1f)
+                    {
+                        return true;
+                    }
+                }
+                else if (!_reviveGetUpStarted)
+                {
+                    return true;
+                }
+
+                _reviveGetUpPlaying = false;
+            }
+
             if (Time.time < _hitReactionUntil)
             {
                 return true;
@@ -1561,10 +1649,18 @@ namespace FactoryEscape.Player
 
             _hitReactionPlaying = false;
             _animator?.CrossFade(
-                _isCarryingCorpse ? _corpseCarryState : GetLocomotionState(_localAnimation),
+                _isCarryingCorpse
+                    ? GetCarryState(_localAnimation)
+                    : GetLocomotionState(_localAnimation),
                 0.12f
             );
             return false;
+        }
+
+        // 운반 클립은 한 번 재생되고 멈추는 자세라 이동 중에는 일반 이동 모션을 쓰고 손은 IK로 시체를 잡는다.
+        private static int GetCarryState(byte animation)
+        {
+            return animation == IdleAnimation ? _corpseCarryState : GetLocomotionState(animation);
         }
 
         private static int GetLocomotionState(byte animation)
@@ -1597,6 +1693,16 @@ namespace FactoryEscape.Player
         {
             _localAnimation = currentValue;
             ApplyAnimation(currentValue);
+            // 운반 상태에는 나가는 전이가 없어서, 원격 피어도 이동 값이 바뀔 때 직접 상태를 바꿔야 걷는다.
+            if (
+                _isCarryingCorpse
+                && !HasInputAuthority
+                && !_hitReactionPlaying
+                && _animator != null
+            )
+            {
+                _animator.CrossFade(GetCarryState(currentValue), 0.12f);
+            }
         }
 
         private void OnDirectionChanged(byte previousValue, byte currentValue)

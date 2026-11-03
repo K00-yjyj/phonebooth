@@ -9,11 +9,33 @@ namespace FactoryEscape.Escape
         public LobbyMember Member;
         public EscapeResultScreen.Outcome Outcome;
 
+        // 개인 기록(사이트 전적용, S15P31E107-439). 서버만 아는 값이라 결과와 함께 보낸다.
+        // MissionsDone은 장치를 조작해 끝낸 미션 수, SurvivalSeconds는 살아 있던 시간(부활 뒤도 더함),
+        // Distance는 걸은 m, CallSeconds는 전화 통화 시간이다(RoundStats).
+        public int MissionsDone;
+        public int Hits;
+        public int SurvivalSeconds;
+        public int Distance;
+        public int CallSeconds;
+
+        // 결과 칭호용(RoundTitles, S15P31E107-442). 괴물에게 흉내 당한 횟수·추격당한 횟수, 통화 중 사망 여부.
+        public int Mimicked;
+        public int Chased;
+        public bool DiedInCall;
+
         public void NetworkSerialize<T>(BufferSerializer<T> serializer)
             where T : IReaderWriter
         {
             serializer.SerializeValue(ref Member);
             serializer.SerializeValue(ref Outcome);
+            serializer.SerializeValue(ref MissionsDone);
+            serializer.SerializeValue(ref Hits);
+            serializer.SerializeValue(ref SurvivalSeconds);
+            serializer.SerializeValue(ref Distance);
+            serializer.SerializeValue(ref CallSeconds);
+            serializer.SerializeValue(ref Mimicked);
+            serializer.SerializeValue(ref Chased);
+            serializer.SerializeValue(ref DiedInCall);
         }
     }
 }

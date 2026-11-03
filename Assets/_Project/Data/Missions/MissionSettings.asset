@@ -49,15 +49,15 @@ MonoBehaviour:
   _telephoneStableSeconds: 1.5
   _machineNoiseInterval: 1.5
   _timeLimitStartScale: 1
-  _timeLimitEndScale: 0.6
-  _infoCallSeconds: 20
+  _timeLimitEndScale: 1
+  _infoCallSeconds: 40
   _infoTravelSpeed: 3
   _infoPlayerFactors:
   - 0
-  - 3
+  - 2
+  - 1.5
+  - 1.3
   - 1.2
-  - 1
-  - 0.9
   _infoFailLockSeconds: 10
   _wrongInputAlarm: {fileID: 8300000, guid: 527dcb4070a348c6a5194b44dc82fa46, type: 3}
   _sirenLoop: {fileID: 8300000, guid: e6ad26a1b49044dba6422d2241ce5810, type: 3}

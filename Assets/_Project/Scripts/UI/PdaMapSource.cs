@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using FactoryEscape.Escape;
 using FactoryEscape.Exploration;
+using FactoryEscape.Items;
 using UnityEngine;
 
 namespace FactoryEscape.UI
@@ -14,6 +16,7 @@ namespace FactoryEscape.UI
         public string LabelKey;
         public bool Explored;
         public bool Shared;
+        public bool EscapeElevator;
     }
 
     [Serializable]
@@ -33,11 +36,13 @@ namespace FactoryEscape.UI
         private const float FloorHeight = 9f;
         private readonly List<PdaRoom> _rooms = new List<PdaRoom>();
         private readonly List<PdaDoor> _doors = new List<PdaDoor>();
+        private DefibrillatorStation[] _defibrillators = Array.Empty<DefibrillatorStation>();
         private Transform _generatedMap;
         private float _nextSearch;
 
         public IReadOnlyList<PdaRoom> Rooms => _rooms;
         public IReadOnlyList<PdaDoor> Doors => _doors;
+        public IReadOnlyList<DefibrillatorStation> Defibrillators => _defibrillators;
         public int Revision { get; private set; }
         public bool Preview { get; private set; }
 
@@ -48,19 +53,21 @@ namespace FactoryEscape.UI
             _rooms.AddRange(rooms);
             _doors.Clear();
             _doors.AddRange(doors);
+            _defibrillators = Array.Empty<DefibrillatorStation>();
             Revision++;
         }
 
         public void RefreshLayout()
         {
-            if (Preview)
+            if (Preview || Time.unscaledTime < _nextSearch)
             {
                 return;
             }
 
-            if (_generatedMap == null && Time.unscaledTime >= _nextSearch)
+            _nextSearch = Time.unscaledTime + 1f;
+            _defibrillators = FindObjectsByType<DefibrillatorStation>(FindObjectsSortMode.None);
+            if (_generatedMap == null)
             {
-                _nextSearch = Time.unscaledTime + 1f;
                 var root = GameObject.Find("GeneratedMap");
                 if (root != null)
                 {
@@ -177,6 +184,8 @@ namespace FactoryEscape.UI
                         Floor = baseFloor + level,
                         Area = area,
                         LabelKey = LabelFor(placedRoom.name),
+                        EscapeElevator =
+                            placedRoom.GetComponentInChildren<ElevatorEntrySequence>(true) != null,
                     };
                     _rooms.Add(room);
                     foreach (Transform point in points)

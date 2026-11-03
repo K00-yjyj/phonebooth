@@ -1237,6 +1237,136 @@ MonoBehaviour:
     m_Localized: DROP ITEM
     m_Metadata:
       m_Items: []
+  - m_Id: 6229016739717120
+    m_Localized: TOTAL MISSIONS {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6229016794243072
+    m_Localized: TASKS {0}/{1} COMPLETE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6407272526045184
+    m_Localized: TUTORIAL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6407272643485696
+    m_Localized: 'MOVE WITH [{forward}] [{left}] [{back}] [{right}]'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 6407272643485697
+    m_Localized: PRESS [{key}] TO TURN ON THE FLASHLIGHT. IT DRAINS THE BATTERY
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 6407272643485698
+    m_Localized: PRESS [{key}] TO OPEN THE MAP. PRESS AGAIN TO CLOSE IT
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 6407272643485699
+    m_Localized: HOLD [{key}] AND RUN AHEAD. RUNNING IS LOUD
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 6407272643485700
+    m_Localized: CROUCH WITH [{key}] TO GET THROUGH THE LOW PASSAGE. CROUCH-WALKING
+      MAKES NO FOOTSTEP NOISE
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 6407272643485701
+    m_Localized: 'PICK UP THE SERVICE NOTE IN FRONT OF THE BOOTH WITH [{key}]'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 6407272643485702
+    m_Localized: 'STEP INTO THE BOOTH AND PICK UP THE PHONE WITH [{key}]'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 6407272643485703
+    m_Localized: CLICK THE OTHER BOOTH ON THE PHONE MAP TO CALL IT. TEAMMATES AT
+      OTHER BOOTHS CAN SHARE WHAT THEY KNOW
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6407272643485704
+    m_Localized: 'CLICK THE SERVICE NOTE TAB, CHECK THE WIRING, THEN HANG UP WITH
+      [{key}]'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 6407272651874304
+    m_Localized: AT THE SWITCHBOARD, PULL A PLUG WITH [{key}] AND CONNECT IT AS THE
+      NOTE SAYS. A WRONG ANSWER SOUNDS AN ALARM
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 6407272651874305
+    m_Localized: THERE ARE OTHER JOBS TOO. GET CLOSE TO TAKE A LOOK
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6407272651874306
+    m_Localized: 'VALVE: TURN THE WHEEL TO THE TARGET PRESSURE SHOWN ON A TERMINAL
+      ON ANOTHER FLOOR, THEN CONFIRM'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6407272651874307
+    m_Localized: 'SECURITY CODE: ENTER THE 4-DIGIT CODE SHOWN ON A TERMINAL ON ANOTHER
+      FLOOR. WRONG CODES SOUND AN ALARM'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6407272651874308
+    m_Localized: 'GENERATOR: COLLECT 4 PARTS SCATTERED AROUND, FIT THEM, THEN HOLD
+      TO START IT'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6407272651874309
+    m_Localized: 'REPAIR: ONE PERSON CAN ONLY DO HALF. TAKE TURNS HOLDING WITH A
+      TEAMMATE'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6407272651874310
+    m_Localized: ...SOMETHING IS CRAWLING IN THE VENT. LOOK BEHIND YOU
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6407272651874311
+    m_Localized: HOLD [{key}] AND RUN! GET THROUGH THE DOOR AHEAD
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 6407272651874312
+    m_Localized: TAKE THE ESCAPE ELEVATOR OUT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6429429491372032
+    m_Localized: INSERT BATTERY ({floor}/4)
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 6429429608812544
+    m_Localized: BATTERY NEEDED TO CHARGE ({floor}/4)
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 6429429608812545
+    m_Localized: REVIVE WITH DEFIBRILLATOR
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6429429608812546
+    m_Localized: PICK UP DEFIBRILLATOR
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6429429608812547
+    m_Localized: EMERGENCY REVIVE STATION
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6429429608812548
+    m_Localized: '4 BATTERIES = 1 DEFIBRILLATOR
+
+      USE ON A FALLEN TEAMMATE'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -1301,3 +1431,15 @@ MonoBehaviour:
         - id: 3890963117969408
         - id: 3997867051782148
         - id: 1721017172693000
+        - id: 6407272643485696
+        - id: 6407272643485697
+        - id: 6407272643485698
+        - id: 6407272643485699
+        - id: 6407272643485700
+        - id: 6407272643485701
+        - id: 6407272643485702
+        - id: 6407272643485704
+        - id: 6407272651874304
+        - id: 6407272651874311
+        - id: 6429429491372032
+        - id: 6429429608812544

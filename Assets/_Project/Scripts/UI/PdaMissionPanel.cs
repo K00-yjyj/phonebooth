@@ -13,6 +13,9 @@ namespace FactoryEscape.UI
         private TMP_Text _progress;
 
         [SerializeField]
+        private TMP_Text _total;
+
+        [SerializeField]
         private TMP_Text _viewedFloor;
 
         [SerializeField]
@@ -35,6 +38,7 @@ namespace FactoryEscape.UI
         private Locale _locale;
         private int _completed = -1;
         private int _target = -1;
+        private int _placed = -1;
         private int _floor = -1;
         private bool _unlocked;
 
@@ -43,11 +47,13 @@ namespace FactoryEscape.UI
             var director = MissionDirector.Instance;
             int completed = director != null ? director.Completed : 0;
             int target = director != null ? director.Target : 0;
+            int placed = director != null ? director.Placed : 0;
             bool unlocked = director != null && director.GoalReached;
             var locale = LocalizationSettings.SelectedLocale;
             if (
                 _completed != completed
                 || _target != target
+                || _placed != placed
                 || _unlocked != unlocked
                 || _floor != floor
                 || _locale != locale
@@ -55,6 +61,7 @@ namespace FactoryEscape.UI
             {
                 _completed = completed;
                 _target = target;
+                _placed = placed;
                 _unlocked = unlocked;
                 _floor = floor;
                 _locale = locale;
@@ -68,6 +75,8 @@ namespace FactoryEscape.UI
                     key = "pdaMissionPreparing";
                 }
                 _progress.text = string.Format(PdaMissionRow.Text(key), completed, target);
+                _total.gameObject.SetActive(floor < 0);
+                _total.text = string.Format(PdaMissionRow.Text("pdaMissionTotal"), placed);
                 _viewedFloor.gameObject.SetActive(floor >= 0);
                 if (floor >= 0)
                 {

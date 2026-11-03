@@ -157,6 +157,7 @@ namespace FactoryEscape.Missions
                 return;
             }
 
+            Credit(_worker.Value);
             var settings = MissionDirector.Instance.Settings;
             float limit = alone ? 1f : MaxPlayerContribution;
             _contributions.TryGetValue(_worker.Value, out float contribution);

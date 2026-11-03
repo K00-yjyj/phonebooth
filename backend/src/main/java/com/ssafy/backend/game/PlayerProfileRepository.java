@@ -56,7 +56,10 @@ public class PlayerProfileRepository {
                                 + " SUM(CASE WHEN outcome = 'leftBehind' THEN 1 ELSE 0 END) AS left_behind,"
                                 + " SUM(COALESCE(seconds, 0)) AS seconds, MAX(seconds) AS longest,"
                                 + " COUNT(DISTINCT COALESCE(run_id, match_id)) AS games,"
-                                + " MIN(created_at) AS first_at, MAX(created_at) AS last_at"
+                                + " MIN(created_at) AS first_at, MAX(created_at) AS last_at,"
+                                + " SUM(missions_done) AS missions_done, SUM(hits) AS hits,"
+                                + " MAX(survival_seconds) AS longest_survival,"
+                                + " SUM(distance_m) AS distance, SUM(call_seconds) AS call_seconds"
                                 + " FROM game_results WHERE player_id = ?",
                         playerId);
 
@@ -90,6 +93,12 @@ public class PlayerProfileRepository {
                         integerOrNull(totals.get("longest")),
                         time(totals.get("first_at")),
                         time(totals.get("last_at")),
+                        new Totals(
+                                integerOrNull(totals.get("missions_done")),
+                                integerOrNull(totals.get("hits")),
+                                integerOrNull(totals.get("longest_survival")),
+                                integerOrNull(totals.get("distance")),
+                                integerOrNull(totals.get("call_seconds"))),
                         stages,
                         recentGames(playerId),
                         teammates(playerId)));
@@ -189,6 +198,7 @@ public class PlayerProfileRepository {
             Integer longest,
             OffsetDateTime firstPlayedAt,
             OffsetDateTime lastPlayedAt,
+            Totals totals,
             List<StageStat> stages,
             List<PlayerGame> recentGames,
             List<Teammate> teammates) {}
@@ -199,4 +209,13 @@ public class PlayerProfileRepository {
     public record PlayerGame(GameSummary game, Integer stage, String outcome) {}
 
     public record Teammate(String playerId, String nickname, int games) {}
+
+    // 개인 기록 합계(S15P31E107-439). 값을 보낸 판(1.0.8부터)이 하나도 없으면 null이다.
+    // longestSurvival은 한 단계에서 가장 오래 산 시간(초), distance는 m, callSeconds는 초.
+    public record Totals(
+            Integer missionsDone,
+            Integer hits,
+            Integer longestSurvival,
+            Integer distance,
+            Integer callSeconds) {}
 }

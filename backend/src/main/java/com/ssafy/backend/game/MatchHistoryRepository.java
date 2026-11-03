@@ -20,10 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class MatchHistoryRepository {
     private static final String GAME_ID = "COALESCE(run_id, match_id)";
 
-    // 사이트에는 계정 플레이어가 한 명이라도 있는 게임만 보인다. 게스트끼리 한 게임은 원본에만 있다.
-    private static final String HAS_ACCOUNT =
-            " HAVING MAX(CASE WHEN user_id IS NOT NULL THEN 1 ELSE 0 END) = 1";
-
     private final JdbcTemplate jdbc;
 
     public MatchHistoryRepository(JdbcTemplate jdbc) {
@@ -33,13 +29,7 @@ public class MatchHistoryRepository {
     public PageResponse<GameSummary> games(int page, int size) {
         long count =
                 jdbc.queryForObject(
-                        "SELECT COUNT(*) FROM (SELECT "
-                                + GAME_ID
-                                + " FROM game_results GROUP BY "
-                                + GAME_ID
-                                + HAS_ACCOUNT
-                                + ") games",
-                        Long.class);
+                        "SELECT COUNT(DISTINCT " + GAME_ID + ") FROM game_results", Long.class);
         List<String> ids =
                 jdbc.query(
                         "SELECT "
@@ -47,7 +37,6 @@ public class MatchHistoryRepository {
                                 + " AS game_id, MIN(created_at) AS played_at FROM game_results"
                                 + " GROUP BY "
                                 + GAME_ID
-                                + HAS_ACCOUNT
                                 + " ORDER BY played_at DESC, game_id LIMIT ? OFFSET ?",
                         (row, index) -> row.getString("game_id"),
                         size,
@@ -74,7 +63,7 @@ public class MatchHistoryRepository {
 
     public Optional<GameDetail> game(String gameId) {
         List<Row> rows = rows(List.of(gameId)).get(gameId);
-        if (rows == null || rows.stream().noneMatch(Row::account)) {
+        if (rows == null) {
             return Optional.empty();
         }
 
@@ -94,7 +83,9 @@ public class MatchHistoryRepository {
                         + " gr.user_id, gr.created_at,"
                         + " COALESCE(gr.nickname, ps.nickname) AS nickname, gr.host, gr.escaped,"
                         + " gr.outcome, gr.players, gr.difficulty, gr.seconds,"
-                        + " gr.missions_completed, gr.missions_target, gr.game_version"
+                        + " gr.missions_completed, gr.missions_target, gr.game_version,"
+                        + " gr.missions_done, gr.hits, gr.survival_seconds, gr.distance_m,"
+                        + " gr.call_seconds"
                         + " FROM game_results gr LEFT JOIN player_stats ps"
                         + " ON ps.player_id = gr.player_id"
                         + " WHERE COALESCE(gr.run_id, gr.match_id) IN ("
@@ -117,7 +108,13 @@ public class MatchHistoryRepository {
                                             (Integer) row.getObject("seconds"),
                                             (Integer) row.getObject("missions_completed"),
                                             (Integer) row.getObject("missions_target"),
-                                            row.getString("game_version")));
+                                            row.getString("game_version"),
+                                            new PlayerStats(
+                                                    (Integer) row.getObject("missions_done"),
+                                                    (Integer) row.getObject("hits"),
+                                                    (Integer) row.getObject("survival_seconds"),
+                                                    (Integer) row.getObject("distance_m"),
+                                                    (Integer) row.getObject("call_seconds"))));
                 },
                 ids.toArray());
         return byGame;
@@ -238,13 +235,14 @@ public class MatchHistoryRepository {
             Integer seconds,
             Integer missionsCompleted,
             Integer missionsTarget,
-            String version) {
+            String version,
+            PlayerStats stats) {
 
         MatchPlayer toPlayer(boolean representative) {
             String result = outcome != null ? outcome : escaped ? "escaped" : "dead";
             // 게스트는 개인 전적이 없으므로 플레이어 ID를 내보내지 않는다.
             return new MatchPlayer(
-                    account ? playerId : null, nickname, result, escaped, representative);
+                    account ? playerId : null, nickname, result, escaped, representative, stats);
         }
     }
 
@@ -278,7 +276,21 @@ public class MatchHistoryRepository {
 
     // host는 그 단계의 대표(방장, 표시가 없으면 가장 먼저 보낸 사람)다.
     public record MatchPlayer(
-            String playerId, String nickname, String outcome, boolean escaped, boolean host) {}
+            String playerId,
+            String nickname,
+            String outcome,
+            boolean escaped,
+            boolean host,
+            PlayerStats stats) {}
+
+    // 한 사람의 한 단계 기록(S15P31E107-439). 1.0.7까지의 기록은 모두 null이다.
+    // distance는 m, survivalSeconds·callSeconds는 초.
+    public record PlayerStats(
+            Integer missionsDone,
+            Integer hits,
+            Integer survivalSeconds,
+            Integer distance,
+            Integer callSeconds) {}
 
     public record GameDetail(GameSummary game, List<StageRecord> stages) {}
 }

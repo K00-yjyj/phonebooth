@@ -12,6 +12,8 @@ namespace FactoryEscape.Player
         private const float KickImpulse = 0.65f;
         private const float KickLift = 0.08f;
         private const float KickCooldown = 0.35f;
+        private const float JointProjectionDistance = 0.02f;
+        private const float JointProjectionAngle = 10f;
 
         private static readonly (HumanBodyBones Bone, HumanBodyBones Child)[] _segments =
         {
@@ -36,6 +38,8 @@ namespace FactoryEscape.Player
         private Transform _carryTarget;
         private Collider _carryTargetCollider;
         private float _carryTorsoLength;
+        private Quaternion _chestCarryRotation;
+        private Quaternion _hipsCarryRotation;
         private float _nextKickTime;
         private bool _active;
 
@@ -67,6 +71,9 @@ namespace FactoryEscape.Player
             GetCarryPoints(out Vector3 chestPoint, out Vector3 hipsPoint);
             chest.MovePosition(chestPoint);
             hips.MovePosition(hipsPoint);
+            // 위치만 옮기면 운반자가 돌 때 가슴·골반 방향이 잡은 순간에 멈춰 척추 관절이 늘어난다.
+            chest.MoveRotation(_carryTarget.rotation * _chestCarryRotation);
+            hips.MoveRotation(_carryTarget.rotation * _hipsCarryRotation);
         }
 
         public void SetActive(bool active)
@@ -112,6 +119,55 @@ namespace FactoryEscape.Player
                 body.isKinematic = false;
                 body.detectCollisions = true;
                 body.WakeUp();
+            }
+        }
+
+        // 래그돌 몸통(엉덩이)의 위치. 시체를 끌고 다녀도 실제로 쓰러져 있는 자리를 가리킨다.
+        public Vector3 BodyPosition
+        {
+            get
+            {
+                Rigidbody hips = GetBody(HumanBodyBones.Hips);
+                return _active && hips != null ? hips.position : transform.position;
+            }
+        }
+
+        // 재세동기 부활. 뼈 물리를 멈추고 애니메이터·캐릭터 컨트롤러를 다시 켠다.
+        // rootPosition을 주면(소유자만) 몸 전체를 그 자리로 옮긴 뒤 켜서, 시체가 있던 곳에서 일어나게 한다.
+        public void Restore(Vector3? rootPosition)
+        {
+            if (!_active)
+            {
+                return;
+            }
+
+            SetActive(false);
+            foreach (Rigidbody body in _bodies.Values)
+            {
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+                body.isKinematic = true;
+                body.detectCollisions = false;
+            }
+
+            if (rootPosition.HasValue)
+            {
+                transform.position = rootPosition.Value;
+            }
+
+            if (_animator != null)
+            {
+                _animator.enabled = true;
+            }
+
+            if (_characterController != null)
+            {
+                _characterController.enabled = true;
+            }
+
+            if (_obstacle != null)
+            {
+                _obstacle.enabled = false;
             }
         }
 
@@ -170,6 +226,9 @@ namespace FactoryEscape.Player
             }
 
             PlaceAcrossArms(chest, hips, chestPoint, hipsPoint);
+            Quaternion carrierInverse = Quaternion.Inverse(target.rotation);
+            _chestCarryRotation = carrierInverse * chest.rotation;
+            _hipsCarryRotation = carrierInverse * hips.rotation;
             foreach (Rigidbody body in _bodies.Values)
             {
                 body.isKinematic = body == chest || body == hips;
@@ -313,6 +372,10 @@ namespace FactoryEscape.Player
                 CharacterJoint joint = body.gameObject.AddComponent<CharacterJoint>();
                 joint.connectedBody = parentBody;
                 joint.enablePreprocessing = true;
+                // 운반 중 빠르게 끌려가면 관절이 벌어져 팔다리가 늘어나 보이므로 허용 오차 밖이면 되돌린다.
+                joint.enableProjection = true;
+                joint.projectionDistance = JointProjectionDistance;
+                joint.projectionAngle = JointProjectionAngle;
             }
         }
 

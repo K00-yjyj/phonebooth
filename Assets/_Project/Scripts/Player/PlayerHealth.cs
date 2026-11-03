@@ -1,4 +1,5 @@
 using System;
+using FactoryEscape.Items;
 using FactoryEscape.Monster;
 using FactoryEscape.UI;
 using Unity.Netcode;
@@ -11,8 +12,12 @@ namespace FactoryEscape.Player
     [RequireComponent(typeof(MonsterTarget))]
     public sealed class PlayerHealth : NetworkBehaviour, IInteractable
     {
-        private const float DragDistance = 2.75f;
+        private const float DragDistance = 1.375f;
         private const ulong NoDragger = ulong.MaxValue;
+
+        // 재세동기를 시체에 대고 E를 누르고 있어야 하는 시간과, 서버가 허용하는 거리(지연·끌기 여유 포함).
+        private const float ReviveHoldSeconds = 2f;
+        private const float MaxReviveDistance = 3.5f;
 
         [SerializeField]
         private PlayerHealthSettings _settings;
@@ -30,6 +35,11 @@ namespace FactoryEscape.Player
         private NavMeshObstacle _corpseObstacle;
         private int? _initialHits;
 
+        // 내 화면에서 이 시체에 재세동기를 대고 누르고 있는 동안의 시작 시각. 누르지 않으면 null.
+        private float? _reviveHeldSince;
+        private FirstPersonPlayerController _reviver;
+        private AudioSource _reviveAudio;
+
         public event Action Changed;
         public event Action Recovered;
 
@@ -37,7 +47,18 @@ namespace FactoryEscape.Player
         public int MaxHits => _settings.HitsToDie;
         public bool IsDead => _isDead.Value;
         public bool IsWounded => Hits > 0 && !IsDead;
-        public InteractionInstruction Instruction => new InteractionInstruction("hudInteract");
+
+        // 시체를 끌고 있는 사람. 없으면 ulong.MaxValue. 매치 로그가 읽는다.
+        public ulong DraggerClientId => _draggerClientId.Value;
+
+        // 시체가 실제로 쓰러져 있는 자리. 재세동기를 떨어뜨리거나 부활 위치를 정할 때 쓴다.
+        public Vector3 CorpsePosition => _ragdoll.BodyPosition;
+
+        // 고른 칸에 재세동기를 들고 있으면 시체 E는 끌기 대신 길게 눌러 부활이다.
+        public InteractionInstruction Instruction =>
+            LocalDefibrillatorSlot() >= 0
+                ? new InteractionInstruction("interactionRevive", InteractionInputMode.Hold)
+                : new InteractionInstruction("hudInteract");
 
         // 네트워크 없이 도는 샌드박스와 서버만 판정한다. 클라이언트는 동기화된 값만 읽는다.
         private static bool IsJudge
@@ -197,8 +218,58 @@ namespace FactoryEscape.Player
                     _draggerClientId.Value = NoDragger;
                 }
             }
+            else if (previous)
+            {
+                StandUp();
+            }
 
             Changed?.Invoke();
+        }
+
+        // 재세동기 부활은 모든 피어에서 시체를 되돌린다. 루트 위치는 소유자 쪽 시체 자리로 옮기고
+        // (OwnerNetworkTransform이 그 위치를 다른 피어에 보낸다), 다른 피어는 동기화된 위치를 따라간다.
+        private void StandUp()
+        {
+            if (_settings.ReviveSound != null)
+            {
+                AudioSource.PlayClipAtPoint(
+                    _settings.ReviveSound,
+                    CorpsePosition + Vector3.up,
+                    GameSettings.Current.EffectsVolume
+                );
+            }
+
+            Vector3? standAt = null;
+            if (!IsSpawned || IsOwner)
+            {
+                Vector3 body = CorpsePosition;
+                standAt = NavMesh.SamplePosition(body, out var hit, 2f, NavMesh.AllAreas)
+                    ? hit.position
+                    : body;
+            }
+
+            StopReviving(stopSound: false);
+            _corpseObstacle.enabled = false;
+            _ragdoll.Restore(standAt);
+            if (TryGetComponent(out NavMeshAgent agent))
+            {
+                agent.enabled = true;
+            }
+
+            _target.IsAlive = true;
+        }
+
+        // 서버에서만 부른다. 체력 1칸(한 대 맞으면 사망)으로 되살린다.
+        private void Revive()
+        {
+            if (!IsJudge || !IsDead)
+            {
+                return;
+            }
+
+            _draggerClientId.Value = NoDragger;
+            _hits.Value = _settings.HitsToDie - 1;
+            _isDead.Value = false;
         }
 
         // 괴물은 NavMesh로 움직여 콜라이더를 무시하므로, 시체 자리에 NavMesh 구멍을 내 통과하지 않고 돌아가게 한다.
@@ -244,6 +315,12 @@ namespace FactoryEscape.Player
                 return false;
             }
 
+            if (LocalDefibrillatorSlot() >= 0)
+            {
+                return _ragdoll.DistanceToClosestGrabBody(player.transform.position)
+                    <= DragDistance;
+            }
+
             ulong playerClientId = player.OwnerClientId;
             if (_draggerClientId.Value == playerClientId)
             {
@@ -256,10 +333,127 @@ namespace FactoryEscape.Player
 
         public void Interact(FirstPersonPlayerController player)
         {
-            if (CanInteract(player))
+            if (!CanInteract(player))
             {
-                RequestToggleDragRpc();
+                return;
             }
+
+            if (LocalDefibrillatorSlot() >= 0)
+            {
+                _reviveHeldSince = Time.time;
+                _reviver = player;
+                PlayDefibrillatorSound();
+                return;
+            }
+
+            RequestToggleDragRpc();
+        }
+
+        // 누르는 사람 화면에서만 시체 자리에서 재생한다. 중간에 손을 떼면 멈춘다.
+        private void PlayDefibrillatorSound()
+        {
+            if (_settings.DefibrillatorUseSound == null)
+            {
+                return;
+            }
+
+            if (_reviveAudio == null)
+            {
+                _reviveAudio = new GameObject("DefibrillatorAudio").AddComponent<AudioSource>();
+                _reviveAudio.transform.SetParent(transform, false);
+                _reviveAudio.playOnAwake = false;
+                _reviveAudio.spatialBlend = 1f;
+                _reviveAudio.minDistance = 1.5f;
+                _reviveAudio.maxDistance = 12f;
+            }
+
+            _reviveAudio.transform.position = CorpsePosition;
+            _reviveAudio.clip = _settings.DefibrillatorUseSound;
+            _reviveAudio.volume = GameSettings.Current.EffectsVolume;
+            _reviveAudio.Play();
+        }
+
+        private void StopReviving(bool stopSound = true)
+        {
+            _reviveHeldSince = null;
+            _reviver = null;
+            if (stopSound && _reviveAudio != null)
+            {
+                _reviveAudio.Stop();
+            }
+        }
+
+        // 내 화면에서만 길게 누르기를 잰다. 다 누르면 서버에 부활을 요청하고, 판정·재세동기 소비는 서버가 한다.
+        private void Update()
+        {
+            if (!_reviveHeldSince.HasValue)
+            {
+                return;
+            }
+
+            if (
+                _reviver == null
+                || FirstPersonPlayerController.InputBlocked
+                || !Instruction.IsHeld
+                || !CanInteract(_reviver)
+            )
+            {
+                StopReviving();
+                return;
+            }
+
+            if (Time.time - _reviveHeldSince.Value < ReviveHoldSeconds)
+            {
+                return;
+            }
+
+            int slot = LocalDefibrillatorSlot();
+            // 다 누른 뒤에는 소리를 끊지 않고 부활 소리로 이어지게 둔다.
+            StopReviving(stopSound: false);
+            ReviveRpc(slot);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        private void ReviveRpc(int slot, RpcParams rpcParams = default)
+        {
+            ulong sender = rpcParams.Receive.SenderClientId;
+            var inventories = Inventories.Instance;
+            if (
+                !IsDead
+                || inventories == null
+                || !NetworkManager.ConnectedClients.TryGetValue(sender, out var client)
+                || client.PlayerObject == null
+                || client.PlayerObject == NetworkObject
+                || !client.PlayerObject.TryGetComponent<PlayerHealth>(out var reviver)
+                || reviver.IsDead
+                || _ragdoll.DistanceToClosestGrabBody(client.PlayerObject.transform.position)
+                    > MaxReviveDistance
+                || !inventories.TryGetSlot(sender, slot, out var kind)
+                || kind != ItemKind.Defibrillator
+                || !inventories.TryTake(sender, slot, out _)
+            )
+            {
+                return;
+            }
+
+            Revive();
+        }
+
+        // 내가 고른 칸이 재세동기면 그 칸 번호, 아니면 -1.
+        private static int LocalDefibrillatorSlot()
+        {
+            var network = Unity.Netcode.NetworkManager.Singleton;
+            var inventories = Inventories.Instance;
+            int slot = HotbarView.SelectedSlot;
+            return
+                network != null
+                && network.IsListening
+                && inventories != null
+                && inventories.IsSpawned
+                && inventories.TryGetSlot(network.LocalClientId, slot, out var kind)
+                && kind == ItemKind.Defibrillator
+                ? slot
+                : -1;
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]

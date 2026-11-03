@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using FactoryEscape.Monster;
 using FactoryEscape.Networking;
 using Unity.Netcode;
@@ -45,6 +46,11 @@ namespace FactoryEscape.Missions
         // 모든 피어에서 완료 수가 목표에 처음 닿을 때 한 번 발생한다. 탈출 쪽(엘리베이터·UI)이 받는다.
         public event Action EscapeUnlocked;
 
+        // 서버에서 미션 배치와 전화부스 자리 조정이 끝나면 한 번 발생한다. 전화부스는 이 뒤에 스폰해야 옮긴 자리에 생긴다.
+        public event Action MissionsPlacedOnServer;
+
+        public bool MissionsPlaced { get; private set; }
+
         public MissionSettings Settings => _settings;
         public int Completed => _completed.Value;
         public int Target => _target.Value;
@@ -54,6 +60,17 @@ namespace FactoryEscape.Missions
         public int Placed => _placed.Value;
 
         public bool GoalReached => _escapeUnlocked.Value;
+
+        // 서버 전용. 이번 판 플레이어별 미션 완료 수(결과 화면 통계용).
+        private readonly Dictionary<ulong, int> _completionsBy = new Dictionary<ulong, int>();
+
+        // 서버에서만 발생한다. 완료 수를 올린 뒤, 완료된 미션과 그 미션을 조작한 사람. 매치 로그가 받는다.
+        public event Action<Mission, IReadOnlyList<ulong>> MissionCompleted;
+
+        public int CompletionsBy(ulong clientId)
+        {
+            return _completionsBy.TryGetValue(clientId, out int count) ? count : 0;
+        }
 
         // 시간제한 미션의 유효 시간에 곱한다. 수리가 진행될수록 줄어든다.
         public float TimeLimitScale =>
@@ -96,14 +113,21 @@ namespace FactoryEscape.Missions
         }
 
         // 서버에서 Mission.Complete()가 부른다.
-        public void ReportCompleted(Mission mission)
+        public void ReportCompleted(Mission mission, IReadOnlyList<ulong> operators)
         {
             if (!IsServer)
             {
                 return;
             }
 
+            foreach (ulong clientId in operators)
+            {
+                _completionsBy.TryGetValue(clientId, out int count);
+                _completionsBy[clientId] = count + 1;
+            }
+
             _completed.Value++;
+            MissionCompleted?.Invoke(mission, operators);
             UnlockIfGoalReached();
 
             Debug.Log(
@@ -217,6 +241,13 @@ namespace FactoryEscape.Missions
                 counts[entry] = counts.TryGetValue(entry, out int count) ? count + 1 : 1;
                 placed++;
             }
+
+            // 시간제한 미션 바로 옆에 전화부스를 둔다. TelephoneSpawner는 MissionsPlacedOnServer를 받은 뒤 스폰한다.
+            MapGeneration.TimedMissionBooths.MoveNear(
+                Mission.All.OfType<InfoExchangeMission>().Select(m => m.transform)
+            );
+            MissionsPlaced = true;
+            MissionsPlacedOnServer?.Invoke();
 
             _placed.Value = placed;
             _target.Value = _settings.EscapeTarget(placed, Difficulty);

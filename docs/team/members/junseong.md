@@ -12,6 +12,7 @@
 - 호러 키트 맵: `Prefabs/Rooms/HorrorKit/`(부품·변환 방·계단실), `Data/Rooms/RoomCatalog_Horror`, `Rooms/Editor/HorrorKit*.cs`
 - 오피스 키트 맵: `Prefabs/Rooms/OfficeKit/`(부품·변환 방), `Data/Rooms/RoomCatalog_Office`, `Rooms/Editor/OfficeKitMapBuilder.cs`
 - 플레이어·괴물 캐릭터 외형 모델: `Art/Models/`의 `BaseWorker*`·`ToolBelt`·`RustyHook`, `Prefabs/Players/BaseWorkerFullGearBoots/` (프리팹 동작·컴포넌트는 각 담당 영역)
+- 튜토리얼: `Assets/_Project/Scripts/Tutorial/`, `Scenes/Tutorial/Tutorial.unity`, `TutorialSwitchboardMission` 프리팹, `Data/Missions/TutorialMissionSettings`
 
 ## 한 일
 
@@ -34,3 +35,5 @@
 - S15P31E107-372 오피스 팩으로 맵 테마 추가(호러 방 14종 배치 그대로 벽·바닥·천장 교체, 4m 천장·형광등·사무 가구 잡동사니, `OfficeKitMapBuilder`·`RoomCatalog_Office`), `Gameplay` 맵 생성기가 판마다 시드로 공장·오피스를 반반 선택(성웅 님 영역 씬 설정 5줄)
 - S15P31E107-386 배포 전 종합 피드백: 배전반 1개 = 미션 1개(정답 쪽지는 다른 층 전화부스), 층당 전화부스 3대, 정보 교환형 미션 주기를 살아 남은 인원 기준으로 다시 계산하고 1인 계수 1.5→3, 전화 착신음 들리는 거리 20→45m
 - S15P31E107-404 G키(`item.drop`)로 고른 칸 아이템 버리기, 배터리·캔은 맵 모델을 복사해 바닥에 놓고 다시 주울 수 있게, 발전기 부품은 발전기 미션이 놓음(윤지 님 영역 `NetworkPlayer` 프리팹, 성웅 님 영역 `GeneratorMission`, 유정 님 영역 번역)
+- S15P31E107-426 1인용 일자 복도 튜토리얼(시작화면 버튼, 손전등·이동·지도·달리기·숙이기 → 배전반·통화 연습 → 다른 미션 전시 → 괴물 추격·문 닫힘 → 탈출 엘리베이터), 씬은 `Factory Escape/Tutorial/Build Tutorial Scene` 생성기로 관리(유정 님 영역 `opening` 버튼·`MainMenuController`, 배전반 `_phoneOnAnyFloor` 옵션)
+- S15P31E107-431 시간제한 미션(밸브·보안 코드) 옆 1.8~6 m 빈 벽으로 같은 층 전화부스를 옮김(층당 3대·배전반 다른 층 규칙 유지, `TimedMissionBooths`), 부스 스폰을 미션 배치 뒤로 맞춤, 정보 교환 인원 계수 2·3·4명 1.5/1.3/1.2(성웅 님 영역 `MissionDirector`·`MissionSettings`)

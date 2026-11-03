@@ -16,6 +16,9 @@ namespace FactoryEscape.UI
         private PdaMapGraphic _map;
 
         [SerializeField]
+        private Sprite _aedIcon;
+
+        [SerializeField]
         private LocalizeStringEvent _hint;
 
         [SerializeField]
@@ -60,6 +63,8 @@ namespace FactoryEscape.UI
         private readonly List<PdaMissionEntry> _missionEntries = new();
         private readonly PdaMissionLinks _missionLinks = new();
         private readonly List<TextMeshProUGUI> _missionLabels = new();
+        private readonly List<UnityEngine.UI.Image> _aedIcons = new();
+        private TextMeshProUGUI _escapeElevatorLabel;
         private readonly StringVariable _pdaKey = new();
         private int _floor;
         private int _floorCount = 1;
@@ -177,6 +182,8 @@ namespace FactoryEscape.UI
                     _missions
                 );
                 ShowMissionNumbers();
+                ShowEscapeElevator(source);
+                ShowDefibrillators(source);
             }
             if (_missionPanel != null)
             {
@@ -201,6 +208,51 @@ namespace FactoryEscape.UI
             }
             _emptyMap.gameObject.SetActive(!missionPage && !hasRooms);
             _syncStatus.gameObject.SetActive(!missionPage && Time.unscaledTime < _syncUntil);
+        }
+
+        private void ShowDefibrillators(PdaMapSource source)
+        {
+            int count = 0;
+            foreach (var station in source.Defibrillators)
+            {
+                if (_aedIcon == null || station == null || !station.IsSpawned)
+                {
+                    continue;
+                }
+                Vector3 position = station.transform.position;
+                int floor = Mathf.FloorToInt((position.y + 0.5f) / 9f);
+                var room = source.RoomAt(floor, position);
+                if (floor != _floor || room == null || !room.Explored)
+                {
+                    continue;
+                }
+                if (count == _aedIcons.Count)
+                {
+                    var iconObject = new GameObject(
+                        "AedMapIcon",
+                        typeof(RectTransform),
+                        typeof(CanvasRenderer),
+                        typeof(UnityEngine.UI.Image)
+                    );
+                    iconObject.layer = _map.gameObject.layer;
+                    iconObject.transform.SetParent(_map.transform, false);
+                    var image = iconObject.GetComponent<UnityEngine.UI.Image>();
+                    image.sprite = _aedIcon;
+                    image.preserveAspect = true;
+                    image.raycastTarget = false;
+                    image.rectTransform.sizeDelta = Vector2.one * 44f;
+                    _aedIcons.Add(image);
+                }
+                var icon = _aedIcons[count++];
+                icon.gameObject.SetActive(true);
+                icon.rectTransform.anchoredPosition = _map.Project(
+                    new Vector2(position.x, position.z)
+                );
+            }
+            for (int index = count; index < _aedIcons.Count; index++)
+            {
+                _aedIcons[index].gameObject.SetActive(false);
+            }
         }
 
         private void ReadMissions(PdaMapSource source)
@@ -279,12 +331,55 @@ namespace FactoryEscape.UI
                 label.color = marker.Completed
                     ? PdaMissionMarker.CompletedColor(labelColor)
                     : labelColor;
+                var placement = _map.MissionPlacement(marker);
                 label.rectTransform.anchoredPosition =
-                    _map.MissionPoint(marker.Position) + Vector2.down * 36f;
+                    placement.Position + placement.NumberOffset * placement.Scale;
+                label.rectTransform.localScale = Vector3.one * placement.Scale;
             }
             for (int index = count; index < _missionLabels.Count; index++)
             {
                 _missionLabels[index].gameObject.SetActive(false);
+            }
+        }
+
+        private void ShowEscapeElevator(PdaMapSource source)
+        {
+            if (_escapeElevatorLabel != null)
+            {
+                _escapeElevatorLabel.gameObject.SetActive(false);
+            }
+            if (_missionLabelTemplate == null)
+            {
+                return;
+            }
+            foreach (var room in source.Rooms)
+            {
+                if (room.Floor != _floor || !room.EscapeElevator || !_map.IsElevatorKnown(room))
+                {
+                    continue;
+                }
+                if (_escapeElevatorLabel == null)
+                {
+                    _escapeElevatorLabel = Instantiate(_missionLabelTemplate, _map.transform);
+                    _escapeElevatorLabel.name = "EscapeElevatorLabel";
+                    _escapeElevatorLabel.rectTransform.sizeDelta = new Vector2(104f, 44f);
+                    _escapeElevatorLabel.fontSize = 32f;
+                    _escapeElevatorLabel.fontStyle = FontStyles.Bold;
+                    _escapeElevatorLabel.alignment = TextAlignmentOptions.Center;
+                    _escapeElevatorLabel.enableAutoSizing = false;
+                }
+                _escapeElevatorLabel.gameObject.SetActive(true);
+                _escapeElevatorLabel.text = "EXIT";
+                _escapeElevatorLabel.color = PdaMapGraphic.EscapeColor;
+                // 언어 전환으로 글꼴 재질이 바뀌면 새 재질에도 외곽선을 적용한다.
+                var material = _escapeElevatorLabel.fontMaterial;
+                material.SetColor(ShaderUtilities.ID_OutlineColor, Color.black);
+                material.SetFloat(ShaderUtilities.ID_OutlineWidth, 0.15f);
+                _escapeElevatorLabel.UpdateMeshPadding();
+                _escapeElevatorLabel.rectTransform.anchoredPosition = _map.Project(
+                    room.Area.center
+                );
+                break;
             }
         }
 

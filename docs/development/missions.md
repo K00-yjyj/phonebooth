@@ -26,7 +26,7 @@ S15P31E107-373 [공중전화 협동 회선 수리](telephone-line-repair.md)는 
 | `Levels[n].MaxMissions` | 판마다 놓을 최대 미션 수 | 7 / 8 / 8 |
 | `Levels[n].EscapeTarget` | 탈출에 필요한 완료 수(로비 계약서에도 표시) | 4 / 6 / 8 |
 | `Missions` | 배치 후보 미션 목록(프리팹·가중치·판당 최대·최소 인원) | 일반 수리 1(최소 2인), 밸브 1(판당 2), 보안 코드 1(판당 1), 발전기 1(판당 1) |
-| `Info*` | 정보 교환형 공통: 통화 여유 20초, 이동 속도 3 m/s, 인원 계수 1.5/1.2/1.0/0.9, 실패 잠김 10초 | 기획서 값 |
+| `Info*` | 정보 교환형 공통: 통화 여유 40초(S15P31E107-443, 20초에서 늘림), 이동 속도 3 m/s, 인원 계수 2/1.5/1.3/1.2(1~4명, 1인은 S15P31E107-443에서 3→2), 실패 잠김 10초 | 기획서 값 |
 
 ## 일반 수리 (`RepairStation`)
 
@@ -37,7 +37,7 @@ S15P31E107-373 [공중전화 협동 회선 수리](telephone-line-repair.md)는 
 
 ## 새 미션 만들기
 
-1. `Assets/_Project/Scripts/Missions/`에 `Mission`을 상속한 컴포넌트를 만든다. 조작만 구현하고, 성공하면 **서버에서** `Complete()`를 부른다. 판정·상태는 서버가 정하고 `NetworkVariable`로 동기화한다.
+1. `Assets/_Project/Scripts/Missions/`에 `Mission`을 상속한 컴포넌트를 만든다. 조작만 구현하고, 성공하면 **서버에서** `Complete()`를 부른다. 판정·상태는 서버가 정하고 `NetworkVariable`로 동기화한다. 서버 검증을 통과한 조작마다 `Credit(조작한 clientId)`를 불러야 그 사람의 미션 완료 수와 매치 로그 `by`에 들어간다(S15P31E107-433).
 2. 조작은 `IInteractable`(E)로 받는다. 여러 조작부가 있으면 조작부마다 충돌체와 `IInteractable` 컴포넌트를 붙이고(예: `ValveControl`), 전용 안내는 같은 오브젝트의 `InteractionHint`에 Frontend 한영 키를 넣는다. 공통 규칙은 [상호작용 문서](interaction-actions.md)를 따른다.
 3. 거리 판정은 `IsPlayerInRange`, 소음은 서버에서 `NoiseEvents.Emit`을 쓴다.
 4. 프리팹을 `Assets/_Project/Prefabs/Missions/`에 만든다. 루트에 `NetworkObject`와 미션 컴포넌트를 둔다. 뒤판(+Z)이 벽을 보고 앞(-Z)에서 조작하게 만든다(`SpawnMarkers.FacingAwayFromWall`).
@@ -71,6 +71,8 @@ public override bool AcceptsExtraSpot(Vector3 main, Vector3 candidate)
 1. `InfoText`(단말기에 보일 문자열)와 `ChangeInfo()`(서버에서 새 정보 고르기)를 구현한다.
 2. 조작 가능 조건은 `CanUseBase(player)`에 미션 조건을 더한다. 서버 판정에서 맞으면 `Complete()`, 틀리면 `Fail()`을 부른다. 매 프레임 처리는 `OnUpdate()`를 재정의한다(`Update`는 부모가 쓴다).
 3. 프리팹 루트 미션 컴포넌트에 `Terminal Prefab`(`Prefabs/Missions/InfoTerminal`), `Lamp`, `Speaker`(AudioSource)를 연결한다. 미션 전용 외형이 필요하면 단말기 프리팹을 복사해 따로 연결하고 `DefaultNetworkPrefabs`에도 등록한다(밸브는 `InfoTerminalValve`).
+
+정보 교환형 미션 바로 옆(1.8~6 m, 같은 공간의 빈 벽)에는 항상 전화부스가 있다(S15P31E107-431). 미션 배치가 끝나면 서버가 `TimedMissionBooths.MoveNear`로 그 미션 근처에 부스가 없을 때 같은 층 부스 하나를 미션 옆 빈 벽으로 옮기고, `TelephoneSpawner`는 `MissionDirector.MissionsPlacedOnServer` 뒤에 스폰한다. 층당 부스 수와 다른 층 부스를 쓰는 배전반 규칙은 그대로다. 정보 교환형은 한 판 최대 3개라 한 층에 몰려도 층당 3대로 모두 덮는다.
 
 ### 짝 장치의 층 표시
 

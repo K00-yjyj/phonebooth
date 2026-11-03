@@ -1095,6 +1095,114 @@ MonoBehaviour:
     m_Key: interactionDropItem
     m_Metadata:
       m_Items: []
+  - m_Id: 6229016739717120
+    m_Key: pdaMissionTotal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6229016794243072
+    m_Key: hudMissionProgress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6407272526045184
+    m_Key: menuTutorial
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6407272643485696
+    m_Key: tutorialMove
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6407272643485697
+    m_Key: tutorialFlashlight
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6407272643485698
+    m_Key: tutorialMap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6407272643485699
+    m_Key: tutorialSprint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6407272643485700
+    m_Key: tutorialCrouch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6407272643485701
+    m_Key: tutorialNote
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6407272643485702
+    m_Key: tutorialPhone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6407272643485703
+    m_Key: tutorialCall
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6407272643485704
+    m_Key: tutorialMemo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6407272651874304
+    m_Key: tutorialWire
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6407272651874305
+    m_Key: tutorialShowcase
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6407272651874306
+    m_Key: tutorialShowValve
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6407272651874307
+    m_Key: tutorialShowKeypad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6407272651874308
+    m_Key: tutorialShowGenerator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6407272651874309
+    m_Key: tutorialShowRepair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6407272651874310
+    m_Key: tutorialVent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6407272651874311
+    m_Key: tutorialRun
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6407272651874312
+    m_Key: tutorialElevator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6429429491372032
+    m_Key: interactionInsertBattery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6429429608812544
+    m_Key: interactionStationNeedsBattery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6429429608812545
+    m_Key: interactionRevive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6429429608812546
+    m_Key: interactionPickupDefibrillator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6429429608812547
+    m_Key: defibStationTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6429429608812548
+    m_Key: defibStationGuide
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

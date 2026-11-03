@@ -61,6 +61,11 @@ namespace FactoryEscape.UI
             Connect(NetworkSession.StartHost);
         }
 
+        public void OnTutorialClicked()
+        {
+            Connect(FactoryEscape.Tutorial.TutorialSession.Start);
+        }
+
         public void OnJoinRoomClicked()
         {
             _joinCodePanel.SetActive(true);

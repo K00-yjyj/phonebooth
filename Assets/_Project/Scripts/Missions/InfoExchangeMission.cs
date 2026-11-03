@@ -118,6 +118,7 @@ namespace FactoryEscape.Missions
             _lockedUntil.Value = ServerNow + MissionDirector.Instance.Settings.InfoFailLockSeconds;
             NoiseEvents.Emit(NoiseType.Alarm, transform.position, Floor);
             PlayAlarmRpc();
+            ReportFailed();
         }
 
         // 오입력 경보가 울릴 때 모든 피어에서 발생한다. 안내 방송이 받는다.

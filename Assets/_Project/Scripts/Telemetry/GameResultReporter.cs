@@ -67,6 +67,13 @@ namespace FactoryEscape.Telemetry
                     json.Append(",\"missionsTarget\":").Append(missions.Target);
                 }
 
+                // 개인 기록(S15P31E107-439). 백엔드 GameResultRequest와 키 이름이 같다.
+                json.Append(",\"missionsDone\":").Append(result.MissionsDone);
+                json.Append(",\"hits\":").Append(result.Hits);
+                json.Append(",\"survivalSeconds\":").Append(result.SurvivalSeconds);
+                json.Append(",\"distance\":").Append(result.Distance);
+                json.Append(",\"callSeconds\":").Append(result.CallSeconds);
+
                 json.Append('}');
                 Post(settings.ResultUrl, settings.ResultKey, json.ToString());
                 return;
