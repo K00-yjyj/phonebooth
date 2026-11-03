@@ -14,6 +14,9 @@ namespace FactoryEscape.Missions
 
         [SerializeField]
         private int _index;
+
+        public bool IsSocketFor(SwitchboardPanel panel) => !_wire && _panel == panel;
+
         public InteractionInstruction Instruction
         {
             get

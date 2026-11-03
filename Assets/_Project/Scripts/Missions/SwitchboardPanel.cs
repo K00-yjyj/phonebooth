@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using FactoryEscape.Audio;
 using FactoryEscape.Player;
 using TMPro;
@@ -9,6 +10,8 @@ namespace FactoryEscape.Missions
 {
     public sealed class SwitchboardPanel : NetworkBehaviour
     {
+        private static readonly List<SwitchboardPanel> _panels = new();
+
         [SerializeField]
         private TMP_Text _status;
 
@@ -80,6 +83,63 @@ namespace FactoryEscape.Missions
         {
             _mission.Value = mission;
             _side.Value = side;
+        }
+
+        public override void OnNetworkSpawn()
+        {
+            _panels.Add(this);
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetSession()
+        {
+            _panels.Clear();
+        }
+
+        public static SwitchboardPanel FindHeldPanel(FirstPersonPlayerController player)
+        {
+            foreach (var panel in _panels)
+            {
+                if (panel.IsHolding(player))
+                {
+                    return panel;
+                }
+            }
+            return null;
+        }
+
+        public SwitchboardControl FindConnectionTarget(FirstPersonPlayerController player)
+        {
+            if (player.IsMoving || _releaseRequested || FirstPersonPlayerController.InputBlocked)
+            {
+                return null;
+            }
+            var target = player.FindInteractionCollider();
+            var control = target != null ? target.GetComponentInParent<SwitchboardControl>() : null;
+            return control != null && control.IsSocketFor(this) && control.CanInteract(player)
+                ? control
+                : null;
+        }
+
+        public void InteractHeld(FirstPersonPlayerController player)
+        {
+            if (!IsHolding(player) || _releaseRequested)
+            {
+                return;
+            }
+            var socket = player.IsMoving ? null : FindConnectionTarget(player);
+            if (socket != null)
+            {
+                socket.Interact(player);
+                return;
+            }
+            RequestRelease();
+        }
+
+        private void RequestRelease()
+        {
+            _releaseRequested = true;
+            ReleaseRpc();
         }
 
         public bool CanUse(FirstPersonPlayerController player, bool wire, int index)
@@ -363,12 +423,11 @@ namespace FactoryEscape.Missions
             if (
                 _holdingPlayer != null
                 && _holdingPlayer.IsOwner
-                && FirstPersonPlayerController.InputBlocked
+                && (FirstPersonPlayerController.InputBlocked || _holdingPlayer.IsMoving)
                 && !_releaseRequested
             )
             {
-                _releaseRequested = true;
-                ReleaseRpc();
+                RequestRelease();
             }
             float blend = _cablesInitialized ? 1f - Mathf.Exp(-18f * Time.deltaTime) : 1f;
             for (int wire = 0; wire < 4; wire++)
@@ -379,15 +438,14 @@ namespace FactoryEscape.Missions
                 Quaternion rotation = Quaternion.Euler(-90f, 0, wire * 4f - 8f);
                 if (socket > 0)
                 {
-                    rotation = Quaternion.identity;
-                    end =
-                        _plugs[wire]
-                            .parent.InverseTransformPoint(
-                                _controls[4 + socket - 1].transform.position
-                            )
-                        + Vector3.forward * 0.035f;
+                    var terminal = _controls[4 + socket - 1].transform;
+                    rotation = Quaternion.Inverse(_plugs[wire].parent.rotation) * terminal.rotation;
+                    end = _plugs[wire]
+                        .parent.InverseTransformPoint(
+                            terminal.TransformPoint(Vector3.forward * 0.01f)
+                        );
                 }
-                else if (wire == _heldWire.Value && _holdView != null)
+                else if (wire == _heldWire.Value && _holdView != null && !_releaseRequested)
                 {
                     end = _plugs[wire]
                         .parent.InverseTransformPoint(
@@ -399,14 +457,18 @@ namespace FactoryEscape.Missions
                         * Quaternion.Euler(12f, 18f, 0f);
                 }
                 var plug = _plugs[wire];
-                plug.localPosition = Vector3.Lerp(plug.localPosition, end, blend);
-                plug.localRotation = Quaternion.Slerp(plug.localRotation, rotation, blend);
+                plug.localPosition =
+                    socket > 0 ? end : Vector3.Lerp(plug.localPosition, end, blend);
+                plug.localRotation =
+                    socket > 0 ? rotation : Quaternion.Slerp(plug.localRotation, rotation, blend);
                 _frayedEnds[wire].SetActive(socket == 0);
                 Vector3 cableEnd =
                     plug.localPosition + plug.localRotation * Vector3.forward * 0.045f;
-                Vector3 bendStart = start + new Vector3(-0.02f, -0.14f, 0.10f);
+                // Keep crossing connected cables at separate depths.
+                float depth = 0.10f + (socket > 0 ? wire * 0.045f : 0f);
+                Vector3 bendStart = start + new Vector3(-0.02f, -0.14f, depth);
                 Vector3 bendEnd =
-                    cableEnd + plug.localRotation * Vector3.forward * 0.10f + Vector3.down * 0.10f;
+                    cableEnd + plug.localRotation * Vector3.forward * depth + Vector3.down * 0.10f;
                 for (int point = 0; point < _wires[wire].positionCount; point++)
                 {
                     float t = point / (float)(_wires[wire].positionCount - 1);
@@ -426,8 +488,10 @@ namespace FactoryEscape.Missions
 
         public override void OnNetworkDespawn()
         {
+            _panels.Remove(this);
             _holdingPlayer = null;
             _holdView = null;
+            _releaseRequested = false;
             _cablesInitialized = false;
         }
     }

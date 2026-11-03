@@ -66,8 +66,8 @@ namespace FactoryEscape.Missions.Editor
                     break;
                 case "SwitchboardMission":
                 case "SwitchboardRemote":
-                    headerPosition = new Vector3(-.68f, 1.92f, -.256f);
-                    floorPosition = new Vector3(-.68f, 1.74f, -.256f);
+                    headerPosition = new Vector3(-.91f, 1.92f, -.256f);
+                    floorPosition = new Vector3(-.91f, 1.74f, -.256f);
                     ink = new Color(.29f, .12f, .075f);
                     break;
                 case "ValveStation":

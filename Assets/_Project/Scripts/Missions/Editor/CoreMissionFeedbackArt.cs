@@ -71,15 +71,15 @@ namespace FactoryEscape.Missions.Editor
         private static void Cabinet(string title, float centerY = 1.45f, float height = 1.74f)
         {
             ReferenceServices("switchboard");
-            HousingBox("Steel cabinet rim", V(0, centerY, .19f), V(1.10f, height, .24f), _rust);
+            HousingBox("Steel cabinet rim", V(0, centerY, .19f), V(1.42f, height, .24f), _rust);
             HousingBox(
                 "Olive cabinet front",
                 V(0, centerY, .32f),
-                V(1.03f, height - .07f, .04f),
+                V(1.35f, height - .07f, .04f),
                 _olive
             );
-            Corners(V(0, centerY, .35f), .95f, height - .15f);
-            Plate(title, V(0, centerY + height * .5f + .03f, .34f), .83f, .12f);
+            Corners(V(0, centerY, .35f), 1.27f, height - .15f);
+            Plate(title, V(0, centerY + height * .5f + .03f, .34f), 1.15f, .12f);
         }
 
         private static void HousingBox(
@@ -265,23 +265,23 @@ namespace FactoryEscape.Missions.Editor
 
         private static void SwitchboardFeedbackArt()
         {
-            Cabinet("SWITCHBOARD", 1.47f, 1.55f);
-            Box("Status bezel", V(0, 2.04f, .37f), V(.60f, .13f, .045f), _steel);
-            Box("Status glass", V(0, 2.04f, .40f), V(.55f, .09f, .02f), _rubber);
-            FeedbackText("CONNECTING", V(0, 2.04f, .418f), .53f, .085f, new Color(1f, .62f, .14f));
-            Box("Patch panel", V(0, 1.38f, .37f), V(.86f, 1.03f, .035f), _rubber);
+            Cabinet("SWITCHBOARD", 1.39f, 1.95f);
+            Box("Status bezel", V(0, 2.20f, .37f), V(.74f, .13f, .045f), _steel);
+            Box("Status glass", V(0, 2.20f, .40f), V(.69f, .09f, .02f), _rubber);
+            FeedbackText("CONNECTING", V(0, 2.20f, .418f), .67f, .085f, new Color(1f, .62f, .14f));
+            Box("Patch panel", V(0, 1.355f, .37f), V(1.20f, 1.38f, .035f), _rubber);
             ReferenceFrame(
                 "Patch panel brass bezel",
-                V(0, 1.38f, .398f),
-                new Vector2(.88f, 1.06f),
+                V(0, 1.355f, .398f),
+                new Vector2(1.22f, 1.41f),
                 .016f,
                 _steel
             );
-            Corners(V(0, 1.38f, .416f), .81f, .99f);
-            Disk("Feedback moving switchboard lamp", V(-.46f, 2.14f, .37f), .065f, .035f, _amber);
+            Corners(V(0, 1.355f, .416f), 1.15f, 1.33f);
+            Disk("Feedback moving switchboard lamp", V(-.58f, 2.27f, .37f), .065f, .035f, _amber);
             for (int wire = 0; wire < 4; wire++)
             {
-                var anchor = V(.24f, 1.76f - wire * .205f, .42f);
+                var anchor = V(.34f, 1.82f - wire * .30f, .42f);
                 Disk("Fixed cable collar " + wire, anchor, .12f, .04f, _rust);
                 Disk(
                     "Fixed coloured cable boot " + wire,
@@ -290,10 +290,10 @@ namespace FactoryEscape.Missions.Editor
                     .06f,
                     Mat("Cable insulation " + wire, CableColor(wire))
                 );
-                ShapeMark(wire, V(.36f, anchor.y, .416f));
+                ShapeMark(wire, V(.49f, anchor.y, .416f));
                 FeedbackText(
                     "Wire " + wire,
-                    V(.25f, anchor.y - .083f, .425f),
+                    V(.34f, anchor.y - .083f, .425f),
                     .28f,
                     .065f,
                     new Color(.76f, .70f, .54f)
@@ -303,7 +303,7 @@ namespace FactoryEscape.Missions.Editor
                 anchorObject.localPosition = anchor + V(0, 0, .03f);
                 var plug = Assembly(
                     "Feedback moving loose end " + wire,
-                    V(-.08f + wire * .025f, 1.24f - wire * .17f, .52f + wire * .008f),
+                    V(.12f, anchor.y - .17f, .54f),
                     () =>
                     {
                         var insulation = Mat("Cable insulation " + wire, CableColor(wire));
@@ -362,17 +362,18 @@ namespace FactoryEscape.Missions.Editor
                 socketVoid.SetFloat("_Metallic", 0f);
                 socketVoid.SetFloat("_Smoothness", 0f);
                 Disk("Port recess " + port, p + V(0, 0, .029f), .065f, .012f, socketVoid);
-                FeedbackText(
+                var number = FeedbackText(
                     (port + 1).ToString(),
-                    p + V(-.115f, 0, .04f),
-                    .09f,
+                    p + V(-.12f, 0, .03f),
+                    .10f,
                     .10f,
                     new Color(.76f, .70f, .54f)
                 );
+                number.alignment = TextAlignmentOptions.MidlineGeoAligned;
             }
         }
 
-        private static Vector3 SocketPosition(int port) => V(-.25f, 1.78f - port * .157f, .42f);
+        private static Vector3 SocketPosition(int port) => V(-.34f, 1.92f - port * .225f, .42f);
 
         private static Color CableColor(int wire) =>
             wire switch
@@ -443,11 +444,12 @@ namespace FactoryEscape.Missions.Editor
                 int number = wire ? index : index - 4;
                 var go = Control(
                     "Patch control " + index,
-                    wire ? Vector3.zero : SocketPosition(number) + V(0, 0, .04f),
+                    wire ? Vector3.zero : SocketPosition(number) + V(0, 0, .03f),
                     V(.13f, .13f, .11f)
                 );
                 if (wire)
                 {
+                    go.GetComponent<Collider>().isTrigger = true;
                     plugs[number] = Find("Feedback moving loose end " + number);
                     go.transform.SetParent(plugs[number], false);
                     anchors[number] = Find("Wire anchor " + number);
@@ -478,7 +480,7 @@ namespace FactoryEscape.Missions.Editor
                 "_warningClip",
                 AssetDatabase.LoadAssetAtPath<AudioClip>(FeedbackAudio + "/SharpWarning.wav")
             );
-            BodyCollider(prefab, V(0, 1.47f, -.21f), V(1.10f, 1.55f, .24f));
+            BodyCollider(prefab, V(0, 1.39f, -.21f), V(1.42f, 1.95f, .24f));
         }
 
         private static void FeedbackStrings()

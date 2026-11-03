@@ -1,5 +1,6 @@
 using System.Collections;
 using FactoryEscape.Audio;
+using FactoryEscape.Missions;
 using FactoryEscape.Monster;
 using FactoryEscape.Networking;
 using FactoryEscape.UI;
@@ -1092,6 +1093,13 @@ namespace FactoryEscape.Player
 
         public bool TryInteract()
         {
+            var heldPanel = SwitchboardPanel.FindHeldPanel(this);
+            if (heldPanel != null)
+            {
+                heldPanel.InteractHeld(this);
+                return true;
+            }
+
             PlayerHealth nearbyCorpse = FindNearbyCorpse();
             if (nearbyCorpse != null)
             {
@@ -1262,7 +1270,9 @@ namespace FactoryEscape.Player
 
         public bool HasInteractionTarget()
         {
-            return FindNearbyCorpse() != null || FindInteractable() != null;
+            return SwitchboardPanel.FindHeldPanel(this) != null
+                || FindNearbyCorpse() != null
+                || FindInteractable() != null;
         }
 
         public Collider FindInteractionCollider()
