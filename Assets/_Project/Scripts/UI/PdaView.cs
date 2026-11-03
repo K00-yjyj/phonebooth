@@ -281,8 +281,11 @@ namespace FactoryEscape.UI
                 label.color = marker.Completed
                     ? PdaMissionMarker.CompletedColor(labelColor)
                     : labelColor;
+                var placement = _map.MissionPlacement(marker);
                 label.rectTransform.anchoredPosition =
-                    _map.MissionPoint(marker.Position) + Vector2.down * 36f;
+                    placement.Position
+                    + Vector2.down * (PdaMapGraphic.MissionNumberOffset * placement.Scale);
+                label.rectTransform.localScale = Vector3.one * placement.Scale;
             }
             for (int index = count; index < _missionLabels.Count; index++)
             {

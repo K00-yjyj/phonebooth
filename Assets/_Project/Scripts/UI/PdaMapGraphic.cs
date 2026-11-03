@@ -16,6 +16,20 @@ namespace FactoryEscape.UI
         public bool Repair;
     }
 
+    public readonly struct PdaMapMarkerPlacement
+    {
+        public readonly Vector2 Position;
+        public readonly float Scale;
+        public readonly Rect Bounds;
+
+        public PdaMapMarkerPlacement(Vector2 position, float scale, Rect bounds)
+        {
+            Position = position;
+            Scale = scale;
+            Bounds = bounds;
+        }
+    }
+
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class PdaMapGraphic : UnityEngine.UI.MaskableGraphic
     {
@@ -23,11 +37,18 @@ namespace FactoryEscape.UI
         private static readonly Color _amber = new Color(1f, 0.78f, 0.28f);
         private static readonly Color _red = new Color(1f, 0.24f, 0.18f);
         private static readonly Color _orange = new Color32(255, 150, 60, 255);
+        private static readonly Rect _boothFootprint = new Rect(-19f, -19f, 38f, 38f);
+        private static readonly Rect _missionFootprint = new Rect(-38f, -70f, 76f, 98f);
+        internal const float MissionNumberOffset = 51f;
         internal static Color EscapeColor => new Color32(255, 64, 48, 255);
         private PdaMapSource _source;
         private IReadOnlyList<PdaBoothMarker> _booths;
         private IReadOnlyList<PdaMissionMarker> _missions;
-        private readonly List<Vector2> _missionPoints = new();
+        private readonly List<PdaMapMarkerPlacement> _boothPlacements = new();
+        private readonly List<PdaMapMarkerPlacement> _missionPlacements = new();
+        private readonly List<Rect> _occupied = new();
+        private readonly List<float> _candidateX = new();
+        private readonly List<float> _candidateY = new();
         private int _floor;
         private Vector3 _playerPosition;
         private Vector3 _playerForward;
@@ -56,7 +77,7 @@ namespace FactoryEscape.UI
             _playerFloor = playerFloor;
             _located = located;
             FindBounds();
-            PlaceMissionMarkers();
+            PlaceMarkers();
             SetVerticesDirty();
         }
 
@@ -65,84 +86,219 @@ namespace FactoryEscape.UI
             return rectTransform.rect.center + (position - _world.center) * _scale;
         }
 
-        public Vector2 MissionPoint(Vector3 position)
+        public Vector2 Project(Vector3 position)
+        {
+            return Project(new Vector2(position.x, position.z));
+        }
+
+        public PdaMapMarkerPlacement BoothPlacement(PdaBoothMarker booth)
+        {
+            for (int index = 0; _booths != null && index < _booths.Count; index++)
+            {
+                if (_booths[index] == booth)
+                {
+                    return _boothPlacements[index];
+                }
+            }
+            return default;
+        }
+
+        public PdaMapMarkerPlacement MissionPlacement(PdaMissionMarker marker)
         {
             for (int index = 0; _missions != null && index < _missions.Count; index++)
             {
-                if (_missions[index].Floor == _floor && _missions[index].Position == position)
+                var mission = _missions[index];
+                if (
+                    mission.Floor == marker.Floor
+                    && mission.Number == marker.Number
+                    && mission.Position == marker.Position
+                )
                 {
-                    return _missionPoints[index];
+                    return _missionPlacements[index];
                 }
             }
-            return ClampMissionPoint(Project(new Vector2(position.x, position.z)));
+            return default;
         }
 
-        private Vector2 ClampMissionPoint(Vector2 point)
+        private void PlaceMarkers()
         {
-            Rect bounds = rectTransform.rect;
-            point.x = Mathf.Clamp(point.x, bounds.xMin + 38f, bounds.xMax - 38f);
-            point.y = Mathf.Clamp(point.y, bounds.yMin + 60f, bounds.yMax - 36f);
-            return point;
-        }
-
-        private void PlaceMissionMarkers()
-        {
-            _missionPoints.Clear();
-            if (_missions == null)
+            _occupied.Clear();
+            _boothPlacements.Clear();
+            _missionPlacements.Clear();
+            if (_booths != null)
             {
-                return;
-            }
-            for (int index = 0; index < _missions.Count; index++)
-            {
-                var mission = _missions[index];
-                Vector2 anchor = Project(new Vector2(mission.Position.x, mission.Position.z));
-                Vector2 point = ClampMissionPoint(anchor);
-                if (mission.Floor == _floor)
+                foreach (var booth in _booths)
                 {
-                    for (int attempt = 0; attempt < 25; attempt++)
+                    _boothPlacements.Add(
+                        Known(booth) ? PlaceMarker(booth.Position, _boothFootprint) : default
+                    );
+                }
+            }
+            if (_missions != null)
+            {
+                foreach (var mission in _missions)
+                {
+                    // Includes the 76x38 number label, with a gap below the circular icon.
+                    _missionPlacements.Add(
+                        mission.Floor == _floor
+                            ? PlaceMarker(mission.Position, _missionFootprint)
+                            : default
+                    );
+                }
+            }
+        }
+
+        private PdaMapMarkerPlacement PlaceMarker(Vector3 position, Rect footprint)
+        {
+            Vector2 anchor = Project(position);
+            var room = _source.RoomAt(_floor, position);
+            Vector2 target = anchor;
+            bool besidePhone = false;
+            float nearestPhone = 6f * 6f;
+            if (footprint == _missionFootprint && _booths != null)
+            {
+                for (int index = 0; index < _booths.Count; index++)
+                {
+                    var booth = _booths[index];
+                    float distance = (booth.Position - position).sqrMagnitude;
+                    if (
+                        Known(booth)
+                        && _source.RoomAt(_floor, booth.Position) == room
+                        && distance < nearestPhone
+                    )
                     {
-                        Vector2 offset = Vector2.zero;
-                        if (attempt > 0)
-                        {
-                            float angle = (attempt - 1) % 8 * Mathf.PI / 4f;
-                            float radius = ((attempt - 1) / 8 + 1) * 72f;
-                            offset = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
-                        }
-                        point = ClampMissionPoint(anchor + offset);
+                        target = _boothPlacements[index].Position;
+                        nearestPhone = distance;
+                        besidePhone = true;
+                    }
+                }
+            }
+            Rect area =
+                room != null
+                    ? Rect.MinMaxRect(
+                        Project(room.Area.min).x,
+                        Project(room.Area.min).y,
+                        Project(room.Area.max).x,
+                        Project(room.Area.max).y
+                    )
+                    : rectTransform.rect;
+            const float WallPadding = 4f;
+            float markerArea = 0f;
+            Vector2 largest = footprint.size;
+            if (_booths != null)
+            {
+                foreach (var booth in _booths)
+                {
+                    if (Known(booth) && _source.RoomAt(_floor, booth.Position) == room)
+                    {
+                        markerArea += _boothFootprint.width * _boothFootprint.height;
+                        largest = Vector2.Max(largest, _boothFootprint.size);
+                    }
+                }
+            }
+            if (_missions != null)
+            {
+                foreach (var mission in _missions)
+                {
+                    if (mission.Floor == _floor && _source.RoomAt(_floor, mission.Position) == room)
+                    {
+                        markerArea += _missionFootprint.width * _missionFootprint.height;
+                        largest = Vector2.Max(largest, _missionFootprint.size);
+                    }
+                }
+            }
+            Vector2 available = area.size - Vector2.one * (WallPadding * 2f);
+            // Budget room for the whole group before placing the first icon.
+            float scale = Mathf.Min(
+                1f,
+                available.x / largest.x * 0.9f,
+                available.y / largest.y * 0.9f,
+                Mathf.Sqrt(available.x * available.y / Mathf.Max(markerArea, 1f)) * 0.8f
+            );
+            Vector2 point = anchor;
+            Rect occupied = default;
+            for (int attempt = 0; attempt < 32; attempt++, scale *= 0.85f)
+            {
+                var offsets = new Rect(footprint.position * scale, footprint.size * scale);
+                var centers = Rect.MinMaxRect(
+                    area.xMin + WallPadding - offsets.xMin,
+                    area.yMin + WallPadding - offsets.yMin,
+                    area.xMax - WallPadding - offsets.xMax,
+                    area.yMax - WallPadding - offsets.yMax
+                );
+                Vector2 preferred = new Vector2(
+                    Mathf.Clamp(target.x, centers.xMin, centers.xMax),
+                    Mathf.Clamp(target.y, centers.yMin, centers.yMax)
+                );
+                _candidateX.Clear();
+                _candidateY.Clear();
+                _candidateX.Add(preferred.x);
+                _candidateX.Add(centers.xMin);
+                _candidateX.Add(centers.xMax);
+                _candidateY.Add(preferred.y);
+                _candidateY.Add(centers.yMin);
+                _candidateY.Add(centers.yMax);
+                float gap = 4f * scale;
+                foreach (var other in _occupied)
+                {
+                    if (!area.Overlaps(other))
+                    {
+                        continue;
+                    }
+                    _candidateX.Add(
+                        Mathf.Clamp(other.xMin - gap - offsets.xMax, centers.xMin, centers.xMax)
+                    );
+                    _candidateX.Add(
+                        Mathf.Clamp(other.xMax + gap - offsets.xMin, centers.xMin, centers.xMax)
+                    );
+                    _candidateY.Add(
+                        Mathf.Clamp(other.yMin - gap - offsets.yMax, centers.yMin, centers.yMax)
+                    );
+                    _candidateY.Add(
+                        Mathf.Clamp(other.yMax + gap - offsets.yMin, centers.yMin, centers.yMax)
+                    );
+                }
+                float bestDistance = float.PositiveInfinity;
+                foreach (float x in _candidateX)
+                {
+                    foreach (float y in _candidateY)
+                    {
+                        var candidate = new Vector2(x, y);
+                        var bounds = new Rect(candidate + offsets.position, offsets.size);
+                        var clearance = new Rect(
+                            bounds.position - Vector2.one * gap,
+                            bounds.size + Vector2.one * gap * 2f
+                        );
                         bool overlaps = false;
-                        for (int other = 0; other < index; other++)
+                        foreach (var other in _occupied)
                         {
-                            if (
-                                _missions[other].Floor == _floor
-                                && (point - _missionPoints[other]).sqrMagnitude < 68f * 68f
-                            )
+                            if (clearance.Overlaps(other))
                             {
                                 overlaps = true;
                                 break;
                             }
                         }
-                        if (!overlaps && _booths != null)
+                        Vector2 delta = candidate - target;
+                        float distance = delta.sqrMagnitude;
+                        if (besidePhone)
                         {
-                            foreach (var booth in _booths)
-                            {
-                                Vector2 phone =
-                                    Project(new Vector2(booth.Position.x, booth.Position.z))
-                                    + Vector2.left * 28f;
-                                if (Known(booth) && (point - phone).sqrMagnitude < 54f * 54f)
-                                {
-                                    overlaps = true;
-                                    break;
-                                }
-                            }
+                            distance += delta.y * delta.y * 8f;
                         }
-                        if (!overlaps)
+                        if (!overlaps && distance < bestDistance)
                         {
-                            break;
+                            bestDistance = distance;
+                            point = candidate;
+                            occupied = bounds;
                         }
                     }
                 }
-                _missionPoints.Add(point);
+                if (!float.IsPositiveInfinity(bestDistance))
+                {
+                    _occupied.Add(occupied);
+                    return new PdaMapMarkerPlacement(point, scale, occupied);
+                }
             }
+            return new PdaMapMarkerPlacement(anchor, 0f, default);
         }
 
         protected override void OnPopulateMesh(UnityEngine.UI.VertexHelper mesh)
@@ -233,23 +389,17 @@ namespace FactoryEscape.UI
 
             if (_missions != null)
             {
-                foreach (var mission in _missions)
+                for (int index = 0; index < _missions.Count; index++)
                 {
+                    var mission = _missions[index];
+                    var placement = _missionPlacements[index];
                     if (mission.Floor == _floor)
                     {
-                        Vector2 anchor = Project(
-                            new Vector2(mission.Position.x, mission.Position.z)
-                        );
-                        Vector2 point = MissionPoint(mission.Position);
-                        if ((point - anchor).sqrMagnitude > 4f)
-                        {
-                            Line(mesh, anchor, point, new Color(0.33f, 1f, 0.63f, 0.55f), 1f);
-                        }
                         PdaMissionIcon.Draw(
                             mesh,
                             mission.Kind,
-                            point,
-                            20f,
+                            placement.Position,
+                            20f * placement.Scale,
                             mission.Completed,
                             true,
                             false
@@ -263,16 +413,16 @@ namespace FactoryEscape.UI
                 return;
             }
 
-            foreach (var booth in _booths)
+            for (int index = 0; index < _booths.Count; index++)
             {
+                var booth = _booths[index];
                 if (!Known(booth))
                 {
                     continue;
                 }
 
-                Vector2 center =
-                    Project(new Vector2(booth.Position.x, booth.Position.z))
-                    + new Vector2(-28f, 0f);
+                var placement = _boothPlacements[index];
+                Vector2 center = placement.Position;
                 // 걸 수 있는 부스는 주황, 누가 쓰거나 통화 중이면 빨강, 내가 든 부스는 노랑.
                 Color tint = booth.State == BoothState.Idle ? _orange : _red;
                 if (booth.Mine)
@@ -289,7 +439,20 @@ namespace FactoryEscape.UI
                     tint.a = Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.45f ? 1f : 0.28f;
                 }
 
+                int firstVertex = mesh.currentVertCount;
                 DrawTelephone(mesh, center, tint);
+                for (
+                    int vertexIndex = firstVertex;
+                    vertexIndex < mesh.currentVertCount;
+                    vertexIndex++
+                )
+                {
+                    var vertex = new UIVertex();
+                    mesh.PopulateUIVertex(ref vertex, vertexIndex);
+                    vertex.position =
+                        (Vector3)center + (vertex.position - (Vector3)center) * placement.Scale;
+                    mesh.SetUIVertex(vertex, vertexIndex);
+                }
             }
             if (_located && _playerFloor == _floor)
             {
