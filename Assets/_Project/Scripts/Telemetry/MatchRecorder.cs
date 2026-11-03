@@ -23,7 +23,7 @@ namespace FactoryEscape.Telemetry
     // 닉네임·클라이언트 ID·음성은 남기지 않는다. 플레이어는 로비 자리 번호(p0~p3)로만 구분한다.
     public sealed class MatchRecorder : MonoBehaviour
     {
-        private const int SchemaVersion = 3;
+        private const int SchemaVersion = 4;
         private const string MonsterId = "m";
         private const float TileSize = 6f;
         private const float FloorHeight = 9f;
@@ -54,6 +54,11 @@ namespace FactoryEscape.Telemetry
         private float _startTime;
         private float _nextSample;
         private float _nextFlush;
+        private float _perfSince;
+        private int _perfFrames;
+        private MonsterTarget _lastVisible;
+        private readonly Dictionary<MonsterWaypoint, string> _waypointIds =
+            new Dictionary<MonsterWaypoint, string>();
         private MonsterState _lastState;
         private bool _ended;
 
@@ -63,6 +68,8 @@ namespace FactoryEscape.Telemetry
             public ulong ClientId = ulong.MaxValue;
             public PlayerHealth Health;
             public bool WasAlive = true;
+            public int Hits;
+            public ulong Dragger = ulong.MaxValue;
         }
 
         private sealed class BoothTrack
@@ -116,6 +123,7 @@ namespace FactoryEscape.Telemetry
             WriteLayout();
             Subscribe();
             _nextFlush = Time.time + _settings.FlushSeconds;
+            _perfSince = Time.realtimeSinceStartup;
         }
 
         private void WriteHeader(int seed)
@@ -129,6 +137,10 @@ namespace FactoryEscape.Telemetry
             AppendNumber("players", MonsterTarget.Active.Count);
             AppendNumber("difficulty", _missions != null ? _missions.Difficulty : -1);
             AppendText("monsterMode", _monster.UsesLearnedRoomChoice ? "Learned" : "Heuristic");
+
+            // 성공해서 이어지는 단계들은 같은 runId를 가진다. round는 이번 게임에서 이미 성공한 단계 수.
+            AppendText("runId", RoundContinuation.RunId);
+            AppendNumber("round", RoundContinuation.CompletedRounds);
             EndLine();
         }
 
@@ -285,6 +297,12 @@ namespace FactoryEscape.Telemetry
                 _mimic.Mimicked += OnMimicked;
             }
 
+            _monster.PatrolChosen += OnPatrolChosen;
+            if (_elevator != null)
+            {
+                _elevator.RequestAccepted += OnElevatorRequest;
+            }
+
             Mission.Touched += OnMissionTouched;
             Mission.Failed += OnMissionFailed;
             ItemPickup.PickedUp += OnPickedUp;
@@ -323,6 +341,16 @@ namespace FactoryEscape.Telemetry
                 _mimic.Mimicked -= OnMimicked;
             }
 
+            if (_monster != null)
+            {
+                _monster.PatrolChosen -= OnPatrolChosen;
+            }
+
+            if (_elevator != null)
+            {
+                _elevator.RequestAccepted -= OnElevatorRequest;
+            }
+
             Mission.Touched -= OnMissionTouched;
             Mission.Failed -= OnMissionFailed;
             ItemPickup.PickedUp -= OnPickedUp;
@@ -356,6 +384,8 @@ namespace FactoryEscape.Telemetry
             RecordNewFixtures();
             RecordBoothChanges();
             RecordInfoChanges();
+            RecordVisibility();
+            _perfFrames++;
 
             if (Time.time >= _nextSample)
             {
@@ -369,6 +399,7 @@ namespace FactoryEscape.Telemetry
             if (Time.time >= _nextFlush)
             {
                 _nextFlush = Time.time + _settings.FlushSeconds;
+                RecordPerformance();
                 Flush();
             }
         }
@@ -389,6 +420,7 @@ namespace FactoryEscape.Telemetry
                 }
 
                 track.WasAlive = alive;
+                RecordHealthChanges(track, alive);
                 BeginPosition(track.Id, target.transform);
                 AppendNumber("alive", alive ? 1 : 0);
                 AppendNumber("light", target.IsFlashlightOn ? 1 : 0);
@@ -555,6 +587,168 @@ namespace FactoryEscape.Telemetry
             BeginEvent("pickup");
             AppendText("who", SeatOf(clientId));
             AppendText("item", _itemNames[(int)kind]);
+            EndLine();
+        }
+
+        // 피격 수가 살아 있는 동안 줄면 회복 아이템을 쓴 것이다. 시체는 누가 끌기 시작하고 놓는지 남긴다.
+        private void RecordHealthChanges(Track track, bool alive)
+        {
+            var health = track.Health;
+            if (health == null)
+            {
+                return;
+            }
+
+            if (alive && health.Hits < track.Hits)
+            {
+                BeginEvent("heal");
+                AppendText("who", track.Id);
+                EndLine();
+            }
+
+            track.Hits = health.Hits;
+            ulong dragger = health.DraggerClientId;
+            if (dragger == track.Dragger)
+            {
+                return;
+            }
+
+            BeginEvent(dragger == ulong.MaxValue ? "drop" : "drag");
+            AppendText("who", track.Id);
+            AppendText("by", SeatOf(dragger == ulong.MaxValue ? track.Dragger : dragger));
+            EndLine();
+            track.Dragger = dragger;
+        }
+
+        // 시야는 매 프레임 바뀔 수 있어 보인 대상이 바뀐 순간만 남긴다.
+        private void RecordVisibility()
+        {
+            if (_vision == null || _vision.Visible == _lastVisible)
+            {
+                return;
+            }
+
+            if (_lastVisible != null)
+            {
+                BeginEvent("unseen");
+                AppendText("who", TrackOf(_lastVisible).Id);
+                EndLine();
+            }
+
+            _lastVisible = _vision.Visible;
+            if (_lastVisible != null)
+            {
+                BeginEvent("seen");
+                AppendText("who", TrackOf(_lastVisible).Id);
+                AppendNumber("dist", Mathf.RoundToInt(_vision.VisibleDistance * 100f));
+                EndLine();
+            }
+        }
+
+        // flush 간격마다 호스트 평균 FPS와 플레이어별 왕복 지연(ms). 호스트 자신은 0이라 빼고 쓴다.
+        private void RecordPerformance()
+        {
+            float now = Time.realtimeSinceStartup;
+            float elapsed = now - _perfSince;
+            if (elapsed <= 0f)
+            {
+                return;
+            }
+
+            BeginEvent("perf");
+            AppendNumber("fps", Mathf.RoundToInt(_perfFrames / elapsed));
+            _perfFrames = 0;
+            _perfSince = now;
+            var network = NetworkManager.Singleton;
+            if (network != null && network.IsServer)
+            {
+                _lines.Append(",\"rtt\":{");
+                bool first = true;
+                foreach (ulong clientId in network.ConnectedClientsIds)
+                {
+                    if (clientId == network.LocalClientId)
+                    {
+                        continue;
+                    }
+
+                    if (!first)
+                    {
+                        _lines.Append(',');
+                    }
+
+                    first = false;
+                    _lines.Append('"').Append(SeatOf(clientId)).Append("\":");
+                    AppendInt((int)network.NetworkConfig.NetworkTransport.GetCurrentRtt(clientId));
+                }
+
+                _lines.Append('}');
+            }
+
+            EndLine();
+        }
+
+        // 순찰 지점은 이름이 모두 같아 처음 나올 때 ID와 위치를 한 번 남기고, 결정에는 ID만 쓴다.
+        private string WaypointId(MonsterWaypoint waypoint)
+        {
+            if (waypoint == null)
+            {
+                return "w?";
+            }
+
+            if (!_waypointIds.TryGetValue(waypoint, out string id))
+            {
+                id = "w" + _waypointIds.Count;
+                _waypointIds.Add(waypoint, id);
+                BeginEvent("waypoint");
+                AppendText("id", id);
+                AppendPosition(waypoint.Position);
+                EndLine();
+            }
+
+            return id;
+        }
+
+        private void OnPatrolChosen(string mode, PatrolChoice choice)
+        {
+            // 후보·고른 방의 ID를 먼저 정해 waypoint 줄이 patrol 줄보다 앞에 오게 한다.
+            var options = _monster.PatrolCandidates;
+            for (int i = 0; i < options.Count; i++)
+            {
+                WaypointId(options[i]);
+            }
+
+            string room = WaypointId(choice.Room);
+            BeginEvent("patrol");
+            AppendText("mode", mode);
+            AppendText("room", room);
+            AppendNumber("ambush", Mathf.RoundToInt(choice.AmbushSeconds * 1000f));
+            AppendNumber("mimic", choice.MimicVoice ? 1 : 0);
+            AppendText("vent", choice.Vent.ToString());
+            _lines.Append(",\"options\":[");
+            for (int i = 0; i < options.Count; i++)
+            {
+                if (i > 0)
+                {
+                    _lines.Append(',');
+                }
+
+                _lines.Append('"').Append(_waypointIds[options[i]]).Append('"');
+            }
+
+            _lines.Append(']');
+            EndLine();
+        }
+
+        private void OnElevatorRequest(string kind, ulong clientId, int floor)
+        {
+            BeginEvent("elevator");
+            AppendText("kind", kind);
+            AppendText("who", SeatOf(clientId));
+            if (floor >= 0)
+            {
+                AppendNumber("floor", floor);
+            }
+
             EndLine();
         }
 
@@ -771,6 +965,11 @@ namespace FactoryEscape.Telemetry
                 {
                     track.ClientId = networkObject.OwnerClientId;
                     _seatOfClient[track.ClientId] = track.Id;
+                }
+
+                if (track.Health != null)
+                {
+                    track.Hits = track.Health.Hits;
                 }
 
                 _tracks.Add(target, track);

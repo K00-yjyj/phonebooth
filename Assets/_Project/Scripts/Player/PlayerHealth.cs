@@ -37,6 +37,9 @@ namespace FactoryEscape.Player
         public int MaxHits => _settings.HitsToDie;
         public bool IsDead => _isDead.Value;
         public bool IsWounded => Hits > 0 && !IsDead;
+
+        // 시체를 끌고 있는 사람. 없으면 ulong.MaxValue. 매치 로그가 읽는다.
+        public ulong DraggerClientId => _draggerClientId.Value;
         public InteractionInstruction Instruction => new InteractionInstruction("hudInteract");
 
         // 네트워크 없이 도는 샌드박스와 서버만 판정한다. 클라이언트는 동기화된 값만 읽는다.
