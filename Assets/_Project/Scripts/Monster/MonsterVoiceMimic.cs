@@ -5,7 +5,8 @@ using UnityEngine;
 
 namespace FactoryEscape.Monster
 {
-    // 게임에서 괴물이 순찰 방을 고를 때 확률로 플레이어 목소리를 흉내 낸다(쿨다운은 MonsterSettings).
+    // 게임에서 괴물이 추격하지 않는 동안(순찰·조사·수색) 정해진 간격마다, 같은 층 근처에 들을 사람이 있으면
+    // 확률로 플레이어 목소리를 흉내 낸다(간격·거리·확률·쿨다운은 MonsterSettings).
     // 서버는 누구 목소리인지만 정해 알리고, 각 클라이언트가 자기가 받아 둔 그 사람의 최근 발화를 괴물 위치에서 튼다.
     // 흉내 당한 본인은 자기 목소리를 받지 않아 듣지 못한다.
     // 학습 씬은 네트워크 없이 돌아 여기서 아무것도 하지 않는다(학습 흉내는 MonsterAgent가 소음으로만 낸다).
@@ -32,6 +33,7 @@ namespace FactoryEscape.Monster
         private ProximityVoice _voice;
         private AudioSource _source;
         private float _nextMimicTime;
+        private float _nextCheckTime;
 
         // 서버에서만 발생한다. 흉내 낸 사람의 clientId. 매치 로그가 받는다.
         public event System.Action<ulong> Mimicked;
@@ -56,13 +58,11 @@ namespace FactoryEscape.Monster
             if (IsServer)
             {
                 _nextMimicTime = Time.time + _brain.Settings.MimicCooldown;
-                _brain.PatrolRoomPicking += OnPatrolRoomPicking;
             }
         }
 
         public override void OnNetworkDespawn()
         {
-            _brain.PatrolRoomPicking -= OnPatrolRoomPicking;
             if (_source != null && _source.clip != null)
             {
                 Destroy(_source.clip);
@@ -92,12 +92,20 @@ namespace FactoryEscape.Monster
                     _spokenClients.Add(clientId);
                 }
             }
+
+            // 1.0.8에서는 순찰 방을 고르는 순간에만 시도해 근처에 사람이 있던 적이 없었다(S15P31E107-450).
+            if (Time.time >= _nextCheckTime)
+            {
+                _nextCheckTime = Time.time + _brain.Settings.MimicCheckInterval;
+                TryMimic();
+            }
         }
 
+        // 쫓는 중에는 흉내 낼 틈이 없고, 환풍구 안에서는 들리지 않는다.
         // 들을 사람이 근처에 없으면 확률·쿨다운을 쓰지 않는다. 멀리서 흉내 내면 아무도 못 듣고 지나간다.
-        private void OnPatrolRoomPicking()
+        private void TryMimic()
         {
-            if (Time.time < _nextMimicTime)
+            if (Time.time < _nextMimicTime || _brain.State == MonsterState.Chase || _brain.IsInVent)
             {
                 return;
             }
