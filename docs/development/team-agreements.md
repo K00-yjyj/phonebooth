@@ -38,6 +38,11 @@
 - 튜토리얼은 본게임 규칙과 별개다. 배전반은 `TutorialSwitchboardMission` 프리팹(`SwitchboardMission._phoneOnAnyFloor` 켬, 같은 층 전화부스에 메모)을 `MissionDirector` 방 전용 미션으로 하나 두고 `TutorialMissionSettings`(무작위 목록 없음, 목표 1)를 쓴다. 이 프리팹은 `MissionSettings.asset` 무작위 목록에 넣지 않는다. 통화 연습용 전화부스 하나를 더 두고, 배전반 뒤 전시 구간에는 밸브·보안 코드·발전기·수리 프리팹을 동작 컴포넌트를 지운 외형으로만 복사해 둔다. 원본 미션 프리팹 구조가 바뀌면 생성기를 다시 실행한다.
 - 추격 괴물은 AI 없이 `Monster.prefab` 외형과 `Monster.controller`의 `Speed`·`Attack` 파라미터만 쓰는 `TutorialChaser` 연출이다. 파라미터 이름이 바뀌면 생성기를 다시 실행하고 튜토리얼 담당에게 알린다.
 
+## 시간제한 미션 옆 전화부스 (S15P31E107-431)
+
+- 서버의 `MissionDirector.SpawnMissions`가 미션 배치 끝에 `TimedMissionBooths.MoveNear`를 불러 정보 교환형(밸브·보안 코드) 미션 옆 빈 벽으로 같은 층 부스를 옮기고 `MissionsPlacedOnServer`를 낸다. `TelephoneSpawner`는 같은 로드 이벤트에서 먼저 불려도 이 이벤트 뒤에 스폰한다(성웅 님 영역 `MissionDirector`, 전화부스 스폰 코드 공유). 빈 벽 판정은 `TempMapGenerator.TelephoneFits(위치, null)`로 미션 장치까지 포함해 본다.
+- `MissionSettings.asset`의 정보 교환 인원 계수를 2·3·4명 1.2/1.0/0.9 → 1.5/1.3/1.2로 올렸다. 부스가 장치 옆으로 오며 줄어든 주기를 메우기 위해서다. 1명 3, 막바지 배율 0.6은 그대로다.
+
 ## 기능 간 약속
 
 - 게임 실행 아이콘은 `Assets/_Project/UI/Branding/PhoneBoothIcon.png`의 투명 배경을 유지하고 기본·Standalone 전체 크기 슬롯에서 같은 원본을 사용한다. `ProjectSettings/ProjectSettings.asset`의 Unity 기본 스플래시는 꺼 둔다. 빌드 담당자는 머지된 브랜치와 Git LFS 에셋을 받은 뒤 새로 빌드해야 반영되며, 기존 배포 실행 파일은 바뀌지 않는다(S15P31E107-428).

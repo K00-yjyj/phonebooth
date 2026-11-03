@@ -1836,7 +1836,8 @@ public sealed class TempMapGenerator : MonoBehaviour
 
     // TelephoneSpawner처럼 가장 가까운 벽을 등지게 세웠을 때 부스 몸체 자리와 문 앞이 비었는지 본다.
     // 부스 문(+Z)은 바깥으로 약 1m 열리므로, 문 앞에 선반·잡동사니가 있으면 열어도 못 들어간다.
-    private static bool TelephoneFits(Vector3 position, Transform root)
+    // root 아래 물체만 막는 것으로 본다. root가 null이면 맵이 다 만들어진 뒤라 미션 장치 등 모든 물체를 본다.
+    internal static bool TelephoneFits(Vector3 position, Transform root)
     {
         var rotation =
             FactoryEscape.Networking.SpawnMarkers.FacingAwayFromWall(position)
@@ -1857,7 +1858,7 @@ public sealed class TempMapGenerator : MonoBehaviour
             ~0,
             QueryTriggerInteraction.Ignore
         );
-        return !body.Concat(front).Any(c => c.transform.IsChildOf(root));
+        return !body.Concat(front).Any(c => root == null || c.transform.IsChildOf(root));
     }
 
     private static RoomCatalog.Clutter PickClutter(
