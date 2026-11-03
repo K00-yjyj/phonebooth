@@ -1,5 +1,3 @@
-using FactoryEscape.Missions;
-using Unity.Netcode;
 using UnityEngine;
 
 namespace FactoryEscape.Telephone
@@ -7,7 +5,7 @@ namespace FactoryEscape.Telephone
     public sealed class TelephoneRepairVisual : MonoBehaviour
     {
         [SerializeField]
-        private TelephoneBooth _booth;
+        private bool _damaged;
 
         [SerializeField]
         private Transform _signPivot;
@@ -19,22 +17,36 @@ namespace FactoryEscape.Telephone
         private Light[] _signLights;
 
         [SerializeField]
-        private Renderer _screen;
+        private Light[] _interiorLights;
+
+        [SerializeField]
+        private Renderer[] _interiorBulbs;
+
+        [SerializeField]
+        private Renderer[] _intactGlass;
+
+        [SerializeField]
+        private GameObject[] _damagedGlass;
 
         private MaterialPropertyBlock _block;
         private Color[] _baseColors;
         private Color[] _emissions;
         private int[] _colorProperties;
         private int[] _emissionProperties;
-        private Color _screenColor;
-        private Color _screenEmission;
+        private Color[] _interiorEmissions;
         private Quaternion _restRotation;
         private float _damage;
-        private bool _initialized;
+        private bool _glassDamaged;
+
+        public void SetDamaged(bool damaged)
+        {
+            _damaged = damaged;
+        }
 
         private void Awake()
         {
             _block = new MaterialPropertyBlock();
+            _damage = _damaged ? 1f : 0f;
             _restRotation = _signPivot.localRotation;
             _baseColors = new Color[_signSurfaces.Length];
             _emissions = new Color[_signSurfaces.Length];
@@ -52,24 +64,17 @@ namespace FactoryEscape.Telephone
                 _baseColors[i] = material.GetColor(_colorProperties[i]);
                 _emissions[i] = material.GetColor(_emissionProperties[i]);
             }
-            _screenColor = _screen.sharedMaterial.GetColor("_BaseColor");
-            _screenEmission = _screen.sharedMaterial.GetColor("_EmissionColor");
+            _interiorEmissions = new Color[_interiorBulbs.Length];
+            for (int i = 0; i < _interiorBulbs.Length; i++)
+            {
+                _interiorEmissions[i] = _interiorBulbs[i].sharedMaterial.GetColor("_EmissionColor");
+            }
         }
 
         private void Update()
         {
-            var mission = TelephoneLineMission.ForBooth(_booth);
-            bool broken = mission != null && !mission.IsCompleted;
-            if (!_initialized && mission != null)
-            {
-                _damage = broken ? 1f : 0f;
-                _initialized = true;
-            }
-            _damage = Mathf.MoveTowards(_damage, broken ? 1f : 0f, Time.deltaTime / 0.85f);
-            double time =
-                NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening
-                    ? NetworkManager.Singleton.ServerTime.Time
-                    : Time.timeAsDouble;
+            _damage = Mathf.MoveTowards(_damage, _damaged ? 1f : 0f, Time.deltaTime / 0.85f);
+            double time = Time.timeAsDouble;
             float sway =
                 Mathf.Sin((float)time * 3.1f) * 1.2f + Mathf.Sin((float)time * 5.3f) * 0.3f;
             _signPivot.localRotation =
@@ -88,11 +93,29 @@ namespace FactoryEscape.Telephone
             {
                 light.enabled = _damage < 0.05f;
             }
-            float flicker = broken && Mathf.Sin((float)time * 7.13f) > 0.88f ? 0.35f : 1f;
-            _screen.GetPropertyBlock(_block);
-            _block.SetColor("_BaseColor", _screenColor * flicker);
-            _block.SetColor("_EmissionColor", _screenEmission * flicker);
-            _screen.SetPropertyBlock(_block);
+            foreach (var light in _interiorLights)
+            {
+                light.enabled = _damage < 0.05f;
+            }
+            for (int i = 0; i < _interiorBulbs.Length; i++)
+            {
+                _interiorBulbs[i].GetPropertyBlock(_block);
+                _block.SetColor("_EmissionColor", _interiorEmissions[i] * (1f - _damage));
+                _interiorBulbs[i].SetPropertyBlock(_block);
+            }
+            bool glassDamaged = _damage > 0.05f;
+            if (glassDamaged != _glassDamaged)
+            {
+                _glassDamaged = glassDamaged;
+                foreach (var pane in _intactGlass)
+                {
+                    pane.enabled = !glassDamaged;
+                }
+                foreach (var pane in _damagedGlass)
+                {
+                    pane.SetActive(glassDamaged);
+                }
+            }
         }
     }
 }

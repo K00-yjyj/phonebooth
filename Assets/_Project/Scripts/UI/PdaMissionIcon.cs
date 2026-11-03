@@ -124,6 +124,26 @@ namespace FactoryEscape.UI
                         new Color(0.02f, 0.05f, 0.035f)
                     );
                     break;
+                case PdaMissionKind.TelephoneBattery:
+                    Quad(mesh, center, radius * 1.15f, radius * 1.6f, tint);
+                    Quad(
+                        mesh,
+                        center,
+                        radius * 0.8f,
+                        radius * 1.25f,
+                        new Color(0.02f, 0.05f, 0.035f)
+                    );
+                    Quad(
+                        mesh,
+                        center + Vector2.up * radius * 0.9f,
+                        radius * 0.45f,
+                        radius * 0.2f,
+                        tint
+                    );
+                    Stroke(mesh, center, radius, 0.18f, 0.45f, -0.2f, 0.0f, tint, width);
+                    Stroke(mesh, center, radius, -0.2f, 0.0f, 0.2f, 0.0f, tint, width);
+                    Stroke(mesh, center, radius, 0.2f, 0.0f, -0.18f, -0.45f, tint, width);
+                    break;
                 case PdaMissionKind.Generator:
                     int bolt = mesh.currentVertCount;
                     mesh.AddVert(center + new Vector2(0.18f, 1f) * radius, tint, Vector2.zero);
@@ -173,47 +193,6 @@ namespace FactoryEscape.UI
                             tint
                         );
                     }
-                    break;
-                case PdaMissionKind.TelephoneLine:
-                    Arc(
-                        mesh,
-                        center + Vector2.right * radius * 0.25f,
-                        radius * 0.75f,
-                        130f,
-                        230f,
-                        tint,
-                        radius * 0.2f
-                    );
-                    Stroke(mesh, center, radius, -0.3f, 0.52f, -0.05f, 0.74f, tint, radius * 0.26f);
-                    Stroke(
-                        mesh,
-                        center,
-                        radius,
-                        -0.3f,
-                        -0.52f,
-                        -0.05f,
-                        -0.74f,
-                        tint,
-                        radius * 0.26f
-                    );
-                    Arc(
-                        mesh,
-                        center + Vector2.right * radius * 0.15f,
-                        radius * 0.38f,
-                        -52f,
-                        52f,
-                        tint,
-                        radius * 0.16f
-                    );
-                    Arc(
-                        mesh,
-                        center + Vector2.right * radius * 0.15f,
-                        radius * 0.74f,
-                        -52f,
-                        52f,
-                        tint,
-                        radius * 0.16f
-                    );
                     break;
                 default:
                     Quad(mesh, center, radius * 1.5f, radius * 1.5f, tint);

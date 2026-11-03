@@ -350,7 +350,6 @@ namespace FactoryEscape.Voice
         // 키운 뒤 Threshold를 넘는 부분만 부드럽게 눌러 1을 넘지 않게 한다.
         private sealed class PlaybackBoost : IAudioFilter
         {
-            private readonly TelephoneLineDsp _line = new();
             private const float MaxGain = 10f;
             private const float Threshold = 0.6f;
 
@@ -392,31 +391,6 @@ namespace FactoryEscape.Voice
                     samples[i] = Mathf.Sign(boosted) * size;
                 }
 
-                bool repairCall =
-                    !EscapeResultScreen.IsSuccessfulResultShowing
-                    && channels != null
-                    && network != null
-                    && channels.AreInCall(network.LocalClientId, SpeakerId)
-                    && !channels.IsDead(network.LocalClientId)
-                    && !channels.IsDead(SpeakerId);
-                if (repairCall && gain > 0f)
-                {
-                    float fault = Missions.TelephoneLineMission.ReceivedFault(
-                        network.LocalClientId,
-                        SpeakerId
-                    );
-                    _line.Process(
-                        samples,
-                        input.frequency,
-                        input.channelCount,
-                        fault,
-                        PlayerVoiceVolumes.Get(SpeakerId)
-                    );
-                }
-                else
-                {
-                    _line.Reset();
-                }
                 input.samples = Utils.Bytes.FloatsToBytes(samples);
                 return input;
             }

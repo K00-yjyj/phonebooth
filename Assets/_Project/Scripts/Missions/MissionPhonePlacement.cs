@@ -11,8 +11,8 @@ namespace FactoryEscape.Missions
             foreach (var mission in Mission.All)
             {
                 if (
-                    mission is TelephoneLineMission line && line.UsesPhoneMarker(marker)
-                    || mission is SwitchboardMission board && board.UsesPhoneMarker(marker)
+                    mission is SwitchboardMission board && board.UsesPhoneMarker(marker)
+                    || mission is TelephoneBatteryMission battery && battery.UsesPhoneMarker(marker)
                 )
                 {
                     return false;

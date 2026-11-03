@@ -939,10 +939,6 @@ MonoBehaviour:
     m_Key: pdaMissionSwitchboard
     m_Metadata:
       m_Items: []
-  - m_Id: 4320175922548748
-    m_Key: pdaMissionTelephoneLine
-    m_Metadata:
-      m_Items: []
   - m_Id: 4320175922548749
     m_Key: pdaMissionOther
     m_Metadata:
@@ -1035,56 +1031,8 @@ MonoBehaviour:
     m_Key: pdaPairSwitchboardB
     m_Metadata:
       m_Items: []
-  - m_Id: 4963668420399109
-    m_Key: pdaPairTelephoneA
-    m_Metadata:
-      m_Items: []
-  - m_Id: 4963668420399110
-    m_Key: pdaPairTelephoneB
-    m_Metadata:
-      m_Items: []
   - m_Id: 4963668420399111
     m_Key: pdaPairLocating
-    m_Metadata:
-      m_Items: []
-  - m_Id: 5005736798785536
-    m_Key: lineTab
-    m_Metadata:
-      m_Items: []
-  - m_Id: 5005736882671616
-    m_Key: lineFloors
-    m_Metadata:
-      m_Items: []
-  - m_Id: 5005736882671617
-    m_Key: linePreparing
-    m_Metadata:
-      m_Items: []
-  - m_Id: 5005736882671618
-    m_Key: lineFault
-    m_Metadata:
-      m_Items: []
-  - m_Id: 5005736882671619
-    m_Key: lineRestored
-    m_Metadata:
-      m_Items: []
-  - m_Id: 5005736882671620
-    m_Key: lineOutput
-    m_Metadata:
-      m_Items: []
-  - m_Id: 5005736882671621
-    m_Key: lineConnected
-    m_Metadata:
-      m_Items: []
-  - m_Id: 5005736882671622
-    m_Key: lineCalling
-    m_Metadata:
-      m_Items: []
-  - m_Id: 5005736882671623
-    m_Key: lineBusy
-    m_Metadata:
-      m_Items: []
-  - m_Id: 5005736882671624
-    m_Key: lineCallPartner
     m_Metadata:
       m_Items: []
   - m_Id: 6044626635251712
@@ -1201,6 +1149,26 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 6429429608812548
     m_Key: defibStationGuide
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6486614603403264
+    m_Key: interactionInsertBoothBattery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6486614666317824
+    m_Key: hudBoothNeedsBattery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6486614666317825
+    m_Key: pdaMissionTelephoneBattery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6486614670512128
+    m_Key: phoneBatteryLow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6486614670512129
+    m_Key: phoneBatteryRemaining
     m_Metadata:
       m_Items: []
   m_Metadata:
