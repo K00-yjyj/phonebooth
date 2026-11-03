@@ -1133,6 +1133,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.UI.PdaView
   _canvas: {fileID: 8597959025421528333}
   _map: {fileID: 5461030524976997257}
+  _aedIcon: {fileID: 21300000, guid: 5e3be8943458a4348b617b93981d8b38, type: 3}
   _hint: {fileID: 4875666111573562228}
   _emptyMap: {fileID: 2813499805114753271}
   _syncStatus: {fileID: 1868189661764470310}
