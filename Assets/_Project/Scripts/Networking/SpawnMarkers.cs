@@ -98,18 +98,5 @@ namespace FactoryEscape.Networking
                 marker.gameObject.SetActive(false);
             }
         }
-
-        // 스폰한 물체가 표시 도형을 대신하므로 그 자리의 표시만 끈다. 모든 피어가 각자 맵을 만들어 각자 숨겨야 한다.
-        public static void Hide(string kind, Vector3 position, float radius)
-        {
-            foreach (var marker in Find(kind))
-            {
-                Vector3 offset = marker.position - position;
-                if (new Vector2(offset.x, offset.z).sqrMagnitude <= radius * radius)
-                {
-                    marker.gameObject.SetActive(false);
-                }
-            }
-        }
     }
 }
