@@ -38,6 +38,8 @@ namespace FactoryEscape.Core
                     .OnAfterUpdateFastCallback(_ => ExitAfter(RegisterLaunchScheme))
                     .OnBeforeUpdateFastCallback(_ => ExitAfter(null))
                     .OnBeforeUninstallFastCallback(_ => ExitAfter(UnregisterLaunchScheme))
+                    .OnFirstRun(_ => RefreshShellIcons())
+                    .OnRestarted(_ => RefreshShellIcons())
                     .Run();
                 // 설치기로 깔지 않고 빌드 폴더에서 바로 켜면 버전이 비어 있다(정상).
                 var version = Velopack.Locators.VelopackLocator.Current.CurrentlyInstalledVersion;
@@ -127,6 +129,65 @@ namespace FactoryEscape.Core
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
         private static UpdateManager _manager;
         private static Task<UpdateInfo> _check;
+
+        // Velopack은 업데이트 훅 뒤에 바로가기를 저장한다. 새 게임 프로세스에서 알림을 보내야
+        // Windows가 저장을 마친 바로가기와 같은 경로로 교체된 exe의 아이콘을 다시 읽는다.
+        private static void RefreshShellIcons()
+        {
+            try
+            {
+                string exe = System.Diagnostics.Process.GetCurrentProcess().MainModule.FileName;
+                NotifyShellIconChanged(exe);
+                var folders = new[]
+                {
+                    System.Environment.SpecialFolder.DesktopDirectory,
+                    System.Environment.SpecialFolder.Programs,
+                };
+                foreach (var folder in folders)
+                {
+                    string directory = System.Environment.GetFolderPath(folder);
+                    if (!string.IsNullOrEmpty(directory))
+                    {
+                        NotifyShellIconChanged(
+                            System.IO.Path.Combine(directory, "PHONE BOOTH.lnk")
+                        );
+                    }
+                }
+                Debug.Log("[Velopack] Windows 게임 아이콘 갱신 알림을 보냈습니다.");
+            }
+            catch (System.Exception exception)
+            {
+                Debug.LogWarning(
+                    $"[Velopack] 아이콘 갱신 알림 실패, 게임을 계속 시작합니다: {exception.Message}"
+                );
+            }
+        }
+
+        private const int ShellUpdateItem = 0x00002000;
+        private const uint ShellPathUnicode = 0x0005;
+        private const uint ShellFlushNoWait = 0x3000;
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        private static extern void SHChangeNotify(
+            int eventId,
+            uint flags,
+            string item1,
+            System.IntPtr item2
+        );
+
+        private static void NotifyShellIconChanged(string path)
+        {
+            if (System.IO.File.Exists(path))
+            {
+                // 전달은 시작하되 탐색기의 응답을 기다리며 게임 시작을 지연시키지 않는다.
+                SHChangeNotify(
+                    ShellUpdateItem,
+                    ShellPathUnicode | ShellFlushNoWait,
+                    path,
+                    System.IntPtr.Zero
+                );
+            }
+        }
 
         // 다운로드 중 화면을 가리고 진행률을 보여 준다. 씬보다 먼저라 UI 프리팹 없이 IMGUI로 그린다.
         private sealed class UpdateOverlay : MonoBehaviour

@@ -66,7 +66,7 @@
 
 ## 기능 간 약속
 
-- 게임 실행 아이콘은 `Assets/_Project/UI/Branding/PhoneBoothIcon.png`의 투명 배경을 유지하고 기본·Standalone 전체 크기 슬롯에서 같은 원본을 사용한다. `ProjectSettings/ProjectSettings.asset`의 Unity 기본 스플래시는 꺼 둔다. 빌드 담당자는 머지된 브랜치와 Git LFS 에셋을 받은 뒤 새로 빌드해야 반영되며, 기존 배포 실행 파일은 바뀌지 않는다(S15P31E107-428).
+- 게임 실행 아이콘은 `Assets/_Project/UI/Branding/PhoneBoothIcon.png`의 P 로고(180×180, 검은 바탕·투명 모서리)를 기본·Standalone 전체 크기 슬롯에서 사용하며 NPOT 축소 없이 가져온다. Unity 기본 스플래시는 꺼 둔다. 새 빌드를 배포한 뒤 Velopack 최초 실행·업데이트 재실행 콜백에서 실행 파일과 기본 바탕화면·시작 메뉴 `PHONE BOOTH.lnk`의 변경을 Windows에 알린다. 알림 실패는 게임 시작을 막지 않는다. 임의로 옮기거나 이름을 바꾼 바로가기·작업 표시줄 고정 아이콘의 갱신은 보장하지 않는다(S15P31E107-428, S15P31E107-452).
 
 - 전화기 액정의 지도·층·회선 점검·메모 텍스트는 `FrontendFonts/Telephone`을 사용하며 한글·영문 모두 `UI/Fonts/Monoplex/Telephone-MonoplexKR.asset`을 참조한다. 동적으로 복제되는 층·지도 표식도 전화기 프리팹의 글꼴을 상속한다. 공용 `UI`와 손 PDA의 `PDA` 항목은 기존 글꼴을 유지한다. 원본 Monoplex KR Regular 1.1.0 TTF·OFL 1.1 고지와 SDF 설정은 폰트 폴더 README를 따른다(S15P31E107-401).
 - 전화기 하단 안내는 전용 프리팹의 폭 550·자동 크기 24~30·자동 줄바꿈 해제를 사용한다. 수화기 안내의 명시적인 두 줄은 유지하며, 닫기 키는 한영 `pdaReceiverHint`의 `{pdaKey}`로 현재 설정을 표시한다(S15P31E107-401).
