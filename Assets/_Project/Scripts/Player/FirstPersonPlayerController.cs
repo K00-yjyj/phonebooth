@@ -478,6 +478,11 @@ namespace FactoryEscape.Player
                     return;
                 }
 
+                if (_deathApplied)
+                {
+                    RecoverFromDeath();
+                }
+
                 if (!InputBlocked)
                 {
                     if (!IsEmoting)
@@ -904,6 +909,22 @@ namespace FactoryEscape.Player
             {
                 _spectatorYaw = 0f;
             }
+        }
+
+        // 재세동기로 부활하면 관전 카메라를 치우고 1인칭 시점·몸 표시를 사망 전처럼 되돌린다(S15P31E107-432).
+        private void RecoverFromDeath()
+        {
+            _deathApplied = false;
+            StopMonsterSpectating();
+            RestoreSpectatedModel();
+            if (_spectatorCamera != null)
+            {
+                Destroy(_spectatorCamera.gameObject);
+                _spectatorCamera = null;
+            }
+
+            SetLocalViewEnabled(true);
+            SetCharacterVisible(false);
         }
 
         private void RestoreSpectatedModel()

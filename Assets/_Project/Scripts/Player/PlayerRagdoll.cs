@@ -122,6 +122,55 @@ namespace FactoryEscape.Player
             }
         }
 
+        // 래그돌 몸통(엉덩이)의 위치. 시체를 끌고 다녀도 실제로 쓰러져 있는 자리를 가리킨다.
+        public Vector3 BodyPosition
+        {
+            get
+            {
+                Rigidbody hips = GetBody(HumanBodyBones.Hips);
+                return _active && hips != null ? hips.position : transform.position;
+            }
+        }
+
+        // 재세동기 부활. 뼈 물리를 멈추고 애니메이터·캐릭터 컨트롤러를 다시 켠다.
+        // rootPosition을 주면(소유자만) 몸 전체를 그 자리로 옮긴 뒤 켜서, 시체가 있던 곳에서 일어나게 한다.
+        public void Restore(Vector3? rootPosition)
+        {
+            if (!_active)
+            {
+                return;
+            }
+
+            SetActive(false);
+            foreach (Rigidbody body in _bodies.Values)
+            {
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+                body.isKinematic = true;
+                body.detectCollisions = false;
+            }
+
+            if (rootPosition.HasValue)
+            {
+                transform.position = rootPosition.Value;
+            }
+
+            if (_animator != null)
+            {
+                _animator.enabled = true;
+            }
+
+            if (_characterController != null)
+            {
+                _characterController.enabled = true;
+            }
+
+            if (_obstacle != null)
+            {
+                _obstacle.enabled = false;
+            }
+        }
+
         public float DistanceToBody(Vector3 position)
         {
             float closest = Vector3.Distance(transform.position, position);
