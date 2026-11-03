@@ -22,15 +22,31 @@ namespace FactoryEscape.UI
         [SerializeField]
         private UnityEngine.UI.Button _languageButton;
 
+        [SerializeField]
+        private TMP_Text _versionLabel;
+
         // 참가 실패 안내. 잘못된 코드·꽉 찬 방·연결 실패를 구분하지 않고 한 문구로 알린다(원인은 Player.log).
         [SerializeField]
         private GameObject _joinError;
 
+        private TMP_Text _languageLabel;
+        private RectTransform _languageContainer;
+
         private void OnEnable()
         {
+            if (_languageButton != null)
+            {
+                _languageLabel = _languageButton.GetComponentInChildren<TMP_Text>(true);
+                _languageContainer = (RectTransform)_languageButton.transform.parent;
+            }
+
             // 게임 중 연결이 끊겨 돌아왔을 때 잠긴 커서가 남아 있어도 메뉴를 누를 수 있게 푼다.
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+            var coreVersion = Application.version.Split('-', '+')[0];
+            _versionLabel.text = Version.TryParse(coreVersion, out var version)
+                ? $"{version.Major}.{version.Minor}.{Math.Max(0, version.Build)}"
+                : coreVersion;
             GameSettings.Changed += RefreshLanguageButton;
             RefreshLanguageButton();
         }
@@ -38,6 +54,22 @@ namespace FactoryEscape.UI
         private void OnDisable()
         {
             GameSettings.Changed -= RefreshLanguageButton;
+        }
+
+        private void LateUpdate()
+        {
+            if (_languageLabel == null)
+            {
+                return;
+            }
+
+            var labelRect = _languageLabel.rectTransform;
+            float width =
+                _languageLabel.preferredWidth + labelRect.offsetMin.x - labelRect.offsetMax.x;
+            if (!Mathf.Approximately(_languageContainer.rect.width, width))
+            {
+                _languageContainer.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+            }
         }
 
         public void OnLanguageClicked()
@@ -52,8 +84,7 @@ namespace FactoryEscape.UI
                 return;
             }
 
-            _languageButton.GetComponentInChildren<TMP_Text>().text =
-                GameSettings.Current.Language == "ko" ? "한국어" : "English";
+            _languageLabel.text = GameSettings.Current.Language == "ko" ? "한국어" : "English";
         }
 
         public void OnCreateRoomClicked()
@@ -68,7 +99,14 @@ namespace FactoryEscape.UI
 
         public void OnJoinRoomClicked()
         {
-            _joinCodePanel.SetActive(true);
+            if (_joinCodePanel.TryGetComponent<FrontendPanelTransition>(out var transition))
+            {
+                transition.Show();
+            }
+            else
+            {
+                _joinCodePanel.SetActive(true);
+            }
             _joinError.SetActive(false);
             _joinCodeInput.text = "";
             _joinCodeInput.ActivateInputField();
@@ -88,7 +126,14 @@ namespace FactoryEscape.UI
 
         public void OnJoinCancelClicked()
         {
-            _joinCodePanel.SetActive(false);
+            if (_joinCodePanel.TryGetComponent<FrontendPanelTransition>(out var transition))
+            {
+                transition.Hide();
+            }
+            else
+            {
+                _joinCodePanel.SetActive(false);
+            }
         }
 
         public void OnSettingsClicked()
@@ -114,12 +159,15 @@ namespace FactoryEscape.UI
             }
 
             _menuGroup.interactable = false;
+            LoadingScreen.BeginConnection();
             try
             {
                 await connect();
+                LoadingScreen.CompleteConnection();
             }
             catch (Exception exception)
             {
+                LoadingScreen.CancelConnection();
                 Debug.LogException(exception, this);
                 // 성공하면 Lobby로 넘어갈 때까지 비활성 상태를 유지해야 중복 생성이 없어서 실패 시에만 되돌린다.
                 _menuGroup.interactable = true;

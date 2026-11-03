@@ -17,6 +17,15 @@
 
 - UI는 생성된 방의 `ElevatorEntrySequence`를 조회해 탈출 전용 엘리베이터를 검정 바탕·붉은 글자(#FF4030)·약한 빛 번짐의 `EXIT` 표지로 표시한다. 빨간 전화 상태와는 사각 간판·굵은 `EXIT` 문구로 구분한다. 별도 '탈출' 글자 없이 표식 안에 `EXIT`를 넣고 언어에 관계없이 유지한다. 기존 방·인접 문 탐사 조건과 맵·엘리베이터 동작은 유지한다.
 - 미션 탭 상단의 전체 수는 서버 동기화 `MissionDirector.Placed`다. 발견 목록 수나 탈출 목표 `Target`으로 대체하지 않는다. HUD는 기존 `Completed`/`Target`을 `작업 N/M 완료`로 표시한다.
+## 메뉴·로비·결과 UI 외형 (S15P31E107-400)
+
+- 경고·로고 조립·실제 부스 전환은 약 5초다. 간판은 제공된 PHONE 이미지, 버전은 `Application.version`, 글꼴과 기존 개별 색은 유지한다. 언어 버튼은 좌우 8px 여백의 짧은 사각 블록으로 왼쪽 정렬한다.
+- 로비는 11쪽 종이 서류철이다. 작업 시작은 빨간 빈 네모, Settings·Leave는 밑줄, 복사·이름 변경은 사각 박스다. `LobbyRoster`가 서명·방장·게임 시작 판정을 유지하며 `DossierDepartureSync`는 출발 연출만 전달한다. 게스트 이름 변경은 기존 검증·RPC를 사용하고 사이트 계정 이름은 고정한다.
+- 조작 안내는 저장 키와 실제 한영 폰트를 읽는다. 고정 1~4는 비활성 효과 없는 글자로 표시하고 WHEEL 안내를 60 기준 단위 내리며 꺾임을 700에 둔다. 전화 배터리 수리·소모품·제세동기 안내는 기존 게임 데이터를 설명한다.
+- 접속 로딩은 검정 배경·붉은 막대 5개 순차 점등이다. `BeginConnection`·`CompleteConnection`·`CancelConnection`과 기존 게임 씬 신호를 따르며 완료 시 0.5초 페이드한다. 실패 시 기존 메뉴 오류 경로로 복귀한다.
+- 결과는 성공/실패·서버 스테이지/시간, 닉네임 옆 수평 글자 도장, 맨 오른쪽 최우선 대표 칭호 하나를 표시한다. 도장 다음 빠른 입력을 한 행씩 재생하며 원래 상태 색·Effects 음량·공동 수상/0점 제외·최신 커서/이어하기 동작을 유지한다. 자세한 시간·우선순위는 `frontend-shell.md`와 `round-titles.md`를 따른다.
+- ESC는 음성·마이크 왼쪽, 계속하기·설정·나가기 오른쪽이며 로고는 제거한다. 기존 확인 창·설정 저장·취소·키 재지정 기능을 유지한다.
+- 400번 임시 사본·검증 소스·로그·스크린샷·영상은 저장소 옆 `outputs/`의 작업별 `*-400/`, `git-sync-400-*`, `publish-400/`에만 보관하고 커밋하지 않는다. MR 검토와 커밋 확인이 끝나면 삭제할 수 있다. 로컬 Git 동기화의 안전 stash는 확인 전 자동 삭제하지 않는다.
 
 ## 기본 수리 장치 외형 (S15P31E107-326)
 
@@ -78,6 +87,8 @@
 
 | 약속 | 제공 → 사용 | 내용 | 티켓 |
 | --- | --- | --- | --- |
+| 결과·ESC·확인 창·서버 안내 외형 | 메뉴 UI → 기존 게임·설정·서버 확인 흐름 | 기존 컨트롤러 참조·버튼 이벤트와 서버·엘리베이터 조건을 유지한다. ESC만 `UI/Frontend/PausePlayerRow` Variant를 사용하며 공용 `LobbyPlayerRow`는 보존한다. `BetaServerGate`의 메시지·재시도·종료 UI는 `Resources/Frontend/ServerNotice.prefab`이 제공한다. 관전·HUD·PDA는 이 후속 변경 범위 밖이다. 로컬 Host의 UI 흐름·한영·화면비를 확인했으며 실제 승리·다음 라운드·외부 4클라이언트·배포 빌드는 미검증이다. | S15P31E107-400 |
+| 메인 화면 버전 (`Application.version`) | 빌드·배포 → 메뉴 UI | `MainMenuController`가 `opening/Canvas/MenuActions/VersionLabel` 참조를 소유하고 활성화마다 `v{Application.version}`을 표시한다. CI의 `RELEASE_VERSION`은 Unity 빌드와 Velopack 패키지에 동일하게 적용하며 수동 빌드도 Player Settings Version과 `--packVersion`을 맞춘다. 업데이트 후 재시작한 실제 빌드의 버전을 사용한다. | S15P31E107-400 |
 | `GET /api/game/status`(`GameController`, `app.game.open`), `BetaServerGate` | 백엔드 → 게임 시작화면 | 게임 exe는 시작화면이 처음 열릴 때 이 주소가 `{"open":true}`를 5초 안에 돌려줘야 메뉴를 쓸 수 있다. 응답 형식을 바꾸면 게임이 막힌다. 베타 열고 닫기는 서버 `.env`의 `GAME_OPEN`. 에디터는 확인하지 않는다. [배포 문서](deployment.md#베타-exe-열고-닫기-s15p31e107-392) | S15P31E107-392 |
 | `MimicVoiceMemory.Record`·`Clear` | 음성 → 괴물 | `ProximityVoice`의 `PlaybackBoost`가 받은 다른 사람 목소리를 듣는 사람별 증폭·통화 처리 전에 `MimicVoiceMemory.Record(말한 사람, 샘플, 주파수, 채널)`로 넘기고, 방을 나갈 때(`StopMic`) `Clear()`한다. 메모리에만 사람별 최근 발화 4개(각 최대 3초)를 두며 디스크에 쓰지 않는다. `MonsterVoiceMimic`(Monster.prefab)이 추격하지 않는 동안(순찰·조사·수색) `MimicCheckInterval`(5초)마다, 같은 층 `MimicListenerDistance`(20 m) 안에 산 사람이 있을 때만(S15P31E107-450) `MonsterSettings`의 확률(0.3)·쿨다운(30초)으로, 말한 적 있고 근처에 그 목소리를 들을 다른 사람이 있는 사람 하나를 골라 RPC로 알리고(S15P31E107-437), 각 피어가 이 기록으로 괴물 위치에서 3D 재생한다. 흉내 당한 본인에게는 들리지 않는다. 음성 수신 경로를 바꾸면 이 두 호출을 유지한다. | S15P31E107-405, S15P31E107-437, S15P31E107-450 |
 | `EscapeResultScreen.IsSuccessfulResultShowing` | 결과 UI → 음성 | 서버가 성공 결과를 표시한 동안에만 true이며 화면 파괴 시 false로 초기화한다. 이때 `ProximityVoice`는 생존·사망 음성을 전원에게 전달하고 `ProximityVoiceOutput`은 거리·층·전화 필터 없이 설정 음량으로 2D 재생한다. 전화 추가 증폭은 끄고 사람별 음량은 유지한다. 실패 결과와 다음 판은 기존 규칙을 따른다. 사용자가 결과 화면 예외에 한정해 음성 파일 수정을 승인했다. | S15P31E107-344 |
@@ -88,7 +99,7 @@
 | Java·TypeScript 커밋·푸시 검사 | 개발 도구 → 전원 | `tools/git-hooks/run-lint`가 Unity C#에 더해 `backend/`(Spotless·Checkstyle)와 `frontend/`(ESLint 10·Prettier)를 검사한다. 커밋 때는 index 내용을 자동 수정·재검사하고 남은 오류는 커밋을 막는다. 푸시 때는 원격에 없는 커밋 중 해당 폴더가 바뀐 커밋만 검사하며 기존 커밋을 고치지 않는다. 해당 폴더 변경이 없으면 도구를 실행하지 않는다. 필요한 도구: JDK 21, Node.js 22.13+·`cd frontend && npm ci`. `frontend/`는 React 19·Vite 8·TypeScript 5.9 앱 뼈대(S15P31E107-333)이며 실행·빌드는 `frontend/README.md`를 따른다. 사용법은 `docs/development/code-quality.md`. | S15P31E107-328 |
 | 공포 UI 외형 에셋 | UI → 프런트엔드·게임플레이 UI | 검붉은 강조색은 `#88322C`, 본문은 회색 계열을 쓴다. `Art/UI/Frontend/`의 표지 버튼 상태·짧은 사각 슬라이더 손잡이와 `Art/Materials/UI/`의 머티리얼을 `.meta`와 함께 유지한다. `RoundResultScreen/EscapeWarning`의 Animator는 CanvasGroup 알파만 1.2초 주기로 1↔0.25 변경하며 입력을 가리지 않는다. 경고 표시 조건·출발 대기 3초·실패 결과 표시 7초·PDA와 결과의 코드 고정 상태색은 기존 동작을 유지한다. | S15P31E107-290 |
 | 같은 방의 닉네임 유지 | 로비·네트워크 → 다음 로비·게임 UI | 서버가 게임 시작 때 `PlayerSpawner.RememberSeats`로 저장한 닉네임·자리를 로비의 `LobbyRoster`가 복원한다. 복귀 후 서명은 다시 받으며, 변경한 닉네임은 다음 게임 시작 때 갱신한다. 방 나가기·새 방 생성 때만 저장한 참가자를 지운다. | S15P31E107-299 |
-| 공통 라운드 결과·탈출 경고 | `ElevatorSync` → 결과 UI·ESC 메뉴 | 서버가 종료 순간의 닉네임·자리·탈출/사망/낙오와 개인 기록(`MissionsDone`·`Hits`·`SurvivalSeconds`·`Distance`·`CallSeconds`, 서버 `RoundStats` 집계, 사이트 전적용, S15P31E107-439)과 칭호용 `Mimicked`·`Chased`·`DiedInCall`(S15P31E107-442)을 `RoundPlayerResult[]`로 확정하고 자리 순서대로 전원에게 전송한다. `RoundResultScreen` 프리팹은 성공/작업 종료·닉네임·최종 상태와 성공 시 방장 진행 버튼·참가자 승인 대기 문구, 실패 시 7초 복귀 안내를 표시하며 로컬 참가자별 제목·강조·통계는 넣지 않는다. `DepartureAt`은 서버 시각의 출발 예정 시각이며 취소·결과 표시 때 0으로 돌린다. `GoalReached`가 켜지면 생존자에게 문 열림 안내를 판마다 한 번 3초간 표시한다. 출발 카운트다운은 밖에 있는 생존자에게 우선 표시하며 취소 후 문 열림 안내를 다시 시작하지 않는다. 안내는 입력·커서·화면 배경을 바꾸지 않는다. 결과 표시 중에만 `EscapeResultScreen.IsShowing`·플레이어 입력 차단을 켜고 ESC 메뉴 열기를 막으며 씬 종료 때 해제한다. 기존 3초 출발 대기를 유지한다. 성공 결과는 방장 선택을 기다린 뒤 로비 없이 다음 `Gameplay`로 이동하며, 실패 시 전멸 대기와 결과 표시 7초 뒤 `Lobby`로 복귀한다. | S15P31E107-299, S15P31E107-329, S15P31E107-439, S15P31E107-442 |
+| 공통 라운드 결과·탈출 경고 | `ElevatorSync` → 결과 UI·ESC 메뉴 | 서버가 종료 순간의 닉네임·자리·탈출/사망/낙오와 개인 기록(`MissionsDone`·`Hits`·`SurvivalSeconds`·`Distance`·`CallSeconds`, 서버 `RoundStats` 집계, 사이트 전적용, S15P31E107-439)과 칭호용 `Mimicked`·`Chased`·`DiedInCall`(S15P31E107-442)을 `RoundPlayerResult[]`로 확정하고 자리 순서대로 전원에게 전송한다. `RoundResultScreen`은 탈출 성공/실패·스테이지·시간, 닉네임 옆의 선명한 상태 낙인, 오른쪽 대표 칭호 하나와 선정 기준을 표시한다. 서버 결과 배열에 `RoundTitles.Compute`를 적용하고 표 우선순위의 첫 칭호만 표시하며 동점·0점 제외를 유지한다. 도장이 정착한 뒤에만 칭호를 표시하며 로컬 참가자만의 강조나 자체 집계는 넣지 않는다. 성공 시 방장 진행 버튼·참가자 승인 대기 문구와 실패 시 7초 복귀 안내를 유지한다. `DepartureAt`은 서버 시각의 출발 예정 시각이며 취소·결과 표시 때 0으로 돌린다. `GoalReached`가 켜지면 생존자에게 문 열림 안내를 판마다 한 번 3초간 표시한다. 출발 카운트다운은 밖에 있는 생존자에게 우선 표시하며 취소 후 문 열림 안내를 다시 시작하지 않는다. 안내는 입력·커서·화면 배경을 바꾸지 않는다. 결과 표시 중에만 `EscapeResultScreen.IsShowing`·플레이어 입력 차단을 켜고 ESC 메뉴 열기를 막으며 씬 종료 때 해제한다. 기존 3초 출발 대기를 유지한다. 성공 결과는 방장 선택을 기다린 뒤 로비 없이 다음 `Gameplay`로 이동하며, 실패 시 전멸 대기와 결과 표시 7초 뒤 `Lobby`로 복귀한다. | S15P31E107-299, S15P31E107-329, S15P31E107-439, S15P31E107-442, S15P31E107-400 |
 | 사망자 관전 UI·괴물 시점 | 플레이어·음성 → UI | `PauseMenu.prefab`의 `SpectatorHud`가 로컬 `FirstPersonPlayerController.IsSpectating`·`IsSpectatingMonster`·`SpectatedPlayer`를 읽어 상단 상태·사망자 이름·하단 키 안내를 표시한다. `SpectatedPlayer`는 사망 직후 자기 시점·괴물 시점·유효한 생존자 부재 시 null이며, 유효한 대상은 `{playerName} 관전 중` / `Spectating {playerName}`으로 표시한다. 사망자 목록 위에는 기존 UI의 암적색 `#88322C`로 `사망` / `DEAD` 제목을 둔다. 이름은 `PlayerNames.InGame`, 발화는 `ProximityVoice.IsSpeaking`의 실제 로컬 VAD 통과·수신 프레임 기록(0.3초 유지)을 사용하며 발화 종료 후 0.2초 기준으로 밝기를 부드럽게 복원한다. 본인 포함 사망자만 자리 순서로 표시하고 생존자와 메뉴 화면에서는 숨긴다. 관전 중 기존 체력·인벤토리·배터리 부족 표시는 숨긴다. `spectator.previous/next/monster`는 사망 전용 키 설정(기본 A/D/F)이며 F를 누를 때만 기존 관전 카메라가 괴물 눈높이·동기화된 방향을 따른다. A/D·오비트는 괴물 관전 중 보존하고 해제 시 유효한 생존자 또는 직전 안전 시점으로 복귀한다. | S15P31E107-277, S15P31E107-313 |
 | 괴물 관전용 읽기 값 | 괴물·네트워크 → 로컬 관전 | `MonsterVision.EyePosition`은 모든 피어에 있는 설정 에셋의 눈높이와 현재 Transform만 계산한다. `MonsterVentSync.IsInVent`는 기존 `_inVent` NetworkVariable의 읽기 값이다. 서버 전용 `MonsterBrain.IsInVent`·AI 상태를 클라이언트 관전 판정에 사용하지 않는다. 사용자 최종 선택에 따라 환풍구 진입·눈 위치의 벽 겹침·괴물 제거 시 생존자 관전으로 복귀한다. 마지막 안전 시점에서 대기하지 않으며 위치 전환은 보간하지 않는다. 화면의 상태·키 안내·설정 이름은 '괴물시점'으로 표시한다. 모델 가림은 로컬 Renderer의 `forceRenderingOff`만 보관·복원하고 서버가 정한 `enabled`는 바꾸지 않는다. AI·스폰·이동·공격과 음성 채널 규칙은 유지한다. | S15P31E107-277 |
 | HUD 사망 불투명도 | HUD → 플레이어 상태 표시 | `HUDCanvas`의 `HudController`가 로컬 `PlayerHealth.IsDead`를 읽어 `StatusHUD`·`InventoryHUD` CanvasGroup 알파를 생존 1, 사망 0.4로 맞추고 관전 카메라가 활성화되면 둘 다 숨긴다. `HotbarView`는 `InventoryHUD` 아래 템플릿과 같은 부모에 4칸을 복제한다. 상호작용 안내·경고·피격 화면 효과는 이 그룹 밖에 두며 배터리 부족 경고도 관전 중에는 숨긴다. | S15P31E107-212, S15P31E107-277 |
@@ -219,6 +230,11 @@
 
 | 경로·설정 | 이유 | 삭제 조건 | 티켓 |
 | --- | --- | --- | --- |
+| 제품 Assets 밖 `outputs/modal-refine-400/` | 다섯 패널 붓결·ESC 간격 후속의 수정 전 사본, 글꼴·이벤트 기준값·비교 기록과 임시 작성·검증 파일 | 재생 확인을 마치고 필요한 결과를 MR에 남기면 삭제할 수 있다. 제품 Assets와 빌드에는 포함하지 않는다. | S15P31E107-400 |
+| 제품 Assets 밖 `outputs/modal-style-400/` | 결과·ESC·나가기·미저장·서버 안내 외형의 임시 작성·검증 스크립트, 수정 전 사본과 캡처 | 실행 검증을 마치고 필요한 결과를 MR에 남기면 삭제할 수 있다. 제품 Assets와 빌드에는 포함하지 않는다. | S15P31E107-400 |
+| 제품 Assets 밖 `outputs/warning-english-400/` | 영어 경고 제목·본문·헤드폰 안내의 임시 렌더 검증과 캡처 | 검증 결과를 MR에 남긴 뒤 삭제할 수 있다. 제품 Assets와 빌드에는 포함하지 않는다. | S15P31E107-400 |
+| 제품 Assets 밖 `outputs/language-no-frame-400/` | 언어 버튼 테두리 제거 전 씬 사본과 임시 실행 검증·캡처 | 검증 결과를 MR에 남긴 뒤 삭제할 수 있다. 제품 Assets와 빌드에는 포함하지 않는다. | S15P31E107-400 |
+| 제품 Assets 밖 `outputs/menu-version-400/` | 메인 화면 버전 표시의 임시 작성·검증 스크립트와 캡처 | 버전 표시 검증을 마치고 필요한 결과를 MR에 남기면 삭제할 수 있다. 제품 Assets와 빌드에는 포함하지 않는다. | S15P31E107-400 |
 | `Assets/_Project/Scripts/Monster/MonsterSandboxNavMesh.cs`, `Scenes/Sandbox/MonsterSandbox.unity` | 맵·플레이어 없이 괴물 AI를 검증하는 2층 테스트 씬과 NavMesh 생성 | 맵 생성이 서버에서 NavMesh를 굽고 실제 게임 씬에서 괴물을 검증할 수 있으면 삭제한다. | S15P31E107-151 |
 | `Assets/_Project/Scripts/UI/DamageVignette.cs`, `HUDCanvas.prefab`의 `DamageVignette` | 1번 맞은 동안 화면 가장자리를 붉게 칠하는 임시 표시. `HUDCanvas` 프리팹 첫 자식으로 들어가 로컬 플레이어의 `PlayerHealth`를 실행 시 찾는다. 샌드박스는 Inspector로 직접 연결한다. | 최소 HUD(S15P31E107-167)가 피격 표시를 구현하면 프리팹의 오브젝트와 함께 삭제한다. | S15P31E107-157, S15P31E107-244 |
 | `Assets/_Project/Scripts/Monster/MonsterSandboxNetwork.cs`, `MonsterSandbox` 씬의 `NetworkManager` | 호스트·클라이언트에서 괴물 환풍구 동기화를 확인하는 임시 네트워크 구성. 메인 에디터가 호스트, Multiplayer Play Mode 가상 플레이어가 클라이언트가 된다. Play 전 `MonsterSandbox`를 Build Settings에 넣어야 하며 그 변경은 커밋하지 않는다. | 실제 게임 씬에 환풍구 지점이 생겨 거기서 확인할 수 있으면 삭제한다. | S15P31E107-245 |
@@ -320,3 +336,12 @@ E 확대 중에만 TelephoneDisplayView의 1400×850 가로 지도와 로컬 카
 `Factory Escape/Telephone/Build Battery Repair Mission`이 미션·미션/네트워크 등록·한영 문구를 재생성한다. PDA는 단일 `TelephoneBattery` 아이콘/명칭을 사용한다. `TelephoneBoothBroken.prefab`은 외형 전용 보관 에셋이고 실제 배치는 기존 전화부스 하나를 사용한다. 세부 계약과 로컬 Host 검증 범위는 [배터리 수리 문서](telephone-line-repair.md)를 따른다.
 
 - 2026-11-02 전화기 조작 안내(S15P31E107-409): 일반·미션 전화기 모두 수화기를 든 동안 손 PDA 토글 입력을 받지 않는다. 전화 지도 하단은 한영 모두 층 변경·끊기 한 줄로 표시하고, 끊기 안내와 실제 입력은 공통 상호작용 키 설정을 따른다. 미션 화면 전환 버튼과 손 PDA의 평상시 토글은 유지한다. 검증용 스크립트·캡처는 저장소 밖 로컬 `outputs/telephone-controls-409/`에 보관한다.
+
+### 로비 서류의 최신 수리·소생 안내 (S15P31E107-400)
+
+로비 2쪽은 MR !293의 `TelephoneBatteryMission`과 `MissionSettings.TelephoneRequiredBatteries`(현재 1개)를 따른다. 10쪽 배터리 설명에는 손전등·전화 수리·제세동기 스테이션 용도를 표시하고, 11쪽에는 실제 휴대용 기계의 스케치와 배터리 4개 투입·마지막 투입자 수령·선택한 제세동기로 2초 Hold 소생을 안내한다. `DossierSupplyKey`는 상호작용 또는 전용 행동의 실제 설정 키를 문장에 반영한다. 전화·스테이션·소생 로직은 수정하지 않는다. 기타 인덱스는 10~11쪽 전체에서 선택 상태를 유지한다. 임시 모델 렌더러·로컬 Host 한영 검증·캡처는 제품 Assets 밖 `outputs/dossier-gameplay-guide-400/`에 둔다.
+
+- 2026-11-03 방장 시작 안내(S15P31E107-400): 전원 READY와 서버 역할을 소유하는 `LobbyView`가 기존 버튼 피드백의 `SetPrompt`를 켜고 끈다. 시작 가능 조건과 RPC는 기존 `LobbyRoster.AllSigned`를 유지한다. 자동 깜빡임은 방장 시작 버튼에만 적용하고, 참가자는 클릭 불가능한 방장 시작 대기 문구를 유지한다. 검증용 임시 4행 로스터·역할 전환과 캡처는 제품 Assets 밖 `outputs/dossier-host-start-pulse-400/`에 보관한다.
+
+
+- 2026-11-04 방장 시작 강조(S15P31E107-400): 전원 READY 시 시작 글자와 기존 빨간 강조 밑줄은 같은 표면 그룹에서 1.3초 주기·alpha 0.12~1로 깜빡인다. 호버 시 밝게 유지하고 READY 취소·미준비 입장 시 중단한다. 시작 권한·RPC·참가자 대기 문구는 유지한다. 검증 자료는 제품 Assets 밖 `outputs/dossier-host-start-emphasis-400/`에 둔다.
