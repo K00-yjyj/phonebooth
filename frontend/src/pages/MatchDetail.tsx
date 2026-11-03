@@ -5,6 +5,7 @@ import { useApi } from '../hooks/useApi';
 import {
   formatDateTime,
   formatDuration,
+  formatPlayerStats,
   outcomeLabels,
   siteApi,
   stageResult,
@@ -113,6 +114,11 @@ function StageSection({ stage }: { stage: StageRecord }) {
                   <span className="border-ember/40 text-ember-light ml-2 rounded border px-1.5 py-0.5 text-[10px]">
                     방장
                   </span>
+                )}
+                {formatPlayerStats(member.stats) && (
+                  <p className="text-fog mt-1 truncate text-xs">
+                    {formatPlayerStats(member.stats)}
+                  </p>
                 )}
               </td>
               <td

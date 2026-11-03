@@ -44,6 +44,14 @@ export type GameSummary = {
   seconds: number | null;
   version: string | null;
 };
+// 한 사람의 한 단계 기록. 1.0.7까지의 기록은 모두 null이다. distance는 m, 시간은 초.
+export type PlayerStats = {
+  missionsDone: number | null;
+  hits: number | null;
+  survivalSeconds: number | null;
+  distance: number | null;
+  callSeconds: number | null;
+};
 // playerId가 null이면 게스트다(개인 전적 없음).
 export type MatchMember = {
   playerId: string | null;
@@ -51,6 +59,7 @@ export type MatchMember = {
   outcome: MatchOutcome;
   escaped: boolean;
   host: boolean;
+  stats: PlayerStats | null;
 };
 export type StageRecord = {
   matchId: string;
@@ -85,6 +94,14 @@ export type PlayerProfile = {
   longest: number | null;
   firstPlayedAt: string | null;
   lastPlayedAt: string | null;
+  // 합계. longestSurvival은 한 단계에서 가장 오래 산 시간(초). 값을 보낸 판이 없으면 null.
+  totals: {
+    missionsDone: number | null;
+    hits: number | null;
+    longestSurvival: number | null;
+    distance: number | null;
+    callSeconds: number | null;
+  } | null;
   stages: { stage: number; plays: number; escapes: number; fastest: number | null }[];
   recentGames: { game: GameSummary; stage: number | null; outcome: MatchOutcome }[];
   teammates: { playerId: string; nickname: string | null; games: number }[];
@@ -263,6 +280,24 @@ export function formatDuration(seconds: number | null) {
   const minutes = Math.floor((seconds % 3600) / 60);
   if (hours > 0) return `${hours}시간 ${minutes}분`;
   return minutes > 0 ? `${minutes}분 ${seconds % 60}초` : `${seconds}초`;
+}
+
+// 걸은 거리(m)를 "420 m" 또는 "1.2 km"로. 기록이 없으면 대시.
+export function formatDistance(meters: number | null) {
+  if (meters === null) return '-';
+  return meters >= 1000 ? `${(meters / 1000).toFixed(1)} km` : `${meters} m`;
+}
+
+// 팀원 한 줄에 붙이는 개인 기록. 기록이 없는 예전 판은 빈 문자열.
+export function formatPlayerStats(stats: PlayerStats | null) {
+  if (stats === null || stats.missionsDone === null) return '';
+  return [
+    `미션 ${stats.missionsDone}`,
+    `피격 ${stats.hits ?? 0}`,
+    `생존 ${formatDuration(stats.survivalSeconds)}`,
+    formatDistance(stats.distance),
+    `통화 ${formatDuration(stats.callSeconds)}`,
+  ].join(' · ');
 }
 
 export function formatDate(value: string) {

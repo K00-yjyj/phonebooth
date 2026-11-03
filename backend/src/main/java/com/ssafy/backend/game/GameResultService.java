@@ -32,6 +32,9 @@ public class GameResultService {
     private static final int MAX_DIFFICULTY = 9;
     private static final int MAX_SECONDS = 24 * 60 * 60;
     private static final int MAX_MISSIONS = 100;
+    private static final int MAX_HITS = 100;
+    // 한 단계에서 걸을 수 있는 거리의 넉넉한 상한(m). 이보다 크면 순간이동 계산 오류로 본다.
+    private static final int MAX_DISTANCE = 100_000;
     private static final Set<String> OUTCOMES = Set.of("escaped", "dead", "leftBehind");
     private static final Pattern VERSION = Pattern.compile("[A-Za-z0-9._+-]{1,32}");
 
@@ -99,8 +102,9 @@ public class GameResultService {
             jdbc.update(
                     "INSERT INTO game_results (match_id, run_id, player_id, user_id, nickname,"
                             + " host, escaped, outcome, players, difficulty, seconds,"
-                            + " missions_completed, missions_target, game_version)"
-                            + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                            + " missions_completed, missions_target, game_version,"
+                            + " missions_done, hits, survival_seconds, distance_m, call_seconds)"
+                            + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     request.matchId(),
                     request.runId(),
                     playerId,
@@ -114,7 +118,12 @@ public class GameResultService {
                     request.seconds(),
                     request.missionsCompleted(),
                     request.missionsTarget(),
-                    request.version());
+                    request.version(),
+                    request.missionsDone(),
+                    request.hits(),
+                    request.survivalSeconds(),
+                    request.distance(),
+                    request.callSeconds());
         } catch (DuplicateKeyException duplicate) {
             return false;
         }
@@ -180,6 +189,13 @@ public class GameResultService {
                 || !inRange(request.missionsCompleted(), 0, MAX_MISSIONS)
                 || !inRange(request.missionsTarget(), 0, MAX_MISSIONS)) {
             throw badRequest("인원·난이도·판 길이·미션 수가 범위를 벗어났습니다.");
+        }
+        if (!inRange(request.missionsDone(), 0, MAX_MISSIONS)
+                || !inRange(request.hits(), 0, MAX_HITS)
+                || !inRange(request.survivalSeconds(), 0, MAX_SECONDS)
+                || !inRange(request.distance(), 0, MAX_DISTANCE)
+                || !inRange(request.callSeconds(), 0, MAX_SECONDS)) {
+            throw badRequest("개인 미션 수·피격·생존 시간·이동 거리·통화 시간이 범위를 벗어났습니다.");
         }
         if (request.outcome() != null && !OUTCOMES.contains(request.outcome())) {
             throw badRequest("결과 종류는 escaped, dead, leftBehind 중 하나여야 합니다.");

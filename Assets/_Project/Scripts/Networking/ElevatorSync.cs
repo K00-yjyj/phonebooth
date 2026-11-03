@@ -306,7 +306,21 @@ namespace FactoryEscape.Networking
                     outcome = EscapeResultScreen.Outcome.Dead;
                 }
 
-                results.Add(new RoundPlayerResult { Member = member, Outcome = outcome });
+                var missions = Missions.MissionDirector.Instance;
+                var stats = RoundStats.Of(client.ClientId);
+                results.Add(
+                    new RoundPlayerResult
+                    {
+                        Member = member,
+                        Outcome = outcome,
+                        MissionsDone =
+                            missions != null ? missions.CompletionsBy(client.ClientId) : 0,
+                        Hits = player.TryGetComponent<PlayerHealth>(out var hurt) ? hurt.Hits : 0,
+                        SurvivalSeconds = Mathf.RoundToInt(stats.AliveSeconds),
+                        Distance = Mathf.RoundToInt(stats.Distance),
+                        CallSeconds = Mathf.RoundToInt(stats.CallSeconds),
+                    }
+                );
             }
 
             results.Sort((first, second) => first.Member.Seat.CompareTo(second.Member.Seat));

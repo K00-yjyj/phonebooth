@@ -124,6 +124,45 @@ class GameResultEndpointTests {
     }
 
     @Test
+    void playerStatsAreShownInMatchDetailAndProfile() throws Exception {
+        String stats =
+                ",\"missionsDone\":2,\"hits\":1,\"survivalSeconds\":250,\"distance\":420,"
+                        + "\"callSeconds\":35}";
+        String withStats = body("match-0007", "anypc", "봉민", false).replaceFirst("}$", stats);
+        mockMvc.perform(
+                        post("/game/results")
+                                .header("X-Game-Key", KEY)
+                                .header("Authorization", accounts.bearer("봉민"))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(withStats))
+                .andExpect(status().isCreated());
+        // 1.0.7까지처럼 값을 보내지 않은 판은 null로 남는다.
+        send("match-0008", "playerB", "윤지", false).andExpect(status().isCreated());
+
+        mockMvc.perform(get("/matches/match-0007"))
+                .andExpect(jsonPath("$.stages[0].members[0].stats.missionsDone").value(2))
+                .andExpect(jsonPath("$.stages[0].members[0].stats.hits").value(1))
+                .andExpect(jsonPath("$.stages[0].members[0].stats.survivalSeconds").value(250))
+                .andExpect(jsonPath("$.stages[0].members[0].stats.distance").value(420))
+                .andExpect(jsonPath("$.stages[0].members[0].stats.callSeconds").value(35));
+        mockMvc.perform(get("/matches/match-0008"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stages[0].members[0].stats.missionsDone").doesNotExist());
+
+        String playerId =
+                jdbc.queryForObject(
+                        "SELECT player_id FROM game_results WHERE match_id = 'match-0007'",
+                        String.class);
+        mockMvc.perform(get("/players/" + playerId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totals.missionsDone").value(2))
+                .andExpect(jsonPath("$.totals.hits").value(1))
+                .andExpect(jsonPath("$.totals.longestSurvival").value(250))
+                .andExpect(jsonPath("$.totals.distance").value(420))
+                .andExpect(jsonPath("$.totals.callSeconds").value(35));
+    }
+
+    @Test
     void wrongOrMissingKeyIsForbidden() throws Exception {
         String body = body("match-0001", "playerA", "봉민", true);
         sendRaw("wrong-key", body).andExpect(status().isForbidden());
@@ -144,6 +183,9 @@ class GameResultEndpointTests {
                 "{\"matchId\":\"match-0001\",\"playerId\":\"p\",\"nickname\":\"a\",\"escaped\":false,\"players\":0}",
                 "{\"matchId\":\"match-0001\",\"playerId\":\"p\",\"nickname\":\"a\",\"escaped\":false,\"seconds\":-1}",
                 "{\"matchId\":\"match-0001\",\"playerId\":\"p\",\"nickname\":\"a\",\"escaped\":false,\"outcome\":\"won\"}",
+                // 개인 기록 범위
+                "{\"matchId\":\"match-0001\",\"playerId\":\"p\",\"nickname\":\"a\",\"escaped\":false,\"distance\":-1}",
+                "{\"matchId\":\"match-0001\",\"playerId\":\"p\",\"nickname\":\"a\",\"escaped\":false,\"hits\":101}",
                 // 말이 안 되는 결과: 미션 정보 없는 탈출, 목표 미달 탈출, 너무 짧은 탈출, 시간 없는 탈출, 종류 불일치
                 "{\"matchId\":\"match-0001\",\"playerId\":\"p\",\"nickname\":\"a\",\"escaped\":true,\"seconds\":300}",
                 "{\"matchId\":\"match-0001\",\"playerId\":\"p\",\"nickname\":\"a\",\"escaped\":true,\"seconds\":300,\"missionsCompleted\":3,\"missionsTarget\":4}",

@@ -53,6 +53,14 @@ UPDATE player_stats SET best_stage = COALESCE(
 -- 사이트 계정으로 게임 로그인(S15P31E107-423). GAME START가 받는 1회용 코드는 해시만 둔다.
 -- user_id가 있는 결과·통계만 사이트(랭킹·전적·개인 전적)에 보인다. 게스트(user_id 없음)는 원본에만 남는다.
 ALTER TABLE game_results ADD COLUMN IF NOT EXISTS user_id BIGINT;
+
+-- 플레이어별 한 단계 기록(S15P31E107-439). 예전 기록은 NULL이다.
+-- missions_done은 그 사람이 장치를 조작해 끝낸 미션 수, distance_m은 걸은 거리(m), call_seconds는 전화 통화 시간.
+ALTER TABLE game_results ADD COLUMN IF NOT EXISTS missions_done INTEGER;
+ALTER TABLE game_results ADD COLUMN IF NOT EXISTS hits INTEGER;
+ALTER TABLE game_results ADD COLUMN IF NOT EXISTS survival_seconds INTEGER;
+ALTER TABLE game_results ADD COLUMN IF NOT EXISTS distance_m INTEGER;
+ALTER TABLE game_results ADD COLUMN IF NOT EXISTS call_seconds INTEGER;
 ALTER TABLE player_stats ADD COLUMN IF NOT EXISTS user_id BIGINT;
 
 CREATE INDEX IF NOT EXISTS player_stats_stage_ranking_idx

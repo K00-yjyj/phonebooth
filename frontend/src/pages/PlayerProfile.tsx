@@ -6,6 +6,7 @@ import { useApi } from '../hooks/useApi';
 import {
   escapeRate,
   formatDateTime,
+  formatDistance,
   formatDuration,
   outcomeLabels,
   siteApi,
@@ -67,6 +68,17 @@ function ProfileView({ profile }: { profile: Profile }) {
           <Fact label="총 플레이 시간" value={formatDuration(profile.seconds)} />
           <Fact label="판 평균 시간" value={formatDuration(average)} />
           <Fact label="가장 긴 판" value={formatDuration(profile.longest)} />
+          <Fact
+            label="수행한 미션"
+            value={totalText(profile.totals?.missionsDone, (n) => `${n}개`)}
+          />
+          <Fact label="받은 피격" value={totalText(profile.totals?.hits, (n) => `${n}회`)} />
+          <Fact
+            label="가장 오래 생존"
+            value={totalText(profile.totals?.longestSurvival, formatDuration)}
+          />
+          <Fact label="걸은 거리" value={totalText(profile.totals?.distance, formatDistance)} />
+          <Fact label="통화 시간" value={totalText(profile.totals?.callSeconds, formatDuration)} />
           <Fact
             label="첫 플레이 · 최근 플레이"
             value={`${profile.firstPlayedAt ? formatDateTime(profile.firstPlayedAt) : '-'}\n${
@@ -191,6 +203,11 @@ function Panel({
       {children}
     </section>
   );
+}
+
+// 개인 기록은 1.0.8부터 쌓인다. 값을 보낸 판이 하나도 없으면 대시.
+function totalText(value: number | null | undefined, format: (value: number) => string) {
+  return value === null || value === undefined ? '-' : format(value);
 }
 
 function Fact({ label, value }: { label: string; value: string }) {
