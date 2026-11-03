@@ -29,7 +29,6 @@ namespace FactoryEscape.Telephone
         private const float RingSeconds = 30f;
         private const float RingNoiseInterval = 2f;
         private const float BusySeconds = 3f;
-        private const float MarkerSearchRadius = 2f;
 
         private static readonly List<TelephoneBooth> _all = new List<TelephoneBooth>();
 
@@ -139,7 +138,8 @@ namespace FactoryEscape.Telephone
                 _earpieceOneShot = CreateEffectsSource("EarpieceOneShotAudio", _earpiece);
             }
             _presentationInitialized = false;
-            SpawnMarkers.Hide("TelephoneSpawnPoint", transform.position, MarkerSearchRadius);
+            // 부스 자리는 방장이 시간제한 미션 옆으로 옮기지만 참가자 맵의 표시는 옛 자리에 남는다. 그래서 부스 근처만이 아니라 전부 숨긴다.
+            SpawnMarkers.HideAll("TelephoneSpawnPoint");
         }
 
         public override void OnNetworkDespawn()
