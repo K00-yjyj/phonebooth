@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cbd5a8cb4482d0647b9e1bdfd74abc91, type: 3}
+  m_Name: TutorialMissionSettings
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Missions.MissionSettings
+  _difficulty: 1
+  _levels:
+  - MaxMissions: 1
+    EscapeTarget: 1
+  - MaxMissions: 1
+    EscapeTarget: 1
+  - MaxMissions: 1
+    EscapeTarget: 1
+  _missions: []
+  _repairHoldSeconds: 6
+  _telephoneStableSeconds: 1.5
+  _machineNoiseInterval: 1.5
+  _timeLimitStartScale: 1
+  _timeLimitEndScale: 0.6
+  _infoCallSeconds: 20
+  _infoTravelSpeed: 3
+  _infoPlayerFactors:
+  - 0
+  - 3
+  - 1.2
+  - 1
+  - 0.9
+  _infoFailLockSeconds: 10
+  _wrongInputAlarm: {fileID: 8300000, guid: 527dcb4070a348c6a5194b44dc82fa46, type: 3}
+  _sirenLoop: {fileID: 8300000, guid: e6ad26a1b49044dba6422d2241ce5810, type: 3}
