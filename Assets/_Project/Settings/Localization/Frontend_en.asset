@@ -1187,7 +1187,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 6486614666317825
-    m_Localized: PHONE BOOTH BATTERY REPAIR
+    m_Localized: BOOTH CHARGING
     m_Metadata:
       m_Items: []
   - m_Id: 6486614666317824
@@ -1336,6 +1336,18 @@ MonoBehaviour:
     m_Localized: '4 BATTERIES = 1 DEFIBRILLATOR
 
       USE ON A FALLEN TEAMMATE'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6492202880143360
+    m_Localized: BATTERY
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6492202934669312
+    m_Localized: NO POWER
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6492202938863616
+    m_Localized: CHARGED
     m_Metadata:
       m_Items: []
   references:

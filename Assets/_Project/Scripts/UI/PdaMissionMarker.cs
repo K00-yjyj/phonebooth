@@ -71,7 +71,7 @@ namespace FactoryEscape.UI
                 PdaMissionKind.Generator => new Color32(64, 153, 255, 255),
                 PdaMissionKind.GlassMaze => new Color32(169, 155, 221, 255),
                 PdaMissionKind.Switchboard => new Color32(183, 222, 98, 255),
-                PdaMissionKind.TelephoneBattery => new Color32(240, 190, 85, 255),
+                PdaMissionKind.TelephoneBattery => new Color32(240, 95, 85, 255),
                 _ => new Color32(84, 255, 161, 255),
             };
         }
