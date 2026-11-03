@@ -81,6 +81,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-417 사이트 판 단위 전적(`/matches` 목록은 방장 대표, 상세는 팀원 전원 결과), 백엔드 `GET /matches`·`/matches/{id}`, 게임 결과에 방장 여부 추가
 - S15P31E107-421 사이트 개인 전적(`/players/:id`)과 랭킹 탈출률·사망·플레이 시간 열, 전적 상세 단계별 탈출·사망·낙오 수와 팀원 링크
 - S15P31E107-423 사이트 계정으로 게임 로그인(GAME START 1회용 코드, `PlayerAccount`), 게임 닉네임 고정, 게스트 `guest####` 결과는 원본에만 남기고 사이트 랭킹·전적에서 제외(로비 UI·`Networking`은 성웅 님 영역)
+- S15P31E107-450 괴물 흉내가 실제 판에서 0번이던 문제: 방을 고를 때만이 아니라 추격 외 상태에서 5초마다 시도, 거리 20 m(`MimicCheckInterval`·`MimicListenerDistance`)
 - S15P31E107-437 괴물 목소리 흉내를 같은 층 12 m(`MonsterSettings.MimicListenerDistance`) 안에 산 사람이 있을 때만 발동, 들을 사람이 본인뿐인 목소리는 고르지 않음
 - S15P31E107-424 게스트끼리 한 게임도 사이트 전적에 표시(랭킹·개인 전적은 계정만)
 - S15P31E107-433 플레이어별 미션 완료 수 집계(`Mission.Credit`, `MissionDirector.CompletionsBy`)와 매치 로그 `mission.by`(schema 2), 미션 코드는 성웅 님 영역
