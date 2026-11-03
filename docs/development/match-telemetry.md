@@ -57,6 +57,7 @@
 {"t":2005,"type":"patrol","mode":"rule","room":"w1","ambush":0,"mimic":0,"vent":"Rule","options":["w0","w1"]}  순찰 방 결정
 {"t":14168,"type":"seen","who":"p0","dist":396}       괴물 시야에 들어온 순간(cm). unseen은 벗어난 순간
 {"t":14237,"type":"heal","who":"p0"}                  회복 아이템으로 피격 수가 줄었다
+{"t":20000,"type":"revive","who":"p2"}                재세동기로 부활(S15P31E107-449). 부활은 heal로 남기지 않는다
 {"t":15000,"type":"drag","who":"p1","by":"p0"}        시체 끌기 시작. drop은 놓음
 {"t":4123,"type":"elevator","kind":"floor","who":"p0","floor":2}  허락된 요청. depart·cancel은 floor 없음
 {"t":5003,"type":"perf","fps":59,"rtt":{"p1":45}}     flush(5초)마다 호스트 평균 FPS, 플레이어별 왕복 지연(ms)
