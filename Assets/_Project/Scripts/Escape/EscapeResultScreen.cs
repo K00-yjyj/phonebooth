@@ -110,8 +110,8 @@ namespace FactoryEscape.Escape
             _result.alpha = 0f;
             _result.blocksRaycasts = true;
             FirstPersonPlayerController.InputBlocked = true;
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
+            Cursor.lockState = succeeded ? CursorLockMode.None : CursorLockMode.Locked;
+            Cursor.visible = succeeded;
             RefreshResults();
             RefreshNavigation();
             StartCoroutine(FadeIn());
@@ -166,6 +166,13 @@ namespace FactoryEscape.Escape
 
         private void LateUpdate()
         {
+            if (_showing)
+            {
+                Cursor.lockState = _succeeded ? CursorLockMode.None : CursorLockMode.Locked;
+                Cursor.visible = _succeeded;
+                return;
+            }
+
             if (!_warning.activeInHierarchy)
             {
                 return;
