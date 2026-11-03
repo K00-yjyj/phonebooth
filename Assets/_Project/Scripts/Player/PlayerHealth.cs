@@ -48,6 +48,9 @@ namespace FactoryEscape.Player
         public bool IsDead => _isDead.Value;
         public bool IsWounded => Hits > 0 && !IsDead;
 
+        // 시체를 끌고 있는 사람. 없으면 ulong.MaxValue. 매치 로그가 읽는다.
+        public ulong DraggerClientId => _draggerClientId.Value;
+
         // 시체가 실제로 쓰러져 있는 자리. 재세동기를 떨어뜨리거나 부활 위치를 정할 때 쓴다.
         public Vector3 CorpsePosition => _ragdoll.BodyPosition;
 

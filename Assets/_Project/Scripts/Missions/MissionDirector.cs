@@ -64,8 +64,8 @@ namespace FactoryEscape.Missions
         // 서버 전용. 이번 판 플레이어별 미션 완료 수(결과 화면 통계용).
         private readonly Dictionary<ulong, int> _completionsBy = new Dictionary<ulong, int>();
 
-        // 서버 전용. CompletedChanged가 완료로 발생한 동안에만 그 미션을 조작한 사람이 들어 있다.
-        public IReadOnlyList<ulong> LastOperators { get; private set; } = Array.Empty<ulong>();
+        // 서버에서만 발생한다. 완료 수를 올린 뒤, 완료된 미션과 그 미션을 조작한 사람. 매치 로그가 받는다.
+        public event Action<Mission, IReadOnlyList<ulong>> MissionCompleted;
 
         public int CompletionsBy(ulong clientId)
         {
@@ -126,10 +126,8 @@ namespace FactoryEscape.Missions
                 _completionsBy[clientId] = count + 1;
             }
 
-            // 완료 수 변경 알림(CompletedChanged)은 서버에서 아래 대입 중에 바로 발생하므로 그동안만 채워 둔다.
-            LastOperators = operators;
             _completed.Value++;
-            LastOperators = Array.Empty<ulong>();
+            MissionCompleted?.Invoke(mission, operators);
             UnlockIfGoalReached();
 
             Debug.Log(

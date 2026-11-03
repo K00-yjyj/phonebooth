@@ -25,10 +25,16 @@ namespace FactoryEscape.Monster
         private readonly HashSet<ulong> _spokenClients = new();
         private readonly List<ulong> _candidates = new();
 
+        // 서버: 이번 순찰 결정 때 괴물 근처에 있던 산 사람.
+        private readonly List<ulong> _listeners = new();
+
         private MonsterBrain _brain;
         private ProximityVoice _voice;
         private AudioSource _source;
         private float _nextMimicTime;
+
+        // 서버에서만 발생한다. 흉내 낸 사람의 clientId. 매치 로그가 받는다.
+        public event System.Action<ulong> Mimicked;
 
         private void Awake()
         {
@@ -88,17 +94,28 @@ namespace FactoryEscape.Monster
             }
         }
 
+        // 들을 사람이 근처에 없으면 확률·쿨다운을 쓰지 않는다. 멀리서 흉내 내면 아무도 못 듣고 지나간다.
         private void OnPatrolRoomPicking()
         {
-            if (Time.time < _nextMimicTime || Random.value >= _brain.Settings.MimicChance)
+            if (Time.time < _nextMimicTime)
             {
                 return;
             }
 
+            CollectNearbyListeners();
+            if (_listeners.Count == 0 || Random.value >= _brain.Settings.MimicChance)
+            {
+                return;
+            }
+
+            // 본인은 자기 흉내를 듣지 못하므로, 근처에 그 목소리를 들을 다른 사람이 있는 사람만 고른다.
             _candidates.Clear();
             foreach (ulong clientId in _spokenClients)
             {
-                if (NetworkManager.ConnectedClients.ContainsKey(clientId))
+                if (
+                    NetworkManager.ConnectedClients.ContainsKey(clientId)
+                    && (_listeners.Count > 1 || _listeners[0] != clientId)
+                )
                 {
                     _candidates.Add(clientId);
                 }
@@ -113,6 +130,28 @@ namespace FactoryEscape.Monster
             ulong speakerId = _candidates[Random.Range(0, _candidates.Count)];
             _brain.MimicVoice();
             PlayMimicRpc(speakerId);
+            Mimicked?.Invoke(speakerId);
+        }
+
+        private void CollectNearbyListeners()
+        {
+            _listeners.Clear();
+            var settings = _brain.Settings;
+            float maxSqr = settings.MimicListenerDistance * settings.MimicListenerDistance;
+            foreach (var client in NetworkManager.ConnectedClientsList)
+            {
+                var player = client.PlayerObject;
+                if (
+                    player != null
+                    && player.TryGetComponent(out MonsterTarget target)
+                    && target.IsAlive
+                    && settings.FloorOf(target.Position) == _brain.Floor
+                    && (target.Position - transform.position).sqrMagnitude <= maxSqr
+                )
+                {
+                    _listeners.Add(client.ClientId);
+                }
+            }
         }
 
         [Rpc(SendTo.ClientsAndHost)]

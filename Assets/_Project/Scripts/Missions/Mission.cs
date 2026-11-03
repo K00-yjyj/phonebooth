@@ -24,6 +24,12 @@ namespace FactoryEscape.Missions
 
         public static IReadOnlyList<Mission> All => _all;
 
+        // 서버에서만 발생한다. 매치 로그가 받는다. 한 사람이 그 미션을 처음 조작했을 때 한 번.
+        public static event System.Action<Mission, ulong> Touched;
+
+        // 서버에서만 발생한다. 오입력처럼 벌칙이 붙는 실패마다.
+        public static event System.Action<Mission> Failed;
+
         public bool IsCompleted => _completed.Value;
 
         public int Floor => MissionDirector.Instance.FloorOf(transform.position);
@@ -83,6 +89,15 @@ namespace FactoryEscape.Missions
             if (IsServer && !IsCompleted && clientId != NoClient && !_operators.Contains(clientId))
             {
                 _operators.Add(clientId);
+                Touched?.Invoke(this, clientId);
+            }
+        }
+
+        internal void ReportFailed()
+        {
+            if (IsServer)
+            {
+                Failed?.Invoke(this);
             }
         }
 
