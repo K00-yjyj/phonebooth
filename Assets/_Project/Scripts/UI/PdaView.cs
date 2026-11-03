@@ -283,8 +283,7 @@ namespace FactoryEscape.UI
                     : labelColor;
                 var placement = _map.MissionPlacement(marker);
                 label.rectTransform.anchoredPosition =
-                    placement.Position
-                    + Vector2.down * (PdaMapGraphic.MissionNumberOffset * placement.Scale);
+                    placement.Position + placement.NumberOffset * placement.Scale;
                 label.rectTransform.localScale = Vector3.one * placement.Scale;
             }
             for (int index = count; index < _missionLabels.Count; index++)

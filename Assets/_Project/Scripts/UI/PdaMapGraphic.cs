@@ -21,12 +21,19 @@ namespace FactoryEscape.UI
         public readonly Vector2 Position;
         public readonly float Scale;
         public readonly Rect Bounds;
+        public readonly Vector2 NumberOffset;
 
-        public PdaMapMarkerPlacement(Vector2 position, float scale, Rect bounds)
+        public PdaMapMarkerPlacement(
+            Vector2 position,
+            float scale,
+            Rect bounds,
+            Vector2 numberOffset
+        )
         {
             Position = position;
             Scale = scale;
             Bounds = bounds;
+            NumberOffset = numberOffset;
         }
     }
 
@@ -39,7 +46,8 @@ namespace FactoryEscape.UI
         private static readonly Color _orange = new Color32(255, 150, 60, 255);
         private static readonly Rect _boothFootprint = new Rect(-19f, -19f, 38f, 38f);
         private static readonly Rect _missionFootprint = new Rect(-38f, -70f, 76f, 98f);
-        internal const float MissionNumberOffset = 51f;
+        private static readonly Rect _missionNumberRight = new Rect(-28f, -28f, 136f, 56f);
+        private static readonly Rect _missionNumberLeft = new Rect(-108f, -28f, 136f, 56f);
         internal static Color EscapeColor => new Color32(255, 64, 48, 255);
         private PdaMapSource _source;
         private IReadOnlyList<PdaBoothMarker> _booths;
@@ -138,14 +146,39 @@ namespace FactoryEscape.UI
             {
                 foreach (var mission in _missions)
                 {
-                    // Includes the 76x38 number label, with a gap below the circular icon.
+                    // Keep the 76x38 number label beside the icon when that fits larger.
                     _missionPlacements.Add(
                         mission.Floor == _floor
-                            ? PlaceMarker(mission.Position, _missionFootprint)
+                            ? PlaceMarker(mission.Position, MissionFootprint(mission.Position))
                             : default
                     );
                 }
             }
+        }
+
+        private Rect MissionFootprint(Vector3 position)
+        {
+            var room = _source.RoomAt(_floor, position);
+            if (room == null)
+            {
+                return _missionFootprint;
+            }
+            Vector2 available = room.Area.size * _scale - Vector2.one * 8f;
+            float below = Mathf.Min(
+                1f,
+                available.x / _missionFootprint.width,
+                available.y / _missionFootprint.height
+            );
+            float beside = Mathf.Min(
+                1f,
+                available.x / _missionNumberRight.width,
+                available.y / _missionNumberRight.height
+            );
+            if (beside <= below)
+            {
+                return _missionFootprint;
+            }
+            return position.x > room.Area.center.x ? _missionNumberLeft : _missionNumberRight;
         }
 
         private PdaMapMarkerPlacement PlaceMarker(Vector3 position, Rect footprint)
@@ -155,7 +188,16 @@ namespace FactoryEscape.UI
             Vector2 target = anchor;
             bool besidePhone = false;
             float nearestPhone = 6f * 6f;
-            if (footprint == _missionFootprint && _booths != null)
+            bool missionMarker = footprint != _boothFootprint;
+            Vector2 numberOffset = Vector2.zero;
+            if (missionMarker)
+            {
+                numberOffset =
+                    footprint == _missionFootprint
+                        ? Vector2.down * 51f
+                        : Vector2.right * (Mathf.Sign(footprint.center.x) * 70f);
+            }
+            if (missionMarker && _booths != null)
             {
                 for (int index = 0; index < _booths.Count; index++)
                 {
@@ -202,8 +244,9 @@ namespace FactoryEscape.UI
                 {
                     if (mission.Floor == _floor && _source.RoomAt(_floor, mission.Position) == room)
                     {
-                        markerArea += _missionFootprint.width * _missionFootprint.height;
-                        largest = Vector2.Max(largest, _missionFootprint.size);
+                        Rect missionFootprint = MissionFootprint(mission.Position);
+                        markerArea += missionFootprint.width * missionFootprint.height;
+                        largest = Vector2.Max(largest, missionFootprint.size);
                     }
                 }
             }
@@ -211,9 +254,9 @@ namespace FactoryEscape.UI
             // Budget room for the whole group before placing the first icon.
             float scale = Mathf.Min(
                 1f,
-                available.x / largest.x * 0.9f,
-                available.y / largest.y * 0.9f,
-                Mathf.Sqrt(available.x * available.y / Mathf.Max(markerArea, 1f)) * 0.8f
+                available.x / largest.x,
+                available.y / largest.y,
+                Mathf.Sqrt(available.x * available.y / Mathf.Max(markerArea, 1f))
             );
             Vector2 point = anchor;
             Rect occupied = default;
@@ -295,10 +338,10 @@ namespace FactoryEscape.UI
                 if (!float.IsPositiveInfinity(bestDistance))
                 {
                     _occupied.Add(occupied);
-                    return new PdaMapMarkerPlacement(point, scale, occupied);
+                    return new PdaMapMarkerPlacement(point, scale, occupied, numberOffset);
                 }
             }
-            return new PdaMapMarkerPlacement(anchor, 0f, default);
+            return new PdaMapMarkerPlacement(anchor, 0f, default, numberOffset);
         }
 
         protected override void OnPopulateMesh(UnityEngine.UI.VertexHelper mesh)
