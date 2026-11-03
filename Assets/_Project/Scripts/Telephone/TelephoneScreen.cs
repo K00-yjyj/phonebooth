@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using FactoryEscape.Missions;
 using FactoryEscape.Player;
 using FactoryEscape.UI;
 using Unity.Netcode;
@@ -34,11 +33,6 @@ namespace FactoryEscape.Telephone
         private TelephoneMemoView _memoPrefab;
 
         private TelephoneMemoView _memo;
-
-        [SerializeField]
-        private TelephoneLineView _linePrefab;
-
-        private TelephoneLineView _line;
 
         public void ShowServiceNote(int code, int side, int floor)
         {
@@ -157,6 +151,7 @@ namespace FactoryEscape.Telephone
 
             // 죽으면 서버가 수화기를 내려놓기 전에 바로 화면에서 빠진다. 관전 화면이 확대를 이어받지 않게 한다.
             return _booth.Holder == network.LocalClientId
+                && !_booth.NeedsBattery
                 && _player != null
                 && _camera != null
                 && !_player.IsDead;
@@ -196,11 +191,6 @@ namespace FactoryEscape.Telephone
                     SetLayer(_memo.transform, gameObject.layer);
                     _memo.BindMap(_view.Map.rectTransform);
                 }
-                if (_linePrefab != null)
-                {
-                    _line = Instantiate(_linePrefab, _view.transform);
-                    SetLayer(_line.transform, gameObject.layer);
-                }
             }
 
             if (_view != null)
@@ -210,13 +200,9 @@ namespace FactoryEscape.Telephone
                 _view.SelectFloor(FloorOf(_player.transform.position));
                 Render();
                 _nextRefresh = 0f;
-                if (_line != null)
-                {
-                    _line.OpenPhone(_booth, _camera, _view);
-                }
                 if (_memo != null)
                 {
-                    _memo.OpenPhone(_booth, _camera, _line);
+                    _memo.OpenPhone(_booth, _camera);
                 }
             }
 
@@ -231,10 +217,6 @@ namespace FactoryEscape.Telephone
         private void EndFocus()
         {
             _focused = false;
-            if (_line != null)
-            {
-                _line.ClosePhone();
-            }
             if (_memo != null)
             {
                 _memo.ClosePhone();
@@ -304,10 +286,6 @@ namespace FactoryEscape.Telephone
             {
                 return;
             }
-            if (_line != null && _line.HandleInput())
-            {
-                return;
-            }
             var mapSize = _view.Map.rectTransform.rect.size;
             if (Time.unscaledTime >= _nextRefresh || mapSize != _lastMapSize)
             {
@@ -333,12 +311,10 @@ namespace FactoryEscape.Telephone
             }
         }
 
-        // Repair partners are visible before exploration; other phones retain normal discovery.
         private void Render()
         {
             _markers.Clear();
             _markerBooths.Clear();
-            var repair = TelephoneLineMission.ForBooth(_booth);
             foreach (var booth in TelephoneBooth.All)
             {
                 if (booth == null || !booth.IsSpawned)
@@ -347,11 +323,7 @@ namespace FactoryEscape.Telephone
                 }
 
                 var room = _mapSource.RoomAt(booth.Floor, booth.transform.position);
-                bool repairPhone =
-                    repair != null
-                    && !repair.IsCompleted
-                    && (booth == repair.First || booth == repair.Second);
-                if (room == null || (!room.Explored && !repairPhone))
+                if (room == null || !room.Explored)
                 {
                     continue;
                 }
@@ -364,7 +336,6 @@ namespace FactoryEscape.Telephone
                         State = booth.State,
                         RoomId = room.Id,
                         Mine = booth == _booth,
-                        Repair = repairPhone,
                     }
                 );
                 _markerBooths.Add(booth);

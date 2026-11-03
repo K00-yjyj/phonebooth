@@ -1081,10 +1081,6 @@ MonoBehaviour:
     m_Localized: Wire Connection
     m_Metadata:
       m_Items: []
-  - m_Id: 4320175922548748
-    m_Localized: PHONE LINE REPAIR
-    m_Metadata:
-      m_Items: []
   - m_Id: 4320175922548749
     m_Localized: Mission
     m_Metadata:
@@ -1177,58 +1173,33 @@ MonoBehaviour:
     m_Localized: Switchboard B
     m_Metadata:
       m_Items: []
-  - m_Id: 4963668420399109
-    m_Localized: Phone booth A
-    m_Metadata:
-      m_Items: []
-  - m_Id: 4963668420399110
-    m_Localized: Phone booth B
-    m_Metadata:
-      m_Items: []
   - m_Id: 4963668420399111
     m_Localized: "\u2014"
     m_Metadata:
       m_Items: []
-  - m_Id: 5005736798785536
-    m_Localized: LINE CHECK
+  - m_Id: 6486614670512129
+    m_Localized: 'BATTERIES NEEDED: {remaining}'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 6486614670512128
+    m_Localized: LOW BATTERY
     m_Metadata:
       m_Items: []
-  - m_Id: 5005736882671616
-    m_Localized: "THIS BOOTH \xB7 FLOOR {0}     /     PARTNER \xB7 FLOOR {1}"
+  - m_Id: 6486614666317825
+    m_Localized: PHONE BOOTH BATTERY REPAIR
     m_Metadata:
       m_Items: []
-  - m_Id: 5005736882671617
-    m_Localized: CHECKING LINE
+  - m_Id: 6486614666317824
+    m_Localized: PICK UP AND SELECT A BATTERY ({floor} LEFT)
     m_Metadata:
-      m_Items: []
-  - m_Id: 5005736882671618
-    m_Localized: LINE UNSTABLE
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 6486614603403264
+    m_Localized: CHARGE WITH BATTERY ({floor} LEFT)
     m_Metadata:
-      m_Items: []
-  - m_Id: 5005736882671619
-    m_Localized: LINE RESTORED
-    m_Metadata:
-      m_Items: []
-  - m_Id: 5005736882671620
-    m_Localized: MY TRANSMIT LEVEL
-    m_Metadata:
-      m_Items: []
-  - m_Id: 5005736882671621
-    m_Localized: CALL CONNECTED
-    m_Metadata:
-      m_Items: []
-  - m_Id: 5005736882671622
-    m_Localized: CALLING PARTNER
-    m_Metadata:
-      m_Items: []
-  - m_Id: 5005736882671623
-    m_Localized: PARTNER BUSY
-    m_Metadata:
-      m_Items: []
-  - m_Id: 5005736882671624
-    m_Localized: CALL PARTNER
-    m_Metadata:
-      m_Items: []
+      m_Items:
+      - rid: 313224911569813585
   - m_Id: 6044626635251712
     m_Localized: Drop item
     m_Metadata:
@@ -1443,3 +1414,6 @@ MonoBehaviour:
         - id: 6407272651874311
         - id: 6429429491372032
         - id: 6429429608812544
+        - id: 6486614603403264
+        - id: 6486614666317824
+        - id: 6486614670512129

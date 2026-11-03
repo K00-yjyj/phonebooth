@@ -119,6 +119,7 @@ namespace FactoryEscape.Telephone
 
         public BoothState State => _state.Value;
         public ulong Holder => _holder.Value;
+        public bool NeedsBattery => Missions.TelephoneBatteryMission.ForBooth(this) != null;
         public int Floor => _monsterSettings.FloorOf(transform.position);
 
         public TelephoneBooth Peer =>
@@ -178,6 +179,11 @@ namespace FactoryEscape.Telephone
         {
             get
             {
+                var repair = Missions.TelephoneBatteryMission.ForBooth(this);
+                if (repair != null)
+                {
+                    return repair.Instruction;
+                }
                 if (_holder.Value != NoClient)
                 {
                     return new("interactionBoothHangUp");
@@ -190,6 +196,11 @@ namespace FactoryEscape.Telephone
 
         public bool CanInteract(FirstPersonPlayerController player)
         {
+            var repair = Missions.TelephoneBatteryMission.ForBooth(this);
+            if (repair != null)
+            {
+                return repair.CanInteract(player);
+            }
             return IsSpawned
                 && player != null
                 && !player.IsDead
@@ -201,6 +212,12 @@ namespace FactoryEscape.Telephone
 
         public void Interact(FirstPersonPlayerController player)
         {
+            var repair = Missions.TelephoneBatteryMission.ForBooth(this);
+            if (repair != null)
+            {
+                repair.Interact(player);
+                return;
+            }
             if (!CanInteract(player))
             {
                 return;
@@ -214,6 +231,7 @@ namespace FactoryEscape.Telephone
         {
             if (
                 !IsSpawned
+                || NeedsBattery
                 || target == null
                 || !target.IsSpawned
                 || target == this
@@ -233,6 +251,10 @@ namespace FactoryEscape.Telephone
         [Rpc(SendTo.Server)]
         private void ToggleReceiverRpc(RpcParams rpcParams = default)
         {
+            if (NeedsBattery)
+            {
+                return;
+            }
             ulong sender = rpcParams.Receive.SenderClientId;
             if (_holder.Value == sender)
             {
@@ -265,7 +287,8 @@ namespace FactoryEscape.Telephone
         private void DialRpc(NetworkObjectReference targetReference, RpcParams rpcParams = default)
         {
             if (
-                rpcParams.Receive.SenderClientId != _holder.Value
+                NeedsBattery
+                || rpcParams.Receive.SenderClientId != _holder.Value
                 || !CanUse(rpcParams.Receive.SenderClientId)
                 || _state.Value != BoothState.OffHook
                 || !targetReference.TryGet(out var targetObject)
@@ -276,25 +299,11 @@ namespace FactoryEscape.Telephone
                 return;
             }
 
-            // A repair partner already holding the receiver can answer from the service screen.
-            var repair = Missions.TelephoneLineMission.ForBooth(this);
-            if (
-                target._state.Value == BoothState.OffHook
-                && repair != null
-                && !repair.IsCompleted
-                && repair.Partner(this) == target
-                && target.CanUse(target.Holder)
-                && target.Holder != Holder
-            )
-            {
-                _peer.Value = target.NetworkObject;
-                target._peer.Value = NetworkObject;
-                target.Connect();
-                return;
-            }
-
             // 상대 부스를 누가 쓰고 있거나 벨이 울리는 중이면 연결하지 않고 통화 중 신호만 낸다.
-            if (target._state.Value != BoothState.Idle)
+            if (
+                target._state.Value != BoothState.Idle
+                || Missions.TelephoneBatteryMission.ForBooth(target) != null
+            )
             {
                 _state.Value = BoothState.Busy;
                 _busyUntil = Time.time + BusySeconds;
@@ -446,12 +455,13 @@ namespace FactoryEscape.Telephone
         private void UpdatePresentation()
         {
             var state = _state.Value;
-            Color lamp = _idleColor;
-            if (state == BoothState.Ringing)
+            bool unpowered = NeedsBattery;
+            Color lamp = unpowered ? Color.black : _idleColor;
+            if (!unpowered && state == BoothState.Ringing)
             {
                 lamp = Mathf.Repeat(Time.time, 0.5f) < 0.25f ? _ringColor : _idleColor;
             }
-            else if (state == BoothState.InCall)
+            else if (!unpowered && state == BoothState.InCall)
             {
                 lamp = _callColor;
             }
@@ -463,6 +473,22 @@ namespace FactoryEscape.Telephone
             if (_receiverPresentation == null)
             {
                 _handset.SetActive(_holder.Value == NoClient);
+            }
+
+            if (unpowered)
+            {
+                PlayLoop(_bell, null);
+                PlayLoop(_earpiece, null);
+                if (_dialButtonAudio != null)
+                {
+                    _dialButtonAudio.Stop();
+                }
+                _boothOneShot.Stop();
+                _earpieceOneShot.Stop();
+                _lastPresentedState = state;
+                _lastPresentedHolder = _holder.Value;
+                _presentationInitialized = true;
+                return;
             }
 
             PlayLoop(_bell, state == BoothState.Ringing ? _bellClip ?? PhoneTones.Bell : null);

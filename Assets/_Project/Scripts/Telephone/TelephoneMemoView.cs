@@ -36,7 +36,6 @@ namespace FactoryEscape.Telephone
         private float _mapBottom;
         private float _mapTop;
         private bool _available;
-        private TelephoneLineView _line;
         private bool _hasNote;
         private int _noteCode;
         private int _noteSide;
@@ -72,7 +71,7 @@ namespace FactoryEscape.Telephone
             var mapChildren = new List<Transform>();
             foreach (Transform child in parent)
             {
-                if (child != transform && child.GetComponent<TelephoneLineView>() == null)
+                if (child != transform)
                 {
                     mapChildren.Add(child);
                 }
@@ -106,16 +105,15 @@ namespace FactoryEscape.Telephone
             RefreshAvailability(true);
         }
 
-        public void OpenPhone(TelephoneBooth phone, Camera camera, TelephoneLineView line = null)
+        public void OpenPhone(TelephoneBooth phone, Camera camera)
         {
             _phone = phone;
             _camera = camera;
-            _line = line;
             ClearNote();
             _content.SetActive(false);
             _text.text = string.Empty;
             RefreshAvailability(true);
-            SetMapVisible(_line == null || !_line.IsOpen);
+            SetMapVisible(true);
         }
 
         public void ClosePhone()
@@ -124,7 +122,6 @@ namespace FactoryEscape.Telephone
             _text.text = string.Empty;
             _content.SetActive(false);
             _phone = null;
-            _line = null;
             _available = false;
             SetMapVisible(true);
             gameObject.SetActive(false);
@@ -133,7 +130,6 @@ namespace FactoryEscape.Telephone
         public void ShowMap()
         {
             _content.SetActive(false);
-            _line?.ShowMap();
             SetMapVisible(true);
         }
 
@@ -141,13 +137,6 @@ namespace FactoryEscape.Telephone
         {
             if (!_available)
             {
-                return;
-            }
-            if (_line != null && _line.IsAvailable)
-            {
-                _content.SetActive(false);
-                _line.ShowRepair();
-                SetMapVisible(false);
                 return;
             }
             _content.SetActive(true);
@@ -197,8 +186,7 @@ namespace FactoryEscape.Telephone
 
         private void RefreshAvailability(bool force = false)
         {
-            bool repair = _line != null && _line.IsAvailable;
-            bool available = repair;
+            bool available = false;
             foreach (var note in SwitchboardNote.All)
             {
                 if (note != null && note.IsSpawned && note.BelongsTo(_phone))
@@ -214,7 +202,7 @@ namespace FactoryEscape.Telephone
             _available = available;
             _memoTab
                 .GetComponentInChildren<LocalizeStringEvent>(true)
-                .StringReference.SetReference("Frontend", repair ? "lineTab" : "serviceMemoTab");
+                .StringReference.SetReference("Frontend", "serviceMemoTab");
             if (!available)
             {
                 ClearNote();
