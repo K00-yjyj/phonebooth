@@ -418,15 +418,23 @@ namespace FactoryEscape.Telemetry
                 var target = targets[i];
                 var track = TrackOf(target);
                 bool alive = target.IsAlive;
-                if (track.WasAlive && !alive)
+                bool wasAlive = track.WasAlive;
+                if (wasAlive && !alive)
                 {
                     BeginEvent("death");
                     AppendText("who", track.Id);
                     EndLine();
                 }
+                else if (!wasAlive && alive)
+                {
+                    // 재세동기 부활. 체력 칸도 함께 줄지만 회복(heal)으로 세지 않는다.
+                    BeginEvent("revive");
+                    AppendText("who", track.Id);
+                    EndLine();
+                }
 
                 track.WasAlive = alive;
-                RecordHealthChanges(track, alive);
+                RecordHealthChanges(track, wasAlive && alive);
                 BeginPosition(track.Id, target.transform);
                 AppendNumber("alive", alive ? 1 : 0);
                 AppendNumber("light", target.IsFlashlightOn ? 1 : 0);
@@ -596,8 +604,8 @@ namespace FactoryEscape.Telemetry
             EndLine();
         }
 
-        // 피격 수가 살아 있는 동안 줄면 회복 아이템을 쓴 것이다. 시체는 누가 끌기 시작하고 놓는지 남긴다.
-        private void RecordHealthChanges(Track track, bool alive)
+        // 피격 수가 계속 살아 있는 동안 줄면 회복 아이템을 쓴 것이다(부활한 순간은 제외). 시체는 누가 끌기 시작하고 놓는지 남긴다.
+        private void RecordHealthChanges(Track track, bool stayedAlive)
         {
             var health = track.Health;
             if (health == null)
@@ -605,7 +613,7 @@ namespace FactoryEscape.Telemetry
                 return;
             }
 
-            if (alive && health.Hits < track.Hits)
+            if (stayedAlive && health.Hits < track.Hits)
             {
                 BeginEvent("heal");
                 AppendText("who", track.Id);
