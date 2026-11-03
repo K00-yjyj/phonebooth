@@ -60,6 +60,10 @@ namespace FactoryEscape.Monster
         [SerializeField]
         private float _mimicCooldown = 30f;
 
+        // 같은 층에서 이 거리(m) 안에 살아 있는 플레이어가 있을 때만 흉내 낸다. 흉내 소리는 3 m부터 줄어 25 m에서 사라진다.
+        [SerializeField]
+        private float _mimicListenerDistance = 12f;
+
         // 게임에서 순찰 방을 학습 모델로 고를지. 끄면 규칙으로 고른다. 학습 씬은 이 값과 상관없이 모델을 쓴다.
         // 모델이 같은 시드 비교에서 규칙보다 나을 때만 켠다(room-v005는 무작위 수준이었다).
         [SerializeField]
@@ -224,6 +228,7 @@ namespace FactoryEscape.Monster
         public float ExitPatrolFalloff => _exitPatrolFalloff;
         public float MimicChance => _mimicChance;
         public float MimicCooldown => _mimicCooldown;
+        public float MimicListenerDistance => _mimicListenerDistance;
         public bool UseLearnedRoomChoice => _useLearnedRoomChoice;
         public float InterestPerNoise => _interestPerNoise;
         public float MaxInterest => _maxInterest;
