@@ -125,24 +125,26 @@ namespace FactoryEscape.UI
                     );
                     break;
                 case PdaMissionKind.TelephoneBattery:
-                    Quad(mesh, center, radius * 1.15f, radius * 1.6f, tint);
+                    Handset(mesh, center, radius, tint);
+                    Vector2 battery = center + new Vector2(0.55f, -0.15f) * radius;
+                    Quad(mesh, battery, radius * 0.75f, radius * 1.15f, tint);
                     Quad(
                         mesh,
-                        center,
-                        radius * 0.8f,
-                        radius * 1.25f,
+                        battery,
+                        radius * 0.48f,
+                        radius * 0.87f,
                         new Color(0.02f, 0.05f, 0.035f)
                     );
                     Quad(
                         mesh,
-                        center + Vector2.up * radius * 0.9f,
-                        radius * 0.45f,
-                        radius * 0.2f,
+                        battery + Vector2.up * radius * 0.65f,
+                        radius * 0.3f,
+                        radius * 0.16f,
                         tint
                     );
-                    Stroke(mesh, center, radius, 0.18f, 0.45f, -0.2f, 0.0f, tint, width);
-                    Stroke(mesh, center, radius, -0.2f, 0.0f, 0.2f, 0.0f, tint, width);
-                    Stroke(mesh, center, radius, 0.2f, 0.0f, -0.18f, -0.45f, tint, width);
+                    Stroke(mesh, battery, radius, 0.12f, 0.29f, -0.12f, 0f, tint, width * 0.7f);
+                    Stroke(mesh, battery, radius, -0.12f, 0f, 0.12f, 0f, tint, width * 0.7f);
+                    Stroke(mesh, battery, radius, 0.12f, 0f, -0.12f, -0.29f, tint, width * 0.7f);
                     break;
                 case PdaMissionKind.Generator:
                     int bolt = mesh.currentVertCount;
@@ -214,6 +216,33 @@ namespace FactoryEscape.UI
                     Stroke(mesh, center, radius, -0.16f, -0.45f, 0.66f, 0.55f, color, stroke);
                 }
             }
+        }
+
+        private static void Handset(
+            UnityEngine.UI.VertexHelper mesh,
+            Vector2 center,
+            float radius,
+            Color tint
+        )
+        {
+            Vector2 grip = center + Vector2.left * radius * 0.05f;
+            int start = mesh.currentVertCount;
+            const int Segments = 16;
+            for (int segment = 0; segment <= Segments; segment++)
+            {
+                float angle = (125f + 110f * segment / Segments) * Mathf.Deg2Rad;
+                Vector2 direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                mesh.AddVert(grip + direction * radius * 0.89f, tint, Vector2.zero);
+                mesh.AddVert(grip + direction * radius * 0.63f, tint, Vector2.zero);
+                if (segment > 0)
+                {
+                    int index = start + segment * 2;
+                    mesh.AddTriangle(index - 2, index - 1, index + 1);
+                    mesh.AddTriangle(index - 2, index + 1, index);
+                }
+            }
+            Stroke(mesh, center, radius, -0.49f, 0.61f, -0.15f, 0.85f, tint, radius * 0.42f);
+            Stroke(mesh, center, radius, -0.49f, -0.61f, -0.15f, -0.85f, tint, radius * 0.42f);
         }
 
         private static void Disc(

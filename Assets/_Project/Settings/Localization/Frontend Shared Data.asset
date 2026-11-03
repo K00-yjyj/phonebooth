@@ -1171,6 +1171,18 @@ MonoBehaviour:
     m_Key: phoneBatteryRemaining
     m_Metadata:
       m_Items: []
+  - m_Id: 6492202880143360
+    m_Key: pdaMissionBattery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6492202934669312
+    m_Key: pdaMissionNeedsBattery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6492202938863616
+    m_Key: pdaMissionCharged
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

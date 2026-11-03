@@ -52,6 +52,12 @@ namespace FactoryEscape.UI
             var generator = marker.Mission as GeneratorMission;
             int inserted = generator != null ? generator.Inserted : -1;
             int required = generator != null ? generator.Required : -1;
+            var battery = marker.Mission as TelephoneBatteryMission;
+            if (battery != null)
+            {
+                inserted = battery.InsertedBatteries;
+                required = battery.RequiredBatteries;
+            }
             bool working = marker.Mission is RepairMission repair && repair.Progress > 0f;
             if (
                 _mission == marker.Mission
@@ -86,10 +92,18 @@ namespace FactoryEscape.UI
             _number.text = marker.Number.ToString("00");
             _title.text = Text(PdaMissionMarker.TitleKey(marker.Kind));
             _floor.text = string.Format(Text("pdaMissionFloor"), marker.Floor + 1);
+            if (battery != null)
+            {
+                _floor.text += $"  ·  {Text("pdaMissionBattery")} {inserted}/{required}";
+            }
             string state = "pdaMissionWaiting";
             if (marker.Completed)
             {
-                state = "pdaMissionComplete";
+                state = battery != null ? "pdaMissionCharged" : "pdaMissionComplete";
+            }
+            else if (battery != null)
+            {
+                state = "pdaMissionNeedsBattery";
             }
             else if (working)
             {

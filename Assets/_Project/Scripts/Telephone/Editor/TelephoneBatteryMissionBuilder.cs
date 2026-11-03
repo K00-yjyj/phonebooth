@@ -85,11 +85,10 @@ namespace FactoryEscape.Telephone.Editor
                     "배터리를 주워 선택해 주세요 (남은 {floor}개)",
                     "PICK UP AND SELECT A BATTERY ({floor} LEFT)",
                 },
-                {
-                    "pdaMissionTelephoneBattery",
-                    "전화부스 배터리 수리",
-                    "PHONE BOOTH BATTERY REPAIR",
-                },
+                { "pdaMissionTelephoneBattery", "전화부스 충전", "BOOTH CHARGING" },
+                { "pdaMissionBattery", "배터리", "BATTERY" },
+                { "pdaMissionNeedsBattery", "충전 필요", "NO POWER" },
+                { "pdaMissionCharged", "충전 완료", "CHARGED" },
                 { "phoneBatteryLow", "배터리 부족", "LOW BATTERY" },
                 {
                     "phoneBatteryRemaining",
