@@ -23,7 +23,7 @@ namespace FactoryEscape.Telemetry
     // 닉네임·클라이언트 ID·음성은 남기지 않는다. 플레이어는 로비 자리 번호(p0~p3)로만 구분한다.
     public sealed class MatchRecorder : MonoBehaviour
     {
-        private const int SchemaVersion = 4;
+        private const int SchemaVersion = 5;
         private const string MonsterId = "m";
         private const float TileSize = 6f;
         private const float FloorHeight = 9f;
@@ -444,6 +444,14 @@ namespace FactoryEscape.Telemetry
                 {
                     ulong client = track.ClientId;
                     AppendNumber("talk", _voice != null && _voice.IsSpeaking(client) ? 1 : 0);
+                    AppendNumber(
+                        "voice",
+                        Mathf.RoundToInt(
+                            _voice != null
+                                ? _voice.TakeVoiceLevelDb(client)
+                                : ProximityVoice.SilentDb
+                        )
+                    );
                     AppendNumber("hits", track.Health != null ? track.Health.Hits : 0);
                     AppendNumber("bat", BatteryCount(client));
                     AppendNumber(
