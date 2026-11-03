@@ -221,6 +221,17 @@ namespace FactoryEscape.Networking
                     }
                 }
 
+                // 방장 자신은 명단에 넣을 때 바로 닉네임을 넣는다. 1.0.7 빌드에서 방을 만들면 로비 화면이 보내는
+                // SetNicknameRpc가 반영되지 않아 준비 버튼으로 명단이 바뀔 때까지 "플레이어 1"로 보였다(에디터에서는 재현 안 됨).
+                // 화면이 열리는 순서·RPC 시점에 기대지 않으려는 것이다. 참가자는 기존처럼 로비 화면이 보낸다.
+                if (
+                    clientId == NetworkManager.LocalClientId
+                    && IsValidNickname(PlayerAccount.Nickname)
+                )
+                {
+                    nickname = new FixedString64Bytes(PlayerAccount.Nickname);
+                }
+
                 Members.Add(
                     new LobbyMember
                     {
