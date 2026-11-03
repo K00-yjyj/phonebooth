@@ -37,7 +37,7 @@
 {"t":0,"type":"room","id":0,"name":"1F_Corridor_A","floor":0,"levels":1,"x0":3600,"z0":3000,"x1":4200,"z1":4800}  생성된 방(cm 범위)
 {"t":0,"type":"booth","id":"b0","x":...,"y":...,"z":...}           전화부스
 {"t":0,"type":"placed","id":"q0","kind":"ValveMission","x":...,"y":...,"z":...,"floor":1}  미션 배치
-{"t":500,"type":"pos","who":"p0","x":1234,"y":0,"z":-560,"yaw":90,"alive":1,"light":0,"crouch":0,"booth":0,"talk":1,"hits":0,"bat":1,"charge":87}
+{"t":500,"type":"pos","who":"p0","x":1234,"y":0,"z":-560,"yaw":90,"alive":1,"light":0,"crouch":0,"booth":0,"talk":1,"voice":-32,"hits":0,"bat":1,"charge":87}
 {"t":500,"type":"pos","who":"m","x":...,"y":...,"z":...,"yaw":...,"state":"Patrol","vent":0,"aware":40,"target":"p1"}
 {"t":812,"type":"noise","kind":"Run","x":...,"y":...,"z":...,"floor":1}
 {"t":900,"type":"heard","x":...,"y":...,"z":...}  checked도 같음. 순찰 지점 위치(이름이 모두 같아서 위치로 구분)
@@ -70,6 +70,7 @@
 - `booth`·`placed`는 괴물보다 늦게 스폰되면 `t`가 0보다 크다. 미션 ID `q0`~는 이 순서다.
 - `pos` 플레이어 추가 값(schema 3, S15P31E107-434): `crouch` 웅크림, `booth` 전화부스 안, `talk` 말하는 중(`ProximityVoice.IsSpeaking`), `hits` 받은 피격 수, `bat` 가진 배터리 수, `charge` 손전등 잔량(%). 괴물 `aware`는 인지 게이지(%).
 - schema 4(S15P31E107-435): `runId`는 성공해서 이어지는 단계끼리 같고(사이트 전적의 게임 ID와 같은 `RoundContinuation.RunId`), `round`는 그 게임에서 이미 성공한 단계 수다.
+- schema 5(S15P31E107-451): `pos.voice`는 직전 위치 샘플 뒤 호스트가 받은 그 사람 음성 프레임 중 가장 큰 RMS 음량(dBFS 정수, 0이 최대)이다. 음성이 없으면 -100. 음성은 VAD를 통과한 프레임만 오므로 조용한 방 잡음도 값으로 찍힐 수 있다. `talk`는 VAD 유지 시간(1초)과 주변 소리 때문에 실제보다 길게 잡히므로(1.0.8 실제 판 60~85%) 말한 양·크기는 `voice`로 본다.
 - `patrol.mode`: `exit` 탈출구 쪽 방, `learned` 학습 모델, `rule` 관심도 가중치. `options`는 그때 고를 수 있던 순찰 지점, `ambush`는 도착 뒤 매복(ms, 학습 모델만), `mimic`·`vent`는 학습 모델 결정. 학습 모델의 선택 확률은 ML-Agents가 밖으로 주지 않아 남기지 않는다.
 - `seen`·`unseen`은 같은 대상이 0.3초 이상 이어질 때만 남는다(S15P31E107-438). 시야 끝·벽 모서리의 프레임 단위 깜빡임을 거르기 위해서이고, `t`는 실제 순간보다 0.3초 늦다.
 - 게임에 부활은 없다. 회복은 `heal`, 쓰러진 팀원 옮기기는 `drag`·`drop`으로 남는다.
@@ -79,7 +80,7 @@
 
 ## 개인정보
 
-닉네임·클라이언트 ID·IP·음성은 남기지 않는다. 음성 내용은 남지 않고, 말한 사실만 `noise`의 `Voice`와 `pos.talk`로 남는다. **공개 배포 전에 첫 실행 안내와 끄기 설정을 붙여야 한다**(후속 Task).
+닉네임·클라이언트 ID·IP·음성은 남기지 않는다. 음성 내용은 남지 않고, 말한 사실과 크기만 `noise`의 `Voice`, `pos.talk`·`pos.voice`로 남는다. **공개 배포 전에 첫 실행 안내와 끄기 설정을 붙여야 한다**(후속 Task).
 
 ## 서버에서 내려받기
 

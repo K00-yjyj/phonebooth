@@ -38,6 +38,9 @@ namespace FactoryEscape.Voice
         // 장치가 잠깐 빠졌다 다시 잡히면 Unity 녹음이 멈춘 채로 남는다. 방에 있는 동안 이 간격으로 확인해 다시 켠다.
         private const float MicCheckSeconds = 1f;
 
+        // 매치 로그에서 "목소리 없음"을 나타내는 음량.
+        public const float SilentDb = -100f;
+
         private const string DeadTag = "dead";
         private const string AliveTag = "alive";
 
@@ -46,6 +49,9 @@ namespace FactoryEscape.Voice
         private MonsterSettings _monsterSettings;
 
         private readonly Dictionary<ulong, float> _lastVoiceTimes = new Dictionary<ulong, float>();
+
+        // 매치 로그용. 직전 TakeVoiceLevelDb 이후 사람별 가장 큰 프레임 RMS(0~1)다.
+        private readonly Dictionary<ulong, float> _peakVoiceRms = new Dictionary<ulong, float>();
         private NGOClient _client;
         private NGOServer _server;
         private ClientSession<int> _session;
@@ -80,11 +86,15 @@ namespace FactoryEscape.Voice
             _session.InputFilters.Add(new LocalSpeechMarker(this));
             _session.InputFilters.Add(new ConcentusEncodeFilter());
             _session.AddOutputFilter<ConcentusDecodeFilter>(() => new ConcentusDecodeFilter());
-            _session.AddOutputFilter<PlaybackBoost>(() => _newBoost = new PlaybackBoost());
+            _session.AddOutputFilter<PlaybackBoost>(() => _newBoost = new PlaybackBoost(this));
 
             // 세션이 피어 출력을 먼저 만든 뒤에 붙도록 세션 생성 뒤에 구독한다.
             _client.OnPeerJoined += AttachProximity;
-            _client.OnPeerLeft += peerId => _lastVoiceTimes.Remove((ulong)peerId);
+            _client.OnPeerLeft += peerId =>
+            {
+                _lastVoiceTimes.Remove((ulong)peerId);
+                _peakVoiceRms.Remove((ulong)peerId);
+            };
             _client.OnReceivedPeerAudioFrame += OnPeerFrame;
 
             var network = NetworkManager.Singleton;
@@ -233,6 +243,39 @@ namespace FactoryEscape.Voice
             _lastVoiceTimes[NetworkManager.Singleton.LocalClientId] = Time.time;
         }
 
+        // 직전 호출 이후 가장 큰 음량을 dBFS로 돌려주고 비운다. VAD를 통과한 프레임이 없었으면 SilentDb다.
+        // talk(IsSpeaking)는 VAD 유지 시간 때문에 길게 잡히므로, 실제 목소리 크기는 이 값으로 본다.
+        public float TakeVoiceLevelDb(ulong clientId)
+        {
+            if (!_peakVoiceRms.TryGetValue(clientId, out var peak) || peak <= 0f)
+            {
+                return SilentDb;
+            }
+
+            _peakVoiceRms.Remove(clientId);
+            return Mathf.Max(SilentDb, 20f * Mathf.Log10(peak));
+        }
+
+        private void RecordVoiceLevel(ulong clientId, float[] samples)
+        {
+            if (samples.Length == 0)
+            {
+                return;
+            }
+
+            float sum = 0f;
+            foreach (float sample in samples)
+            {
+                sum += sample * sample;
+            }
+
+            float rms = Mathf.Sqrt(sum / samples.Length);
+            if (!_peakVoiceRms.TryGetValue(clientId, out var peak) || rms > peak)
+            {
+                _peakVoiceRms[clientId] = rms;
+            }
+        }
+
         private void StartMic()
         {
             _inRoom = true;
@@ -267,6 +310,7 @@ namespace FactoryEscape.Voice
             }
 
             _lastVoiceTimes.Clear();
+            _peakVoiceRms.Clear();
             MimicVoiceMemory.Clear();
         }
 
@@ -356,8 +400,15 @@ namespace FactoryEscape.Voice
             // 전화 음질 필터(300~3400 Hz)가 목소리 저음을 깎아 같은 배율이면 로비보다 작게 들린다. 통화 상대만 더 키운다.
             private const float PhoneGain = 2f;
 
+            private readonly ProximityVoice _owner;
+
             // 세션이 피어 출력을 만들 때 이 필터를 먼저 만들고, 바로 뒤 AttachProximity가 주인을 정한다.
             public ulong SpeakerId;
+
+            public PlaybackBoost(ProximityVoice owner)
+            {
+                _owner = owner;
+            }
 
             public AudioFrame Run(AudioFrame input)
             {
@@ -378,6 +429,7 @@ namespace FactoryEscape.Voice
 
                 // 괴물 목소리 흉내용. 듣는 사람별 볼륨·통화 처리 전의 원래 목소리를 남긴다.
                 MimicVoiceMemory.Record(SpeakerId, samples, input.frequency, input.channelCount);
+                _owner.RecordVoiceLevel(SpeakerId, samples);
                 for (int i = 0; i < samples.Length; i++)
                 {
                     float boosted = samples[i] * gain;
@@ -409,6 +461,10 @@ namespace FactoryEscape.Voice
             public AudioFrame Run(AudioFrame input)
             {
                 _owner.MarkLocalSpeaking();
+                _owner.RecordVoiceLevel(
+                    NetworkManager.Singleton.LocalClientId,
+                    Utils.Bytes.BytesToFloats(input.samples)
+                );
                 return input;
             }
         }

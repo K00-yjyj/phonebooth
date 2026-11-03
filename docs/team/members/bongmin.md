@@ -91,6 +91,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-439 사이트 전적 상세·개인 전적에 플레이어별 미션 완료·피격·생존 시간·이동 거리·통화 시간(게임 서버 집계 `RoundStats`·`RoundPlayerResult`, 부활 뒤도 이어서 셈, 백엔드 `game_results` 열 5개, 사이트 화면)
 - S15P31E107-442 단계 결과 칭호 데이터·계산(`RoundTitles`, 흉내·추격·통화 중 사망 집계), 화면은 유정 님 영역이라 [사용법](../../development/round-titles.md)만
 - S15P31E107-418 사이트 `index.html`에 `Cache-Control: no-cache`(배포 직후 예전 화면이 남던 문제, `frontend/nginx/default.conf`)
+- S15P31E107-451 매치 로그 schema 5: 위치 샘플에 실제 목소리 크기 `voice`(호스트가 받은 음성 RMS dBFS, `talk`는 VAD라 부풀어 있음), `ProximityVoice`는 성웅 님 영역에 측정·읽기만 추가
 - S15P31E107-407 게임 괴물 순찰 방은 기본 규칙(`MonsterSettings._useLearnedRoomChoice` 끔, 에이전트 비활성), 켜도 학습 안 된 매복·환풍구·흉내 가지는 게임에서 끔, 매치 로그 `monsterMode`가 실제 방식 기록
 - S15P31E107-408 괴물 시야가 전화부스 유리·문을 비쳐 보게 수정(문 닫은 부스 안이 어디서도 안 보이던 문제, `MonsterVision`)
 
