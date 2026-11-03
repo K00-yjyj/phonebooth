@@ -18,6 +18,11 @@ namespace FactoryEscape.Escape
         public int Distance;
         public int CallSeconds;
 
+        // 결과 칭호용(RoundTitles, S15P31E107-442). 괴물에게 흉내 당한 횟수·추격당한 횟수, 통화 중 사망 여부.
+        public int Mimicked;
+        public int Chased;
+        public bool DiedInCall;
+
         public void NetworkSerialize<T>(BufferSerializer<T> serializer)
             where T : IReaderWriter
         {
@@ -28,6 +33,9 @@ namespace FactoryEscape.Escape
             serializer.SerializeValue(ref SurvivalSeconds);
             serializer.SerializeValue(ref Distance);
             serializer.SerializeValue(ref CallSeconds);
+            serializer.SerializeValue(ref Mimicked);
+            serializer.SerializeValue(ref Chased);
+            serializer.SerializeValue(ref DiedInCall);
         }
     }
 }

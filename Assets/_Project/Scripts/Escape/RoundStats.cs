@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FactoryEscape.Monster;
 using FactoryEscape.Networking;
 using FactoryEscape.Player;
 using FactoryEscape.Telephone;
@@ -16,17 +17,36 @@ namespace FactoryEscape.Escape
         // 한 프레임에 이보다 많이 움직이면 엘리베이터·스폰·부활 순간이동으로 보고 거리에 넣지 않는다(PlayerSfx와 같은 기준).
         private const float TeleportStepDistance = 1f;
 
+        // 죽는 순간 통화가 먼저 끊길 수 있어, 이 시간 안에 통화 중이었으면 통화 중 사망으로 본다.
+        private const float CallDeathGraceSeconds = 0.5f;
+
+        // 괴물은 판 시작 뒤에 스폰되므로 이 간격으로 찾아 사건을 구독한다.
+        private const float MonsterSearchInterval = 1f;
+
         public sealed class Entry
         {
             public float AliveSeconds;
             public float Distance;
             public float CallSeconds;
+
+            // 괴물이 이 사람 목소리를 흉내 낸 횟수와 이 사람을 쫓기 시작한 횟수(결과 칭호용).
+            public int Mimicked;
+            public int Chased;
+
+            // 한 번이라도 통화 중에 죽었는지.
+            public bool DiedInCall;
+
             internal Vector3 LastPosition;
             internal bool HasPosition;
+            internal bool WasDead;
+            internal float LastInCallAt = float.NegativeInfinity;
         }
 
         private static readonly Entry _empty = new Entry();
         private readonly Dictionary<ulong, Entry> _entries = new Dictionary<ulong, Entry>();
+        private MonsterBrain _monster;
+        private MonsterVoiceMimic _mimic;
+        private float _nextMonsterSearch;
 
         public static RoundStats Current { get; private set; }
 
@@ -59,6 +79,16 @@ namespace FactoryEscape.Escape
 
         private void OnDestroy()
         {
+            if (_monster != null)
+            {
+                _monster.ChaseStarted -= OnChaseStarted;
+            }
+
+            if (_mimic != null)
+            {
+                _mimic.Mimicked -= OnMimicked;
+            }
+
             if (Current == this)
             {
                 Current = null;
@@ -73,6 +103,7 @@ namespace FactoryEscape.Escape
                 return;
             }
 
+            FindMonster();
             foreach (var client in network.ConnectedClientsList)
             {
                 var player = client.PlayerObject;
@@ -81,18 +112,22 @@ namespace FactoryEscape.Escape
                     continue;
                 }
 
-                if (!_entries.TryGetValue(client.ClientId, out var entry))
-                {
-                    entry = new Entry();
-                    _entries.Add(client.ClientId, entry);
-                }
+                var entry = EntryOf(client.ClientId);
 
                 // 죽어 있는 동안은 세지 않고, 부활한 자리에서 거리를 새로 잇는다.
                 if (health.IsDead)
                 {
+                    if (!entry.WasDead && Time.time - entry.LastInCallAt <= CallDeathGraceSeconds)
+                    {
+                        entry.DiedInCall = true;
+                    }
+
+                    entry.WasDead = true;
                     entry.HasPosition = false;
                     continue;
                 }
+
+                entry.WasDead = false;
 
                 entry.AliveSeconds += Time.deltaTime;
                 Vector3 position = player.transform.position;
@@ -110,8 +145,56 @@ namespace FactoryEscape.Escape
                 if (IsInCall(client.ClientId))
                 {
                     entry.CallSeconds += Time.deltaTime;
+                    entry.LastInCallAt = Time.time;
                 }
             }
+        }
+
+        private Entry EntryOf(ulong clientId)
+        {
+            if (!_entries.TryGetValue(clientId, out var entry))
+            {
+                entry = new Entry();
+                _entries.Add(clientId, entry);
+            }
+
+            return entry;
+        }
+
+        private void FindMonster()
+        {
+            if (_monster != null || Time.time < _nextMonsterSearch)
+            {
+                return;
+            }
+
+            _nextMonsterSearch = Time.time + MonsterSearchInterval;
+            _monster = FindAnyObjectByType<MonsterBrain>();
+            if (_monster == null)
+            {
+                return;
+            }
+
+            _monster.ChaseStarted += OnChaseStarted;
+            _mimic = _monster.GetComponent<MonsterVoiceMimic>();
+            if (_mimic != null)
+            {
+                _mimic.Mimicked += OnMimicked;
+            }
+        }
+
+        private void OnChaseStarted()
+        {
+            var target = _monster.Chased;
+            if (target != null && target.TryGetComponent(out NetworkObject networkObject))
+            {
+                EntryOf(networkObject.OwnerClientId).Chased++;
+            }
+        }
+
+        private void OnMimicked(ulong clientId)
+        {
+            EntryOf(clientId).Mimicked++;
         }
 
         private static bool IsInCall(ulong clientId)

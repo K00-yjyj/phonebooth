@@ -319,6 +319,9 @@ namespace FactoryEscape.Networking
                         SurvivalSeconds = Mathf.RoundToInt(stats.AliveSeconds),
                         Distance = Mathf.RoundToInt(stats.Distance),
                         CallSeconds = Mathf.RoundToInt(stats.CallSeconds),
+                        Mimicked = stats.Mimicked,
+                        Chased = stats.Chased,
+                        DiedInCall = stats.DiedInCall,
                     }
                 );
             }
