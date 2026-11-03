@@ -38,6 +38,8 @@ namespace FactoryEscape.Player
         private static readonly int _moveXParameter = Animator.StringToHash("MoveX");
         private static readonly int _moveYParameter = Animator.StringToHash("MoveY");
         private static readonly int _hitReactionState = Animator.StringToHash("Hit Reaction");
+        private static readonly int _reviveGetUpState = Animator.StringToHash("Revive Get Up");
+        private const float HitReactionSeconds = 0.45f;
         private static readonly int _corpseCarryState = Animator.StringToHash("Corpse Drag");
         private const string CorpseCarryLayerName = "Corpse Carry";
         private static readonly int _corpseCarryHoldState = Animator.StringToHash(
@@ -255,6 +257,9 @@ namespace FactoryEscape.Player
         private int _lastPresentedHits;
         private float _hitReactionUntil;
         private bool _hitReactionPlaying;
+        private bool _reviveGetUpPlaying;
+        private bool _reviveGetUpStarted;
+        private bool _wasDead;
         private PlayerEmotes _emotes;
 
         public bool IsSpectating => HasInputAuthority && IsDead && _spectatorCamera != null;
@@ -371,6 +376,7 @@ namespace FactoryEscape.Player
             if (_health != null)
             {
                 _lastPresentedHits = _health.Hits;
+                _wasDead = _health.IsDead;
                 _health.Changed += OnHealthChanged;
             }
         }
@@ -1205,19 +1211,46 @@ namespace FactoryEscape.Player
                 return;
             }
 
-            if (_health.Hits > _lastPresentedHits && !_health.IsDead)
+            bool revived = _wasDead && !_health.IsDead;
+            if (revived)
             {
-                _hitReactionUntil = Time.time + 0.45f;
-                _hitReactionPlaying = true;
-                _animator?.CrossFade(_hitReactionState, 0.05f);
+                PlayReviveGetUp();
+            }
+            else if (_health.Hits > _lastPresentedHits && !_health.IsDead)
+            {
+                PlayHitReaction();
             }
 
             _lastPresentedHits = _health.Hits;
+            _wasDead = _health.IsDead;
             if (_health.IsDead)
             {
                 _hitReactionPlaying = false;
+                _reviveGetUpPlaying = false;
                 SetCorpseDragging(false);
             }
+        }
+
+        private void PlayHitReaction()
+        {
+            _hitReactionUntil = Time.time + HitReactionSeconds;
+            _hitReactionPlaying = true;
+            _reviveGetUpPlaying = false;
+            _animator?.CrossFade(_hitReactionState, 0.05f);
+        }
+
+        private void PlayReviveGetUp()
+        {
+            if (_animator == null)
+            {
+                return;
+            }
+
+            _hitReactionUntil = Time.time;
+            _hitReactionPlaying = true;
+            _reviveGetUpPlaying = true;
+            _reviveGetUpStarted = false;
+            _animator.CrossFade(_reviveGetUpState, 0.05f);
         }
 
         public IInteractable FindInteractable()
@@ -1588,6 +1621,25 @@ namespace FactoryEscape.Player
             if (!_hitReactionPlaying)
             {
                 return false;
+            }
+
+            if (_reviveGetUpPlaying)
+            {
+                AnimatorStateInfo state = _animator.GetCurrentAnimatorStateInfo(0);
+                if (state.shortNameHash == _reviveGetUpState)
+                {
+                    _reviveGetUpStarted = true;
+                    if (state.normalizedTime < 1f)
+                    {
+                        return true;
+                    }
+                }
+                else if (!_reviveGetUpStarted)
+                {
+                    return true;
+                }
+
+                _reviveGetUpPlaying = false;
             }
 
             if (Time.time < _hitReactionUntil)
