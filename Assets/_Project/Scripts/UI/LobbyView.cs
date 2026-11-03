@@ -65,18 +65,50 @@ namespace FactoryEscape.UI
 
         private readonly List<LobbyPlayerRow> _rows = new List<LobbyPlayerRow>();
         private bool _settingsOpen;
+        private TMP_Text _startLabel;
+        private FrontendButtonFeedback _startFeedback;
+        private TMP_Text _hostWaiting;
+
+        [SerializeField]
+        private LobbyDossier _dossier;
 
         private void Start()
         {
             // 게임 씬에서 잠근 커서가 남아 있어도 로비 버튼을 누를 수 있게 푼다.
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+            _startLabel = _startButton.GetComponentInChildren<TMP_Text>(true);
+            _startFeedback = _startButton.GetComponent<FrontendButtonFeedback>();
+            var startRect = (RectTransform)_startButton.transform;
+            _hostWaiting = DossierUi.Text(
+                startRect.parent,
+                "HostWaiting",
+                "",
+                _startLabel.font,
+                0,
+                0,
+                0,
+                0,
+                _startLabel.fontSize,
+                _startLabel.color,
+                true
+            );
+            _hostWaiting.fontStyle = _startLabel.fontStyle;
+            _hostWaiting.enableAutoSizing = true;
+            _hostWaiting.fontSizeMin = 34;
+            _hostWaiting.fontSizeMax = _startLabel.fontSize;
+            var waitingRect = _hostWaiting.rectTransform;
+            waitingRect.anchorMin = startRect.anchorMin;
+            waitingRect.anchorMax = startRect.anchorMax;
+            waitingRect.pivot = startRect.pivot;
+            waitingRect.sizeDelta = startRect.sizeDelta;
+            waitingRect.anchoredPosition = startRect.anchoredPosition;
             _roster.Changed += Refresh;
             LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
             PlayerAccount.Changed += Refresh;
             _copyButton.onClick.AddListener(CopyJoinCode);
-            _leaveButton.onClick.AddListener(Leave);
-            _settingsButton.onClick.AddListener(OpenSettings);
+            _leaveButton.onClick.AddListener(() => RequestAction(Leave));
+            _settingsButton.onClick.AddListener(() => RequestAction(OpenSettings));
             SceneManager.sceneLoaded += OnSceneLoaded;
             SceneManager.sceneUnloaded += OnSceneUnloaded;
             for (var i = 0; i < _stampSlots.Length; i++)
@@ -85,7 +117,21 @@ namespace FactoryEscape.UI
                 _stampSlots[i].Clicked += () => OnStampSlotClicked(index);
             }
 
-            _startButton.onClick.AddListener(() => _roster.StartWorkRpc());
+            _startButton.onClick.AddListener(() =>
+            {
+                if (!_roster.IsServer || !_roster.AllSigned)
+                {
+                    return;
+                }
+                if (_dossier != null)
+                {
+                    _dossier.Depart(() => _roster.StartWorkRpc());
+                }
+                else
+                {
+                    _roster.StartWorkRpc();
+                }
+            });
             Refresh();
         }
 
@@ -100,6 +146,18 @@ namespace FactoryEscape.UI
             PlayerAccount.Changed -= Refresh;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneUnloaded -= OnSceneUnloaded;
+        }
+
+        private void RequestAction(Action action)
+        {
+            if (_dossier != null)
+            {
+                _dossier.BeforeLeaving(action);
+            }
+            else
+            {
+                action();
+            }
         }
 
         // 로비는 네트워크 세션 중이라 씬을 바꾸면 안 된다. 설정 씬을 로비 위에 겹쳐 연다.
@@ -194,7 +252,10 @@ namespace FactoryEscape.UI
         {
             var localClientId = NetworkManager.Singleton.LocalClientId;
 
-            _joinCode.text = string.Format(Translate("contractJoinCode"), NetworkSession.JoinCode);
+            _joinCode.text =
+                _dossier != null
+                    ? NetworkSession.JoinCode
+                    : string.Format(Translate("contractJoinCode"), NetworkSession.JoinCode);
             _copyButton.GetComponentInChildren<TMP_Text>().text = Translate("contractCopy");
             _leaveButton.GetComponentInChildren<TMP_Text>().text = Translate("lobbyLeave");
             _settingsButton.GetComponentInChildren<TMP_Text>().text = Translate("settings");
@@ -206,6 +267,16 @@ namespace FactoryEscape.UI
 
             _title.text = Translate("contractTitle");
             _body.text = string.Format(Translate("contractBody"), _roster.RepairTarget);
+            if (_dossier != null)
+            {
+                _title.text = DossierText.Korean ? "" : "EMPLOYMENT CONTRACT";
+                _playerCount.text =
+                    (DossierText.Korean ? "작업자 " : "Workers ")
+                    + _roster.Members.Count
+                    + "/"
+                    + NetworkSession.MaxPlayers;
+                _dossier.SetContract(_body.text);
+            }
 
             // 칸과 왼쪽 목록 모두 서버가 정한 자리 순서로 그려서 모든 화면에서 같은 자리에 보인다.
             var rowCount = 0;
@@ -219,16 +290,18 @@ namespace FactoryEscape.UI
 
                 var isLocal = member.ClientId == localClientId;
 
-                // 내 닉네임은 사이트 계정(게스트면 guest 번호)으로 고정한다. 서버 값이 다르면 맞춰 달라고 보낸다.
-                // 게임이 받지 않는 이름(<, > 포함 등)이면 보내지 않는다. 계속 거절돼 매번 다시 보내게 된다.
+                // 로그인 계정 이름 또는 게스트가 정한 이름을 로스터에 동기화한다.
+                var nickname = PlayerAccount.Nickname;
                 if (
                     isLocal
                     && _roster.IsSpawned
-                    && member.Nickname.ToString() != PlayerAccount.Nickname
-                    && LobbyRoster.IsValidNickname(PlayerAccount.Nickname)
+                    && member.Nickname.ToString() != nickname
+                    && LobbyRoster.IsValidNickname(nickname)
                 )
                 {
-                    _roster.SetNicknameRpc(new FixedString64Bytes(PlayerAccount.Nickname));
+                    _roster.SetNicknameRpc(new FixedString64Bytes(nickname));
+                    // 호스트 RPC가 즉시 Refresh를 다시 불러도, 바깥 호출이 예전 이름을 그리지 않게 한다.
+                    member.Nickname = new FixedString64Bytes(nickname);
                 }
 
                 var name = DescribePlayer(member);
@@ -244,10 +317,14 @@ namespace FactoryEscape.UI
             var spawned = _roster.IsSpawned;
 
             // 기획서: 전원 서명해야 방장의 작업 시작 버튼이 켜진다.
-            // 방장이 아니어도 버튼은 보여서 무엇을 기다리는지 알 수 있다. 누를 수 있는 건 방장뿐이다.
-            _startButton.gameObject.SetActive(spawned);
-            _startButton.interactable = _roster.IsServer && _roster.AllSigned;
-            _startButton.GetComponentInChildren<TMP_Text>().text = Translate("contractStart");
+            // 참가자는 버튼 대신 방장의 시작을 기다리는 상태를 읽는다.
+            _startButton.gameObject.SetActive(spawned && _roster.IsServer);
+            _hostWaiting.gameObject.SetActive(spawned && !_roster.IsServer);
+            _hostWaiting.text = Translate("contractWaitingHost");
+            bool canStart = spawned && _roster.IsServer && _roster.AllSigned;
+            _startButton.interactable = canStart;
+            _startFeedback?.SetPrompt(canStart);
+            _startLabel.text = Translate("contractStart");
         }
 
         private void ShowPlayerRow(int index, LobbyMember member, string name, bool isLocal)
@@ -267,7 +344,7 @@ namespace FactoryEscape.UI
         {
             if (_roster.IsSpawned)
             {
-                _roster.SetNicknameRpc(new FixedString64Bytes(nickname));
+                PlayerAccount.TrySetGuestNickname(nickname);
             }
         }
 

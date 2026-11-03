@@ -272,6 +272,8 @@ namespace FactoryEscape.Networking
         {
             // 이어하기 상태를 정리하기 전에 이 판이 속한 게임 ID를 잡아 둔다.
             string runId = RoundContinuation.RunId;
+            int stage = RoundContinuation.CompletedRounds + 1;
+            int elapsedSeconds = Mathf.RoundToInt(Time.timeSinceLevelLoad);
             _awaitingNextRound = escaped.Length > 0;
             if (_awaitingNextRound)
             {
@@ -333,6 +335,8 @@ namespace FactoryEscape.Networking
                 _awaitingNextRound ? 0d : NetworkManager.ServerTime.Time + ResultSeconds,
                 departed,
                 _awaitingNextRound,
+                stage,
+                elapsedSeconds,
                 new FixedString64Bytes(System.Guid.NewGuid().ToString("N")),
                 new FixedString64Bytes(runId)
             );
@@ -345,6 +349,8 @@ namespace FactoryEscape.Networking
             double returnAt,
             bool departed,
             bool succeeded,
+            int stage,
+            int elapsedSeconds,
             FixedString64Bytes matchId,
             FixedString64Bytes runId
         )
@@ -359,7 +365,7 @@ namespace FactoryEscape.Networking
                 }
             }
 
-            _resultScreen.Show(results, returnAt, succeeded);
+            _resultScreen.Show(results, returnAt, succeeded, stage, elapsedSeconds);
             ResultsDisplayed?.Invoke(succeeded);
         }
 

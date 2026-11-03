@@ -6,9 +6,9 @@ using UnityEngine.Networking;
 
 namespace FactoryEscape.Networking
 {
-    // 사이트 계정 로그인 상태. 게임 안 닉네임은 이 값으로 고정된다(로비에서 바꿀 수 없다).
+    // 사이트 계정 로그인 상태. 로그인한 계정 이름은 고정하고, 게스트는 로비에서 이름을 바꿀 수 있다.
     // 사이트에 로그인한 채 GAME START를 누르면 phonebooth://play?code=… 로 켜지고, 그 1회용 코드를 세션 토큰으로 바꿔 저장한다.
-    // 다음 실행부터는 저장한 토큰을 서버에 확인한다. 코드도 토큰도 없거나 실패하면 게스트(guest + PC마다 고정 번호)다.
+    // 사이트에서 코드 없이 실행하면 게스트다. 게임을 직접 실행할 때만 저장한 토큰을 서버에 확인한다.
     // 게스트 결과는 서버 원본에만 남고 사이트 랭킹·전적에는 보이지 않는다.
     public static class PlayerAccount
     {
@@ -27,6 +27,29 @@ namespace FactoryEscape.Networking
 
         public static event Action Changed;
 
+        // 게스트 이름은 이번 실행 동안 유지한다. 사이트 로그인 완료 시에는 계정 이름으로 교체된다.
+        public static bool TrySetGuestNickname(string nickname)
+        {
+            if (!IsGuest || nickname == null)
+            {
+                return false;
+            }
+
+            var value = nickname.Trim();
+            if (!LobbyRoster.IsValidNickname(value))
+            {
+                return false;
+            }
+
+            if (Nickname != value)
+            {
+                Nickname = value;
+                Changed?.Invoke();
+            }
+
+            return true;
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Initialize()
         {
@@ -42,18 +65,21 @@ namespace FactoryEscape.Networking
             var runner = new GameObject("[PlayerAccount]");
             UnityEngine.Object.DontDestroyOnLoad(runner);
             runner.hideFlags = HideFlags.HideInHierarchy;
-            runner.AddComponent<Runner>().StartCoroutine(SignIn(runner));
+            runner
+                .AddComponent<Runner>()
+                .StartCoroutine(SignIn(runner, Environment.GetCommandLineArgs()));
         }
 
-        private static IEnumerator SignIn(GameObject runner)
+        private static IEnumerator SignIn(GameObject runner, string[] arguments)
         {
-            string code = LaunchCode();
+            string code = LaunchCode(arguments, out bool fromSite);
             if (code != null)
             {
                 yield return Exchange(code);
             }
 
-            if (Token == null && PlayerPrefs.HasKey(TokenKey))
+            // 사이트 비로그인 실행이나 실행 코드 실패를 예전 계정의 자동 로그인으로 바꾸지 않는다.
+            if (!fromSite && Token == null && PlayerPrefs.HasKey(TokenKey))
             {
                 yield return Resume(PlayerPrefs.GetString(TokenKey));
             }
@@ -61,7 +87,7 @@ namespace FactoryEscape.Networking
             UnityEngine.Object.Destroy(runner);
         }
 
-        // 1회용 코드를 세션 토큰으로 바꾼다. 실패하면 저장한 토큰으로 넘어간다.
+        // 1회용 코드를 세션 토큰으로 바꾼다. 실패하면 게스트로 남는다.
         private static IEnumerator Exchange(string code)
         {
             string json = "{\"code\":\"" + code.Replace("\"", string.Empty) + "\"}";
@@ -123,15 +149,17 @@ namespace FactoryEscape.Networking
         }
 
         // 설치기가 등록한 주소로 켜지면 명령줄에 phonebooth://play?code=… 가 그대로 들어온다.
-        private static string LaunchCode()
+        private static string LaunchCode(string[] arguments, out bool fromSite)
         {
-            foreach (string arg in Environment.GetCommandLineArgs())
+            fromSite = false;
+            foreach (string arg in arguments)
             {
                 if (!arg.StartsWith(LaunchScheme, StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
                 }
 
+                fromSite = true;
                 int start = arg.IndexOf("code=", StringComparison.Ordinal);
                 if (start < 0)
                 {

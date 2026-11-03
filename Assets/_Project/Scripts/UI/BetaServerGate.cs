@@ -6,7 +6,6 @@ using UnityEngine;
 using UnityEngine.Localization.Settings;
 using UnityEngine.Networking;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
 namespace FactoryEscape.UI
 {
@@ -18,13 +17,22 @@ namespace FactoryEscape.UI
         private const string StatusUrl = "https://k15e107.p.ssafy.io/api/game/status";
         private const int TimeoutSeconds = 5;
 
-        // 로딩 화면(31000) 위, 화면 밝기 보정(32000) 아래.
+        // 메뉴 위, 화면 밝기 보정(32000)과 로딩 화면(32001) 아래.
         private const int SortingOrder = 31500;
 
         private static bool _passed;
 
-        private TextMeshProUGUI _message;
+        [SerializeField]
+        private TMP_Text _message;
+
+        [SerializeField]
         private GameObject _buttons;
+
+        [SerializeField]
+        private UnityEngine.UI.Button _retry;
+
+        [SerializeField]
+        private UnityEngine.UI.Button _quit;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void HookSceneLoads()
@@ -54,35 +62,38 @@ namespace FactoryEscape.UI
                 return;
             }
 
-            new GameObject("[BetaServerGate]").AddComponent<BetaServerGate>().Build();
+            var prefab = Resources.Load<BetaServerGate>("Frontend/ServerNotice");
+            if (prefab == null)
+            {
+                throw new MissingReferenceException("Frontend/ServerNotice prefab is missing.");
+            }
+
+            var gate = Instantiate(prefab);
+            gate.name = "[BetaServerGate]";
+            gate.Build();
         }
 
         private void Build()
         {
-            var canvas = gameObject.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var canvas = GetComponent<Canvas>();
+            if (
+                canvas == null
+                || _message == null
+                || _buttons == null
+                || _retry == null
+                || _quit == null
+            )
+            {
+                throw new MissingReferenceException(
+                    "ServerNotice prefab UI references are missing."
+                );
+            }
+
             canvas.sortingOrder = SortingOrder;
-            var scaler = gameObject.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
-            gameObject.AddComponent<GraphicRaycaster>();
-
-            // 화면 전체를 덮어 아래 메뉴 클릭을 막는다.
-            var cover = CreateRect("Cover", transform);
-            Stretch(cover);
-            cover.gameObject.AddComponent<Image>().color = new Color(0.02f, 0.02f, 0.025f, 0.97f);
-
-            _message = CreateText(cover, 34f);
-            _message.rectTransform.anchoredPosition = new Vector2(0f, 60f);
-            _message.rectTransform.sizeDelta = new Vector2(1200f, 200f);
-
-            var buttons = CreateRect("Buttons", cover);
-            buttons.sizeDelta = new Vector2(560f, 72f);
-            buttons.anchoredPosition = new Vector2(0f, -110f);
-            _buttons = buttons.gameObject;
-            CreateButton(buttons, -140f, Korean ? "다시 시도" : "RETRY", Check);
-            CreateButton(buttons, 140f, Korean ? "게임 종료" : "QUIT", Application.Quit);
+            _retry.GetComponentInChildren<TMP_Text>(true).text = Korean ? "다시 시도" : "RETRY";
+            _quit.GetComponentInChildren<TMP_Text>(true).text = Korean ? "게임 종료" : "QUIT";
+            _retry.onClick.AddListener(Check);
+            _quit.onClick.AddListener(Application.Quit);
 
             Check();
         }
@@ -130,53 +141,6 @@ namespace FactoryEscape.UI
                 return locale == null
                     || locale.Identifier.Code.StartsWith("ko", StringComparison.Ordinal);
             }
-        }
-
-        private static void CreateButton(
-            RectTransform parent,
-            float x,
-            string label,
-            UnityEngine.Events.UnityAction onClick
-        )
-        {
-            var rect = CreateRect(label, parent);
-            rect.sizeDelta = new Vector2(240f, 64f);
-            rect.anchoredPosition = new Vector2(x, 0f);
-            var image = rect.gameObject.AddComponent<Image>();
-            image.color = new Color(0.53f, 0.2f, 0.17f);
-            rect.gameObject.AddComponent<Button>().onClick.AddListener(onClick);
-
-            var text = CreateText(rect, 28f);
-            Stretch(text.rectTransform);
-            text.text = label;
-        }
-
-        private static TextMeshProUGUI CreateText(Transform parent, float size)
-        {
-            var rect = CreateRect("Text", parent);
-            var text = rect.gameObject.AddComponent<TextMeshProUGUI>();
-            text.font = TMP_Settings.defaultFontAsset;
-            text.fontSize = size;
-            text.alignment = TextAlignmentOptions.Center;
-            text.color = new Color(0.86f, 0.84f, 0.8f);
-            text.raycastTarget = false;
-            rect.gameObject.AddComponent<LocalizedFontBinding>();
-            return text;
-        }
-
-        private static RectTransform CreateRect(string name, Transform parent)
-        {
-            var rect = new GameObject(name).AddComponent<RectTransform>();
-            rect.SetParent(parent, false);
-            return rect;
-        }
-
-        private static void Stretch(RectTransform rect)
-        {
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
         }
     }
 }

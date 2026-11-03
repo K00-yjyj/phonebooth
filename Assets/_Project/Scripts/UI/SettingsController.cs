@@ -180,12 +180,15 @@ namespace FactoryEscape.UI
             {
                 _pages[i].SetActive(i == page);
                 var colors = _tabs[i].colors;
-                colors.normalColor = i == page ? new Color(0.9f, 0.86f, 0.74f) : Color.white;
+                colors.normalColor = Color.white;
                 _tabs[i].colors = colors;
-                _tabs[i].GetComponent<UnityEngine.UI.Image>().color =
-                    i == page ? new Color(0.9f, 0.86f, 0.74f) : new Color(0.13f, 0.15f, 0.15f);
+                _tabs[i].GetComponent<UnityEngine.UI.Image>().color = Color.clear;
+                if (_tabs[i].TryGetComponent<FrontendButtonFeedback>(out var feedback))
+                {
+                    feedback.SetActiveTab(i == page);
+                }
                 _tabs[i].GetComponentInChildren<TMP_Text>().color =
-                    i == page ? new Color(0.07f, 0.08f, 0.08f) : new Color(0.94f, 0.9f, 0.78f);
+                    i == page ? new Color(0.87f, 0.85f, 0.79f) : new Color(0.59f, 0.58f, 0.53f);
             }
 
             if (_ready)
@@ -275,7 +278,14 @@ namespace FactoryEscape.UI
 
         public void CancelBack()
         {
-            _unsavedDialog.SetActive(false);
+            if (_unsavedDialog.TryGetComponent<FrontendPanelTransition>(out var transition))
+            {
+                transition.Hide();
+            }
+            else
+            {
+                _unsavedDialog.SetActive(false);
+            }
         }
 
         public void ResetTab()
@@ -647,8 +657,10 @@ namespace FactoryEscape.UI
             );
             var viewport = (RectTransform)viewportObject.transform;
             viewport.SetParent(page, false);
-            viewport.sizeDelta = new Vector2(540f, 294f);
-            viewport.anchoredPosition = new Vector2(280f, -154.5f);
+            viewport.anchorMin = new Vector2(.52f, .30f);
+            viewport.anchorMax = new Vector2(.98f, .75f);
+            viewport.offsetMin = Vector2.zero;
+            viewport.offsetMax = Vector2.zero;
             viewportObject.GetComponent<UnityEngine.UI.Image>().color = Color.clear;
             var content = (RectTransform)new GameObject("Content", typeof(RectTransform)).transform;
             content.SetParent(viewport, false);
@@ -656,7 +668,7 @@ namespace FactoryEscape.UI
             content.anchorMax = new Vector2(1f, 1f);
             content.pivot = new Vector2(0.5f, 1f);
             content.anchoredPosition = Vector2.zero;
-            content.sizeDelta = new Vector2(0f, 49f * (1 + GameKeyAction.All.Count));
+            content.sizeDelta = new Vector2(0f, 45f * (1 + GameKeyAction.All.Count));
             var scroll = viewportObject.GetComponent<UnityEngine.UI.ScrollRect>();
             scroll.viewport = viewport;
             scroll.content = content;
@@ -666,8 +678,8 @@ namespace FactoryEscape.UI
 
             labelTemplate.transform.SetParent(content, false);
             buttonTemplate.transform.SetParent(content, false);
-            PlaceBinding(labelTemplate.rectTransform, -100f, 0);
-            PlaceBinding((RectTransform)buttonTemplate.transform, 190f, 0);
+            PlaceBinding(labelTemplate.rectTransform, .02f, .73f, 0);
+            PlaceBinding((RectTransform)buttonTemplate.transform, .78f, .99f, 0);
             foreach (var action in GameKeyAction.All)
             {
                 int index = _keyActions.Count;
@@ -684,19 +696,20 @@ namespace FactoryEscape.UI
                 button.name = action.Id + "Key";
                 button.onClick = new UnityEngine.UI.Button.ButtonClickedEvent();
                 button.onClick.AddListener(() => BeginRebind(_keyButtons.Length + index));
-                PlaceBinding(label.rectTransform, -100f, index + 1);
-                PlaceBinding((RectTransform)button.transform, 190f, index + 1);
+                PlaceBinding(label.rectTransform, .02f, .73f, index + 1);
+                PlaceBinding((RectTransform)button.transform, .78f, .99f, index + 1);
                 _keyActions.Add(action);
                 _actionLabels.Add(label);
                 _actionButtons.Add(button);
             }
         }
 
-        private static void PlaceBinding(RectTransform rect, float x, int row)
+        private static void PlaceBinding(RectTransform rect, float left, float right, int row)
         {
-            rect.anchorMin = new Vector2(0.5f, 1f);
-            rect.anchorMax = new Vector2(0.5f, 1f);
-            rect.anchoredPosition = new Vector2(x, -24.5f - 49f * row);
+            rect.anchorMin = new Vector2(left, 1f);
+            rect.anchorMax = new Vector2(right, 1f);
+            rect.sizeDelta = new Vector2(0f, 45f);
+            rect.anchoredPosition = new Vector2(0f, -22.5f - 45f * row);
         }
     }
 }
