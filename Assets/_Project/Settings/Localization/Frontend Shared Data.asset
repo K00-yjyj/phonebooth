@@ -1179,6 +1179,30 @@ MonoBehaviour:
     m_Key: tutorialElevator
     m_Metadata:
       m_Items: []
+  - m_Id: 6429429491372032
+    m_Key: interactionInsertBattery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6429429608812544
+    m_Key: interactionStationNeedsBattery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6429429608812545
+    m_Key: interactionRevive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6429429608812546
+    m_Key: interactionPickupDefibrillator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6429429608812547
+    m_Key: defibStationTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6429429608812548
+    m_Key: defibStationGuide
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

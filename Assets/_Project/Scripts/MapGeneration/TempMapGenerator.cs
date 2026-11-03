@@ -55,6 +55,10 @@ public sealed class TempMapGenerator : MonoBehaviour
     private const string RecoveryItemKind = "RecoveryItemSpawnPoint"; // 정신력·스태미너 회복 아이템(캔) 자리
     private const string BatteryKind = "BatterySpawnPoint"; // 손전등 배터리 자리
 
+    // 재세동기 스테이션 자리. 층마다 1곳, 복도의 남은 전화부스·아이템 자리를 먼저 쓴다(S15P31E107-432).
+    private const string DefibrillatorStationKind = "DefibrillatorStationSpawnPoint";
+    private static readonly string[] _stationRoomNames = { ConnectorRoomName, "LongCorridor_A" };
+
     // 회복 아이템 포함 아이템 자리 수. 10×10칸 층 기준이고 층 넓이(가로×세로)에 비례해 늘린다.
     private const float ItemsPerBaseArea = 9f;
     private const int ItemBaseArea = 100;
@@ -1273,7 +1277,12 @@ public sealed class TempMapGenerator : MonoBehaviour
         var spawns = rooms
             .SelectMany(r =>
                 r.Room.Spawns.Select(s =>
-                    (s.Kind, Position: r.ToWorld(s.Position), Level: r.BaseLevel + s.Level)
+                    (
+                        s.Kind,
+                        Position: r.ToWorld(s.Position),
+                        Level: r.BaseLevel + s.Level,
+                        RoomName: r.Room.Prefab.name
+                    )
                 )
             )
             .OrderBy(_ => random.Next())
@@ -1314,13 +1323,44 @@ public sealed class TempMapGenerator : MonoBehaviour
             }
         }
 
+        // 재세동기 스테이션: 층마다 1곳. 사람이 가장 많이 지나가는 복도의 남은 전화부스 자리(벽에 붙은 자리),
+        // 없으면 복도 아이템 자리, 그것도 없으면 그 층 아무 방의 남은 전화부스 자리를 쓴다.
+        var stationSpots = new List<Vector3>();
+        for (int level = 0; level < Floors; level++)
+        {
+            var free = spawns
+                .Where(s =>
+                    s.Level == level
+                    && (s.Kind == "TelephoneSpawnPoint" || s.Kind == "ItemSpawnPoint")
+                    && !chosen.Any(c => c.Position == s.Position)
+                )
+                .ToList();
+            var station = free.Where(s => _stationRoomNames.Contains(s.RoomName))
+                .OrderBy(s => s.Kind == "TelephoneSpawnPoint" ? 0 : 1)
+                .Concat(free.Where(s => s.Kind == "TelephoneSpawnPoint"))
+                .Select(s => (Found: true, s.Position))
+                .FirstOrDefault();
+            if (!station.Found)
+            {
+                Debug.LogWarning(
+                    $"[TempMapGenerator] {level + 1}층에 재세동기 스테이션 자리가 없어 놓지 않습니다."
+                );
+                continue;
+            }
+
+            stationSpots.Add(station.Position);
+            chosen.Add((DefibrillatorStationKind, station.Position));
+        }
+
         // 미션 자리는 후보를 모두 넘기고 MissionDirector가 판마다 개수를 골라 쓴다. 아이템은 층 넓이에 비례한 수, 괴물 1마리 (후보가 모자라면 있는 만큼만)
         chosen.AddRange(
             spawns.Where(s => s.Kind == "MissionSpawnPoint").Select(s => (s.Kind, s.Position))
         );
         // 아이템 자리 중 층마다 RecoveryItemsPerFloor개를 정신력·스태미너 회복 아이템(캔)으로 쓰고, 나머지는 배터리 자리로 둔다.
         // 배터리 모델이 없으면 예전처럼 일반 아이템 자리(초록 상자)로 둔다.
-        var itemSpots = spawns.Where(s => s.Kind == "ItemSpawnPoint").ToList();
+        var itemSpots = spawns
+            .Where(s => s.Kind == "ItemSpawnPoint" && !stationSpots.Contains(s.Position))
+            .ToList();
         for (int level = 0; level < Floors; level++)
         {
             for (int i = 0; i < RecoveryItemsPerFloor; i++)
@@ -2038,6 +2078,15 @@ public sealed class TempMapGenerator : MonoBehaviour
     private static void Marker(string kind, Vector3 position, Transform parent, RoomCatalog catalog)
     {
         // 괴물은 MonsterSpawner가 실제로 스폰하므로 모양 없이 위치만 남긴다. 이름으로 찾으니 이름은 그대로 둔다.
+        // 재세동기 스테이션도 DefibrillatorStationSpawner가 스폰하므로 바닥 위치만 남긴다.
+        if (kind == DefibrillatorStationKind)
+        {
+            var station = new GameObject(kind).transform;
+            station.SetParent(parent);
+            station.position = position;
+            return;
+        }
+
         if (kind == "MonsterSpawnPoint")
         {
             var spot = new GameObject(kind).transform;
