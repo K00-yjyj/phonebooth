@@ -22,9 +22,6 @@ namespace FactoryEscape.Telephone
         private const float FocusSeconds = 0.25f;
         private const float FloorHeight = 9f;
 
-        // PdaMapGraphic의 네모 전화기 표시와 같은 중심·클릭 반경을 쓴다.
-        private const float MarkerOffsetX = -28f;
-        private const float MarkerHitRadius = 26f;
         private const float RefreshInterval = 0.1f;
 
         [SerializeField]
@@ -399,6 +396,8 @@ namespace FactoryEscape.Telephone
                 return null;
             }
 
+            TelephoneBooth target = null;
+            float nearest = float.PositiveInfinity;
             for (int index = 0; index < _markers.Count; index++)
             {
                 var marker = _markers[index];
@@ -407,16 +406,17 @@ namespace FactoryEscape.Telephone
                     continue;
                 }
 
-                Vector2 center =
-                    map.Project(new Vector2(marker.Position.x, marker.Position.z))
-                    + new Vector2(MarkerOffsetX, 0f);
-                if ((point - center).sqrMagnitude <= MarkerHitRadius * MarkerHitRadius)
+                var placement = map.BoothPlacement(marker);
+                float radius = 26f * placement.Scale;
+                float distance = (point - placement.Position).sqrMagnitude;
+                if (placement.Scale > 0f && distance <= radius * radius && distance < nearest)
                 {
-                    return _markerBooths[index];
+                    target = _markerBooths[index];
+                    nearest = distance;
                 }
             }
 
-            return null;
+            return target;
         }
 
         private static int FloorOf(Vector3 position)
