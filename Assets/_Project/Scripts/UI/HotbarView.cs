@@ -44,6 +44,7 @@ namespace FactoryEscape.UI
             public GameObject Battery;
             public GameObject Recovery;
             public GameObject Part;
+            public GameObject Defibrillator;
         }
 
         private void Awake()
@@ -93,6 +94,7 @@ namespace FactoryEscape.UI
                 _slots[i].Battery.SetActive(has && kind == ItemKind.Battery);
                 _slots[i].Recovery.SetActive(has && kind == ItemKind.Recovery);
                 _slots[i].Part.SetActive(has && kind == ItemKind.GeneratorPart);
+                _slots[i].Defibrillator.SetActive(has && kind == ItemKind.Defibrillator);
                 ApplySelection(_slots[i], i == SelectedSlot);
             }
         }
@@ -144,7 +146,65 @@ namespace FactoryEscape.UI
             slot.Battery = CreateBatteryIcon(root);
             slot.Recovery = CreateRecoveryIcon(root);
             slot.Part = CreatePartIcon(root);
+            slot.Defibrillator = CreateDefibrillatorIcon(root, number.font);
             return slot;
+        }
+
+        // 재세동기(AED). 붉은 가방에 검은 손잡이, 흰 "AED" 글자와 흰 하트.
+        private static GameObject CreateDefibrillatorIcon(RectTransform parent, TMP_FontAsset font)
+        {
+            var icon = CreateRect("Defibrillator", parent);
+            icon.sizeDelta = new Vector2(48f, 48f);
+            icon.anchoredPosition = new Vector2(4f, -4f);
+            var white = new Color(0.97f, 0.95f, 0.93f);
+            AddBox(
+                icon,
+                "Handle",
+                new Vector2(0f, 19f),
+                new Vector2(22f, 5f),
+                new Color(0.16f, 0.16f, 0.17f)
+            );
+            AddBox(
+                icon,
+                "Body",
+                new Vector2(0f, -3f),
+                new Vector2(44f, 38f),
+                new Color(0.78f, 0.13f, 0.12f)
+            );
+
+            var label = CreateRect("Label", icon);
+            label.anchoredPosition = new Vector2(0f, 6f);
+            label.sizeDelta = new Vector2(44f, 16f);
+            var text = label.gameObject.AddComponent<TextMeshProUGUI>();
+            text.font = font;
+            text.text = "AED";
+            text.fontSize = 14f;
+            text.fontStyle = FontStyles.Bold;
+            text.color = white;
+            text.alignment = TextAlignmentOptions.Center;
+            text.raycastTarget = false;
+
+            // 2.5px 칸으로 찍은 하트(7×6).
+            string[] heart = { ".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..." };
+            const float Cell = 2.5f;
+            for (int row = 0; row < heart.Length; row++)
+            {
+                for (int column = 0; column < heart[row].Length; column++)
+                {
+                    if (heart[row][column] == 'X')
+                    {
+                        AddBox(
+                            icon,
+                            "Heart",
+                            new Vector2((column - 3) * Cell, -8f - row * Cell),
+                            new Vector2(Cell, Cell),
+                            white
+                        );
+                    }
+                }
+            }
+
+            return icon.gameObject;
         }
 
         // 배터리 모델처럼 회갈색 몸통에 주황 띠, 흰 충전 막대.

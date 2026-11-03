@@ -14,3 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Player.PlayerHealthSettings
   _hitsToDie: 2
   _hitSound: {fileID: 8300000, guid: 2afea2c096a44da18d6ab8455813c314, type: 3}
+  _defibrillatorUseSound: {fileID: 8300000, guid: 6de2c354e6130aa4d97d4624db7792d3, type: 3}
+  _reviveSound: {fileID: 8300000, guid: 88e2415249a59324b80dec6e4d134f6c, type: 3}

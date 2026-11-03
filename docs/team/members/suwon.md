@@ -9,6 +9,7 @@
 - 환풍구 배치·연결 보조 코드: `Assets/_Project/Scripts/MapGeneration/Vents/`
 - 환풍구 단독 검증 씬: `Assets/_Project/Scenes/Sandbox/VentTest.unity`
 - 환풍구 프리팹의 입구 방향, 충돌 영역, 진입 공간 규격 관리
+- 재세동기 부활: `Scripts/Items/DefibrillatorStation*.cs`, `Scripts/Items/Editor/DefibrillatorStationBuilder.cs`, `Prefabs/Items/DefibrillatorStation`·`DefibrillatorItemVisual`, `Art/Models/Defibrillator/`(팀 제작 모델)
 
 ## 할 일
 
@@ -23,3 +24,4 @@
 ## 한 일
 
 - S15P31E107-305 플레이어 상태·도구·아이템 효과음 적용
+- S15P31E107-432 재세동기 스테이션(층마다 복도, 배터리 4개 → 재세동기)과 시체 그 자리 부활(준성 님 영역 맵 생성기 자리 선택, 봉민·윤지 님 영역 `PlayerHealth`·`PlayerRagdoll`·`FirstPersonPlayerController` 부활 복구, `VoiceChannelState` 사망자 목록 해제, 유정 님 영역 핫바 아이콘·한영 문구)

@@ -1339,6 +1339,34 @@ MonoBehaviour:
     m_Localized: TAKE THE ESCAPE ELEVATOR OUT
     m_Metadata:
       m_Items: []
+  - m_Id: 6429429491372032
+    m_Localized: INSERT BATTERY ({floor}/4)
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 6429429608812544
+    m_Localized: BATTERY NEEDED TO CHARGE ({floor}/4)
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 6429429608812545
+    m_Localized: REVIVE WITH DEFIBRILLATOR
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6429429608812546
+    m_Localized: PICK UP DEFIBRILLATOR
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6429429608812547
+    m_Localized: EMERGENCY REVIVE STATION
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6429429608812548
+    m_Localized: '4 BATTERIES = 1 DEFIBRILLATOR
+
+      USE ON A FALLEN TEAMMATE'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -1413,3 +1441,5 @@ MonoBehaviour:
         - id: 6407272643485704
         - id: 6407272651874304
         - id: 6407272651874311
+        - id: 6429429491372032
+        - id: 6429429608812544

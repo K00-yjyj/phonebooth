@@ -140,6 +140,11 @@ namespace FactoryEscape.Voice
                     _deadClients.Add(client.ClientId);
                     EndCall(client.ClientId);
                 }
+                // 재세동기로 부활하면 산 사람 채널로 돌려보낸다(S15P31E107-432).
+                else if (target != null && !dead && _deadClients.Contains(client.ClientId))
+                {
+                    _deadClients.Remove(client.ClientId);
+                }
             }
         }
     }

@@ -12,6 +12,9 @@ namespace FactoryEscape.Items
 
         // 발전기 부품. 맵 생성기 자리가 아니라 GeneratorMission이 따로 놓는다.
         GeneratorPart,
+
+        // 재세동기. 맵에 놓이지 않고 재세동기 스테이션에 배터리 4개를 넣으면 받는다. 시체에 쓰면 그 자리에서 부활시킨다.
+        Defibrillator,
     }
 
     // 맵에 놓인 아이템 하나를 E키로 줍게 하는 네트워크 오브젝트. ItemSpawner가 서버에서 아이템 자리마다 스폰한다.
@@ -29,6 +32,10 @@ namespace FactoryEscape.Items
         // 플레이어의 상호작용 거리(2.5 m)에 네트워크 지연·카메라 높이만큼 여유를 둔 서버 확인 거리.
         private const float MaxPickupDistance = 4f;
 
+        // 맵에 템플릿 모델이 없는 재세동기를 버렸을 때 쓰는 모델.
+        [SerializeField]
+        private GameObject _defibrillatorVisual;
+
         // 플레이어가 버린 아이템이면 종류 + 1, 맵 아이템이면 0. 스폰할 때 함께 보낸다.
         private readonly NetworkVariable<byte> _droppedKind = new NetworkVariable<byte>();
 
@@ -44,7 +51,14 @@ namespace FactoryEscape.Items
         public ItemKind Kind => _kind;
 
         public FactoryEscape.UI.InteractionInstruction Instruction =>
-            new(_kind == ItemKind.Battery ? "interactionPickupBattery" : "interactionPickupCan");
+            new(
+                _kind switch
+                {
+                    ItemKind.Battery => "interactionPickupBattery",
+                    ItemKind.Defibrillator => "interactionPickupDefibrillator",
+                    _ => "interactionPickupCan",
+                }
+            );
 
         // 서버에서 Spawn 전에 부른다. 맵 자리와 짝짓지 않고 같은 종류 모델을 복사해 쓴다.
         // 스폰 전 NetworkVariable 쓰기는 경고가 나서 값만 받아 두고 서버 OnNetworkSpawn에서 넣는다.
@@ -177,6 +191,13 @@ namespace FactoryEscape.Items
         // 이름도 같게 두어 봇처럼 맵 아이템 모델을 찾는 쪽도 그대로 본다.
         private GameObject CopyVisual(ItemKind kind)
         {
+            if (kind == ItemKind.Defibrillator)
+            {
+                return _defibrillatorVisual != null
+                    ? Instantiate(_defibrillatorVisual, transform.position, Quaternion.identity)
+                    : null;
+            }
+
             var markers = GameObject.Find("SpawnMarkers");
             string markerName = kind == ItemKind.Battery ? BatteryMarkerName : RecoveryMarkerName;
             var template = markers != null ? markers.transform.Find(markerName) : null;
