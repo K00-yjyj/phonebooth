@@ -29,6 +29,10 @@ namespace FactoryEscape.Escape
             public float Distance;
             public float CallSeconds;
 
+            // 이 단계에서 받은 피격 수. PlayerHealth.Hits는 쓰러지기 전 체력 칸(최대 2)이고 회복·부활하면 0으로
+            // 돌아가므로, 그 값이 늘어날 때마다 더해 둔다.
+            public int Hits;
+
             // 괴물이 이 사람 목소리를 흉내 낸 횟수와 이 사람을 쫓기 시작한 횟수(결과 칭호용).
             public int Mimicked;
             public int Chased;
@@ -39,6 +43,8 @@ namespace FactoryEscape.Escape
             internal Vector3 LastPosition;
             internal bool HasPosition;
             internal bool WasDead;
+            internal int LastHits;
+            internal bool HasHits;
             internal float LastInCallAt = float.NegativeInfinity;
         }
 
@@ -113,6 +119,16 @@ namespace FactoryEscape.Escape
                 }
 
                 var entry = EntryOf(client.ClientId);
+                // 처음 본 값은 기준으로만 둔다. 다음 단계로 이어진 사람은 지난 단계 체력 칸을 갖고 시작하고
+                // (RoundContinuation), 늦게 들어온 사람은 쓰러진 칸으로 시작하므로(KillOnLateJoin) 피격으로 세지 않는다.
+                int hits = health.Hits;
+                if (entry.HasHits && hits > entry.LastHits)
+                {
+                    entry.Hits += hits - entry.LastHits;
+                }
+
+                entry.LastHits = hits;
+                entry.HasHits = true;
 
                 // 죽어 있는 동안은 세지 않고, 부활한 자리에서 거리를 새로 잇는다.
                 if (health.IsDead)

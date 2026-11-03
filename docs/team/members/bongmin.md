@@ -90,6 +90,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-443 정보 교환형 통화 여유 20→40초, 미션 진행에 따른 주기 단축 끔(`_timeLimitEndScale` 0.6→1.0), 1인 계수 3→2
 - S15P31E107-438 매치 로그 미션 완료자를 서버 이벤트(`MissionDirector.MissionCompleted`)로 전달, 괴물 시야 기록은 0.3초 이상 이어질 때만
 - S15P31E107-439 사이트 전적 상세·개인 전적에 플레이어별 미션 완료·피격·생존 시간·이동 거리·통화 시간(게임 서버 집계 `RoundStats`·`RoundPlayerResult`, 부활 뒤도 이어서 셈, 백엔드 `game_results` 열 5개, 사이트 화면)
+- S15P31E107-447 사이트 전적 피격 수를 단계 누적으로(회복·부활 뒤에도 셈)
 - S15P31E107-442 단계 결과 칭호 데이터·계산(`RoundTitles`, 흉내·추격·통화 중 사망 집계), 화면은 유정 님 영역이라 [사용법](../../development/round-titles.md)만
 - S15P31E107-418 사이트 `index.html`에 `Cache-Control: no-cache`(배포 직후 예전 화면이 남던 문제, `frontend/nginx/default.conf`)
 - S15P31E107-407 게임 괴물 순찰 방은 기본 규칙(`MonsterSettings._useLearnedRoomChoice` 끔, 에이전트 비활성), 켜도 학습 안 된 매복·환풍구·흉내 가지는 게임에서 끔, 매치 로그 `monsterMode`가 실제 방식 기록
