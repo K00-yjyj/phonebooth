@@ -62,7 +62,11 @@ namespace FactoryEscape.Monster
 
         // 같은 층에서 이 거리(m) 안에 살아 있는 플레이어가 있을 때만 흉내 낸다. 흉내 소리는 3 m부터 줄어 25 m에서 사라진다.
         [SerializeField]
-        private float _mimicListenerDistance = 12f;
+        private float _mimicListenerDistance = 20f;
+
+        // 추격하지 않는 동안 흉내를 시도하는 간격(초). 시도마다 거리 조건을 보고 확률(_mimicChance)을 굴린다.
+        [SerializeField]
+        private float _mimicCheckInterval = 5f;
 
         // 게임에서 순찰 방을 학습 모델로 고를지. 끄면 규칙으로 고른다. 학습 씬은 이 값과 상관없이 모델을 쓴다.
         // 모델이 같은 시드 비교에서 규칙보다 나을 때만 켠다(room-v005는 무작위 수준이었다).
@@ -229,6 +233,7 @@ namespace FactoryEscape.Monster
         public float MimicChance => _mimicChance;
         public float MimicCooldown => _mimicCooldown;
         public float MimicListenerDistance => _mimicListenerDistance;
+        public float MimicCheckInterval => _mimicCheckInterval;
         public bool UseLearnedRoomChoice => _useLearnedRoomChoice;
         public float InterestPerNoise => _interestPerNoise;
         public float MaxInterest => _maxInterest;

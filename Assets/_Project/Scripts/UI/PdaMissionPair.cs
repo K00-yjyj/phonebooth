@@ -114,21 +114,6 @@ namespace FactoryEscape.UI
                     new PdaMissionDevice(source, second, "pdaPairSwitchboardB")
                 );
             }
-            if (mission is TelephoneLineMission line)
-            {
-                return new PdaMissionPair(
-                    new PdaMissionDevice(
-                        source,
-                        line.First != null ? line.First.transform : null,
-                        "pdaPairTelephoneA"
-                    ),
-                    new PdaMissionDevice(
-                        source,
-                        line.Second != null ? line.Second.transform : null,
-                        "pdaPairTelephoneB"
-                    )
-                );
-            }
             return default;
         }
     }

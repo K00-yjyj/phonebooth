@@ -20,7 +20,6 @@ namespace FactoryEscape.UI
         private bool _flat;
         private bool _selected;
         private bool _current;
-        private bool _repair;
         private int _floor = -1;
 
         public bool Selected => _selected;
@@ -35,7 +34,7 @@ namespace FactoryEscape.UI
             Show(_floor, selected, false);
         }
 
-        public void Show(int floor, bool selected, bool current, bool repair = false)
+        public void Show(int floor, bool selected, bool current)
         {
             if (_floor != floor)
             {
@@ -44,11 +43,10 @@ namespace FactoryEscape.UI
             }
             _currentLabel.SetActive(current && !_flat);
             _viewingLabel.SetActive(selected && !current && !_flat);
-            if (_selected != selected || _current != current || _repair != repair || repair)
+            if (_selected != selected || _current != current)
             {
                 _selected = selected;
                 _current = current;
-                _repair = repair;
                 SetVerticesDirty();
             }
         }
@@ -64,11 +62,6 @@ namespace FactoryEscape.UI
                 Color border = _selected
                     ? new Color(0.33f, 1f, 0.63f)
                     : new Color(0.18f, 0.6f, 0.36f);
-                if (_repair)
-                {
-                    border = new Color(0.84f, 0.69f, 0.36f);
-                    border.a = Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.45f ? 1f : 0.28f;
-                }
                 float thickness = _selected ? 2.5f : 1.5f;
                 Edge(mesh, min, new Vector2(max.x, min.y), border, thickness);
                 Edge(mesh, new Vector2(max.x, min.y), max, border, thickness);
@@ -86,11 +79,6 @@ namespace FactoryEscape.UI
             if (_current && !_selected)
             {
                 tint = new Color(0.33f, 1f, 0.63f);
-            }
-            if (_repair)
-            {
-                tint = new Color(0.84f, 0.69f, 0.36f);
-                tint.a = Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.45f ? 1f : 0.28f;
             }
             if (_selected)
             {

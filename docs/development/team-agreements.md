@@ -1,5 +1,9 @@
 # 팀 합의 기록
 
+## 배터리 충전 부스의 PDA 표시 (S15P31E107-444)
+
+`TelephoneBatteryMission`은 페어가 아닌 단일 부스 미션이다. 지도·목록은 굵은 수화기+배터리 아이콘을 함께 사용하고 색은 기존 고장 부스의 산호색 `#F05F55`를 유지한다. 미션 탭은 부스 층, `InsertedBatteries/RequiredBatteries`, 충전 필요/완료를 표시한다. 필요량·소비·완료 집계는 선행 S15P31E107-430의 공용 서버 데이터를 읽고 UI에서 별도 판정하지 않는다. 다른 정보 교환형 미션의 페어 역할·층 표시와 탐사 공개 조건은 유지한다.
+
 ## AED 지도 표식 (S15P31E107-440)
 
 - `PdaMapSource.Defibrillators`는 1초 간격으로 현재 활성 `DefibrillatorStation`을 조회한다. 지도는 네트워크 스폰된 스테이션의 실제 Transform X/Z를 공용 `Project`로 투영하며, 선택한 층의 탐사·공유된 방에 있는 스테이션만 표시한다. 충전 상태·제작·부활·스테이션 배치 규칙은 기존 시스템에서 관리한다.
@@ -42,7 +46,7 @@
 
 ## 재세동기 부활 (S15P31E107-432)
 
-- 맵 생성기가 층마다 `DefibrillatorStationSpawnPoint`(모양 없는 위치 표시) 1곳을 고른다. 전화부스를 고른 뒤 남은 자리 중 복도(`Corridor_A`·`LongCorridor_A`)의 전화부스 자리 → 복도 아이템 자리 → 그 층 아무 방의 전화부스 자리 순서다. 고른 아이템 자리는 배터리·캔에 쓰지 않는다. 전화부스 자리 규칙을 바꾸면 이 순서도 확인한다. 시간제한 미션 옆으로 부스를 옮기는 `TimedMissionBooths`도 스테이션 표시 2 m 안은 피한다(스폰 순서와 무관).
+- 맵 생성기가 맵 전체에 `DefibrillatorStationSpawnPoint`(모양 없는 위치 표시) 1곳만 고른다(층은 판마다 무작위). 전화부스를 고른 뒤 남은 자리 중 복도(`Corridor_A`·`LongCorridor_A`)의 전화부스 자리 → 복도 아이템 자리 → 아무 방의 전화부스 자리 순서다. 고른 아이템 자리는 배터리·캔에 쓰지 않는다. 전화부스 자리 규칙을 바꾸면 이 순서도 확인한다. 시간제한 미션 옆으로 부스를 옮기는 `TimedMissionBooths`도 스테이션 표시 2 m 안은 피한다(스폰 순서와 무관).
 - `Gameplay` 씬의 `DefibrillatorStationSpawner`(서버)가 그 자리에 `DefibrillatorStation`을 스폰하고, 재세동기를 든 사람이 죽으면 시체 옆 바닥에 `ItemPickup`(재세동기)으로 떨어뜨린다. 스테이션 프리팹·떨어진 재세동기 모델·스포너·한영 문구는 `Factory Escape/Revive/Build Defibrillator Station`으로 다시 만든다.
 - `ItemKind.Defibrillator`는 열거형 끝에 추가했다(칸 값이 종류+1 바이트라 순서를 바꾸지 않는다). 스테이션은 배터리를 1개씩 받아 4개가 차면 넣은 사람 칸에 재세동기를 넣고 0으로 돌아간다. 사용 횟수 제한은 없다.
 - 고른 칸이 재세동기면 시체 E는 끌기 대신 `interactionRevive`(Hold 2초)다. 서버가 살아 있는 사용자·거리 3.5 m·재세동기 칸을 확인해 소비하고 `PlayerHealth`의 사망을 풀며 체력을 1칸(`HitsToDie - 1`)으로 둔다. 재접속·늦은 참가로 시작 엘리베이터에 있는 시체도 대상이다. 소리는 `Audio/SFX/Revive/`: 배터리 넣기 `BatteryInsert`(스테이션, 모든 피어), 누르는 동안 `DefibrillatorUse`(누르는 사람만, 손을 떼면 멈춤), 부활 순간 `ReviveComplete`(`PlayerHealthSettings`, 모든 피어).
@@ -73,7 +77,7 @@
 | 약속 | 제공 → 사용 | 내용 | 티켓 |
 | --- | --- | --- | --- |
 | `GET /api/game/status`(`GameController`, `app.game.open`), `BetaServerGate` | 백엔드 → 게임 시작화면 | 게임 exe는 시작화면이 처음 열릴 때 이 주소가 `{"open":true}`를 5초 안에 돌려줘야 메뉴를 쓸 수 있다. 응답 형식을 바꾸면 게임이 막힌다. 베타 열고 닫기는 서버 `.env`의 `GAME_OPEN`. 에디터는 확인하지 않는다. [배포 문서](deployment.md#베타-exe-열고-닫기-s15p31e107-392) | S15P31E107-392 |
-| `MimicVoiceMemory.Record`·`Clear` | 음성 → 괴물 | `ProximityVoice`의 `PlaybackBoost`가 받은 다른 사람 목소리를 듣는 사람별 증폭·통화 처리 전에 `MimicVoiceMemory.Record(말한 사람, 샘플, 주파수, 채널)`로 넘기고, 방을 나갈 때(`StopMic`) `Clear()`한다. 메모리에만 사람별 최근 발화 4개(각 최대 3초)를 두며 디스크에 쓰지 않는다. `MonsterVoiceMimic`(Monster.prefab)이 순찰 방 선택 때 같은 층 `MimicListenerDistance`(12 m) 안에 산 사람이 있을 때만 `MonsterSettings`의 확률(0.3)·쿨다운(30초)으로, 말한 적 있고 근처에 그 목소리를 들을 다른 사람이 있는 사람 하나를 골라 RPC로 알리고(S15P31E107-437), 각 피어가 이 기록으로 괴물 위치에서 3D 재생한다. 흉내 당한 본인에게는 들리지 않는다. 음성 수신 경로를 바꾸면 이 두 호출을 유지한다. | S15P31E107-405, S15P31E107-437 |
+| `MimicVoiceMemory.Record`·`Clear` | 음성 → 괴물 | `ProximityVoice`의 `PlaybackBoost`가 받은 다른 사람 목소리를 듣는 사람별 증폭·통화 처리 전에 `MimicVoiceMemory.Record(말한 사람, 샘플, 주파수, 채널)`로 넘기고, 방을 나갈 때(`StopMic`) `Clear()`한다. 메모리에만 사람별 최근 발화 4개(각 최대 3초)를 두며 디스크에 쓰지 않는다. `MonsterVoiceMimic`(Monster.prefab)이 추격하지 않는 동안(순찰·조사·수색) `MimicCheckInterval`(5초)마다, 같은 층 `MimicListenerDistance`(20 m) 안에 산 사람이 있을 때만(S15P31E107-450) `MonsterSettings`의 확률(0.3)·쿨다운(30초)으로, 말한 적 있고 근처에 그 목소리를 들을 다른 사람이 있는 사람 하나를 골라 RPC로 알리고(S15P31E107-437), 각 피어가 이 기록으로 괴물 위치에서 3D 재생한다. 흉내 당한 본인에게는 들리지 않는다. 음성 수신 경로를 바꾸면 이 두 호출을 유지한다. | S15P31E107-405, S15P31E107-437, S15P31E107-450 |
 | `EscapeResultScreen.IsSuccessfulResultShowing` | 결과 UI → 음성 | 서버가 성공 결과를 표시한 동안에만 true이며 화면 파괴 시 false로 초기화한다. 이때 `ProximityVoice`는 생존·사망 음성을 전원에게 전달하고 `ProximityVoiceOutput`은 거리·층·전화 필터 없이 설정 음량으로 2D 재생한다. 전화 추가 증폭은 끄고 사람별 음량은 유지한다. 실패 결과와 다음 판은 기존 규칙을 따른다. 사용자가 결과 화면 예외에 한정해 음성 파일 수정을 승인했다. | S15P31E107-344 |
 | 백엔드 개발 환경 | 백엔드 → 기능 개발 | `backend/`는 Java 21·Spring Boot 4.1.2·Gradle Wrapper 기반의 별도 Spring Web MVC 프로젝트다. 기본 개발 포트는 8080이며 실행·빌드 방법은 `backend/README.md`를 따른다. 공지·랭킹·메인 요약 읽기 API, 회원가입·로그인 API(`users.is_admin` 기본 false, 관리자 `admin@phonebooth.com`은 시작 시 자동 생성, 배포 비밀번호는 서버 `.env`의 `ADMIN_PASSWORD`)와 JDBC 저장소, 관리자 전용 공지 작성·수정·삭제와 자유게시판(글·댓글, 수정은 작성자, 삭제는 작성자·관리자, 회원당 대상마다 한 번인 글·댓글 좋아요, 갤러리 category(screenshot·fanart)와 이미지 업로드 `app.uploads.dir`·compose `uploads` 볼륨, 본문 중간 이미지 `POST /board/images`) API를 제공한다. 로컬은 파일 H2, 테스트는 메모리 H2, compose의 prod 프로필은 PostgreSQL과 Docker secret을 사용한다. 게임 결과는 `POST /game/results`(S15P31E107-413)로 받아 `game_results` 원본과 `player_stats` 랭킹에 더한다. 랭킹·개인 전적에는 계정 결과만 집계하고, 게스트 결과는 전적(게임 단위)에만 보인다(S15P31E107-424). 게임 계정 로그인은 사이트 GAME START의 1회용 실행 코드(`/auth/launch-code`)로 하며, 게임 안 닉네임은 계정(게스트는 `guest####`)으로 고정된다(`PlayerAccount`, 로비 닉네임 입력 숨김, S15P31E107-423). `schema.sql`은 없는 테이블만 생성하며 초기 데이터를 넣지 않는다. | S15P31E107-328, 342, 352, 354, 367 |
 | GitLab CI 러너 | 개발 도구 → 백엔드 | EC2의 GitLab Runner `ec2-backend-runner`(태그 `backend-linux`, docker executor, 기본 이미지 `eclipse-temurin:21-jdk`)가 `.gitlab-ci.yml` 작업을 실행한다. lint는 로컬 훅이, 테스트·빌드·배포는 CI가 맡는다. `backend-verify` 작업은 `backend/` 변경이 있는 MR과 `develop`·`master` 푸시에서 자동으로 `gradlew --no-daemon test bootJar`를 실행해 JUnit 결과·실행 JAR(1주일)를 보관하고, MR에서는 `backend-image-check`가 Docker 빌드를 확인한다. GitLab 'Pipelines must succeed'로 실패 시 머지를 막는다. CI는 lint를 돌리지 않는다. LFS 본문은 받지 않는다(`GIT_LFS_SKIP_SMUDGE`). `runner-smoke`는 수동 실행 전용이다. `master` 푸시는 웹 작업 없이 `game-release`(GameCI `unityci/editor` 이미지, Unity 라이선스 CI 변수 필요)와 `game-release-pack`(.NET SDK 이미지, 패키징·업로드)만 실행해 게임 설치본을 배포한다([Velopack 문서](velopack.md#master-자동-배포-game-release)). Unity 에디터 버전을 바꾸면 이 작업의 이미지 태그도 바꾼다. | S15P31E107-330, 331, 332 |
@@ -163,7 +167,7 @@
 | 방 등장 규칙 `RoomCatalog.RoomRules`·`MinMissionSpots` | 맵 생성 → 기믹·미션 | 일반 방마다 뽑힐 확률(`Weight`)·맵당 최소(`MinPerMap`)·최대(`MaxPerMap`, 0이면 제한 없음)를 정한다. 목록에 없는 방은 확률 1, 제한 없음이다. 맵 전체 미션 자리(`MissionSpawnPoint` + 방 전용 미션 자리)가 `MinMissionSpots`보다 적거나 최소 개수를 못 채우면 그 배치를 버리고 다음 시도로 다시 만든다. `RoomCatalog_Horror`: `ValveRoom_A`·`ValveRoom_Mission` 최대 1개씩, `GlassMazeRoom_A` 정확히 1개, 보안 통제실 `SecurityControlRoom_A` 정확히 1개(S15P31E107-412), 미션 자리 13개 이상(마지막 단계 미션 8개와 추가 단말기 최대 5곳, S15P31E107-334). 기존 `RoomCatalog`는 규칙이 없어 예전과 같다. | S15P31E107-289, S15P31E107-412 |
 | Modular Horror Kit 메시 Read/Write | 맵 생성 → 괴물 NavMesh | 생성기는 게임 시작 때 충돌체로 NavMesh를 굽는데, 메시 충돌체의 Read/Write가 꺼져 있으면 그 충돌체가 빠진다(빌드에서는 굽기 실패). 키트는 Git에 있으므로 자동 설정 대신 메시 충돌체를 쓰는 모델 17개의 `.fbx.meta`에서 Read/Write를 켰다. 키트의 다른 모델에 메시 충돌체를 붙이면 같은 설정을 켠다. | S15P31E107-289 |
 | 호러 계단실 `HorrorKit/Rooms/Stairwell_A`의 경사판 | 맵 생성 → 플레이어·괴물 | 키트 계단(`Steel_ladder`)은 디딤판 사이가 뚫려 괴물 NavMesh가 끊기므로 충돌체를 지우고 겉모습만 둔다. 실제로 밟는 면은 보이지 않는 경사판(`Stairs Ramp`)과 양옆 막이다(약 34도, 1층 → 4.5m 층계참 → 9m 층계참). 계단 위치를 바꾸면 경사판도 같이 맞추고 1층 문 ↔ 2층 문 NavMesh 경로를 다시 확인한다. | S15P31E107-289 |
-| 매치 로그 `MatchRecorder`, `ElevatorSync.ResultsShown`, `POST /telemetry/matches` | 네트워크·백엔드 → 괴물 AI 학습 | 서버가 괴물 스폰 뒤 `MonsterBrain`의 `NoiseHeard`·`RoomChecked`·`ChaseStarted`·`TargetHit`·`TargetKilled`·`VentEntered`·`VentExited`와 `State`·`Chased`, `MonsterTarget.Active`, `NoiseEvents`, `MissionDirector.CompletedChanged`(목표 변경)·`MissionCompleted`(완료와 조작한 사람), `Mission.Touched`·`Failed`, `InfoExchangeMission.NextChange`·`Period`, `MonsterVoiceMimic.Mimicked`, `ItemPickup.PickedUp`, `TelephoneBooth.State`·`Holder`·`Peer`·`IsInside`, `ProximityVoice.IsSpeaking`, `PlayerHealth.Hits`, `Inventories`, `Flashlights.GetCharge`, `MonsterVision.Awareness`·`Visible`·`VisibleDistance`, `MonsterBrain.PatrolChosen`·`PatrolCandidates`, `ElevatorSync.RequestAccepted`, `PlayerHealth.DraggerClientId`, `RoundContinuation.RunId`·`CompletedRounds`, 씬의 `GeneratedMap` 방 구조(`Structure`·`Points`)를 읽어 기록한다. 이 이벤트·속성의 이름이나 의미를 바꾸면 `MatchRecorder`도 함께 고친다. 형식·설정·서버 저장 위치는 `docs/development/match-telemetry.md`. | S15P31E107-370, S15P31E107-433, S15P31E107-434, S15P31E107-435, S15P31E107-438 |
+| 매치 로그 `MatchRecorder`, `ElevatorSync.ResultsShown`, `POST /telemetry/matches` | 네트워크·백엔드 → 괴물 AI 학습 | 서버가 괴물 스폰 뒤 `MonsterBrain`의 `NoiseHeard`·`RoomChecked`·`ChaseStarted`·`TargetHit`·`TargetKilled`·`VentEntered`·`VentExited`와 `State`·`Chased`, `MonsterTarget.Active`, `NoiseEvents`, `MissionDirector.CompletedChanged`(목표 변경)·`MissionCompleted`(완료와 조작한 사람), `Mission.Touched`·`Failed`, `InfoExchangeMission.NextChange`·`Period`, `MonsterVoiceMimic.Mimicked`, `ItemPickup.PickedUp`, `TelephoneBooth.State`·`Holder`·`Peer`·`IsInside`, `ProximityVoice.IsSpeaking`·`TakeVoiceLevelDb`, `PlayerHealth.Hits`, `Inventories`, `Flashlights.GetCharge`, `MonsterVision.Awareness`·`Visible`·`VisibleDistance`, `MonsterBrain.PatrolChosen`·`PatrolCandidates`, `ElevatorSync.RequestAccepted`, `PlayerHealth.DraggerClientId`, `RoundContinuation.RunId`·`CompletedRounds`, 씬의 `GeneratedMap` 방 구조(`Structure`·`Points`)를 읽어 기록한다. 이 이벤트·속성의 이름이나 의미를 바꾸면 `MatchRecorder`도 함께 고친다. 형식·설정·서버 저장 위치는 `docs/development/match-telemetry.md`. | S15P31E107-370, S15P31E107-433, S15P31E107-434, S15P31E107-435, S15P31E107-438, S15P31E107-451 |
 
 ### 상호작용 안내 자동 연동 (S15P31E107-259, S15P31E107-275)
 
@@ -206,7 +210,7 @@
 - `PdaScreenSurface`는 고정 주사선·미세 노이즈·가장자리 어두움을 상시 표시한다. 텍스처를 실행 시 한 번 생성하고 장비 제거 시 해제한다. 확률 연출·움직이는 스캔선·전원음은 없다. PDA 텍스트는 기존 폰트를 참조하는 `FrontendFonts/PDA`를 사용한다.
 - 손 PDA의 화면은 `PdaPortrait` 935×1400을 본체 `ScreenSize`(0.2948×0.3752 m)에 맞춘다. 본체 X 배율은 0.85이며 로컬에서는 승인 시안의 `PdaReferenceFrame` 이미지 외장과 실제 UI를 합성한다. 원격은 기존 3D 본체를 유지한다. 상단 목표는 공통이고 휠로 층별 지도와 마지막 `미션` 페이지를 순환한다. 지도는 850×1020 전체 영역, 미션은 850×960에 한 열 8그룹(높이 120, 이름 40, 짝 장치 역할 30·층 26)으로 표시한다. 하단 탭은 850×72 전체 폭에 간격 16·글자 36으로 배치하고 범례·키 안내는 다음 줄로 분리한다. 목록 소제목·별도 PageDown 입력은 없다. `PdaScreenSurface.Recessed`는 손 PDA에만 접촉 그림자와 옅은 유리 반사를 추가하며 전화기용 가로 UI는 층 전용으로 유지한다. (S15P31E107-261, S15P31E107-329)
 - 승인 팔레트 후속(S15P31E107-363): 지도·본문·탭·목표·구분선은 형광 녹색, 공유 구역은 밝은 황색이다. 일반 수리 #F0E8D2, 밸브 #42B2D7, 보안 코드 #FFD84A, 발전기 #4099FF, 유리 미로 #A99BDD, 배전반 #B7DE62, 전화 음성 동시 수리 #F05F55, 정상 전화부스 #FF963C를 쓴다. 기믹은 지도·목록 모두 원형 테두리이고 일반 전화부스 위치는 네모 테두리다. 방 내부의 불투명도는 65%이며 완료 아이콘·행도 82% 밝기를 남긴다. 손 PDA와 전화기 화면에 같은 기준을 적용한다. 주사선은 `Screen` 배경 자식으로 실제 글자·아이콘·지도 선을 덮지 않으며 기존 입력·게임 판정은 유지한다.
-- 전화 음성 수리 UI 연결(S15P31E107-363, 본체 S15P31E107-373): `TelephoneLine` 아이콘은 원 안의 수화기·음파이며 `pdaMissionTelephoneLine`은 기존 재가동 번역 ID를 재사용한다. 별도 채팅에서 개발 중인 기믹 파일은 복사하지 않는다. 통합 전 `PdaMissionMarker`는 정확한 타입 이름 `FactoryEscape.Missions.TelephoneLineMission`으로 연결한다. 본체 통합 뒤 정적 타입 패턴으로 교체하고 실제 기믹 표시를 확인한다. 현재 로컬 PDA 테스트는 아이콘·색·명칭 확인이며 새 기믹의 성공 판정·음성 기능 검증을 포함하지 않는다.
+- 전화 음성 수리 UI·PDA 종류·아이콘 연결은 사용자 요청으로 제거했다(S15P31E107-430).
 - PDA 본체 도장면은 기존 SciFi Warehouse Kit의 `walls_a.png`를 참조한다. 테스트 씬·전용 검증 코드·빌드·이미지·로그는 로컬에만 보관하며 이 MR에 포함하지 않는다.
 
 ## 임시 파일
@@ -276,7 +280,7 @@ E 확대 중에만 TelephoneDisplayView의 1400×850 가로 지도와 로컬 카
 - `TelephoneScreen._memoPrefab`은 전화기 전용 지도/메모 탭이다. `InteractionTargeting.CanReach`는 로컬 카메라 회전에 의존하지 않는 서버 거리·벽 가림 검증이며, 기존 `TryScore`도 같은 판정을 사용한다.
 - 메모 외형(S15P31E107-383): `SwitchboardNote`의 인쇄면은 부스 입구 방향인 로컬 +Z를 향하고, `Paper` 자식 전체를 기존 수집 상태로 숨긴다. 종이 바탕과 교차 표식에는 추가 Collider가 없다. `TelephoneMemoView`는 같은 종이 스타일을 사용하며, 프리팹 참조·네트워크 식별자·정답 공개 조건은 기존 경로를 따른다.
 - 메모 본문은 언어 변경 시 전달받은 전선 정보를 현재 언어로 다시 표시한다. 정보는 해당 전화기를 사용하는 동안만 보관하고 전화 종료·화면 비활성화 시 지운다. 수리 메모 탭은 지도/전화 탭과 같은 단순한 스타일을 사용한다(S15P31E107-383).
-- 상단 탭은 develop의 96 높이·상단 고정 배치를 유지한다. 미션 부스에서만 표시하고 메모/회선 수리 선택, 지도 영역 조정은 공용 `TelephoneMemoView`·`TelephoneLineView` 흐름을 따른다. 종이 외형은 탭 아래 메모 본문에만 적용한다(S15P31E107-383).
+- 상단 탭은 develop의 96 높이·상단 고정 배치를 유지한다. 미션 부스에서만 표시하고 메모 선택, 지도 영역 조정은 공용 `TelephoneMemoView` 흐름을 따른다. 종이 외형은 탭 아래 메모 본문에만 적용한다(S15P31E107-383).
 - `Factory Escape/Missions/Build Switchboard Repair`로 편집 가능한 프리팹·한영 문구·네트워크/미션 등록을 재생성한다. 판당 최대 1개, 최소 인원 2명이다. 경보 잠금은 기존 `InfoFailLockSeconds` 설정을 따른다.
 
 - 승인 외형 적용: 기존 Electrical_panel/Fusebox 02 에셋을 재사용한다. 배선·플러그·상태등은 실제 미션 상태에 연동하며 조작부 10개는 공통 대상 판정을 유지한다. Editor 전용 RepairDeviceArt는 316 브랜치와 동일 소스/meta GUID다. (S15P31E107-314)
@@ -301,11 +305,12 @@ E 확대 중에만 TelephoneDisplayView의 1400×850 가로 지도와 로컬 카
 보안 코드·압력 조절·교환기 양쪽 장치에 `PAIRED DEVICE`와 상대 층(`1F` 등)을 표시한다. 언어 설정과 무관한 영문 장치 표기이며, 시안처럼 굵은 산세리프와 큰 층수, 차분한 도장색을 쓴다. 단말기 받침대와 키패드·교환기 보조함의 기존 표면을 사용한다. 사용자 후속 요청에 따라 밸브는 왼쪽 하단에 낡은 철제함을 추가하고 그 문에 표시한다. 철제함과 표기는 배관·밸브보다 뒤쪽에 함께 배치한다. 기존 밸브·레버·제어함·조작부·충돌체는 유지한다.
 
 `PairedDeviceFloorLabel`은 서버에서 실제 짝의 위치로 계산한 층을 동기화한다. 미연결·디스폰 상태는 `--`로 표시하며, 늦게 접속한 클라이언트도 현재 층을 읽는다. 프리팹 표기는 `Factory Escape/Missions/Apply Paired Device Floor Markings`로 재생성한다. 공통 장치 외형 재생성에도 표기를 다시 붙인다.
-### 공중전화 협동 회선 수리 (S15P31E107-373)
+### 전화부스 배터리 수리 (S15P31E107-430)
 
-사용자가 승인한 별도 미션으로 기존 전화부스·화면·수신 음성에 연결한다. 서로 다른 층의 두 사용자가 자기 송신 출력을 조절하며 상대 음질을 듣고 맞춘다. 정답은 서버에만 두고 두 값은 서로 다르다. 2명 이상에서 판당 최대 1개, 기존 공통 미션 집계를 사용한다. 고장 간판·화면은 부스별 시각화이며 완료 시 정상화한다. 괴물·학습 코드·모델은 수정하지 않고 수신 PCM에만 왜곡을 적용한다. 세부 계약 및 검증 범위는 [공중전화 회선 수리](telephone-line-repair.md)를 따른다. 테스트 씬·로컬 검사 도구·캡처는 커밋하지 않는다.
+기존 페어 회선 수리·송신 출력 UI·수신 음성 왜곡은 제거한 상태를 유지한다. `TelephoneBatteryMission`이 기존 부스 한 곳을 예약한다. 문을 열고 부스 안에서 배터리 칸을 선택해 E를 누르면 기존 배터리 1개를 바로 소비해 완료한다. 수화기를 드는 선행 단계는 없고 서버가 Idle·수화기가 걸린 상태도 검증한다. 최소 1인·판당 최대 1개이고 다른 장치와의 페어는 없다. 교환기 메모 전화와는 `MissionPhonePlacement` 예약을 공유한다. 필요 수량은 `MissionSettings.TelephoneRequiredBatteries`(기본 1)이다.
 
-- 2026-10-30 회선 수리 보완: 교환기 수리 메모용 전화와 회선 수리용 전화는 미션 스폰 시 마커를 예약해 상호 배타적으로 배정한다. 화면 잡음은 게임의 난수열을 사용하지 않으며 수리 완료 시 제거한다.
-- 2026-10-30 전화 지도 보완: PdaBoothMarker.Repair는 수리 부스의 전화 화면에서만 설정한다. 두 대상 전화와 층 표시를 깜빡이고 미탐사 상대 위치를 표시하되 방 탐사 상태나 손 PDA는 공개하지 않는다. 아이콘 클릭은 기존 TelephoneBooth.RequestDial 검증을 유지한다.
-- 2026-10-30 develop 통합: 전화 상단은 최신 공용 2탭 헤더를 사용한다. TelephoneMemoView는 음성 수리 전화기에서 회선 점검을 열고 전선 연결용 메모를 표시하지 않는다. 일반 전화기는 탭을 숨긴다. 손 PDA의 PdaMissionLinks는 TelephoneLineMission.First/Second를 직접 읽어 공용 전화 아이콘과 짝 미션 목록에 연결한다(S15P31E107-373).
+기본 상호작용과 한영 안내는 기존 `TelephoneBooth`의 `IInteractable` 경로를 사용한다. 미수리 부스는 `NeedsBattery`로 수화기 들기·발신·착신·모든 전화 음원을 막는다. 액정의 `TelephoneBatteryDisplay`는 수화기를 들지 않아도 빈 배터리와 부족/필요 수량을 표시하며 입력을 가로채지 않는다. 완료 후 경고가 사라지고, 다음 E로 수화기를 들 때 기존 발신 대기음·지도 확대·지도 동기화가 돌아온다. `TelephoneRepairVisual.SetDamaged`는 각 피어의 복제된 완료 상태를 0.85초 외형 전환으로 표시한다. 기본 부스의 문·통화·지도/메모와 기존 배터리·인벤토리는 유지한다.
+
+`Factory Escape/Telephone/Build Battery Repair Mission`이 미션·미션/네트워크 등록·한영 문구를 재생성한다. PDA는 단일 `TelephoneBattery` 아이콘/명칭을 사용한다. `TelephoneBoothBroken.prefab`은 외형 전용 보관 에셋이고 실제 배치는 기존 전화부스 하나를 사용한다. 세부 계약과 로컬 Host 검증 범위는 [배터리 수리 문서](telephone-line-repair.md)를 따른다.
+
 - 2026-11-02 전화기 조작 안내(S15P31E107-409): 일반·미션 전화기 모두 수화기를 든 동안 손 PDA 토글 입력을 받지 않는다. 전화 지도 하단은 한영 모두 층 변경·끊기 한 줄로 표시하고, 끊기 안내와 실제 입력은 공통 상호작용 키 설정을 따른다. 미션 화면 전환 버튼과 손 PDA의 평상시 토글은 유지한다. 검증용 스크립트·캡처는 저장소 밖 로컬 `outputs/telephone-controls-409/`에 보관한다.

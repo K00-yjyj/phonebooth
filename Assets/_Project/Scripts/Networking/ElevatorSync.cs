@@ -315,7 +315,7 @@ namespace FactoryEscape.Networking
                         Outcome = outcome,
                         MissionsDone =
                             missions != null ? missions.CompletionsBy(client.ClientId) : 0,
-                        Hits = player.TryGetComponent<PlayerHealth>(out var hurt) ? hurt.Hits : 0,
+                        Hits = stats.Hits,
                         SurvivalSeconds = Mathf.RoundToInt(stats.AliveSeconds),
                         Distance = Mathf.RoundToInt(stats.Distance),
                         CallSeconds = Mathf.RoundToInt(stats.CallSeconds),

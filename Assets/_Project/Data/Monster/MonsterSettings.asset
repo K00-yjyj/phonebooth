@@ -26,7 +26,8 @@ MonoBehaviour:
   _exitPatrolFalloff: 15
   _mimicChance: 0.3
   _mimicCooldown: 30
-  _mimicListenerDistance: 12
+  _mimicListenerDistance: 20
+  _mimicCheckInterval: 5
   _useLearnedRoomChoice: 0
   _interestPerNoise: 1
   _maxInterest: 10

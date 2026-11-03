@@ -62,10 +62,9 @@ namespace FactoryEscape.Missions
         [SerializeField, Min(0.5f)]
         private float _repairHoldSeconds = 6f;
 
-        [SerializeField, Min(0.5f)]
-        private float _telephoneStableSeconds = 1.5f;
-
-        public float TelephoneStableSeconds => _telephoneStableSeconds;
+        // 고장난 전화부스에 누적 투입해야 하는 기존 배터리 수.
+        [SerializeField, Min(1)]
+        private int _telephoneRequiredBatteries = 1;
 
         [SerializeField, Min(0.1f)]
         private float _machineNoiseInterval = 1.5f;
@@ -109,6 +108,7 @@ namespace FactoryEscape.Missions
         public int PlannedEscapeTarget => PlannedEscapeTargetFor(_difficulty);
         public IReadOnlyList<Entry> Missions => _missions;
         public float RepairHoldSeconds => _repairHoldSeconds;
+        public int TelephoneRequiredBatteries => Mathf.Max(_telephoneRequiredBatteries, 1);
         public float MachineNoiseInterval => _machineNoiseInterval;
 
         public int DifficultyForRound(int completedRounds)

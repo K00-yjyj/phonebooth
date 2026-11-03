@@ -9,7 +9,7 @@
 | 필드 | 뜻 |
 | --- | --- |
 | `MissionsDone` | 장치를 조작해 끝낸 미션 수(`MissionDirector.CompletionsBy`) |
-| `Hits` | 받은 피격 수 |
+| `Hits` | 받은 피격 수(누적. 체력 칸 `PlayerHealth.Hits`와 달리 회복·부활해도 줄지 않음) |
 | `SurvivalSeconds` | 살아 있던 시간(재세동기 부활 뒤도 이어서 더함) |
 | `Distance` | 살아 있는 동안 걸은 m(한 프레임 1 m 넘는 순간이동 제외) |
 | `CallSeconds` | 그 사람이 든 부스가 통화 중인 시간 |

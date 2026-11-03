@@ -81,16 +81,21 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-417 사이트 판 단위 전적(`/matches` 목록은 방장 대표, 상세는 팀원 전원 결과), 백엔드 `GET /matches`·`/matches/{id}`, 게임 결과에 방장 여부 추가
 - S15P31E107-421 사이트 개인 전적(`/players/:id`)과 랭킹 탈출률·사망·플레이 시간 열, 전적 상세 단계별 탈출·사망·낙오 수와 팀원 링크
 - S15P31E107-423 사이트 계정으로 게임 로그인(GAME START 1회용 코드, `PlayerAccount`), 게임 닉네임 고정, 게스트 `guest####` 결과는 원본에만 남기고 사이트 랭킹·전적에서 제외(로비 UI·`Networking`은 성웅 님 영역)
+- S15P31E107-450 괴물 흉내가 실제 판에서 0번이던 문제: 방을 고를 때만이 아니라 추격 외 상태에서 5초마다 시도, 거리 20 m(`MimicCheckInterval`·`MimicListenerDistance`)
 - S15P31E107-437 괴물 목소리 흉내를 같은 층 12 m(`MonsterSettings.MimicListenerDistance`) 안에 산 사람이 있을 때만 발동, 들을 사람이 본인뿐인 목소리는 고르지 않음
 - S15P31E107-424 게스트끼리 한 게임도 사이트 전적에 표시(랭킹·개인 전적은 계정만)
+- S15P31E107-445 방장이 방을 만들면 "플레이어 1"로 보이던 문제: 서버가 방장을 명단에 넣을 때 계정 닉네임을 바로 넣음(`LobbyRoster.AddClient`, 성웅 님 영역)
 - S15P31E107-433 플레이어별 미션 완료 수 집계(`Mission.Credit`, `MissionDirector.CompletionsBy`)와 매치 로그 `mission.by`(schema 2), 미션 코드는 성웅 님 영역
 - S15P31E107-434 매치 로그 schema 3: 방·부스·미션 배치, 위치 샘플에 웅크림·부스 안·말하기·피격·배터리·손전등 잔량·괴물 인지, 미션 첫 조작·실패·정보 주기·아이템 줍기·전화 상태·괴물 흉내·접속 종료 사건
 - S15P31E107-435 매치 로그 schema 4: 괴물 순찰 결정(방식·후보·선택), 시야 진입·이탈, runId·단계, 회복·시체 끌기, 엘리베이터 요청, 호스트 FPS·핑(`ElevatorSync`는 성웅 님, `PlayerHealth`는 윤지 님 영역에 이벤트·읽기 속성만 추가)
+- S15P31E107-449 매치 로그 재세동기 부활을 `revive`로 따로 기록(회복 `heal`로 잘못 찍히던 문제)
 - S15P31E107-443 정보 교환형 통화 여유 20→40초, 미션 진행에 따른 주기 단축 끔(`_timeLimitEndScale` 0.6→1.0), 1인 계수 3→2
 - S15P31E107-438 매치 로그 미션 완료자를 서버 이벤트(`MissionDirector.MissionCompleted`)로 전달, 괴물 시야 기록은 0.3초 이상 이어질 때만
 - S15P31E107-439 사이트 전적 상세·개인 전적에 플레이어별 미션 완료·피격·생존 시간·이동 거리·통화 시간(게임 서버 집계 `RoundStats`·`RoundPlayerResult`, 부활 뒤도 이어서 셈, 백엔드 `game_results` 열 5개, 사이트 화면)
+- S15P31E107-447 사이트 전적 피격 수를 단계 누적으로(회복·부활 뒤에도 셈)
 - S15P31E107-442 단계 결과 칭호 데이터·계산(`RoundTitles`, 흉내·추격·통화 중 사망 집계), 화면은 유정 님 영역이라 [사용법](../../development/round-titles.md)만
 - S15P31E107-418 사이트 `index.html`에 `Cache-Control: no-cache`(배포 직후 예전 화면이 남던 문제, `frontend/nginx/default.conf`)
+- S15P31E107-451 매치 로그 schema 5: 위치 샘플에 실제 목소리 크기 `voice`(호스트가 받은 음성 RMS dBFS, `talk`는 VAD라 부풀어 있음), `ProximityVoice`는 성웅 님 영역에 측정·읽기만 추가
 - S15P31E107-407 게임 괴물 순찰 방은 기본 규칙(`MonsterSettings._useLearnedRoomChoice` 끔, 에이전트 비활성), 켜도 학습 안 된 매복·환풍구·흉내 가지는 게임에서 끔, 매치 로그 `monsterMode`가 실제 방식 기록
 - S15P31E107-408 괴물 시야가 전화부스 유리·문을 비쳐 보게 수정(문 닫은 부스 안이 어디서도 안 보이던 문제, `MonsterVision`)
 
