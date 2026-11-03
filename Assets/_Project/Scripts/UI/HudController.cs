@@ -93,6 +93,7 @@ namespace FactoryEscape.UI
             UnityEngine.UI.Image
         > _promptBackdrops = new();
         private FirstPersonPlayerController _localPlayer;
+        private SwitchboardAimGraphic _switchboardAim;
         private PlayerHealth _localHealth;
         private bool _deadShown;
         private PdaController _pda;
@@ -319,6 +320,35 @@ namespace FactoryEscape.UI
             _interactionFloor.Value = floor;
             SetPromptEntry(_interactionLocalization, entryKey);
             PositionPrompt(_interactionPrompt, worldPosition, viewCamera);
+        }
+
+        public void SetSwitchboardAim(
+            bool visible,
+            Collider target = null,
+            Camera view = null,
+            bool canConnect = false
+        )
+        {
+            if (_switchboardAim == null && visible && _canvas != null)
+            {
+                var aim = new GameObject("SwitchboardAim", typeof(RectTransform));
+                aim.transform.SetParent(_canvas.transform, false);
+                var rect = (RectTransform)aim.transform;
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.offsetMin = Vector2.zero;
+                rect.offsetMax = Vector2.zero;
+                _switchboardAim = aim.AddComponent<SwitchboardAimGraphic>();
+                _switchboardAim.raycastTarget = false;
+            }
+            if (_switchboardAim != null)
+            {
+                _switchboardAim.gameObject.SetActive(visible);
+                if (visible)
+                {
+                    _switchboardAim.SetTarget(target, view, canConnect);
+                }
+            }
         }
 
         public void ShowInteractionAt(

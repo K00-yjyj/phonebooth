@@ -1,5 +1,6 @@
 using FactoryEscape.Escape;
 using FactoryEscape.Items;
+using FactoryEscape.Missions;
 using FactoryEscape.Player;
 using FactoryEscape.Telephone;
 using Unity.Netcode;
@@ -60,6 +61,7 @@ namespace FactoryEscape.UI
                 _hud.SetInteractionVisible(false);
                 _hud.SetEquipmentVisible(false);
                 _hud.HideActionHintsFrom(0);
+                _hud.SetSwitchboardAim(false);
                 return;
             }
 
@@ -70,6 +72,7 @@ namespace FactoryEscape.UI
                 {
                     _hud.SetEquipmentVisible(false);
                     _hud.HideActionHintsFrom(0);
+                    _hud.SetSwitchboardAim(false);
                     _hud.ShowInteractionAt(
                         _camera.ViewportToWorldPoint(new Vector3(0.16f, 0.035f, 1f)),
                         _camera,
@@ -87,12 +90,35 @@ namespace FactoryEscape.UI
                 _hud.SetInteractionVisible(false);
                 _hud.SetEquipmentVisible(false);
                 _hud.HideActionHintsFrom(0);
+                _hud.SetSwitchboardAim(false);
                 return;
             }
 
             UpdateEquipmentPrompt();
             UpdateActionPrompts();
+            var heldPanel = SwitchboardPanel.FindHeldPanel(_player);
+            if (heldPanel != null)
+            {
+                var socket = heldPanel.FindConnectionTarget(_player);
+                var collider = socket != null ? socket.GetComponent<Collider>() : null;
+                _hud.SetSwitchboardAim(true, collider, _camera, canConnect: socket != null);
+                _hud.ShowInteractionAt(
+                    collider != null
+                        ? collider.bounds.center
+                        : _camera.ViewportToWorldPoint(new Vector3(0.5f, 0.42f, 1f)),
+                    _camera,
+                    socket != null
+                        ? socket.Instruction
+                        : new InteractionInstruction("interactionWireReturn")
+                );
+                return;
+            }
             var target = _player.FindInteractionCollider();
+            _hud.SetSwitchboardAim(
+                target != null && target.GetComponentInParent<SwitchboardControl>() != null,
+                target,
+                _camera
+            );
             if (target == null)
             {
                 _hud.SetInteractionVisible(false);
@@ -246,6 +272,7 @@ namespace FactoryEscape.UI
 
         private void OnDisable()
         {
+            _hud.SetSwitchboardAim(false);
             _hud.SetInteractionVisible(false);
             _hud.SetEquipmentVisible(false);
             _hud.HideActionHintsFrom(0);
