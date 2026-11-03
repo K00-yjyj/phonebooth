@@ -27,6 +27,7 @@ namespace FactoryEscape.Telemetry
         private const string MonsterId = "m";
         private const float TileSize = 6f;
         private const float FloorHeight = 9f;
+        private const float VisibilitySettleSeconds = 0.3f;
 
         private static readonly string[] _noiseNames = Enum.GetNames(typeof(NoiseType));
         private static readonly string[] _stateNames = Enum.GetNames(typeof(MonsterState));
@@ -57,9 +58,12 @@ namespace FactoryEscape.Telemetry
         private float _perfSince;
         private int _perfFrames;
         private MonsterTarget _lastVisible;
+        private MonsterTarget _pendingVisible;
+        private float _pendingSince;
         private readonly Dictionary<MonsterWaypoint, string> _waypointIds =
             new Dictionary<MonsterWaypoint, string>();
         private MonsterState _lastState;
+        private int _loggedTarget = -1;
         private bool _ended;
 
         private sealed class Track
@@ -290,6 +294,7 @@ namespace FactoryEscape.Telemetry
             if (_missions != null)
             {
                 _missions.CompletedChanged += OnMissionsChanged;
+                _missions.MissionCompleted += OnMissionCompleted;
             }
 
             if (_mimic != null)
@@ -334,6 +339,7 @@ namespace FactoryEscape.Telemetry
             if (_missions != null)
             {
                 _missions.CompletedChanged -= OnMissionsChanged;
+                _missions.MissionCompleted -= OnMissionCompleted;
             }
 
             if (_mimic != null)
@@ -621,9 +627,26 @@ namespace FactoryEscape.Telemetry
         }
 
         // 시야는 매 프레임 바뀔 수 있어 보인 대상이 바뀐 순간만 남긴다.
+        // 시야 끝·벽 모서리에서는 매 프레임 보였다 안 보였다 해서, 같은 대상이 VisibilitySettleSeconds 동안 이어져야 바뀐 것으로 친다.
+        // 그래서 seen·unseen의 t는 실제 순간보다 그만큼 늦다.
         private void RecordVisibility()
         {
-            if (_vision == null || _vision.Visible == _lastVisible)
+            if (_vision == null)
+            {
+                return;
+            }
+
+            var visible = _vision.Visible;
+            if (visible != _pendingVisible)
+            {
+                _pendingVisible = visible;
+                _pendingSince = Time.time;
+            }
+
+            if (
+                _pendingVisible == _lastVisible
+                || Time.time - _pendingSince < VisibilitySettleSeconds
+            )
             {
                 return;
             }
@@ -635,7 +658,7 @@ namespace FactoryEscape.Telemetry
                 EndLine();
             }
 
-            _lastVisible = _vision.Visible;
+            _lastVisible = _pendingVisible;
             if (_lastVisible != null)
             {
                 BeginEvent("seen");
@@ -848,17 +871,27 @@ namespace FactoryEscape.Telemetry
             EndLine();
         }
 
+        // 완료 수가 바뀐 알림은 OnMissionCompleted가 완료자와 함께 남기므로 여기서는 목표가 바뀔 때만 쓴다.
         private void OnMissionsChanged()
+        {
+            if (_missions.Target == _loggedTarget)
+            {
+                return;
+            }
+
+            _loggedTarget = _missions.Target;
+            BeginEvent("mission");
+            AppendNumber("completed", _missions.Completed);
+            AppendNumber("target", _missions.Target);
+            EndLine();
+        }
+
+        private void OnMissionCompleted(Mission mission, IReadOnlyList<ulong> operators)
         {
             BeginEvent("mission");
             AppendNumber("completed", _missions.Completed);
             AppendNumber("target", _missions.Target);
-            if (_missions.LastCompleted != null)
-            {
-                AppendText("mission", MissionId(_missions.LastCompleted));
-            }
-
-            var operators = _missions.LastOperators;
+            AppendText("mission", MissionId(mission));
             if (operators.Count > 0)
             {
                 _lines.Append(",\"by\":[");

@@ -86,6 +86,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-433 플레이어별 미션 완료 수 집계(`Mission.Credit`, `MissionDirector.CompletionsBy`)와 매치 로그 `mission.by`(schema 2), 미션 코드는 성웅 님 영역
 - S15P31E107-434 매치 로그 schema 3: 방·부스·미션 배치, 위치 샘플에 웅크림·부스 안·말하기·피격·배터리·손전등 잔량·괴물 인지, 미션 첫 조작·실패·정보 주기·아이템 줍기·전화 상태·괴물 흉내·접속 종료 사건
 - S15P31E107-435 매치 로그 schema 4: 괴물 순찰 결정(방식·후보·선택), 시야 진입·이탈, runId·단계, 회복·시체 끌기, 엘리베이터 요청, 호스트 FPS·핑(`ElevatorSync`는 성웅 님, `PlayerHealth`는 윤지 님 영역에 이벤트·읽기 속성만 추가)
+- S15P31E107-438 매치 로그 미션 완료자를 서버 이벤트(`MissionDirector.MissionCompleted`)로 전달, 괴물 시야 기록은 0.3초 이상 이어질 때만
 - S15P31E107-418 사이트 `index.html`에 `Cache-Control: no-cache`(배포 직후 예전 화면이 남던 문제, `frontend/nginx/default.conf`)
 - S15P31E107-407 게임 괴물 순찰 방은 기본 규칙(`MonsterSettings._useLearnedRoomChoice` 끔, 에이전트 비활성), 켜도 학습 안 된 매복·환풍구·흉내 가지는 게임에서 끔, 매치 로그 `monsterMode`가 실제 방식 기록
 - S15P31E107-408 괴물 시야가 전화부스 유리·문을 비쳐 보게 수정(문 닫은 부스 안이 어디서도 안 보이던 문제, `MonsterVision`)
