@@ -257,6 +257,7 @@ namespace FactoryEscape.Missions
                     MissionDirector.Instance.FloorOf(transform.position)
                 );
                 AlarmRpc();
+                mission.ReportFailed();
             }
         }
 

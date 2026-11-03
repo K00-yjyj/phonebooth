@@ -30,6 +30,9 @@ namespace FactoryEscape.Monster
         private AudioSource _source;
         private float _nextMimicTime;
 
+        // 서버에서만 발생한다. 흉내 낸 사람의 clientId. 매치 로그가 받는다.
+        public event System.Action<ulong> Mimicked;
+
         private void Awake()
         {
             _brain = GetComponent<MonsterBrain>();
@@ -113,6 +116,7 @@ namespace FactoryEscape.Monster
             ulong speakerId = _candidates[Random.Range(0, _candidates.Count)];
             _brain.MimicVoice();
             PlayMimicRpc(speakerId);
+            Mimicked?.Invoke(speakerId);
         }
 
         [Rpc(SendTo.ClientsAndHost)]

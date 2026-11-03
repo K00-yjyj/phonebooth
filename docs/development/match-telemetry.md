@@ -28,34 +28,47 @@
 
 `_enabled`를 끄면 기록·업로드를 모두 하지 않는다.
 
-## 형식 (schema 2)
+## 형식 (schema 3)
 
 한 줄에 JSON 하나. 좌표는 **cm 정수**, `t`는 판 시작(괴물 스폰) 뒤 **ms 정수**, `yaw`는 도 단위다. 플레이어는 로비 자리 번호 `p0`~`p3`, 괴물은 `m`이다.
 
 ```
-{"type":"match","schema":2,"seed":123,"version":"1.0","build":"...","utc":"...","players":4,"difficulty":0,"monsterMode":"Heuristic"}
-{"t":500,"type":"pos","who":"p0","x":1234,"y":0,"z":-560,"yaw":90,"alive":1,"light":0}
-{"t":500,"type":"pos","who":"m","x":...,"y":...,"z":...,"yaw":...,"state":"Patrol","vent":0,"target":"p1"}
+{"type":"match","schema":3,"seed":123,"version":"1.0","build":"...","utc":"...","players":4,"difficulty":0,"monsterMode":"Heuristic"}
+{"t":0,"type":"room","id":0,"name":"1F_Corridor_A","floor":0,"levels":1,"x0":3600,"z0":3000,"x1":4200,"z1":4800}  생성된 방(cm 범위)
+{"t":0,"type":"booth","id":"b0","x":...,"y":...,"z":...}           전화부스
+{"t":0,"type":"placed","id":"q0","kind":"ValveMission","x":...,"y":...,"z":...,"floor":1}  미션 배치
+{"t":500,"type":"pos","who":"p0","x":1234,"y":0,"z":-560,"yaw":90,"alive":1,"light":0,"crouch":0,"booth":0,"talk":1,"hits":0,"bat":1,"charge":87}
+{"t":500,"type":"pos","who":"m","x":...,"y":...,"z":...,"yaw":...,"state":"Patrol","vent":0,"aware":40,"target":"p1"}
 {"t":812,"type":"noise","kind":"Run","x":...,"y":...,"z":...,"floor":1}
 {"t":900,"type":"heard","x":...,"y":...,"z":...}  checked도 같음. 순찰 지점 위치(이름이 모두 같아서 위치로 구분)
 {"t":950,"type":"state","state":"Chase"}           괴물 상태가 바뀐 순간
 {"t":950,"type":"chase","target":"p0"}             hit·kill도 같은 모양
 {"t":990,"type":"vent","in":1}
 {"t":0,"type":"mission","completed":0,"target":4}   미션 배치 직후 한 번, 완료될 때마다
-{"t":9000,"type":"mission","completed":1,"target":4,"by":["p0","p2"]}  완료 줄에만 by(schema 2)
+{"t":9000,"type":"mission","completed":1,"target":4,"mission":"q0","by":["p0","p2"]}  완료 줄에만 mission·by
+{"t":8000,"type":"touch","mission":"q0","who":"p2"}   그 사람이 그 미션을 처음 조작
+{"t":8500,"type":"fail","mission":"q0"}               오입력(경보·잠김)
+{"t":0,"type":"info","mission":"q1","period":36000}   정보 교환형 정보가 바뀔 때 새 주기(ms)
+{"t":3000,"type":"pickup","who":"p0","item":"Battery"}
+{"t":4000,"type":"phone","booth":"b0","state":"Dialing","who":"p0","peer":"b3"}  부스 상태·수화기 든 사람이 바뀔 때
+{"t":5000,"type":"mimic","who":"p1"}                  괴물이 흉내 낸 목소리의 주인
+{"t":6000,"type":"leave","who":"p3"}                  접속 종료
 {"t":1300,"type":"death","who":"p0"}
 {"t":463000,"type":"end","reason":"escaped","escaped":["p1"]}
 ```
 
 - `end.reason`: `escaped`(1명 이상 탈출), `allDead`, `departedEmpty`(빈 엘리베이터 출발), `aborted`(결과 전에 끝남).
 - `noise`는 누가 냈는지 없다. 같은 시각 가장 가까운 플레이어 위치로 추정한다.
-- 맵 모양은 `seed`와 `version`으로 같은 맵을 다시 만들어 얻는다.
+- 맵 모양은 schema 3부터 `room` 줄로 남는다. 바닥 타일 범위라 `PdaMapSource`의 방 영역과 같다. 그 전 로그는 `seed`로 같은 맵을 다시 만들어야 하고, 맵 생성 코드가 바뀐 판은 재현되지 않는다.
+- `booth`·`placed`는 괴물보다 늦게 스폰되면 `t`가 0보다 크다. 미션 ID `q0`~는 이 순서다.
+- `pos` 플레이어 추가 값(schema 3, S15P31E107-434): `crouch` 웅크림, `booth` 전화부스 안, `talk` 말하는 중(`ProximityVoice.IsSpeaking`), `hits` 받은 피격 수, `bat` 가진 배터리 수, `charge` 손전등 잔량(%). 괴물 `aware`는 인지 게이지(%).
+- 배터리 사용은 `bat`가 줄고 `charge`가 100으로 뛰는 것으로 본다. 웅크림·손전등·말하기는 위치 샘플 간격(0.5초, 추격 중 0.2초)으로만 남는다.
 - `mission.by`(schema 2, S15P31E107-433): 그 미션 장치를 조작한 플레이어 전원. 서버 검증을 통과한 조작(수리 게이지 채우기, 밸브 돌리기·확정, 키패드 누르기, 전선 꽂기, 부품 끼우기·시동, 유리 미로 버튼, 회선 출력 조절)이면 실패한 시도도 포함한다. 정보를 불러 준 사람은 들어가지 않는다. 장치 없이 완료 처리된 미션(단말기·부스 없음)은 `by`가 없다. 서버는 같은 값을 `MissionDirector.CompletionsBy(clientId)`로 판 동안 보관한다.
 - 형식을 바꾸면 `MatchRecorder.SchemaVersion`을 올리고 이 표를 고친다.
 
 ## 개인정보
 
-닉네임·클라이언트 ID·IP·음성은 남기지 않는다. 음성 내용은 남지 않고, 말한 사실만 `noise`의 `Voice`로 남는다. **공개 배포 전에 첫 실행 안내와 끄기 설정을 붙여야 한다**(후속 Task).
+닉네임·클라이언트 ID·IP·음성은 남기지 않는다. 음성 내용은 남지 않고, 말한 사실만 `noise`의 `Voice`와 `pos.talk`로 남는다. **공개 배포 전에 첫 실행 안내와 끄기 설정을 붙여야 한다**(후속 Task).
 
 ## 서버에서 내려받기
 

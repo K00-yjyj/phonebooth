@@ -67,6 +67,9 @@ namespace FactoryEscape.Missions
         // 서버 전용. CompletedChanged가 완료로 발생한 동안에만 그 미션을 조작한 사람이 들어 있다.
         public IReadOnlyList<ulong> LastOperators { get; private set; } = Array.Empty<ulong>();
 
+        // 서버 전용. LastOperators와 같은 동안만 완료된 미션이 들어 있다.
+        public Mission LastCompleted { get; private set; }
+
         public int CompletionsBy(ulong clientId)
         {
             return _completionsBy.TryGetValue(clientId, out int count) ? count : 0;
@@ -128,8 +131,10 @@ namespace FactoryEscape.Missions
 
             // 완료 수 변경 알림(CompletedChanged)은 서버에서 아래 대입 중에 바로 발생하므로 그동안만 채워 둔다.
             LastOperators = operators;
+            LastCompleted = mission;
             _completed.Value++;
             LastOperators = Array.Empty<ulong>();
+            LastCompleted = null;
             UnlockIfGoalReached();
 
             Debug.Log(
