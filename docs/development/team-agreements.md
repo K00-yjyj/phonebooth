@@ -31,6 +31,13 @@
 - 검증 결과와 범위는 [이어하기 검증 기록](next-round-continuation.md)을 따른다. 사용자가 네트워크·플레이어 담당 영역의 필요한 수정 범위를 승인했다.
 - 정보 단말기 2종과 밸브 본체의 네트워크 식별자는 각 프리팹 자체 GlobalObjectId로 NGO 검증 후 저장한다. `InfoTerminal`·`InfoTerminalValve`의 복제 ID 중복과 `ValveStation`의 저장값·메모리 차이를 수정한다. 등록 목록과 미션 연결은 유지하며, 모든 등록 프리팹의 ID 유일성과 Host/Client 일치를 확인한다(S15P31E107-344).
 
+## 튜토리얼 (S15P31E107-426)
+
+- 시작화면 `TutorialButton` → `MainMenuController.OnTutorialClicked` → `TutorialSession.Start`가 Relay·로비 없이 루프백(127.0.0.1:7777) 로컬 호스트로 `Tutorial` 씬을 연다. 끝나면 `NetworkSession.LeaveGame`으로 `opening`에 돌아온다. 씬 이름 `Tutorial`은 빌드 목록에 있어야 한다. 시작화면 버튼은 유정 님 영역이며 사용자 요청으로 함께 추가했다.
+- `Tutorial` 씬은 `Factory Escape/Tutorial/Build Tutorial Scene`이 다시 만든다. 씬을 직접 고치지 말고 생성기를 고친다. `PlayerSpawner`·`Flashlights`·`Inventories`·`MissionDirector`·`VoiceChannelState`는 `Gameplay`에서 복사하고 HUD·일시정지 프리팹은 게임 씬 덮어쓰기와 함께 넣으므로, 게임 씬의 이 오브젝트 구성이 바뀌면 생성기를 다시 실행한다. 튜토리얼 손전등만 소진 시간을 1200초로 늘린다.
+- 튜토리얼은 본게임 규칙과 별개다. 배전반은 `TutorialSwitchboardMission` 프리팹(`SwitchboardMission._phoneOnAnyFloor` 켬, 같은 층 전화부스에 메모)을 `MissionDirector` 방 전용 미션으로 하나 두고 `TutorialMissionSettings`(무작위 목록 없음, 목표 1)를 쓴다. 이 프리팹은 `MissionSettings.asset` 무작위 목록에 넣지 않는다. 통화 연습용 전화부스 하나를 더 두고, 배전반 뒤 전시 구간에는 밸브·보안 코드·발전기·수리 프리팹을 동작 컴포넌트를 지운 외형으로만 복사해 둔다. 원본 미션 프리팹 구조가 바뀌면 생성기를 다시 실행한다.
+- 추격 괴물은 AI 없이 `Monster.prefab` 외형과 `Monster.controller`의 `Speed`·`Attack` 파라미터만 쓰는 `TutorialChaser` 연출이다. 파라미터 이름이 바뀌면 생성기를 다시 실행하고 튜토리얼 담당에게 알린다.
+
 ## 기능 간 약속
 
 - 게임 실행 아이콘은 `Assets/_Project/UI/Branding/PhoneBoothIcon.png`의 투명 배경을 유지하고 기본·Standalone 전체 크기 슬롯에서 같은 원본을 사용한다. `ProjectSettings/ProjectSettings.asset`의 Unity 기본 스플래시는 꺼 둔다. 빌드 담당자는 머지된 브랜치와 Git LFS 에셋을 받은 뒤 새로 빌드해야 반영되며, 기존 배포 실행 파일은 바뀌지 않는다(S15P31E107-428).

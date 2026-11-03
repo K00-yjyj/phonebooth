@@ -10,6 +10,10 @@ namespace FactoryEscape.Missions
     {
         [SerializeField]
         private SwitchboardNote _notePrefab;
+
+        // 튜토리얼처럼 한 층짜리 맵에서는 같은 층 전화부스에도 쪽지를 둔다.
+        [SerializeField]
+        private bool _phoneOnAnyFloor;
         private SwitchboardPanel _panel;
         private Transform _phoneMarker;
 
@@ -27,13 +31,13 @@ namespace FactoryEscape.Missions
             return marker != null && marker == _phoneMarker;
         }
 
-        private static Transform PickPhoneMarker(Vector3 panel)
+        private Transform PickPhoneMarker(Vector3 panel)
         {
             int floor = MissionDirector.Instance.FloorOf(panel);
             var candidates = SpawnMarkers
                 .Find("TelephoneSpawnPoint")
                 .Where(marker =>
-                    MissionDirector.Instance.FloorOf(marker.position) != floor
+                    (_phoneOnAnyFloor || MissionDirector.Instance.FloorOf(marker.position) != floor)
                     && MissionPhonePlacement.IsAvailable(marker)
                 )
                 .ToList();
