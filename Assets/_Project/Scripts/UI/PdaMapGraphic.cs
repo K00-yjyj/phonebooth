@@ -146,7 +146,7 @@ namespace FactoryEscape.UI
             {
                 foreach (var mission in _missions)
                 {
-                    // Keep the 76x38 number label beside the icon when that fits larger.
+                    // Prefer the label layout that needs less room overflow.
                     _missionPlacements.Add(
                         mission.Floor == _floor
                             ? PlaceMarker(mission.Position, MissionFootprint(mission.Position))
@@ -164,21 +164,13 @@ namespace FactoryEscape.UI
                 return _missionFootprint;
             }
             Vector2 available = room.Area.size * _scale - Vector2.one * 8f;
-            float below = Mathf.Min(
-                1f,
-                available.x / _missionFootprint.width,
-                available.y / _missionFootprint.height
-            );
-            float beside = Mathf.Min(
-                1f,
-                available.x / _missionNumberRight.width,
-                available.y / _missionNumberRight.height
-            );
-            if (beside <= below)
+            if (available.y >= _missionFootprint.height || room.Area.height > room.Area.width)
             {
                 return _missionFootprint;
             }
-            return position.x > room.Area.center.x ? _missionNumberLeft : _missionNumberRight;
+            return Project(position).x > rectTransform.rect.center.x
+                ? _missionNumberLeft
+                : _missionNumberRight;
         }
 
         private PdaMapMarkerPlacement PlaceMarker(Vector3 position, Rect footprint)
@@ -258,17 +250,54 @@ namespace FactoryEscape.UI
                 available.y / largest.y,
                 Mathf.Sqrt(available.x * available.y / Mathf.Max(markerArea, 1f))
             );
+            if (missionMarker)
+            {
+                // Narrow rooms may overflow; mission icons and numbers keep their normal size.
+                scale = 1f;
+            }
             Vector2 point = anchor;
             Rect occupied = default;
-            for (int attempt = 0; attempt < 32; attempt++, scale *= 0.85f)
+            for (
+                int attempt = 0;
+                attempt < (missionMarker ? 2 : 32);
+                attempt++, scale *= missionMarker ? 1f : 0.85f
+            )
             {
                 var offsets = new Rect(footprint.position * scale, footprint.size * scale);
+                Rect searchArea = missionMarker && attempt > 0 ? rectTransform.rect : area;
                 var centers = Rect.MinMaxRect(
-                    area.xMin + WallPadding - offsets.xMin,
-                    area.yMin + WallPadding - offsets.yMin,
-                    area.xMax - WallPadding - offsets.xMax,
-                    area.yMax - WallPadding - offsets.yMax
+                    searchArea.xMin + WallPadding - offsets.xMin,
+                    searchArea.yMin + WallPadding - offsets.yMin,
+                    searchArea.xMax - WallPadding - offsets.xMax,
+                    searchArea.yMax - WallPadding - offsets.yMax
                 );
+                if (missionMarker && attempt == 0)
+                {
+                    if (centers.width < 0f)
+                    {
+                        centers.xMin = area.xMin + WallPadding;
+                        centers.xMax = area.xMax - WallPadding;
+                    }
+                    if (centers.height < 0f)
+                    {
+                        centers.yMin = area.yMin + WallPadding;
+                        centers.yMax = area.yMax - WallPadding;
+                    }
+                }
+                if (missionMarker)
+                {
+                    Rect canvas = rectTransform.rect;
+                    centers = Rect.MinMaxRect(
+                        Mathf.Max(centers.xMin, canvas.xMin + WallPadding - offsets.xMin),
+                        Mathf.Max(centers.yMin, canvas.yMin + WallPadding - offsets.yMin),
+                        Mathf.Min(centers.xMax, canvas.xMax - WallPadding - offsets.xMax),
+                        Mathf.Min(centers.yMax, canvas.yMax - WallPadding - offsets.yMax)
+                    );
+                }
+                if (centers.width < 0f || centers.height < 0f)
+                {
+                    continue;
+                }
                 Vector2 preferred = new Vector2(
                     Mathf.Clamp(target.x, centers.xMin, centers.xMax),
                     Mathf.Clamp(target.y, centers.yMin, centers.yMax)
@@ -284,7 +313,7 @@ namespace FactoryEscape.UI
                 float gap = 4f * scale;
                 foreach (var other in _occupied)
                 {
-                    if (!area.Overlaps(other))
+                    if (!searchArea.Overlaps(other))
                     {
                         continue;
                     }
