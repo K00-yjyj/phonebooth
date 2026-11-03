@@ -39,6 +39,10 @@ namespace FactoryEscape.Player
         private static readonly int _moveYParameter = Animator.StringToHash("MoveY");
         private static readonly int _hitReactionState = Animator.StringToHash("Hit Reaction");
         private static readonly int _corpseCarryState = Animator.StringToHash("Corpse Drag");
+        private const string CorpseCarryLayerName = "Corpse Carry";
+        private static readonly int _corpseCarryHoldState = Animator.StringToHash(
+            "Corpse Carry Hold"
+        );
         private static readonly int _idleState = Animator.StringToHash("Idle");
         private static readonly int _walkState = Animator.StringToHash("Walk");
         private static readonly int _runState = Animator.StringToHash("Run");
@@ -1082,14 +1086,30 @@ namespace FactoryEscape.Player
         {
             _isCarryingCorpse = dragging;
             _corpseCarryGrip = dragging ? grip : null;
-            if (_animator == null || IsDead)
+            if (_animator == null)
+            {
+                return;
+            }
+
+            // 다리는 이동 모션을 따르고 팔만 운반 클립 끝 자세로 고정한다.
+            int carryLayer = _animator.GetLayerIndex(CorpseCarryLayerName);
+            if (carryLayer >= 0)
+            {
+                _animator.SetLayerWeight(carryLayer, dragging && !IsDead ? 1f : 0f);
+                if (dragging)
+                {
+                    _animator.Play(_corpseCarryHoldState, carryLayer, 1f);
+                }
+            }
+
+            if (IsDead)
             {
                 return;
             }
 
             if (dragging)
             {
-                _animator.CrossFade(_corpseCarryState, 0.12f);
+                _animator.CrossFade(GetCarryState(_localAnimation), 0.12f);
             }
             else
             {
@@ -1235,12 +1255,7 @@ namespace FactoryEscape.Player
                 !InputBlocked && Input.GetKey(GameSettings.GetKey(GameControlAction.Sprint));
             UpdateSprintExhaustion(sprintHeld);
             IsSprinting =
-                !_isCarryingCorpse
-                && !IsCrouching
-                && IsMoving
-                && sprintHeld
-                && !_sprintExhausted
-                && CurrentStamina > 0f;
+                !IsCrouching && IsMoving && sprintHeld && !_sprintExhausted && CurrentStamina > 0f;
             float speed = _walkSpeed;
             if (IsCrouching)
             {
@@ -1541,7 +1556,7 @@ namespace FactoryEscape.Player
 
             if (_isCarryingCorpse && _animator != null)
             {
-                _animator.CrossFade(_corpseCarryState, 0.12f);
+                _animator.CrossFade(GetCarryState(nextAnimation), 0.12f);
             }
         }
 
@@ -1561,10 +1576,18 @@ namespace FactoryEscape.Player
 
             _hitReactionPlaying = false;
             _animator?.CrossFade(
-                _isCarryingCorpse ? _corpseCarryState : GetLocomotionState(_localAnimation),
+                _isCarryingCorpse
+                    ? GetCarryState(_localAnimation)
+                    : GetLocomotionState(_localAnimation),
                 0.12f
             );
             return false;
+        }
+
+        // 운반 클립은 한 번 재생되고 멈추는 자세라 이동 중에는 일반 이동 모션을 쓰고 손은 IK로 시체를 잡는다.
+        private static int GetCarryState(byte animation)
+        {
+            return animation == IdleAnimation ? _corpseCarryState : GetLocomotionState(animation);
         }
 
         private static int GetLocomotionState(byte animation)
@@ -1597,6 +1620,16 @@ namespace FactoryEscape.Player
         {
             _localAnimation = currentValue;
             ApplyAnimation(currentValue);
+            // 운반 상태에는 나가는 전이가 없어서, 원격 피어도 이동 값이 바뀔 때 직접 상태를 바꿔야 걷는다.
+            if (
+                _isCarryingCorpse
+                && !HasInputAuthority
+                && !_hitReactionPlaying
+                && _animator != null
+            )
+            {
+                _animator.CrossFade(GetCarryState(currentValue), 0.12f);
+            }
         }
 
         private void OnDirectionChanged(byte previousValue, byte currentValue)
