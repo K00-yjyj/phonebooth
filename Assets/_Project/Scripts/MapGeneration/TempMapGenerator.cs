@@ -1323,33 +1323,29 @@ public sealed class TempMapGenerator : MonoBehaviour
             }
         }
 
-        // 재세동기 스테이션: 층마다 1곳. 사람이 가장 많이 지나가는 복도의 남은 전화부스 자리(벽에 붙은 자리),
-        // 없으면 복도 아이템 자리, 그것도 없으면 그 층 아무 방의 남은 전화부스 자리를 쓴다.
+        // 재세동기 스테이션: 맵 전체에 1곳. 사람이 가장 많이 지나가는 복도의 남은 전화부스 자리(벽에 붙은 자리),
+        // 없으면 복도 아이템 자리, 그것도 없으면 아무 방의 남은 전화부스 자리를 쓴다.
+        // 후보가 섞인 순서라 판마다 층과 위치가 달라진다.
         var stationSpots = new List<Vector3>();
-        for (int level = 0; level < Floors; level++)
+        var free = spawns
+            .Where(s =>
+                (s.Kind == "TelephoneSpawnPoint" || s.Kind == "ItemSpawnPoint")
+                && !chosen.Any(c => c.Position == s.Position)
+            )
+            .ToList();
+        var station = free.Where(s => _stationRoomNames.Contains(s.RoomName))
+            .OrderBy(s => s.Kind == "TelephoneSpawnPoint" ? 0 : 1)
+            .Concat(free.Where(s => s.Kind == "TelephoneSpawnPoint"))
+            .Select(s => (Found: true, s.Position))
+            .FirstOrDefault();
+        if (station.Found)
         {
-            var free = spawns
-                .Where(s =>
-                    s.Level == level
-                    && (s.Kind == "TelephoneSpawnPoint" || s.Kind == "ItemSpawnPoint")
-                    && !chosen.Any(c => c.Position == s.Position)
-                )
-                .ToList();
-            var station = free.Where(s => _stationRoomNames.Contains(s.RoomName))
-                .OrderBy(s => s.Kind == "TelephoneSpawnPoint" ? 0 : 1)
-                .Concat(free.Where(s => s.Kind == "TelephoneSpawnPoint"))
-                .Select(s => (Found: true, s.Position))
-                .FirstOrDefault();
-            if (!station.Found)
-            {
-                Debug.LogWarning(
-                    $"[TempMapGenerator] {level + 1}층에 재세동기 스테이션 자리가 없어 놓지 않습니다."
-                );
-                continue;
-            }
-
             stationSpots.Add(station.Position);
             chosen.Add((DefibrillatorStationKind, station.Position));
+        }
+        else
+        {
+            Debug.LogWarning("[TempMapGenerator] 재세동기 스테이션 자리가 없어 놓지 않습니다.");
         }
 
         // 미션 자리는 후보를 모두 넘기고 MissionDirector가 판마다 개수를 골라 쓴다. 아이템은 층 넓이에 비례한 수, 괴물 1마리 (후보가 모자라면 있는 만큼만)

@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 
 namespace FactoryEscape.Items
 {
-    // 게임 씬에 하나 둔다. 맵 생성기가 층마다 고른 자리에 서버가 재세동기 스테이션을 스폰하고,
+    // 게임 씬에 하나 둔다. 맵 생성기가 고른 한 자리에 서버가 재세동기 스테이션을 스폰하고,
     // 재세동기를 든 플레이어가 죽으면 시체 옆 바닥에 떨어뜨려 다른 사람이 주워 쓰게 한다.
     public sealed class DefibrillatorStationSpawner : NetworkBehaviour
     {

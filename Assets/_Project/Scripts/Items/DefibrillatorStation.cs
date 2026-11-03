@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace FactoryEscape.Items
 {
-    // 층마다 하나 놓이는 재세동기 스테이션. E로 배터리를 1개씩 넣고, 4개가 차면 넣은 사람이 재세동기를 받는다.
+    // 맵 전체에 하나 놓이는 재세동기 스테이션. E로 배터리를 1개씩 넣고, 4개가 차면 넣은 사람이 재세동기를 받는다.
     // 횟수 제한은 없다. 충전 수만 서버가 들고 모든 피어에 동기화하며, 보관함의 배터리 불빛이 그 수만큼 켜진다.
     public sealed class DefibrillatorStation : NetworkBehaviour, IInteractable
     {
