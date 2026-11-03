@@ -11,7 +11,7 @@ namespace FactoryEscape.Player
     [RequireComponent(typeof(MonsterTarget))]
     public sealed class PlayerHealth : NetworkBehaviour, IInteractable
     {
-        private const float DragDistance = 2.75f;
+        private const float DragDistance = 1.375f;
         private const ulong NoDragger = ulong.MaxValue;
 
         [SerializeField]

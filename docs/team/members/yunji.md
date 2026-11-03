@@ -65,6 +65,7 @@ Jira 상태와 코드 구현·Unity 검증 상태는 서로 다른 정보다. Ji
 | S15P31E107-351 | 1인칭 다리·신발 표시와 발 높이 보정 수정 | 진행 중 | 1인칭에서 발목 입구를 막은 안전화 복사본만 표시, 아래 시점 한계 70°, 발 높이 보정을 밑창 기준으로. UnityLint·LocalGameplay·MPPM Host/Client 확인. 키보드 직접 조작 미검증. |
 | S15P31E107-368 | 관전 대상 플레이어 이동 애니메이션 동기화 오류 수정 | 진행 중 | 피격 모션이 끝나면 모든 피어에서 이동 상태로 복귀. 컴파일·UnityLint·MPPM Host/Client 양방향 관전 측정 확인. 피격 후 Run 복귀와 육안 확인은 미검증. |
 | S15P31E107-406 | 게임 중 생존자 보고 안내방송 음성 재생 오류 수정 | 진행 중 | 생존 인원 안내(`AliveCount`) 1~4명 임시 TTS 음성 8개를 만들어 성우 에셋에 연결. 기존 음성 재생성 비교·GUID 연결·텍스트 일치 확인. Unity Play·Host/Client 미검증. |
+| S15P31E107-429 | 시체 운반 시 Ragdoll 신체 늘어남 수정 | 진행 중 | 운반 중 몸통 회전 고정·관절 projection, 운반 중 걷기·달리기 모션과 팔 운반 레이어, 줍기 거리 1.375m. 컴파일·MPPM Host/Client 운반 상태·거리 판정 측정 확인. 늘어남·팔 자세 육안 확인은 사용자 확인. |
 
 ## 4. 구현된 기능 및 검증 상태
 
@@ -237,3 +238,12 @@ Jira 번호 미정 항목은 Task가 생성되고 담당 범위가 확인되기 
 - 수행한 테스트와 결과: 기존 음성 3개를 같은 방식으로 재생성해 길이 차 0.04초 이내·형식·최고 음량 일치 확인. 새 음성 대사가 대본 자막과 문자 단위로 일치, GUID 8개가 새 파일과 연결, 기존 녹음 15개 항목·WAV 30개·코드·씬·프리팹 무변경을 git diff로 확인
 - 미검증 사항 및 알려진 문제: Unity import·Play, Host/Client 재생, 한국어 숫자("1명") 발음 청취
 - 다음 작업: Unity에서 생존 인원 안내 음성 청취와 Host/Client 확인
+
+### 2026-11-03, S15P31E107-429
+
+- 원인: 운반 중 Kinematic 가슴·골반이 위치만 운반자를 따라가고 회전은 잡은 순간에 멈춰, 운반자가 돌면 두 몸통 사이 척추 관절이 벌어졌다. 빠르게 이동하면 팔다리 관절도 끌려 벌어졌다(projection 꺼짐). 운반자는 1회 재생 `Carry Walk To Stop` 상태 하나로 고정돼 걷기 모션 없이 미끄러졌고 달리기는 막혀 있었다.
+- 구현한 기능: 가슴·골반을 운반자 기준 상대 회전으로 `MoveRotation`, `CharacterJoint` projection(0.02m·10°). 운반 중 이동이면 일반 이동 모션(원격 피어 포함), 멈추면 운반 자세. `Corpse Carry` 팔 전용 레이어로 팔은 운반 클립 끝 자세 유지. 운반 중 달리기 허용(속도 70% 유지). 줍기 거리 `DragDistance` 2.75m → 1.375m.
+- 변경한 파일: `Scripts/Player/PlayerRagdoll.cs`, `Scripts/Player/FirstPersonPlayerController.cs`, `Scripts/Player/PlayerHealth.cs`, `Art/Animations/Player/NetworkPlayer.controller`(레이어 추가만), `Art/Animations/Player/CorpseCarryArms.mask`, `docs/development/team-agreements.md`, `docs/team/members/yunji.md`
+- 수행한 테스트와 결과: 컴파일 오류 0개. PlayerControllerTest MPPM Host/Client에서 사망 동기화, 운반 시 양쪽 피어 `Corpse Carry` 가중치 1, 줍기 거리 1.9·1.6m 차단, 1.2·0.9m 잡기·내려놓기·다시 잡기 성공을 측정했다.
+- 미검증 사항 및 알려진 문제: 늘어남 해소와 팔 자세 육안 확인, 벽 근처 운반, 관전 화면 육안 확인. 래그돌을 피어마다 따로 시뮬레이션해 같은 위치에서도 서버·클라이언트 거리가 최대 약 0.3m 달라 1.375m 경계에서 안내와 서버 판정이 어긋날 수 있다.
+- 다음 작업: Gameplay 씬에서 운반 육안 확인
