@@ -55,6 +55,32 @@ namespace FactoryEscape.UI
             GameSettings.Changed -= Apply;
         }
 
+        // 화면 모드·해상도(S15P31E107-465). 이미 같은 상태면 건드리지 않아 창을 깜빡이지 않는다.
+        // 에디터에서는 Screen.SetResolution이 Game 뷰를 바꾸지 않으므로 빌드에서만 보인다.
+        private static void ApplyDisplay(GameSettingsData settings)
+        {
+            var mode = settings.DisplayMode switch
+            {
+                1 => FullScreenMode.ExclusiveFullScreen,
+                2 => FullScreenMode.Windowed,
+                _ => FullScreenMode.FullScreenWindow,
+            };
+            int width = settings.ResolutionWidth;
+            int height = settings.ResolutionHeight;
+            if (width <= 0 || height <= 0)
+            {
+                width = Display.main.systemWidth;
+                height = Display.main.systemHeight;
+            }
+
+            if (Screen.fullScreenMode == mode && Screen.width == width && Screen.height == height)
+            {
+                return;
+            }
+
+            Screen.SetResolution(width, height, mode);
+        }
+
         private void Apply()
         {
             var settings = GameSettings.Current;
@@ -64,6 +90,7 @@ namespace FactoryEscape.UI
             bool unlimited = settings.FrameRate < 0;
             QualitySettings.vSyncCount = unlimited ? 1 : 0;
             Application.targetFrameRate = unlimited ? -1 : settings.FrameRate;
+            ApplyDisplay(settings);
 
             // A bounded screen tint preserves the factory's lights and AI visibility rules.
             var offset = (settings.Brightness - 0.5f) * 2f;

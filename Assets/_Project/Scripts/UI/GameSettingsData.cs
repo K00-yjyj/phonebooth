@@ -38,6 +38,13 @@ namespace FactoryEscape.UI
         public float MicrophoneVolume = 1f;
         public float Brightness = 0.5f;
         public int FrameRate = 60;
+
+        // 화면 모드(S15P31E107-465): 0 테두리 없는 창(기본), 1 전체 화면, 2 창. 순서는 설정 드롭다운과 같다.
+        public int DisplayMode;
+
+        // 해상도. 둘 다 0이면 모니터 기본 해상도를 쓴다.
+        public int ResolutionWidth;
+        public int ResolutionHeight;
         public string MicrophoneDevice = "";
         public KeyCode[] Keys =
         {
@@ -121,6 +128,18 @@ namespace FactoryEscape.UI
             )
             {
                 FrameRate = 60;
+            }
+
+            DisplayMode = Mathf.Clamp(DisplayMode, 0, 2);
+            if (
+                ResolutionWidth < 320
+                || ResolutionHeight < 240
+                || ResolutionWidth > 7680
+                || ResolutionHeight > 4320
+            )
+            {
+                ResolutionWidth = 0;
+                ResolutionHeight = 0;
             }
 
             var defaults = new GameSettingsData();

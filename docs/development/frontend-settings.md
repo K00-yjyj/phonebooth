@@ -80,6 +80,10 @@ S15P31E107-252(2026-10-22): 실내 맵에서 매 프레임 전체 그림자 패�
 
 최신 develop의 방 만들기(`NetworkSession.StartHost`)·참가(`NetworkSession.JoinGame`) 연결, 참가 코드 입력창과 접속 중 버튼 잠금을 유지한다. 참가 코드 입력창의 고정 문구도 한국어·영어로 표시한다.
 
+## 화면 모드와 해상도 (S15P31E107-465)
+
+Display 페이지에 화면 모드(테두리 없는 창·전체 화면·창)와 해상도 드롭다운이 있다. 값은 `GameSettingsData.DisplayMode`(0 테두리 없는 창, 1 전체 화면, 2 창)와 `ResolutionWidth`·`ResolutionHeight`(둘 다 0이면 모니터 기본)에 저장되고, `GameSettingsRuntime.ApplyDisplay`가 시작 시와 설정 변경 시 `Screen.SetResolution`으로 적용한다(이미 같은 상태면 건드리지 않는다). 해상도 목록은 `Screen.resolutions`를 가로×세로 중복 없이 큰 순으로 보여 주고 0번이 "모니터 기본"이다. 에디터는 `Screen.SetResolution`이 Game 뷰에 반영되지 않으므로 실제 동작은 빌드에서 확인한다. 창 모드에서 창 크기를 바꿀 수 있게 `Resizable Window`를 켰고, Alt+Enter 전환(`Allow Fullscreen Switch`)은 그대로다. 페이지 배치는 밝기 보정 블록을 위로 줄여 두 줄을 넣었다.
+
 ## 확인한 동작
 
 2026-10-18, Unity 6000.3.26f1 Editor Play Mode:

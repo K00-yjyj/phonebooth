@@ -39,6 +39,12 @@ namespace FactoryEscape.UI
         private TMP_Dropdown _crouchMode;
 
         [SerializeField]
+        private TMP_Dropdown _displayMode;
+
+        [SerializeField]
+        private TMP_Dropdown _resolution;
+
+        [SerializeField]
         private UnityEngine.UI.Button _apply;
 
         [SerializeField]
@@ -60,6 +66,15 @@ namespace FactoryEscape.UI
         private GameObject _unsavedDialog;
 
         private static readonly int[] _frameRates = { 30, 60, 120, 144, -1 };
+        private static readonly string[] _displayModeKeys =
+        {
+            "displayBorderless",
+            "displayFullscreen",
+            "displayWindowed",
+        };
+
+        // 모니터가 지원하는 해상도(가로×세로, 중복 없이 큰 순). 드롭다운 0번은 "모니터 기본"이다.
+        private readonly List<Vector2Int> _resolutions = new();
         private static readonly KeyCode[] _availableKeys = (KeyCode[])
             Enum.GetValues(typeof(KeyCode));
         private readonly float[] _microphoneSamples = new float[128];
@@ -95,6 +110,9 @@ namespace FactoryEscape.UI
             _microphone.onValueChanged.AddListener(ChangeMicrophone);
             _frameRate.onValueChanged.AddListener(ChangeFrameRate);
             _crouchMode.onValueChanged.AddListener(ChangeCrouchMode);
+            _displayMode.onValueChanged.AddListener(ChangeDisplayMode);
+            _resolution.onValueChanged.AddListener(ChangeResolution);
+            CollectResolutions();
             LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
             // 게임 중에는 음성 채팅이 마이크를 쓰고 있어서 테스트 녹음이 그 녹음을 끊는다.
             _microphoneTest.gameObject.SetActive(!OpenedOverGame);
@@ -484,6 +502,47 @@ namespace FactoryEscape.UI
             Refresh();
         }
 
+        private void ChangeDisplayMode(int index)
+        {
+            _draft.DisplayMode = index;
+            GameSettings.Preview(_draft);
+            Refresh();
+        }
+
+        private void ChangeResolution(int index)
+        {
+            var size =
+                index > 0 && index <= _resolutions.Count
+                    ? _resolutions[index - 1]
+                    : Vector2Int.zero;
+            _draft.ResolutionWidth = size.x;
+            _draft.ResolutionHeight = size.y;
+            GameSettings.Preview(_draft);
+            Refresh();
+        }
+
+        // 에디터·일부 환경은 Screen.resolutions가 비어 있다. 그때는 저장된 값만 목록에 둔다.
+        private void CollectResolutions()
+        {
+            _resolutions.Clear();
+            foreach (var resolution in Screen.resolutions)
+            {
+                var size = new Vector2Int(resolution.width, resolution.height);
+                if (!_resolutions.Contains(size))
+                {
+                    _resolutions.Add(size);
+                }
+            }
+
+            var saved = new Vector2Int(_draft.ResolutionWidth, _draft.ResolutionHeight);
+            if (saved.x > 0 && saved.y > 0 && !_resolutions.Contains(saved))
+            {
+                _resolutions.Add(saved);
+            }
+
+            _resolutions.Sort((a, b) => b.x != a.x ? b.x.CompareTo(a.x) : b.y.CompareTo(a.y));
+        }
+
         private void OnLocaleChanged(Locale locale)
         {
             if (_ready)
@@ -630,6 +689,30 @@ namespace FactoryEscape.UI
             _frameRate.ClearOptions();
             _frameRate.AddOptions(frames);
             _frameRate.SetValueWithoutNotify(Array.IndexOf(_frameRates, _draft.FrameRate));
+
+            var modes = new List<string>();
+            foreach (var key in _displayModeKeys)
+            {
+                modes.Add(Translate(key));
+            }
+
+            _displayMode.ClearOptions();
+            _displayMode.AddOptions(modes);
+            _displayMode.SetValueWithoutNotify(_draft.DisplayMode);
+
+            var sizes = new List<string> { Translate("resolutionDefault") };
+            foreach (var size in _resolutions)
+            {
+                sizes.Add(size.x + " × " + size.y);
+            }
+
+            _resolution.ClearOptions();
+            _resolution.AddOptions(sizes);
+            _resolution.SetValueWithoutNotify(
+                _resolutions.IndexOf(
+                    new Vector2Int(_draft.ResolutionWidth, _draft.ResolutionHeight)
+                ) + 1
+            );
             var dirty = GameSettings.HasUnsavedChanges(_draft);
             _apply.interactable = dirty;
             _status.text = Translate(dirty ? "unsaved" : "saved");

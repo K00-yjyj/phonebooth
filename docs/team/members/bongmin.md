@@ -71,6 +71,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-381 학습 판 봇 수 가중치 4명 80%({1, 1, 2, 16}, `MonsterTrainingBootstrap`, `MonsterTraining.unity`)
 - S15P31E107-388 미션 오입력 경보 청각 반경 30 m → 60 m(실효 거리 기준으로 같은 층 방 0~2개에서만 들리던 문제, `NoiseSettings.asset`)
 - S15P31E107-389 탈출 해금 뒤 괴물이 70% 확률로 탈출구 층을 순찰하고 그 층에서는 탈출구 근처를 더 자주 들름(`MonsterBrain`, `MonsterSettings`)
+- S15P31E107-465 설정 Display 페이지에 화면 모드(테두리 없는 창·전체 화면·창)·해상도 드롭다운 추가, 시작·변경 시 `Screen.SetResolution` 적용, 창 크기 조절 허용(`GameSettingsData`·`GameSettingsRuntime`·`SettingsController`·Settings 씬·한영 키 6개; 설정 UI는 유정 님 영역, 사전 공유)
 - S15P31E107-402 학습 설정 3개(`room_v002_stage1`·`room_v004_stage2`·`room_v005_stage1.yaml`), 학습 과정 기록(`notes/monster-ai-journey.md`), 10/23~10/30 TIL 추가
 - S15P31E107-468 랭킹 표를 닉네임 외 컬럼마다 오름차순·내림차순 정렬(백엔드 `/rankings` `sort`·`order`, 사이트 머리글 링크·▲▼; 백엔드·프런트는 성웅 님 영역, 사전 공유)
 - S15P31E107-405 괴물이 순찰 중 확률 0.3·쿨다운 30초로 무작위 플레이어의 최근 발화를 괴물 위치에서 재생(`MonsterVoiceMimic`, `MimicVoiceMemory`, `ProximityVoice` 기록 2줄은 성웅 님 영역), 게임에서는 모델 흉내 가지 끔
