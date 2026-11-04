@@ -1,6 +1,6 @@
 ﻿import { useSearchParams } from 'react-router-dom';
 import { useApi } from '../hooks/useApi';
-import { pageIndex, siteApi } from '../lib/site';
+import { pageIndex, rankingOrdering, siteApi } from '../lib/site';
 import { RankingTable } from './RankingTable';
 import { EmptyState } from './ui/EmptyState';
 import { Pagination } from './ui/Pagination';
@@ -8,7 +8,11 @@ import { Pagination } from './ui/Pagination';
 export function Ranking() {
   const [params] = useSearchParams();
   const page = pageIndex(params);
-  const state = useApi(() => siteApi.rankings(page), [page]);
+  const ordering = rankingOrdering(params);
+  const state = useApi(
+    () => siteApi.rankings(page, ordering),
+    [page, ordering.sort, ordering.order],
+  );
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-20 sm:px-6">
@@ -19,7 +23,7 @@ export function Ranking() {
         )}
         {state.status === 'ready' &&
           (state.data.items.length ? (
-            <RankingTable items={state.data.items} />
+            <RankingTable items={state.data.items} ordering={ordering} />
           ) : (
             <EmptyState
               title={page > 0 ? '해당 페이지에 기록이 없습니다.' : '아직 집계된 기록이 없습니다.'}
@@ -28,7 +32,8 @@ export function Ranking() {
           ))}
       </div>
       <p className="text-fog mt-4 text-xs">
-        최고 단계와 탈출 횟수가 모두 같으면 같은 순위로 표시됩니다.
+        최고 단계와 탈출 횟수가 모두 같으면 같은 순위로 표시됩니다. 머리글을 누르면 그 항목으로
+        정렬되고 순위 숫자는 바뀌지 않습니다.
       </p>
       {state.status === 'ready' && <Pagination page={page} totalPages={state.data.totalPages} />}
     </div>

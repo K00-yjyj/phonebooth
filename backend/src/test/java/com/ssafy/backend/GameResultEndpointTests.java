@@ -53,6 +53,29 @@ class GameResultEndpointTests {
     }
 
     @Test
+    void rankingsCanBeSortedByColumn() throws Exception {
+        send("match-0001", "playerA", "봉민", true).andExpect(status().isCreated());
+        send("match-0002", "playerA", "봉민", true).andExpect(status().isCreated());
+        send("match-0001", "playerB", "윤지", false).andExpect(status().isCreated());
+        send("match-0002", "playerB", "윤지", true).andExpect(status().isCreated());
+        send("match-0003", "playerB", "윤지", false).andExpect(status().isCreated());
+
+        // 봉민 2탈출/2판(1위), 윤지 1탈출/3판(2위). 플레이 수 내림차순이면 윤지가 먼저지만 순위 숫자는 랭킹 기준 그대로다.
+        mockMvc.perform(get("/rankings").param("sort", "matches").param("order", "desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].nickname").value("윤지"))
+                .andExpect(jsonPath("$.items[0].rank").value(2))
+                .andExpect(jsonPath("$.items[1].nickname").value("봉민"));
+        mockMvc.perform(get("/rankings").param("sort", "escapeRate").param("order", "asc"))
+                .andExpect(jsonPath("$.items[0].nickname").value("윤지"));
+        mockMvc.perform(get("/rankings").param("sort", "rank").param("order", "desc"))
+                .andExpect(jsonPath("$.items[0].nickname").value("윤지"));
+        mockMvc.perform(get("/rankings").param("sort", "nickname"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/rankings").param("order", "up")).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void guestResultIsInMatchHistoryButNotRanked() throws Exception {
         sendRaw(KEY, body("match-0001", "guestpc1", "guest1234", true))
                 .andExpect(status().isCreated());
