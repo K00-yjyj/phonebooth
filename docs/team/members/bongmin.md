@@ -73,6 +73,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-389 탈출 해금 뒤 괴물이 70% 확률로 탈출구 층을 순찰하고 그 층에서는 탈출구 근처를 더 자주 들름(`MonsterBrain`, `MonsterSettings`)
 - S15P31E107-402 학습 설정 3개(`room_v002_stage1`·`room_v004_stage2`·`room_v005_stage1.yaml`), 학습 과정 기록(`notes/monster-ai-journey.md`), 10/23~10/30 TIL 추가
 - S15P31E107-405 괴물이 순찰 중 확률 0.3·쿨다운 30초로 무작위 플레이어의 최근 발화를 괴물 위치에서 재생(`MonsterVoiceMimic`, `MimicVoiceMemory`, `ProximityVoice` 기록 2줄은 성웅 님 영역), 게임에서는 모델 흉내 가지 끔
+- S15P31E107-463 전적 목록·게임 상세·개인 전적 최근 게임에 플레이한 게임 버전 표시(`formatVersion`, 프런트는 성웅 님 영역, 사전 공유)
 - S15P31E107-410 웅크린 플레이어는 괴물이 0.9 m를 보고 머리·몸 두 지점 중 하나라도 보이면 본 것으로 판정(낮은 엄폐물 뒤 숨기 가능, `MonsterVision`·`MonsterTarget.IsCrouching`, `FirstPersonPlayerController` 1줄은 윤지 님 영역)
 - S15P31E107-462 사이트 전적에 칭호·부활·추격·흉내·통화 중 사망 표시(`RoundStats` 부활·사망 횟수와 `PlayerHealth.RevivedBy`, `GameResultReporter` `titles`, 백엔드 `game_results` 컬럼·개인 전적 `titles`, 사이트 게임 상세 배지·개인 전적 패널; `ElevatorSync` 3줄·백엔드·프런트는 성웅 님 영역, 사전 공유)
 - S15P31E107-413 게임 결과를 사이트 탈출 랭킹에 반영(백엔드 `POST /game/results`·`game_results`, 게임 `GameResultReporter`, `ElevatorSync` 판 ID 전달은 성웅 님 영역)

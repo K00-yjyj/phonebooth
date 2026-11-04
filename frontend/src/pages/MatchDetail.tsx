@@ -6,6 +6,7 @@ import {
   formatDateTime,
   formatDuration,
   formatPlayerStats,
+  formatVersion,
   outcomeLabels,
   siteApi,
   stageResult,
@@ -53,6 +54,12 @@ export function MatchDetail() {
                 <Fact label="총 플레이 시간" value={formatDuration(state.data.game.seconds)} />
                 <Fact label="인원" value={`${state.data.game.players}인`} />
                 <Fact label="진행 단계" value={`${state.data.game.stages}단계`} />
+                <Fact
+                  label="게임 버전"
+                  value={
+                    state.data.game.version === null ? '-' : formatVersion(state.data.game.version)
+                  }
+                />
               </dl>
             </section>
 
@@ -89,7 +96,7 @@ function StageSection({ stage }: { stage: StageRecord }) {
           {formatDuration(stage.seconds)}
           {stage.missionsTarget !== null &&
             ` · 수리 미션 ${stage.missionsCompleted ?? 0}/${stage.missionsTarget}`}
-          {stage.version !== null && ` · ${stage.version}`}
+          {stage.version !== null && ` · ${formatVersion(stage.version)}`}
         </span>
         <span className="text-fog ml-auto text-xs">
           탈출 {count('escaped')} · 사망 {count('dead')} · 낙오 {count('leftBehind')}

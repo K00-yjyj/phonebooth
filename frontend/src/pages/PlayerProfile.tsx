@@ -8,6 +8,7 @@ import {
   formatDateTime,
   formatDistance,
   formatDuration,
+  formatVersion,
   outcomeLabels,
   siteApi,
   stageResult,
@@ -204,7 +205,10 @@ function ProfileView({ profile }: { profile: Profile }) {
                 </span>
                 <span className="group-hover:text-ember-light min-w-0 flex-1 truncate text-sm transition">
                   {game.hostNickname}의 게임
-                  <span className="text-fog"> · {game.players}인</span>
+                  <span className="text-fog">
+                    {' '}
+                    · {game.players}인{game.version !== null && ` · ${formatVersion(game.version)}`}
+                  </span>
                 </span>
                 <span className={`shrink-0 text-xs font-semibold ${outcomeColors[outcome]}`}>
                   {stage !== null && `${stage}단계 `}

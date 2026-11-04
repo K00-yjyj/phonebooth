@@ -311,6 +311,11 @@ export function formatDuration(seconds: number | null) {
   return minutes > 0 ? `${minutes}분 ${seconds % 60}초` : `${seconds}초`;
 }
 
+// 플레이한 게임 버전을 "v1.0.9"로. 버전을 보내지 않은 옛 기록은 null이라 빈 문자열.
+export function formatVersion(version: string | null) {
+  return version === null ? '' : `v${version}`;
+}
+
 // 걸은 거리(m)를 "420 m" 또는 "1.2 km"로. 기록이 없으면 대시.
 export function formatDistance(meters: number | null) {
   if (meters === null) return '-';
