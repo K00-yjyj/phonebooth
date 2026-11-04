@@ -59,8 +59,11 @@ namespace FactoryEscape.UI
         {
             var settings = GameSettings.Current;
             AudioListener.volume = settings.MasterVolume;
-            QualitySettings.vSyncCount = 0;
-            Application.targetFrameRate = settings.FrameRate;
+            // 무제한(-1)에서 VSync까지 끄면 메인 화면처럼 가벼운 장면이 수천 FPS로 돌며 GPU·CPU를 다 쓴다.
+            // 무제한은 모니터 주사율에 맞추고, 숫자 제한은 VSync를 끄고 그 값으로 막는다.
+            bool unlimited = settings.FrameRate < 0;
+            QualitySettings.vSyncCount = unlimited ? 1 : 0;
+            Application.targetFrameRate = unlimited ? -1 : settings.FrameRate;
 
             // A bounded screen tint preserves the factory's lights and AI visibility rules.
             var offset = (settings.Brightness - 0.5f) * 2f;
