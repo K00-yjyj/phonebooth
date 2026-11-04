@@ -1274,27 +1274,27 @@ MonoBehaviour:
       m_Items:
       - rid: 313224911569813585
   - m_Id: 6407272651874305
-    m_Localized: THERE ARE OTHER JOBS TOO. GET CLOSE TO TAKE A LOOK
+    m_Localized: THERE ARE OTHER JOBS TOO. GET CLOSE AND TRY THEM, OR JUST MOVE ON
     m_Metadata:
       m_Items: []
   - m_Id: 6407272651874306
-    m_Localized: 'VALVE: TURN THE WHEEL TO THE TARGET PRESSURE SHOWN ON A TERMINAL
-      ON ANOTHER FLOOR, THEN CONFIRM'
+    m_Localized: 'VALVE: TURN THE WHEEL TO THE TARGET PRESSURE ON THE TERMINAL ACROSS,
+      THEN CONFIRM. IN THE GAME THE TERMINAL IS ON ANOTHER FLOOR'
     m_Metadata:
       m_Items: []
   - m_Id: 6407272651874307
-    m_Localized: 'SECURITY CODE: ENTER THE 4-DIGIT CODE SHOWN ON A TERMINAL ON ANOTHER
-      FLOOR. WRONG CODES SOUND AN ALARM'
+    m_Localized: 'SECURITY CODE: ENTER THE 4-DIGIT CODE ON THE TERMINAL ACROSS. WRONG
+      CODES SOUND AN ALARM. IN THE GAME THE TERMINAL IS ON ANOTHER FLOOR'
     m_Metadata:
       m_Items: []
   - m_Id: 6407272651874308
-    m_Localized: 'GENERATOR: COLLECT 4 PARTS SCATTERED AROUND, FIT THEM, THEN HOLD
-      TO START IT'
+    m_Localized: 'GENERATOR: PICK UP THE 4 PARTS IN THIS AREA, FIT THEM, THEN HOLD
+      TO START IT. IN THE GAME THEY ARE SPREAD ACROSS THE MAP'
     m_Metadata:
       m_Items: []
   - m_Id: 6407272651874309
-    m_Localized: 'REPAIR: ONE PERSON CAN ONLY DO HALF. TAKE TURNS HOLDING WITH A
-      TEAMMATE'
+    m_Localized: 'REPAIR: HOLD TO FIX IT. IN THE GAME ONE PERSON CAN ONLY DO HALF,
+      SO TAKE TURNS WITH A TEAMMATE'
     m_Metadata:
       m_Items: []
   - m_Id: 6407272651874310
@@ -1535,6 +1535,35 @@ MonoBehaviour:
     m_Localized: WAITING FOR HOST
     m_Metadata:
       m_Items: []
+  - m_Id: 6761173016174592
+    m_Localized: 'A TEAMMATE IS DOWN. PICK UP THE 4 BATTERIES ON THE FLOOR WITH [{key}]'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 6761173053923328
+    m_Localized: PUT THE BATTERIES INTO THE DEFIBRILLATOR CHARGER WITH [{key}]. 4
+      BATTERIES MAKE A DEFIBRILLATOR
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 6761173053923329
+    m_Localized: SELECT THE DEFIBRILLATOR SLOT WITH THE NUMBER KEYS OR MOUSE WHEEL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6761173053923330
+    m_Localized: GO TO YOUR TEAMMATE AND HOLD [{key}] TO REVIVE THEM
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
+  - m_Id: 6761173053923331
+    m_Localized: YOUR TEAMMATE IS BACK, BUT ONE MORE HIT WILL TAKE THEM DOWN. MOVE
+      ON
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6761173053923332
+    m_Localized: NEEDS A DEFIBRILLATOR
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -1617,3 +1646,6 @@ MonoBehaviour:
         - id: 6505632181719055
         - id: 6505632185913344
         - id: 6505632185913345
+        - id: 6761173016174592
+        - id: 6761173053923328
+        - id: 6761173053923330
