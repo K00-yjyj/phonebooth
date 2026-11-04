@@ -255,3 +255,11 @@ Jira 번호 미정 항목은 Task가 생성되고 담당 범위가 확인되기 
 - 수행한 테스트와 결과: `Standing Up.fbx`를 기존 플레이어 Avatar를 사용하는 Humanoid로 임포트하고 Animator의 `Revive Get Up` 상태가 해당 클립을 참조하는지 확인. Unity 재컴파일 실패 없음·콘솔 오류 0개, UnityLint C# 236개 오류 0개
 - 미검증 사항 및 알려진 문제: Gameplay Host/Client에서 실제 제세동기 부활과 기상 모션의 원격 동기화·육안 확인 전
 - 다음 작업: Gameplay Host/Client에서 제세동기로 부활시켜 기상 모션 재생과 종료 후 이동 복귀 확인
+
+### 2026-11-04, S15P31E107-457
+
+- 구현한 기능: 3라운드부터 추격이 시작될 때마다 서버가 기존 달리기와 HandCrawl(서 있다가 0.6초에 뒤집혀 허리를 꺾고 거꾸로 매달린 머리로 대상을 노려보며 손을 번갈아 짚고 기어옴)을 50:50으로 고르고 Host/Client에 동기화. 공격·문 열기·환풍구·추격 종료 시 즉시 Animator 자세로 복귀
+- 변경한 파일: `Scripts/Monster/MonsterHandCrawl.cs`(+`.meta`), `Prefabs/Monsters/Monster.prefab`(컴포넌트 추가), `docs/development/team-agreements.md`, `docs/team/members/yunji.md`
+- 수행한 테스트와 결과: MonsterSandbox Host에서 1·2라운드 Run 8/8, 3라운드 HandCrawl 3/8. 공격 시작 0.11초 안에 HandCrawl 종료·0.22초 Attack 재생. MPPM Host/Client에서 시작 13~58ms·종료 40ms 차이로 같은 모션, 같은 포즈 수치. 2층(9m) 뒤집기 시작 프레임 골반 높이 버그를 찾아 수정 후 Host/Client 확인. LocalGameplay 실제 맵에서 1·2라운드 Run만, 3라운드 HandCrawl 추격·계단 이동·공격 전환, 장갑·방독면·조끼 바닥 관통 없음, 실제 플레이어 시선 오차 중앙값 4°. 스태미나를 채운 같은 조건에서 Run·HandCrawl 모두 5.5m/s로 달리다 4.0초에 지친 속도 3m/s로 바뀌어 HandCrawl이 추격 속도를 바꾸지 않음을 확인. 컴파일·UnityLint C# 266개 오류 0개
+- 미검증 사항 및 알려진 문제: 추격 속도 5.5m/s에서 딛은 손이 뒤쪽 한계에 닿으면 미끄러짐(p90 2.3~2.6m/s). 계단에서는 손을 루트 높이 평면에 짚어 손이 떠 보일 수 있음. 전화부스 문 열기 종료, 중간 참가 클라이언트, 실제 판 이어하기로 3라운드 진입(테스트는 CompletedRounds를 직접 설정), Windows 빌드는 미검증
+- 다음 작업: 괴물 담당 리뷰 후 계단 손 접지·미끄러짐 개선 여부 결정
