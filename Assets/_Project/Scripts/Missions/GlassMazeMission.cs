@@ -369,7 +369,7 @@ namespace FactoryEscape.Missions
             bool alarming = _alarming.Value && !IsCompleted;
             float sirenVolume = alarming ? GetSirenVolume() : 0f;
             bool shouldPlaySiren = sirenVolume > 0f;
-            _siren.volume = sirenVolume;
+            _siren.volume = sirenVolume * GameSettings.Current.EffectsVolume;
             if (shouldPlaySiren != _siren.isPlaying)
             {
                 if (shouldPlaySiren)
@@ -399,7 +399,8 @@ namespace FactoryEscape.Missions
         {
             if (_listener == null || !_listener.isActiveAndEnabled)
             {
-                _listener = FindFirstObjectByType<AudioListener>();
+                // 남의 플레이어 카메라에도 꺼진 리스너가 있어, 켜진 것만 골라야 내 위치로 판정한다.
+                _listener = ActiveAudioListener.Find();
             }
 
             if (_listener == null)
