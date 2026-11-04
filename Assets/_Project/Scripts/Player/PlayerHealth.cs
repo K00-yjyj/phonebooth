@@ -1,4 +1,5 @@
 using System;
+using FactoryEscape.Audio;
 using FactoryEscape.Items;
 using FactoryEscape.Monster;
 using FactoryEscape.UI;
@@ -15,12 +16,20 @@ namespace FactoryEscape.Player
         private const float DragDistance = 1.375f;
         private const ulong NoDragger = ulong.MaxValue;
 
+        // 근거리 음성(ProximityVoiceOutput)과 같은 층간 감쇠와 먹먹함.
+        private const float OtherFloorVolume = 0.35f;
+        private const float OtherFloorHighCutHz = 1000f;
+
         // 재세동기를 시체에 대고 E를 누르고 있어야 하는 시간과, 서버가 허용하는 거리(지연·끌기 여유 포함).
         private const float ReviveHoldSeconds = 2f;
         private const float MaxReviveDistance = 3.5f;
 
         [SerializeField]
         private PlayerHealthSettings _settings;
+
+        // 맞는 소리·부활 소리를 다른 층에서 줄이기 위한 층 계산. 없으면 층과 상관없이 거리로만 줄인다.
+        [SerializeField]
+        private MonsterSettings _monsterSettings;
 
         private readonly NetworkVariable<int> _hits = new NetworkVariable<int>();
         private readonly NetworkVariable<bool> _isDead = new NetworkVariable<bool>();
@@ -39,6 +48,8 @@ namespace FactoryEscape.Player
         private float? _reviveHeldSince;
         private FirstPersonPlayerController _reviver;
         private AudioSource _reviveAudio;
+        private AudioSource _worldAudio;
+        private AudioLowPassFilter _worldMuffle;
 
         public event Action Changed;
         public event Action Recovered;
@@ -194,11 +205,7 @@ namespace FactoryEscape.Player
 
             if (current > previous && _settings.HitSound != null)
             {
-                AudioSource.PlayClipAtPoint(
-                    _settings.HitSound,
-                    transform.position + Vector3.up,
-                    GameSettings.Current.EffectsVolume
-                );
+                PlayWorldSound(_settings.HitSound, transform.position + Vector3.up);
             }
 
             Changed?.Invoke();
@@ -235,11 +242,7 @@ namespace FactoryEscape.Player
         {
             if (_settings.ReviveSound != null)
             {
-                AudioSource.PlayClipAtPoint(
-                    _settings.ReviveSound,
-                    CorpsePosition + Vector3.up,
-                    GameSettings.Current.EffectsVolume
-                );
+                PlayWorldSound(_settings.ReviveSound, CorpsePosition + Vector3.up);
             }
 
             Vector3? standAt = null;
@@ -352,6 +355,42 @@ namespace FactoryEscape.Player
             RequestToggleDragRpc();
         }
 
+        // AudioSource.PlayClipAtPoint는 Unity 기본(로그 감쇠, 500 m)이라 층 너머·맵 끝까지 들린다.
+        // 다른 플레이어 소리(PlayerSfx)처럼 18 m 선형 감쇠로 내고, Unity 3D 소리는 바닥을 막지 않으므로
+        // 듣는 사람과 층이 다르면 근거리 음성처럼 층마다 OtherFloorVolume배로 줄이고 먹먹하게 한다.
+        private void PlayWorldSound(AudioClip clip, Vector3 position)
+        {
+            if (_worldAudio == null)
+            {
+                _worldAudio = new GameObject("PlayerHealthAudio").AddComponent<AudioSource>();
+                _worldAudio.transform.SetParent(transform, false);
+                _worldAudio.playOnAwake = false;
+                _worldAudio.spatialBlend = 1f;
+                _worldAudio.rolloffMode = AudioRolloffMode.Linear;
+                _worldAudio.minDistance = 1f;
+                _worldAudio.maxDistance = 18f;
+                _worldMuffle = _worldAudio.gameObject.AddComponent<AudioLowPassFilter>();
+                _worldMuffle.cutoffFrequency = OtherFloorHighCutHz;
+            }
+
+            int floorGap = 0;
+            var listener = ActiveAudioListener.Find();
+            if (_monsterSettings != null && listener != null)
+            {
+                floorGap = Mathf.Abs(
+                    _monsterSettings.FloorOf(position)
+                        - _monsterSettings.FloorOf(listener.transform.position)
+                );
+            }
+
+            _worldAudio.transform.position = position;
+            _worldMuffle.enabled = floorGap > 0;
+            _worldAudio.PlayOneShot(
+                clip,
+                GameSettings.Current.EffectsVolume * Mathf.Pow(OtherFloorVolume, floorGap)
+            );
+        }
+
         // 누르는 사람 화면에서만 시체 자리에서 재생한다. 중간에 손을 떼면 멈춘다.
         private void PlayDefibrillatorSound()
         {
@@ -366,6 +405,7 @@ namespace FactoryEscape.Player
                 _reviveAudio.transform.SetParent(transform, false);
                 _reviveAudio.playOnAwake = false;
                 _reviveAudio.spatialBlend = 1f;
+                _reviveAudio.rolloffMode = AudioRolloffMode.Linear;
                 _reviveAudio.minDistance = 1.5f;
                 _reviveAudio.maxDistance = 12f;
             }

@@ -688,6 +688,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Player.PlayerHealth
   ShowTopMostFoldoutHeaderGroup: 1
   _settings: {fileID: 11400000, guid: dbd432844753ebd47924d6f126a7112a, type: 2}
+  _monsterSettings: {fileID: 11400000, guid: be475c2ae917fa24c8259fd2468acea7, type: 2}
 --- !u!114 &5262651659556087142
 MonoBehaviour:
   m_ObjectHideFlags: 0
