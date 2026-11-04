@@ -72,7 +72,9 @@ namespace FactoryEscape.Voice
             _micInput = new UniMicInput(null);
             _session = new ClientSession<int>(_client, _micInput, StreamedAudioSourceOutput.New);
 
-            // 울림 제거는 스피커 소리와 그대로 비교해야 하므로 다른 처리보다 먼저 한다.
+            _session.InputFilters.Add(new MicFormatConverter());
+
+            // 울림 제거는 스피커 소리와 그대로 비교해야 하므로 형식 변환 다음, 다른 처리보다 먼저 한다.
 #if VOICE_ECHO_CANCEL
             _echoCanceller = new EchoCanceller();
             _session.InputFilters.Add(_echoCanceller);
@@ -80,7 +82,7 @@ namespace FactoryEscape.Voice
 
             // 잡음을 먼저 지워야 VAD가 타건·선풍기 소리를 말소리로 보지 않고, 괴물도 부르지 않는다.
 #if VOICE_DENOISE
-            _session.InputFilters.Add(new SpeechDenoiser());
+            _session.InputFilters.Add(new RNNoiseFilter());
 #endif
             _session.InputFilters.Add(new SimpleVadFilter(new SimpleVad()));
             _session.InputFilters.Add(new LocalSpeechMarker(this));
@@ -360,34 +362,80 @@ namespace FactoryEscape.Voice
             return Mic.AvailableDevices.FirstOrDefault(device => device.Name == name);
         }
 
-#if VOICE_DENOISE
-        // RNNoise는 48 kHz 모노 기준으로 학습돼 다른 형식에 걸면 목소리가 뭉개진다. 그런 마이크는 그대로 보낸다.
-        private sealed class SpeechDenoiser : IAudioFilter
+        // 울림 제거와 RNNoise는 48 kHz 모노만 처리한다. 다른 형식의 마이크도 두 기능을 쓰도록 맨 앞에서 바꾼다.
+        // 그대로 두면 스피커로 듣는 사람의 마이크에 남의 목소리가 다시 들어가 VAD를 통과하고 괴물을 부른다.
+        // 음질 손실은 없다. Opus가 어차피 16 kHz로 줄여 보낸다.
+        private sealed class MicFormatConverter : IAudioFilter
         {
-            private const int RNNoiseFrequency = 48000;
+            private const int TargetFrequency = 48000;
 
-            private readonly RNNoiseFilter _rnnoise = new RNNoiseFilter();
-            private bool _warnedFormat;
+            // 프레임마다 따로 바꾸면 경계에서 틱 소리가 나므로 직전 프레임의 마지막 샘플에서 이어 보간한다.
+            private float _previousSample;
+            private int _loggedFrequency;
+            private int _loggedChannels;
 
             public AudioFrame Run(AudioFrame input)
             {
-                if (input.frequency == RNNoiseFrequency && input.channelCount == 1)
+                if (input.frequency == TargetFrequency && input.channelCount == 1)
                 {
-                    return _rnnoise.Run(input);
+                    return input;
                 }
 
-                if (!_warnedFormat)
+                if (input.frequency <= 0 || input.channelCount <= 0)
                 {
-                    _warnedFormat = true;
-                    Debug.LogWarning(
-                        $"[ProximityVoice] 마이크가 {input.frequency} Hz·{input.channelCount}채널이라 잡음·울림 제거를 건너뜁니다."
+                    return input;
+                }
+
+                if (input.frequency != _loggedFrequency || input.channelCount != _loggedChannels)
+                {
+                    _loggedFrequency = input.frequency;
+                    _loggedChannels = input.channelCount;
+                    Debug.Log(
+                        $"[ProximityVoice] 마이크가 {input.frequency} Hz·{input.channelCount}채널이라 48 kHz 모노로 바꿔 보냅니다."
                     );
                 }
 
+                var samples = Utils.Bytes.BytesToFloats(input.samples);
+                int channels = input.channelCount;
+                int monoLength = samples.Length / channels;
+                int outputLength = (int)((long)monoLength * TargetFrequency / input.frequency);
+                if (monoLength == 0 || outputLength == 0)
+                {
+                    return input;
+                }
+
+                var mono = new float[monoLength];
+                for (int i = 0; i < monoLength; i++)
+                {
+                    float sum = 0f;
+                    for (int c = 0; c < channels; c++)
+                    {
+                        sum += samples[i * channels + c];
+                    }
+
+                    mono[i] = sum / channels;
+                }
+
+                // 출력 마지막 샘플이 입력 마지막 샘플에 닿도록 맞춘다. 위치 -1은 직전 프레임의 마지막 샘플이다.
+                var output = new float[outputLength];
+                float step = (float)monoLength / outputLength;
+                for (int i = 0; i < outputLength; i++)
+                {
+                    float position = (i + 1) * step - 1f;
+                    int left = Mathf.FloorToInt(position);
+                    float t = position - left;
+                    float a = left < 0 ? _previousSample : mono[left];
+                    float b = mono[Mathf.Min(left + 1, monoLength - 1)];
+                    output[i] = a + (b - a) * t;
+                }
+
+                _previousSample = mono[monoLength - 1];
+                input.samples = Utils.Bytes.FloatsToBytes(output);
+                input.frequency = TargetFrequency;
+                input.channelCount = 1;
                 return input;
             }
         }
-#endif
 
         // 마이크 목소리는 효과음보다 훨씬 작게 녹음되는데 AudioSource 음량은 1이 최대라, 받은 소리 자체를 키운다.
         // 플레이어별 볼륨(기본 0.5)을 여기서 곱해 기본은 5배, 최대 10배다(통화 상대는 PhoneGain배 더). 키운 뒤에 곱하면 눌린 소리가 작아지기만 하므로 먼저 곱한다.
@@ -428,7 +476,22 @@ namespace FactoryEscape.Voice
                 var samples = Utils.Bytes.BytesToFloats(input.samples);
 
                 // 괴물 목소리 흉내용. 듣는 사람별 볼륨·통화 처리 전의 원래 목소리를 남긴다.
-                MimicVoiceMemory.Record(SpeakerId, samples, input.frequency, input.channelCount);
+                // 산 사람이 산 사람에게서 받은 목소리만 남긴다. 호스트는 사망자 채널도 받고 사망자는 사망자 채널만 받으므로,
+                // 그대로 남기면 사망자끼리 한 말이 흉내로 산 사람에게 들린다(부활한 뒤 포함).
+                bool aliveChannel =
+                    channels == null
+                    || network == null
+                    || (!channels.IsDead(SpeakerId) && !channels.IsDead(network.LocalClientId));
+                if (aliveChannel)
+                {
+                    MimicVoiceMemory.Record(
+                        SpeakerId,
+                        samples,
+                        input.frequency,
+                        input.channelCount
+                    );
+                }
+
                 _owner.RecordVoiceLevel(SpeakerId, samples);
                 for (int i = 0; i < samples.Length; i++)
                 {

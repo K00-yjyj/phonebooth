@@ -22,7 +22,7 @@ namespace FactoryEscape.Monster
 
         private const float MouthHeight = 1.6f;
 
-        // 서버: 한 번이라도 말한 사람. 말한 적 없는 사람을 고르면 아무 소리도 안 난다.
+        // 서버: 산 채로 한 번이라도 말한 사람. 말한 적 없는 사람을 고르면 아무 소리도 안 난다.
         private readonly HashSet<ulong> _spokenClients = new();
         private readonly List<ulong> _candidates = new();
 
@@ -85,9 +85,11 @@ namespace FactoryEscape.Monster
                 }
             }
 
+            // 죽은 뒤 한 말은 흉내 기록에 남지 않으므로, 산 채로 말한 사람만 후보로 센다.
+            var channels = VoiceChannelState.Instance;
             foreach (ulong clientId in NetworkManager.ConnectedClientsIds)
             {
-                if (_voice.IsSpeaking(clientId))
+                if (_voice.IsSpeaking(clientId) && (channels == null || !channels.IsDead(clientId)))
                 {
                     _spokenClients.Add(clientId);
                 }
