@@ -80,6 +80,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-415 랭킹 결과 조작 방지(게임 키 `X-Game-Key`, 미션 목표 미달·60초 미만 탈출 거절, 같은 플레이어 30초 간격, 웹 Nginx IP당 분당 10회)
 - S15P31E107-420 게임 ID 없는 1.0.6 기록의 이어진 단계를 플레이어·시간으로 추정해 한 게임으로 묶음(`LegacyRunLinker`)
 - S15P31E107-419 랭킹 최고 도달 단계 순(`player_stats.best_stage`), 전적을 랭킹 탭으로 옮기고 이어진 단계를 한 게임으로 묶음(`RoundContinuation.RunId`, `ElevatorSync` 결과 RPC는 성웅 님 영역)
+- S15P31E107-458 단계 상한 제거(탈출 목표 4/4/4/5/5/6, 7단계부터 6단계 미션 수치 유지)와 괴물 단계별 강화(1단계 기본값, 5단계 = 기존 괴물, `MonsterSettings` 단계별 강화, `MonsterBrain.Stage`, `MissionSettings`·`MissionSettings.asset`은 미션 영역 사전 공유, 백엔드 단계 상한 999)
 - S15P31E107-417 사이트 판 단위 전적(`/matches` 목록은 방장 대표, 상세는 팀원 전원 결과), 백엔드 `GET /matches`·`/matches/{id}`, 게임 결과에 방장 여부 추가
 - S15P31E107-421 사이트 개인 전적(`/players/:id`)과 랭킹 탈출률·사망·플레이 시간 열, 전적 상세 단계별 탈출·사망·낙오 수와 팀원 링크
 - S15P31E107-423 사이트 계정으로 게임 로그인(GAME START 1회용 코드, `PlayerAccount`), 게임 닉네임 고정, 게스트 `guest####` 결과는 원본에만 남기고 사이트 랭킹·전적에서 제외(로비 UI·`Networking`은 성웅 님 영역)

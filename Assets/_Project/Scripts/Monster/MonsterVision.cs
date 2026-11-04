@@ -69,8 +69,8 @@ namespace FactoryEscape.Monster
 
             float noticeTime = Mathf.Lerp(
                 _settings.NoticeTimeNear,
-                _settings.NoticeTimeFar,
-                distance / _settings.ViewDistance
+                _settings.NoticeTimeFarAt(_brain.Stage),
+                distance / _settings.ViewDistanceAt(_brain.Stage)
             );
             if (_brain.State == MonsterState.Search)
             {
@@ -134,7 +134,7 @@ namespace FactoryEscape.Monster
         {
             float viewDistance = target.IsFlashlightOn
                 ? _settings.LitViewDistance
-                : _settings.ViewDistance;
+                : _settings.ViewDistanceAt(_brain.Stage);
             return distance <= viewDistance
                 && Vector3.Angle(transform.forward, toTarget) <= _settings.ViewAngle * 0.5f;
         }

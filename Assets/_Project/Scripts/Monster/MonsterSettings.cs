@@ -22,9 +22,9 @@ namespace FactoryEscape.Monster
         [Header(
             "추격 스태미너: 전속력으로 쫓는 동안 줄고, 바닥나면 지친 속도로 쫓다가 기준만큼 차면 다시 전속력"
         )]
-        // 기획: 플레이어 110과 10% 차이. 괴물은 탈진 누적 페널티가 없다.
+        // 1단계 값. 단계별 강화로 5단계에 기획서의 100(플레이어 110과 10% 차이)이 된다. 괴물은 탈진 누적 페널티가 없다.
         [SerializeField]
-        private float _chaseStamina = 100f;
+        private float _chaseStamina = 80f;
 
         [SerializeField]
         private float _chaseStaminaDrainPerSecond = 20f;
@@ -46,7 +46,7 @@ namespace FactoryEscape.Monster
         // 탈출이 열리면 순찰 방을 고를 때마다 이 확률로 탈출구(시작 엘리베이터)가 있는 층의 방 중에서 고른다.
         // 1이면 그 층에만 머물러 탈출이 너무 어려워지므로 나머지는 평소 순찰(학습 결정 포함)에 맡긴다.
         [SerializeField, Range(0f, 1f)]
-        private float _exitPatrolChance = 0.7f;
+        private float _exitPatrolChance = 0.58f;
 
         // 탈출구 층 안에서는 탈출구에서 걸어서 이 거리만큼 멀어질 때마다 뽑힐 비중이 1/2, 1/3로 준다.
         // 층 전체를 돌되 탈출구 근처를 더 자주 들른다.
@@ -55,7 +55,7 @@ namespace FactoryEscape.Monster
 
         // 게임에서 순찰 방을 고를 때 이 확률로 플레이어 목소리를 흉내 낸다. 한 번 흉내 내면 쿨다운 동안은 다시 하지 않는다.
         [SerializeField, Range(0f, 1f)]
-        private float _mimicChance = 0.3f;
+        private float _mimicChance = 0.1f;
 
         [SerializeField]
         private float _mimicCooldown = 30f;
@@ -117,7 +117,7 @@ namespace FactoryEscape.Monster
         private float _searchRadius = 6f;
 
         [SerializeField]
-        private float _searchDuration = 15f;
+        private float _searchDuration = 7f;
 
         // 놓친 플레이어가 달리던 방향으로 이만큼 앞선 지점부터 수색한다. 서 있었거나 그 지점이 걸을 수 없으면 마지막 목격 위치.
         [SerializeField]
@@ -162,7 +162,7 @@ namespace FactoryEscape.Monster
         private float _viewAngle = 110f;
 
         [SerializeField]
-        private float _viewDistance = 18f;
+        private float _viewDistance = 14f;
 
         [SerializeField]
         private float _eyeHeight = 2.1f;
@@ -183,7 +183,7 @@ namespace FactoryEscape.Monster
 
         // 시야 거리 끝에서 알아채는 데 걸리는 시간. 그 사이 거리는 선형 보간한다.
         [SerializeField]
-        private float _noticeTimeFar = 2.5f;
+        private float _noticeTimeFar = 3.7f;
 
         // 놓친 뒤 수색 중에는 이미 경계 중이라 알아채는 시간을 이만큼 줄인다. 추격 중에는 바로 반응한다.
         [SerializeField, Range(0f, 1f)]
@@ -218,19 +218,50 @@ namespace FactoryEscape.Monster
         [SerializeField]
         private float _ventTravelTime = 6f;
 
+        [Header(
+            "단계별 강화: 위 값은 1단계고, 이 단계부터 단계마다 아래 양만큼 더한다. 5단계가 기획서 기준 괴물이다. 상한 없음"
+        )]
+        [SerializeField, Min(1)]
+        private int _strengthenFromStage = 2;
+
+        // 플레이어 전력 질주는 110/20 = 5.5초라 체력 스텝이 크면 직선 도망이 바로 막힌다.
+        [SerializeField]
+        private float _chaseStaminaPerStage = 5f;
+
+        [SerializeField]
+        private float _viewDistancePerStage = 1f;
+
+        // 시야 끝에서 알아채는 시간이 이만큼 줄어든다. 최소값 아래로는 줄지 않는다(복도 끝에서 스치는 정도는 남겨 둔다).
+        [SerializeField]
+        private float _noticeTimeFarCutPerStage = 0.3f;
+
+        [SerializeField]
+        private float _noticeTimeFarMin = 0.6f;
+
+        [SerializeField]
+        private float _searchDurationPerStage = 2f;
+
+        // 탈출구 순찰은 최대값에서 멈춘다. 1이면 탈출구 층만 돌아 탈출이 막힌다.
+        [SerializeField]
+        private float _exitPatrolChancePerStage = 0.03f;
+
+        [SerializeField, Range(0f, 1f)]
+        private float _exitPatrolChanceMax = 0.9f;
+
+        // 흉내 확률은 1을 넘지 않는다.
+        [SerializeField]
+        private float _mimicChancePerStage = 0.05f;
+
         public float PatrolSpeed => _patrolSpeed;
         public float InvestigateSpeed => _investigateSpeed;
         public float ChaseSpeed => _chaseSpeed;
-        public float ChaseStamina => _chaseStamina;
         public float ChaseStaminaDrainPerSecond => _chaseStaminaDrainPerSecond;
         public float ChaseStaminaRecoveryPerSecond => _chaseStaminaRecoveryPerSecond;
         public float ChaseStaminaToResume => _chaseStaminaToResume;
         public float TiredChaseSpeed => _tiredChaseSpeed;
         public float SearchSpeed => _searchSpeed;
         public float PatrolPause => _patrolPause;
-        public float ExitPatrolChance => _exitPatrolChance;
         public float ExitPatrolFalloff => _exitPatrolFalloff;
-        public float MimicChance => _mimicChance;
         public float MimicCooldown => _mimicCooldown;
         public float MimicListenerDistance => _mimicListenerDistance;
         public float MimicCheckInterval => _mimicCheckInterval;
@@ -246,7 +277,6 @@ namespace FactoryEscape.Monster
         public float ChaseMemory => _chaseMemory;
         public float ChaseNoiseDistance => _chaseNoiseDistance;
         public float SearchRadius => _searchRadius;
-        public float SearchDuration => _searchDuration;
         public float SearchLeadDistance => _searchLeadDistance;
         public float AttackRange => _attackRange;
         public float AttackHitRange => _attackHitRange;
@@ -257,12 +287,10 @@ namespace FactoryEscape.Monster
         public float BoothDoorPull => _boothDoorPull;
         public float BoothStandDistance => _boothStandDistance;
         public float ViewAngle => _viewAngle;
-        public float ViewDistance => _viewDistance;
         public float EyeHeight => _eyeHeight;
         public float TargetHeight => _targetHeight;
         public float CrouchTargetHeight => _crouchTargetHeight;
         public float NoticeTimeNear => _noticeTimeNear;
-        public float NoticeTimeFar => _noticeTimeFar;
         public float SearchNoticeScale => _searchNoticeScale;
         public float AwarenessDecay => _awarenessDecay;
         public float StareTurnSpeed => _stareTurnSpeed;
@@ -270,6 +298,48 @@ namespace FactoryEscape.Monster
         public float FlashlightReach => _flashlightReach;
         public float FlashlightAngle => _flashlightAngle;
         public float VentTravelTime => _ventTravelTime;
+
+        // 단계에 따라 달라지는 값. 강화 시작 단계 전에는 기본값이고 그 뒤 단계마다 더한다(MonsterBrain.Stage).
+        public float ChaseStaminaAt(int stage)
+        {
+            return _chaseStamina + _chaseStaminaPerStage * StrengthSteps(stage);
+        }
+
+        public float ViewDistanceAt(int stage)
+        {
+            return _viewDistance + _viewDistancePerStage * StrengthSteps(stage);
+        }
+
+        public float NoticeTimeFarAt(int stage)
+        {
+            return Mathf.Max(
+                _noticeTimeFar - _noticeTimeFarCutPerStage * StrengthSteps(stage),
+                _noticeTimeFarMin
+            );
+        }
+
+        public float SearchDurationAt(int stage)
+        {
+            return _searchDuration + _searchDurationPerStage * StrengthSteps(stage);
+        }
+
+        public float ExitPatrolChanceAt(int stage)
+        {
+            return Mathf.Min(
+                _exitPatrolChance + _exitPatrolChancePerStage * StrengthSteps(stage),
+                _exitPatrolChanceMax
+            );
+        }
+
+        public float MimicChanceAt(int stage)
+        {
+            return Mathf.Min(_mimicChance + _mimicChancePerStage * StrengthSteps(stage), 1f);
+        }
+
+        private int StrengthSteps(int stage)
+        {
+            return Mathf.Max(stage - _strengthenFromStage + 1, 0);
+        }
 
         // 맵 생성이 층 번호를 제공하기 전까지 1층 바닥 y = 0 기준 높이로 층을 나눈다.
         // 층 높이는 맵 생성기(TempMapGenerator)와 같은 9 m다. 기획서의 5 m가 아니다.

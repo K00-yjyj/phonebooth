@@ -22,7 +22,7 @@
 
 | 항목 | 뜻 | 기본값 |
 | --- | --- | --- |
-| `Difficulty` | 시작 스테이지. 실제 진행 단계는 서버 `MissionDirector.Difficulty`로 동기화 | 1 |
+| `Difficulty` | 시작 스테이지. 실제 진행 단계는 서버 `MissionDirector.Difficulty`로 동기화. 탈출마다 1씩 오르고 상한이 없으며 `Levels`보다 큰 단계는 마지막 단계의 미션 수치를 쓴다(S15P31E107-458) | 1 |
 | `Levels[n].MaxMissions` | 판마다 놓을 최대 미션 수 | 7 / 8 / 8 |
 | `Levels[n].EscapeTarget` | 탈출에 필요한 완료 수(로비 계약서에도 표시) | 4 / 6 / 8 |
 | `Missions` | 배치 후보 미션 목록(프리팹·가중치·판당 최대·최소 인원) | 일반 수리 1(최소 2인), 밸브 1(판당 2), 보안 코드 1(판당 1), 발전기 1(판당 1) |

@@ -29,7 +29,8 @@ public class GameResultService {
 
     // 선택 값의 상식적인 범위. 테스트로 정원을 늘려도 넘지 않게 넉넉히 잡았다.
     private static final int MAX_PLAYERS = 16;
-    private static final int MAX_DIFFICULTY = 9;
+    // 단계는 탈출할 때마다 끝없이 오르므로 상한은 조작만 거르는 수준으로 둔다.
+    private static final int MAX_DIFFICULTY = 999;
     private static final int MAX_SECONDS = 24 * 60 * 60;
     private static final int MAX_MISSIONS = 100;
     private static final int MAX_HITS = 100;
