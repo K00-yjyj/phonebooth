@@ -9,6 +9,8 @@ using UnityEngine.UI;
 
 namespace FactoryEscape.UI
 {
+    // Read page keys before the EventSystem moves focus to another control.
+    [DefaultExecutionOrder(-100)]
     public sealed class LobbyDossier : MonoBehaviour
     {
         [SerializeField]
@@ -175,6 +177,7 @@ namespace FactoryEscape.UI
                     return;
                 }
             }
+            EventSystem.current.SetSelectedGameObject(null);
             Navigate(_page + (next ? 1 : -1));
         }
 
