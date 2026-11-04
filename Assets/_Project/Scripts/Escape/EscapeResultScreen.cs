@@ -152,6 +152,11 @@ namespace FactoryEscape.Escape
                 _elapsedSeconds % 60
             );
             _nextRound.gameObject.SetActive(canContinue);
+            if (canContinue)
+            {
+                _nextRound.Select();
+            }
+
             _nextRoundText.text = Translate("roundContinue");
             if (_succeeded)
             {
@@ -198,6 +203,7 @@ namespace FactoryEscape.Escape
         {
             if (_showing)
             {
+                FirstPersonPlayerController.InputBlocked = true;
                 Cursor.lockState = _succeeded ? CursorLockMode.None : CursorLockMode.Locked;
                 Cursor.visible = _succeeded;
                 return;
