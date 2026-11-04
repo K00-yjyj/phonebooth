@@ -52,6 +52,11 @@ namespace FactoryEscape.Voice
 
         // 매치 로그용. 직전 TakeVoiceLevelDb 이후 사람별 가장 큰 프레임 RMS(0~1)다.
         private readonly Dictionary<ulong, float> _peakVoiceRms = new Dictionary<ulong, float>();
+
+        // 괴물 청각용 최근 음량. 음성 소음 간격(0.5초)과 맞춰 그동안의 가장 큰 프레임을 본다.
+        private const float RecentVoiceLevelSeconds = 0.5f;
+        private readonly Dictionary<ulong, (float Rms, float Time)> _recentVoiceRms =
+            new Dictionary<ulong, (float Rms, float Time)>();
         private NGOClient _client;
         private NGOServer _server;
         private ClientSession<int> _session;
@@ -96,6 +101,7 @@ namespace FactoryEscape.Voice
             {
                 _lastVoiceTimes.Remove((ulong)peerId);
                 _peakVoiceRms.Remove((ulong)peerId);
+                _recentVoiceRms.Remove((ulong)peerId);
             };
             _client.OnReceivedPeerAudioFrame += OnPeerFrame;
 
@@ -159,6 +165,7 @@ namespace FactoryEscape.Voice
                 if (emitter != null)
                 {
                     emitter.IsSpeaking = IsSpeaking(client.ClientId);
+                    emitter.VoiceLevelDb = RecentVoiceLevelDb(client.ClientId);
                 }
             }
         }
@@ -258,6 +265,22 @@ namespace FactoryEscape.Voice
             return Mathf.Max(SilentDb, 20f * Mathf.Log10(peak));
         }
 
+        // 괴물 청각용으로 최근 목소리 크기를 읽기만 한다. 매치 로그의 TakeVoiceLevelDb 값은 건드리지 않는다.
+        // 최근 RecentVoiceLevelSeconds 안의 가장 큰 프레임 음량이고, 그 사이 소리가 없었으면 SilentDb다.
+        public float RecentVoiceLevelDb(ulong clientId)
+        {
+            if (
+                !_recentVoiceRms.TryGetValue(clientId, out var recent)
+                || recent.Rms <= 0f
+                || Time.time - recent.Time > RecentVoiceLevelSeconds
+            )
+            {
+                return SilentDb;
+            }
+
+            return Mathf.Max(SilentDb, 20f * Mathf.Log10(recent.Rms));
+        }
+
         private void RecordVoiceLevel(ulong clientId, float[] samples)
         {
             if (samples.Length == 0)
@@ -275,6 +298,15 @@ namespace FactoryEscape.Voice
             if (!_peakVoiceRms.TryGetValue(clientId, out var peak) || rms > peak)
             {
                 _peakVoiceRms[clientId] = rms;
+            }
+
+            if (
+                !_recentVoiceRms.TryGetValue(clientId, out var recent)
+                || rms > recent.Rms
+                || Time.time - recent.Time > RecentVoiceLevelSeconds
+            )
+            {
+                _recentVoiceRms[clientId] = (rms, Time.time);
             }
         }
 
@@ -313,6 +345,7 @@ namespace FactoryEscape.Voice
 
             _lastVoiceTimes.Clear();
             _peakVoiceRms.Clear();
+            _recentVoiceRms.Clear();
             MimicVoiceMemory.Clear();
         }
 
