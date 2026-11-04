@@ -1359,6 +1359,30 @@ MonoBehaviour:
     m_Key: contractWaitingHost
     m_Metadata:
       m_Items: []
+  - m_Id: 6761173016174592
+    m_Key: tutorialBatteries
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6761173053923328
+    m_Key: tutorialStation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6761173053923329
+    m_Key: tutorialSelectDefibrillator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6761173053923330
+    m_Key: tutorialRevive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6761173053923331
+    m_Key: tutorialReviveDone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6761173053923332
+    m_Key: tutorialCorpseNeedsDefibrillator
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -22,11 +22,11 @@ MonoBehaviour:
     EscapeTarget: 1
   _missions: []
   _repairHoldSeconds: 6
-  _telephoneStableSeconds: 1.5
+  _telephoneRequiredBatteries: 1
   _machineNoiseInterval: 1.5
   _timeLimitStartScale: 1
   _timeLimitEndScale: 0.6
-  _infoCallSeconds: 20
+  _infoCallSeconds: 60
   _infoTravelSpeed: 3
   _infoPlayerFactors:
   - 0

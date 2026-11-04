@@ -12,7 +12,7 @@
 - 호러 키트 맵: `Prefabs/Rooms/HorrorKit/`(부품·변환 방·계단실), `Data/Rooms/RoomCatalog_Horror`, `Rooms/Editor/HorrorKit*.cs`
 - 오피스 키트 맵: `Prefabs/Rooms/OfficeKit/`(부품·변환 방), `Data/Rooms/RoomCatalog_Office`, `Rooms/Editor/OfficeKitMapBuilder.cs`
 - 플레이어·괴물 캐릭터 외형 모델: `Art/Models/`의 `BaseWorker*`·`ToolBelt`·`RustyHook`, `Prefabs/Players/BaseWorkerFullGearBoots/` (프리팹 동작·컴포넌트는 각 담당 영역)
-- 튜토리얼: `Assets/_Project/Scripts/Tutorial/`, `Scenes/Tutorial/Tutorial.unity`, `TutorialSwitchboardMission` 프리팹, `Data/Missions/TutorialMissionSettings`
+- 튜토리얼: `Assets/_Project/Scripts/Tutorial/`, `Scenes/Tutorial/Tutorial.unity`, `TutorialSwitchboardMission`·`TutorialGeneratorMission` 프리팹, `Data/Missions/TutorialMissionSettings`
 
 ## 한 일
 
@@ -37,3 +37,4 @@
 - S15P31E107-404 G키(`item.drop`)로 고른 칸 아이템 버리기, 배터리·캔은 맵 모델을 복사해 바닥에 놓고 다시 주울 수 있게, 발전기 부품은 발전기 미션이 놓음(윤지 님 영역 `NetworkPlayer` 프리팹, 성웅 님 영역 `GeneratorMission`, 유정 님 영역 번역)
 - S15P31E107-426 1인용 일자 복도 튜토리얼(시작화면 버튼, 손전등·이동·지도·달리기·숙이기 → 배전반·통화 연습 → 다른 미션 전시 → 괴물 추격·문 닫힘 → 탈출 엘리베이터), 씬은 `Factory Escape/Tutorial/Build Tutorial Scene` 생성기로 관리(유정 님 영역 `opening` 버튼·`MainMenuController`, 배전반 `_phoneOnAnyFloor` 옵션)
 - S15P31E107-431 시간제한 미션(밸브·보안 코드) 옆 1.8~6 m 빈 벽으로 같은 층 전화부스를 옮김(층당 3대·배전반 다른 층 규칙 유지, `TimedMissionBooths`), 부스 스폰을 미션 배치 뒤로 맞춤, 정보 교환 인원 계수 2·3·4명 1.5/1.3/1.2(성웅 님 영역 `MissionDirector`·`MissionSettings`)
+- S15P31E107-455 튜토리얼 미션 자유 체험(밸브·보안 코드·발전기·수리 실제 동작, 단말기는 맞은편 벽, 정보 주기 약 3분)과 배터리 4개·재세동기 충전기·쓰러진 동료 더미로 소생 연습 추가, HUD 작업 수에 체험 미션 포함(성웅 님 영역 `MissionDirector.AddPlacedMissions`)
