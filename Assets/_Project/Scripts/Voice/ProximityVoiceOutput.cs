@@ -166,10 +166,18 @@ namespace FactoryEscape.Voice
                 return;
             }
 
-            if (_speaker == null || listener == null)
+            // 로비는 아무에게도 캐릭터가 없어 2D로 그대로 듣는다.
+            // 게임 중 한쪽만 캐릭터가 없으면(중간 참가자·로딩 시간 초과) 위치를 몰라 맵 전체에 최대 음량이 되므로 끈다.
+            if (_speaker == null && listener == null)
             {
                 _source.spatialBlend = 0f;
                 _source.volume = volume;
+                return;
+            }
+
+            if (_speaker == null || listener == null)
+            {
+                _source.volume = 0f;
                 return;
             }
 
