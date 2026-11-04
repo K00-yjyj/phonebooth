@@ -78,15 +78,12 @@ namespace FactoryEscape.Monster.Learning
             }
         }
 
-        // 실제 판 이어하기는 단계 1→2→3으로 올라가며 미션 수·탈출 목표가 는다. 판마다 단계를 섞어 셋 다 겪게 한다.
+        // 실제 판은 탈출할 때마다 단계가 오르고 괴물이 단계마다 세진다. 미션 수치가 정의된 단계를 판마다 섞어 모두 겪게 한다.
         private IEnumerator BeginEpisode()
         {
             _episode++;
             int seed = _fixedSeed != 0 ? _fixedSeed : Random.Range(1, int.MaxValue);
-            int difficulty = Random.Range(
-                1,
-                _missionSettings.DifficultyForRound(int.MaxValue / 2) + 1
-            );
+            int difficulty = Random.Range(1, _missionSettings.LevelCount + 1);
             int botCount = RollBotCount();
             Debug.Log(
                 $"[MonsterTraining] {_episode}판 시작, seed={seed}, 난이도 {difficulty}, 봇 {botCount}명"
@@ -102,7 +99,7 @@ namespace FactoryEscape.Monster.Learning
             Debug.Log($"[MonsterTraining] 환풍구 대기 끝, 환풍구 {MonsterVent.Active.Count}개");
             SpawnBots(botCount, difficulty);
             Debug.Log($"[MonsterTraining] 봇 {_playerBots.Count}명 스폰");
-            SpawnMonster();
+            SpawnMonster(difficulty);
             Debug.Log("[MonsterTraining] 괴물 스폰");
 
             // 맵과 수명을 같이한다. 봇이 생긴 뒤에 만들어야 인원 조건으로 미션을 고를 수 있다.
@@ -262,7 +259,7 @@ namespace FactoryEscape.Monster.Learning
             }
         }
 
-        private void SpawnMonster()
+        private void SpawnMonster(int difficulty)
         {
             GameObject spot = GameObject.Find(MonsterSpotName);
             if (
@@ -280,6 +277,7 @@ namespace FactoryEscape.Monster.Learning
             }
 
             _monster = Instantiate(_monsterPrefab, ground.position, Quaternion.identity);
+            _monster.GetComponent<MonsterBrain>().SetStage(difficulty);
         }
     }
 }
