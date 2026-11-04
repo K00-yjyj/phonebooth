@@ -60,7 +60,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 804982790
-    m_Localized: Brightness calibration and frame rate.
+    m_Localized: Display mode, resolution, brightness calibration and frame rate.
     m_Metadata:
       m_Items: []
   - m_Id: 804982791
@@ -1568,6 +1568,30 @@ MonoBehaviour:
     m_Localized: 'CHECK MISSED CALL
 
       AUTO REGISTER / SYNC MAP'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289178255360
+    m_Localized: Display mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719296
+    m_Localized: Borderless window
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719297
+    m_Localized: Fullscreen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719298
+    m_Localized: Windowed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719299
+    m_Localized: Resolution
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719300
+    m_Localized: Monitor default
     m_Metadata:
       m_Items: []
   references:

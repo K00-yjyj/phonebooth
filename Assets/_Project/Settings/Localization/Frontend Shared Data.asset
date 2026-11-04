@@ -1387,6 +1387,30 @@ MonoBehaviour:
     m_Key: interactionBoothMissed
     m_Metadata:
       m_Items: []
+  - m_Id: 6842289178255360
+    m_Key: displayMode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719296
+    m_Key: displayBorderless
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719297
+    m_Key: displayFullscreen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719298
+    m_Key: displayWindowed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719299
+    m_Key: resolution
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719300
+    m_Key: resolutionDefault
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
