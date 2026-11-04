@@ -106,7 +106,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 0.92, g: 0.96, b: 1, a: 1}
-  m_Intensity: 0.8
+  m_Intensity: 0.52
   m_Range: 6.5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -283,7 +283,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 480128537858991508}
-  - {fileID: 1089559200595502858}
+  - {fileID: 3192927911633262697}
   - {fileID: 6664842115638567877}
   - {fileID: 6584215057342982300}
   - {fileID: 4783652977270978786}
@@ -437,7 +437,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 0.92, g: 0.96, b: 1, a: 1}
-  m_Intensity: 0.8
+  m_Intensity: 0.52
   m_Range: 6.5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -798,7 +798,7 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 2925856731bb21a429f383cd6fe453f7, type: 3}
---- !u!4 &1089559200595502858 stripped
+--- !u!4 &3192927911633262697 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 105098577479067301, guid: 2925856731bb21a429f383cd6fe453f7, type: 3}
   m_PrefabInstance: {fileID: 3259178542132199116}

@@ -43,6 +43,9 @@ namespace FactoryEscape.MapGeneration.Rooms.Editor
 
         // 천장 아래 조명 높이와, 내려 다는 소품의 윗면 높이.
         private const float LightHeight = WallHeight - 0.5f;
+
+        // 흰 벽·대리석 바닥이라 호러 맵과 같은 조명 세기면 훨씬 밝아 보인다. 원본 방 조명에 이 배율을 곱한다.
+        private const float LightIntensityScale = 0.65f;
         private const float HangTop = WallHeight - 0.05f;
         private const float MinHangBottom = 2.3f;
 
@@ -414,6 +417,11 @@ namespace FactoryEscape.MapGeneration.Rooms.Editor
             else
             {
                 LowerHangingThings(room.transform);
+            }
+
+            foreach (var light in room.GetComponentsInChildren<Light>(true))
+            {
+                light.intensity *= LightIntensityScale;
             }
 
             string path = $"{RoomFolder}/{source.name}.prefab";
