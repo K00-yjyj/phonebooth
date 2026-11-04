@@ -61,6 +61,16 @@ ALTER TABLE game_results ADD COLUMN IF NOT EXISTS hits INTEGER;
 ALTER TABLE game_results ADD COLUMN IF NOT EXISTS survival_seconds INTEGER;
 ALTER TABLE game_results ADD COLUMN IF NOT EXISTS distance_m INTEGER;
 ALTER TABLE game_results ADD COLUMN IF NOT EXISTS call_seconds INTEGER;
+
+-- 칭호·부활·추격 기록(S15P31E107-462). titles는 그 판에서 받은 칭호 종류 이름(RoundTitleKind)을 쉼표로 이은 것.
+-- mimicked·chased는 괴물에게 흉내·추격당한 횟수, revived·revives는 재세동기로 살아난·살린 횟수, deaths는 그 단계에서 죽은 횟수.
+ALTER TABLE game_results ADD COLUMN IF NOT EXISTS mimicked INTEGER;
+ALTER TABLE game_results ADD COLUMN IF NOT EXISTS chased INTEGER;
+ALTER TABLE game_results ADD COLUMN IF NOT EXISTS died_in_call BOOLEAN;
+ALTER TABLE game_results ADD COLUMN IF NOT EXISTS revived INTEGER;
+ALTER TABLE game_results ADD COLUMN IF NOT EXISTS revives INTEGER;
+ALTER TABLE game_results ADD COLUMN IF NOT EXISTS deaths INTEGER;
+ALTER TABLE game_results ADD COLUMN IF NOT EXISTS titles VARCHAR(255);
 ALTER TABLE player_stats ADD COLUMN IF NOT EXISTS user_id BIGINT;
 
 CREATE INDEX IF NOT EXISTS player_stats_stage_ranking_idx

@@ -356,3 +356,7 @@ E 확대 중에만 TelephoneDisplayView의 1400×850 가로 지도와 로컬 카
 ## 부재중 전화 표시 (S15P31E107-461)
 
 `TelephoneBooth.MissedFrom`·`HasMissedCall`은 서버가 정해 모든 피어에 동기화된다. PDA·전화기 지도는 `PdaBoothMarker.Missed`(부재중 부스)·`CalledMe`(내가 든 부스로 걸었던 부스)로 색만 바꾸고 별도 판정을 두지 않는다. 안내 키 `interactionBoothMissed`는 `Frontend` 테이블의 한영 두 줄 형식(동작 이름 + "지도 자동 등록·동기화")을 따른다.
+
+## 사이트 전적 칭호·부활 기록 (S15P31E107-462)
+
+`RoundPlayerResult`에 `Revived`·`Revives`·`Deaths`가 추가됐고 `ElevatorSync`가 `RoundStats`에서 채운다. `PlayerHealth.RevivedBy`(되살아난 사람, 살린 사람 clientId)는 서버에서 재세동기 부활 때 한 번 발생한다. 게임 결과 전송(`GameResultReporter`)과 백엔드 `game_results`는 `mimicked`·`chased`·`diedInCall`·`revived`·`revives`·`deaths`·`titles`를 함께 다루며, 사이트는 `titleNames`로 칭호 이름을 바꿔 보여 준다. 칭호 종류를 늘리면 게임 `RoundTitleKind`·Frontend 번역 키·사이트 `titleNames`를 함께 늘린다.

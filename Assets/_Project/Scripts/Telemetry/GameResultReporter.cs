@@ -31,8 +31,9 @@ namespace FactoryEscape.Telemetry
                 return;
             }
 
-            foreach (RoundPlayerResult result in results)
+            for (int index = 0; index < results.Length; index++)
             {
+                RoundPlayerResult result = results[index];
                 if (result.Member.ClientId != network.LocalClientId)
                 {
                     continue;
@@ -74,10 +75,51 @@ namespace FactoryEscape.Telemetry
                 json.Append(",\"distance\":").Append(result.Distance);
                 json.Append(",\"callSeconds\":").Append(result.CallSeconds);
 
+                // 칭호·부활·추격 기록(S15P31E107-462). 칭호는 결과 화면과 같은 계산으로 이 사람이 받은 종류 이름이다.
+                json.Append(",\"mimicked\":").Append(result.Mimicked);
+                json.Append(",\"chased\":").Append(result.Chased);
+                json.Append(",\"diedInCall\":").Append(result.DiedInCall ? "true" : "false");
+                json.Append(",\"revived\":").Append(result.Revived);
+                json.Append(",\"revives\":").Append(result.Revives);
+                json.Append(",\"deaths\":").Append(result.Deaths);
+                json.Append(",\"titles\":[").Append(TitleNames(results, index)).Append(']');
+
                 json.Append('}');
                 Post(settings.ResultUrl, settings.ResultKey, json.ToString());
                 return;
             }
+        }
+
+        // 이 사람이 받은 칭호 종류 이름을 JSON 문자열 목록으로. 동점이면 여럿이 같은 칭호를 받는다.
+        private static string TitleNames(RoundPlayerResult[] results, int index)
+        {
+            var names = new StringBuilder();
+            foreach (RoundTitle title in RoundTitles.Compute(results))
+            {
+                bool mine = false;
+                for (int i = 0; i < title.Winners.Count; i++)
+                {
+                    if (title.Winners[i] == index)
+                    {
+                        mine = true;
+                        break;
+                    }
+                }
+
+                if (!mine)
+                {
+                    continue;
+                }
+
+                if (names.Length > 0)
+                {
+                    names.Append(',');
+                }
+
+                names.Append('"').Append(title.Kind).Append('"');
+            }
+
+            return names.ToString();
         }
 
         // 닉네임에 따옴표·역슬래시가 들어가도 JSON이 깨지지 않게 감싼다. 제어 문자는 서버가 거절한다.

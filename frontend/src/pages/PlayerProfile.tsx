@@ -11,6 +11,7 @@ import {
   outcomeLabels,
   siteApi,
   stageResult,
+  titleLabel,
   type PlayerProfile as Profile,
 } from '../lib/site';
 
@@ -79,6 +80,24 @@ function ProfileView({ profile }: { profile: Profile }) {
           />
           <Fact label="걸은 거리" value={totalText(profile.totals?.distance, formatDistance)} />
           <Fact label="통화 시간" value={totalText(profile.totals?.callSeconds, formatDuration)} />
+          <Fact
+            label="부활 (살아남 · 살림)"
+            value={`${totalText(profile.totals?.revived, (n) => `${n}회`)} · ${totalText(
+              profile.totals?.revives,
+              (n) => `${n}회`,
+            )}`}
+          />
+          <Fact
+            label="추격당함 · 흉내당함"
+            value={`${totalText(profile.totals?.chased, (n) => `${n}회`)} · ${totalText(
+              profile.totals?.mimicked,
+              (n) => `${n}회`,
+            )}`}
+          />
+          <Fact
+            label="통화 중 사망"
+            value={totalText(profile.totals?.diedInCall, (n) => `${n}판`)}
+          />
           <Fact
             label="첫 플레이 · 최근 플레이"
             value={`${profile.firstPlayedAt ? formatDateTime(profile.firstPlayedAt) : '-'}\n${
@@ -152,6 +171,21 @@ function ProfileView({ profile }: { profile: Profile }) {
           )}
         </Panel>
       </div>
+
+      <Panel title="받은 칭호" className="mt-6">
+        {profile.titles.length ? (
+          <ul className="divide-y divide-white/5">
+            {profile.titles.map((title) => (
+              <li key={title.kind} className="flex items-center px-4 py-3 text-sm sm:px-6">
+                <span className="min-w-0 flex-1 truncate">{titleLabel(title.kind)}</span>
+                <span className="text-fog shrink-0 text-xs">{title.count}회</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyState title="받은 칭호가 없습니다." />
+        )}
+      </Panel>
 
       <Panel title="최근 게임" className="mt-6">
         <ul className="divide-y divide-white/5">

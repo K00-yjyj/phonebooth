@@ -85,7 +85,8 @@ public class MatchHistoryRepository {
                         + " gr.outcome, gr.players, gr.difficulty, gr.seconds,"
                         + " gr.missions_completed, gr.missions_target, gr.game_version,"
                         + " gr.missions_done, gr.hits, gr.survival_seconds, gr.distance_m,"
-                        + " gr.call_seconds"
+                        + " gr.call_seconds, gr.mimicked, gr.chased, gr.died_in_call,"
+                        + " gr.revived, gr.revives, gr.deaths, gr.titles"
                         + " FROM game_results gr LEFT JOIN player_stats ps"
                         + " ON ps.player_id = gr.player_id"
                         + " WHERE COALESCE(gr.run_id, gr.match_id) IN ("
@@ -114,7 +115,14 @@ public class MatchHistoryRepository {
                                                     (Integer) row.getObject("hits"),
                                                     (Integer) row.getObject("survival_seconds"),
                                                     (Integer) row.getObject("distance_m"),
-                                                    (Integer) row.getObject("call_seconds"))));
+                                                    (Integer) row.getObject("call_seconds"),
+                                                    (Integer) row.getObject("mimicked"),
+                                                    (Integer) row.getObject("chased"),
+                                                    (Boolean) row.getObject("died_in_call"),
+                                                    (Integer) row.getObject("revived"),
+                                                    (Integer) row.getObject("revives"),
+                                                    (Integer) row.getObject("deaths"),
+                                                    splitTitles(row.getString("titles")))));
                 },
                 ids.toArray());
         return byGame;
@@ -283,14 +291,29 @@ public class MatchHistoryRepository {
             boolean host,
             PlayerStats stats) {}
 
+    // 저장된 "A,B" 칭호 문자열을 목록으로. 없으면 빈 목록.
+    public static List<String> splitTitles(String titles) {
+        if (titles == null || titles.isBlank()) {
+            return List.of();
+        }
+        return List.of(titles.split(","));
+    }
+
     // 한 사람의 한 단계 기록(S15P31E107-439). 1.0.7까지의 기록은 모두 null이다.
-    // distance는 m, survivalSeconds·callSeconds는 초.
+    // distance는 m, survivalSeconds·callSeconds는 초. 칭호·부활·추격(S15P31E107-462)은 그 전 기록이면 null·빈 목록이다.
     public record PlayerStats(
             Integer missionsDone,
             Integer hits,
             Integer survivalSeconds,
             Integer distance,
-            Integer callSeconds) {}
+            Integer callSeconds,
+            Integer mimicked,
+            Integer chased,
+            Boolean diedInCall,
+            Integer revived,
+            Integer revives,
+            Integer deaths,
+            List<String> titles) {}
 
     public record GameDetail(GameSummary game, List<StageRecord> stages) {}
 }
