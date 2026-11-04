@@ -299,7 +299,7 @@ PlayerSettings:
   AndroidReportGooglePlayAppDependencies: 1
   androidSymbolsSizeThreshold: 800
   m_BuildTargetIcons:
-  - m_BuildTarget:
+  - m_BuildTarget: 
     m_Icons:
     - serializedVersion: 2
       m_Icon: {fileID: 2800000, guid: e2137e15c6cb9494b9bd04fa888154a5, type: 3}
@@ -641,7 +641,10 @@ PlayerSettings:
   webWasm2023: 0
   webEnableSubmoduleStrippingCompatibility: 0
   scriptingDefineSymbols:
-    Standalone: UNIVOICE_FILTER_RNNOISE4UNITY;APP_UI_EDITOR_ONLY
+    Android: STEAMAUDIO_ENABLED
+    Standalone: UNIVOICE_FILTER_RNNOISE4UNITY;APP_UI_EDITOR_ONLY;STEAMAUDIO_ENABLED
+    WebGL: STEAMAUDIO_ENABLED
+    iPhone: STEAMAUDIO_ENABLED
   additionalCompilerArguments: {}
   platformArchitecture: {}
   scriptingBackend: {}

@@ -92,6 +92,9 @@ namespace FactoryEscape.Voice
 
             // 캐릭터를 따라 순간이동해도 음 높이가 변하지 않게 한다.
             source.dopplerLevel = 0f;
+
+            // Steam Audio HRTF로 앞뒤·위아래 단서를 준다(프로젝트 Spatializer 설정). 거리 감쇠는 위에서 정한 대로 둔다.
+            source.spatialize = true;
         }
 
         // speaker(발 위치)에서 listener까지 소리 길을 따라 들리는 크기(0~1, 설정 음량 제외)와 소리가 들려오는 입 위치를 정한다.

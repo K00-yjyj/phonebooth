@@ -360,6 +360,7 @@ namespace FactoryEscape.Player
                 _worldAudio.transform.SetParent(transform, false);
                 _worldAudio.playOnAwake = false;
                 _worldAudio.spatialBlend = 1f;
+                _worldAudio.spatialize = true;
                 _worldAudio.rolloffMode = AudioRolloffMode.Linear;
                 _worldAudio.minDistance = 1f;
                 _worldAudio.maxDistance = 18f;

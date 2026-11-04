@@ -173,6 +173,8 @@ namespace FactoryEscape.Audio
             var source = sourceObject.AddComponent<AudioSource>();
             source.playOnAwake = false;
             source.spatialBlend = spatialBlend;
+            // 3D 소리는 Steam Audio HRTF로 앞뒤·위아래 단서를 준다(프로젝트 Spatializer 설정).
+            source.spatialize = spatialBlend > 0f;
             source.rolloffMode = AudioRolloffMode.Linear;
             source.minDistance = 1f;
             source.maxDistance = 18f;
