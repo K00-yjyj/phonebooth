@@ -40,6 +40,11 @@ namespace FactoryEscape.Escape
             // 한 번이라도 통화 중에 죽었는지.
             public bool DiedInCall;
 
+            // 재세동기로 살아난 횟수, 다른 사람을 살린 횟수, 이 단계에서 죽은 횟수(부활하면 다시 죽을 수 있다).
+            public int Revived;
+            public int Revives;
+            public int Deaths;
+
             internal Vector3 LastPosition;
             internal bool HasPosition;
             internal bool WasDead;
@@ -83,8 +88,14 @@ namespace FactoryEscape.Escape
             Current = holder.AddComponent<RoundStats>();
         }
 
+        private void OnEnable()
+        {
+            PlayerHealth.RevivedBy += OnRevived;
+        }
+
         private void OnDestroy()
         {
+            PlayerHealth.RevivedBy -= OnRevived;
             if (_monster != null)
             {
                 _monster.ChaseStarted -= OnChaseStarted;
@@ -136,6 +147,12 @@ namespace FactoryEscape.Escape
                     if (!entry.WasDead && Time.time - entry.LastInCallAt <= CallDeathGraceSeconds)
                     {
                         entry.DiedInCall = true;
+                    }
+
+                    // 살아 있는 걸 본 적이 있을 때만 센다. 쓰러진 채 시작한 늦은 입장은 죽음이 아니다.
+                    if (!entry.WasDead && entry.HasPosition)
+                    {
+                        entry.Deaths++;
                     }
 
                     entry.WasDead = true;
@@ -211,6 +228,12 @@ namespace FactoryEscape.Escape
         private void OnMimicked(ulong clientId)
         {
             EntryOf(clientId).Mimicked++;
+        }
+
+        private void OnRevived(ulong revivedClientId, ulong reviverClientId)
+        {
+            EntryOf(revivedClientId).Revived++;
+            EntryOf(reviverClientId).Revives++;
         }
 
         private static bool IsInCall(ulong clientId)

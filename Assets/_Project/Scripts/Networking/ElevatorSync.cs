@@ -324,6 +324,9 @@ namespace FactoryEscape.Networking
                         Mimicked = stats.Mimicked,
                         Chased = stats.Chased,
                         DiedInCall = stats.DiedInCall,
+                        Revived = stats.Revived,
+                        Revives = stats.Revives,
+                        Deaths = stats.Deaths,
                     }
                 );
             }

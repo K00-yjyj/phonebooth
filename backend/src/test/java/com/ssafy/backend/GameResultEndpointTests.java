@@ -127,7 +127,9 @@ class GameResultEndpointTests {
     void playerStatsAreShownInMatchDetailAndProfile() throws Exception {
         String stats =
                 ",\"missionsDone\":2,\"hits\":1,\"survivalSeconds\":250,\"distance\":420,"
-                        + "\"callSeconds\":35}";
+                        + "\"callSeconds\":35,\"mimicked\":3,\"chased\":2,\"diedInCall\":true,"
+                        + "\"revived\":1,\"revives\":0,\"deaths\":1,"
+                        + "\"titles\":[\"WalkingSandbag\",\"Marathoner\"]}";
         String withStats = body("match-0007", "anypc", "봉민", false).replaceFirst("}$", stats);
         mockMvc.perform(
                         post("/game/results")
@@ -144,10 +146,17 @@ class GameResultEndpointTests {
                 .andExpect(jsonPath("$.stages[0].members[0].stats.hits").value(1))
                 .andExpect(jsonPath("$.stages[0].members[0].stats.survivalSeconds").value(250))
                 .andExpect(jsonPath("$.stages[0].members[0].stats.distance").value(420))
-                .andExpect(jsonPath("$.stages[0].members[0].stats.callSeconds").value(35));
+                .andExpect(jsonPath("$.stages[0].members[0].stats.callSeconds").value(35))
+                .andExpect(jsonPath("$.stages[0].members[0].stats.chased").value(2))
+                .andExpect(jsonPath("$.stages[0].members[0].stats.diedInCall").value(true))
+                .andExpect(jsonPath("$.stages[0].members[0].stats.revived").value(1))
+                .andExpect(
+                        jsonPath("$.stages[0].members[0].stats.titles[0]").value("WalkingSandbag"))
+                .andExpect(jsonPath("$.stages[0].members[0].stats.titles[1]").value("Marathoner"));
         mockMvc.perform(get("/matches/match-0008"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.stages[0].members[0].stats.missionsDone").doesNotExist());
+                .andExpect(jsonPath("$.stages[0].members[0].stats.missionsDone").doesNotExist())
+                .andExpect(jsonPath("$.stages[0].members[0].stats.titles").isEmpty());
 
         String playerId =
                 jdbc.queryForObject(
@@ -159,7 +168,21 @@ class GameResultEndpointTests {
                 .andExpect(jsonPath("$.totals.hits").value(1))
                 .andExpect(jsonPath("$.totals.longestSurvival").value(250))
                 .andExpect(jsonPath("$.totals.distance").value(420))
-                .andExpect(jsonPath("$.totals.callSeconds").value(35));
+                .andExpect(jsonPath("$.totals.callSeconds").value(35))
+                .andExpect(jsonPath("$.totals.chased").value(2))
+                .andExpect(jsonPath("$.totals.diedInCall").value(1))
+                .andExpect(jsonPath("$.totals.revived").value(1))
+                .andExpect(jsonPath("$.titles[0].kind").value("Marathoner"))
+                .andExpect(jsonPath("$.titles[0].count").value(1))
+                .andExpect(jsonPath("$.titles[1].kind").value("WalkingSandbag"));
+    }
+
+    @Test
+    void malformedTitlesAreRejected() throws Exception {
+        String bad =
+                body("match-0010", "playerC", "봉민", false)
+                        .replaceFirst("}$", ",\"titles\":[\"bad kind!\"]}");
+        sendRaw(KEY, bad).andExpect(status().isBadRequest());
     }
 
     @Test

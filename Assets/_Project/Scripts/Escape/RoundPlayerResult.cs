@@ -23,6 +23,11 @@ namespace FactoryEscape.Escape
         public int Chased;
         public bool DiedInCall;
 
+        // 사이트 전적용(S15P31E107-462). 재세동기로 살아난 횟수, 다른 사람을 살린 횟수, 죽은 횟수.
+        public int Revived;
+        public int Revives;
+        public int Deaths;
+
         public void NetworkSerialize<T>(BufferSerializer<T> serializer)
             where T : IReaderWriter
         {
@@ -36,6 +41,9 @@ namespace FactoryEscape.Escape
             serializer.SerializeValue(ref Mimicked);
             serializer.SerializeValue(ref Chased);
             serializer.SerializeValue(ref DiedInCall);
+            serializer.SerializeValue(ref Revived);
+            serializer.SerializeValue(ref Revives);
+            serializer.SerializeValue(ref Deaths);
         }
     }
 }

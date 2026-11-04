@@ -9,6 +9,7 @@ import {
   outcomeLabels,
   siteApi,
   stageResult,
+  titleLabel,
   type StageRecord,
 } from '../lib/site';
 
@@ -118,6 +119,18 @@ function StageSection({ stage }: { stage: StageRecord }) {
                 {formatPlayerStats(member.stats) && (
                   <p className="text-fog mt-1 truncate text-xs">
                     {formatPlayerStats(member.stats)}
+                  </p>
+                )}
+                {member.stats && member.stats.titles.length > 0 && (
+                  <p className="mt-1 flex flex-wrap gap-1">
+                    {member.stats.titles.map((kind) => (
+                      <span
+                        key={kind}
+                        className="border-ember/40 text-ember-light rounded border px-1.5 py-0.5 text-[10px]"
+                      >
+                        {titleLabel(kind)}
+                      </span>
+                    ))}
                   </p>
                 )}
               </td>

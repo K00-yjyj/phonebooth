@@ -45,13 +45,35 @@ export type GameSummary = {
   version: string | null;
 };
 // 한 사람의 한 단계 기록. 1.0.7까지의 기록은 모두 null이다. distance는 m, 시간은 초.
+// 칭호·부활·추격(S15P31E107-462)은 그 전 기록이면 null·빈 배열이다.
 export type PlayerStats = {
   missionsDone: number | null;
   hits: number | null;
   survivalSeconds: number | null;
   distance: number | null;
   callSeconds: number | null;
+  mimicked: number | null;
+  chased: number | null;
+  diedInCall: boolean | null;
+  revived: number | null;
+  revives: number | null;
+  deaths: number | null;
+  titles: string[];
 };
+
+// 단계 결과 칭호(게임 RoundTitleKind)의 한국어 이름. 모르는 종류는 이름을 그대로 보여 준다.
+export const titleNames: Record<string, string> = {
+  EmployeeOfTheMonth: '이달의 우수사원',
+  SalaryThief: '월급 루팡',
+  WalkingSandbag: '걸어 다니는 샌드백',
+  MonstersFavorite: '최애의 아이',
+  DiedInMeeting: '회의 중 사망',
+  Marathoner: '마라토너',
+  LastSurvivor: '최후의 생존자',
+};
+export function titleLabel(kind: string) {
+  return titleNames[kind] ?? kind;
+}
 // playerId가 null이면 게스트다(개인 전적 없음).
 export type MatchMember = {
   playerId: string | null;
@@ -101,10 +123,17 @@ export type PlayerProfile = {
     longestSurvival: number | null;
     distance: number | null;
     callSeconds: number | null;
+    mimicked: number | null;
+    chased: number | null;
+    diedInCall: number | null;
+    revived: number | null;
+    revives: number | null;
   } | null;
   stages: { stage: number; plays: number; escapes: number; fastest: number | null }[];
   recentGames: { game: GameSummary; stage: number | null; outcome: MatchOutcome }[];
   teammates: { playerId: string; nickname: string | null; games: number }[];
+  // 받은 칭호 종류와 횟수, 많이 받은 순.
+  titles: { kind: string; count: number }[];
 };
 export type NoticeInput = { type: NoticeType; title: string; content: string };
 
@@ -297,7 +326,12 @@ export function formatPlayerStats(stats: PlayerStats | null) {
     `생존 ${formatDuration(stats.survivalSeconds)}`,
     formatDistance(stats.distance),
     `통화 ${formatDuration(stats.callSeconds)}`,
-  ].join(' · ');
+    stats.chased !== null && `추격 ${stats.chased}`,
+    stats.revived !== null && stats.revived > 0 && `부활 ${stats.revived}`,
+    stats.revives !== null && stats.revives > 0 && `살림 ${stats.revives}`,
+  ]
+    .filter((part): part is string => typeof part === 'string')
+    .join(' · ');
 }
 
 export function formatDate(value: string) {

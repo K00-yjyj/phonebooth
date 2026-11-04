@@ -31,6 +31,10 @@
 | `Marathoner` | 마라토너 | 이동 거리 1위 | m |
 | `LastSurvivor` | 최후의 생존자 | 생존 시간 1위 | 초 |
 
+## 사이트 전적 (S15P31E107-462)
+
+각 피어가 결과를 올릴 때 자기 칭호 종류 이름 배열 `titles`를 함께 보낸다(`GameResultReporter`, 결과 화면과 같은 `RoundTitles.Compute`). 백엔드는 `game_results.titles`에 쉼표로 저장하고 게임 상세의 `stats.titles`, 개인 전적의 `titles [{ kind, count }]`(많이 받은 순)로 돌려준다. 사이트는 종류 이름을 한국어 칭호로 바꿔 보여 준다(`frontend/src/lib/site.ts`의 `titleNames`). 칭호를 새로 추가하면 그 표에도 이름을 넣는다.
+
 ## 결과 화면 연결 (S15P31E107-400)
 
 - Frontend 한영 표의 `roundTitle<Kind>`·`roundTitle<Kind>Rule` 14개 키를 사용한다.
