@@ -345,3 +345,7 @@ E 확대 중에만 TelephoneDisplayView의 1400×850 가로 지도와 로컬 카
 
 
 - 2026-11-04 방장 시작 강조(S15P31E107-400): 전원 READY 시 시작 글자와 기존 빨간 강조 밑줄은 같은 표면 그룹에서 1.3초 주기·alpha 0.12~1로 깜빡인다. 호버 시 밝게 유지하고 READY 취소·미준비 입장 시 중단한다. 시작 권한·RPC·참가자 대기 문구는 유지한다. 검증 자료는 제품 Assets 밖 `outputs/dossier-host-start-emphasis-400/`에 둔다.
+
+## 부재중 전화 표시 (S15P31E107-461)
+
+`TelephoneBooth.MissedFrom`·`HasMissedCall`은 서버가 정해 모든 피어에 동기화된다. PDA·전화기 지도는 `PdaBoothMarker.Missed`(부재중 부스)·`CalledMe`(내가 든 부스로 걸었던 부스)로 색만 바꾸고 별도 판정을 두지 않는다. 안내 키 `interactionBoothMissed`는 `Frontend` 테이블의 한영 두 줄 형식(동작 이름 + "지도 자동 등록·동기화")을 따른다.

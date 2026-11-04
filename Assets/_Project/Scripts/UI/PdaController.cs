@@ -418,6 +418,8 @@ namespace FactoryEscape.UI
                             State = booth.State,
                             RoomId = room.Id,
                             Mine = booth == _held,
+                            Missed = booth.HasMissedCall,
+                            CalledMe = _held != null && _held.MissedFrom == booth,
                         }
                     );
                 }

@@ -1383,6 +1383,10 @@ MonoBehaviour:
     m_Key: tutorialCorpseNeedsDefibrillator
     m_Metadata:
       m_Items: []
+  - m_Id: 6796982407110656
+    m_Key: interactionBoothMissed
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -75,6 +75,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-405 괴물이 순찰 중 확률 0.3·쿨다운 30초로 무작위 플레이어의 최근 발화를 괴물 위치에서 재생(`MonsterVoiceMimic`, `MimicVoiceMemory`, `ProximityVoice` 기록 2줄은 성웅 님 영역), 게임에서는 모델 흉내 가지 끔
 - S15P31E107-410 웅크린 플레이어는 괴물이 0.9 m를 보고 머리·몸 두 지점 중 하나라도 보이면 본 것으로 판정(낮은 엄폐물 뒤 숨기 가능, `MonsterVision`·`MonsterTarget.IsCrouching`, `FirstPersonPlayerController` 1줄은 윤지 님 영역)
 - S15P31E107-413 게임 결과를 사이트 탈출 랭킹에 반영(백엔드 `POST /game/results`·`game_results`, 게임 `GameResultReporter`, `ElevatorSync` 판 ID 전달은 성웅 님 영역)
+- S15P31E107-461 받지 못한 전화를 부스 램프·지도·E 안내에 부재중으로 표시(`TelephoneBooth.MissedFrom`, `PdaBoothMarker.Missed`·`CalledMe`, 한영 키 `interactionBoothMissed`; 전화·PDA는 유정 님 영역, 사전 공유)
 - S15P31E107-415 랭킹 결과 조작 방지(게임 키 `X-Game-Key`, 미션 목표 미달·60초 미만 탈출 거절, 같은 플레이어 30초 간격, 웹 Nginx IP당 분당 10회)
 - S15P31E107-420 게임 ID 없는 1.0.6 기록의 이어진 단계를 플레이어·시간으로 추정해 한 게임으로 묶음(`LegacyRunLinker`)
 - S15P31E107-419 랭킹 최고 도달 단계 순(`player_stats.best_stage`), 전적을 랭킹 탭으로 옮기고 이어진 단계를 한 게임으로 묶음(`RoundContinuation.RunId`, `ElevatorSync` 결과 RPC는 성웅 님 영역)

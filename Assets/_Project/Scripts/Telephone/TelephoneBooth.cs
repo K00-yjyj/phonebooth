@@ -104,6 +104,11 @@ namespace FactoryEscape.Telephone
         private readonly NetworkVariable<NetworkObjectReference> _peer =
             new NetworkVariable<NetworkObjectReference>();
 
+        // 받지 못한 마지막 전화를 건 부스. 이 부스에서 걸거나 통화가 연결되거나 새 벨이 오면 지운다.
+        // 수화기만 드는 건 지우지 않아서 지도에서 걸어온 부스를 보고 바로 다시 걸 수 있다.
+        private readonly NetworkVariable<NetworkObjectReference> _missedFrom =
+            new NetworkVariable<NetworkObjectReference>();
+
         private MaterialPropertyBlock _lampBlock;
         private float _ringStartedAt;
         private float _nextRingNoise;
@@ -123,6 +128,11 @@ namespace FactoryEscape.Telephone
 
         public TelephoneBooth Peer =>
             _peer.Value.TryGet(out var peer) ? peer.GetComponent<TelephoneBooth>() : null;
+
+        public TelephoneBooth MissedFrom =>
+            _missedFrom.Value.TryGet(out var caller) ? caller.GetComponent<TelephoneBooth>() : null;
+
+        public bool HasMissedCall => MissedFrom != null;
 
         public override void OnNetworkSpawn()
         {
@@ -188,9 +198,11 @@ namespace FactoryEscape.Telephone
                 {
                     return new("interactionBoothHangUp");
                 }
-                return new(
-                    State == BoothState.Ringing ? "interactionBoothAnswer" : "interactionBoothSync"
-                );
+                if (State == BoothState.Ringing)
+                {
+                    return new("interactionBoothAnswer");
+                }
+                return new(HasMissedCall ? "interactionBoothMissed" : "interactionBoothSync");
             }
         }
 
@@ -312,6 +324,8 @@ namespace FactoryEscape.Telephone
 
             _peer.Value = target.NetworkObject;
             target._peer.Value = NetworkObject;
+            _missedFrom.Value = default;
+            target._missedFrom.Value = default;
             _state.Value = BoothState.Dialing;
             target._state.Value = BoothState.Ringing;
             target._ringStartedAt = Time.time;
@@ -373,6 +387,7 @@ namespace FactoryEscape.Telephone
                 return;
             }
 
+            _missedFrom.Value = default;
             _state.Value = BoothState.InCall;
             caller._state.Value = BoothState.InCall;
             VoiceChannelState.Instance?.StartCall(caller._holder.Value, _holder.Value);
@@ -392,6 +407,12 @@ namespace FactoryEscape.Telephone
                 && (_state.Value == BoothState.InCall || _state.Value == BoothState.Dialing)
             )
             {
+                // 벨이 울리는 중에 끊으면 받는 쪽에 부재중으로 남긴다.
+                if (peer._state.Value == BoothState.Ringing)
+                {
+                    peer._missedFrom.Value = NetworkObject;
+                }
+
                 peer._peer.Value = default;
                 peer._state.Value =
                     peer._holder.Value != NoClient ? BoothState.OffHook : BoothState.Idle;
@@ -408,6 +429,7 @@ namespace FactoryEscape.Telephone
             var caller = Peer;
             if (caller != null)
             {
+                _missedFrom.Value = caller.NetworkObject;
                 caller._peer.Value = default;
                 caller._state.Value = BoothState.OffHook;
             }
@@ -464,6 +486,15 @@ namespace FactoryEscape.Telephone
             else if (!unpowered && state == BoothState.InCall)
             {
                 lamp = _callColor;
+            }
+            else if (
+                !unpowered
+                && HasMissedCall
+                && (state == BoothState.Idle || state == BoothState.OffHook)
+            )
+            {
+                // 벨(0.5초)보다 느린 깜빡임. 멀리서도 받지 못한 전화가 있었다는 걸 알린다.
+                lamp = Mathf.Repeat(Time.time, 1.5f) < 0.75f ? _ringColor : _idleColor;
             }
 
             _lamp.GetPropertyBlock(_lampBlock);
