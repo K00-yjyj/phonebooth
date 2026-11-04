@@ -3,6 +3,7 @@ import { useApi } from '../hooks/useApi';
 import {
   formatDateTime,
   formatDuration,
+  formatVersion,
   pageIndex,
   siteApi,
   stageResult,
@@ -65,6 +66,7 @@ function GameRow({ game }: { game: GameSummary }) {
           </span>
           <span className="text-fog mt-1 block text-xs">
             {game.players}인 · {game.stages}단계 진행 · 마지막 단계 탈출 {game.escaped}명
+            {game.version !== null && ` · ${formatVersion(game.version)}`}
           </span>
         </span>
         <span className="text-fog shrink-0 text-right text-xs tabular-nums">
