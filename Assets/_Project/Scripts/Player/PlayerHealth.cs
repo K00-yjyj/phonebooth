@@ -16,10 +16,6 @@ namespace FactoryEscape.Player
         private const float DragDistance = 1.375f;
         private const ulong NoDragger = ulong.MaxValue;
 
-        // 근거리 음성(ProximityVoiceOutput)과 같은 층간 감쇠와 먹먹함.
-        private const float OtherFloorVolume = 0.35f;
-        private const float OtherFloorHighCutHz = 1000f;
-
         // 재세동기를 시체에 대고 E를 누르고 있어야 하는 시간과, 서버가 허용하는 거리(지연·끌기 여유 포함).
         private const float ReviveHoldSeconds = 2f;
         private const float MaxReviveDistance = 3.5f;
@@ -49,7 +45,6 @@ namespace FactoryEscape.Player
         private FirstPersonPlayerController _reviver;
         private AudioSource _reviveAudio;
         private AudioSource _worldAudio;
-        private AudioLowPassFilter _worldMuffle;
 
         public event Action Changed;
         public event Action Recovered;
@@ -356,8 +351,7 @@ namespace FactoryEscape.Player
         }
 
         // AudioSource.PlayClipAtPoint는 Unity 기본(로그 감쇠, 500 m)이라 층 너머·맵 끝까지 들린다.
-        // 다른 플레이어 소리(PlayerSfx)처럼 18 m 선형 감쇠로 내고, Unity 3D 소리는 바닥을 막지 않으므로
-        // 듣는 사람과 층이 다르면 근거리 음성처럼 층마다 OtherFloorVolume배로 줄이고 먹먹하게 한다.
+        // 다른 플레이어 소리(PlayerSfx)처럼 18 m 선형 감쇠로 내고, 다른 층이면 OtherFloorMuffle로 줄이고 먹먹하게 한다.
         private void PlayWorldSound(AudioClip clip, Vector3 position)
         {
             if (_worldAudio == null)
@@ -369,26 +363,11 @@ namespace FactoryEscape.Player
                 _worldAudio.rolloffMode = AudioRolloffMode.Linear;
                 _worldAudio.minDistance = 1f;
                 _worldAudio.maxDistance = 18f;
-                _worldMuffle = _worldAudio.gameObject.AddComponent<AudioLowPassFilter>();
-                _worldMuffle.cutoffFrequency = OtherFloorHighCutHz;
-            }
-
-            int floorGap = 0;
-            var listener = ActiveAudioListener.Find();
-            if (_monsterSettings != null && listener != null)
-            {
-                floorGap = Mathf.Abs(
-                    _monsterSettings.FloorOf(position)
-                        - _monsterSettings.FloorOf(listener.transform.position)
-                );
+                _worldAudio.gameObject.AddComponent<OtherFloorMuffle>().Setup(_monsterSettings);
             }
 
             _worldAudio.transform.position = position;
-            _worldMuffle.enabled = floorGap > 0;
-            _worldAudio.PlayOneShot(
-                clip,
-                GameSettings.Current.EffectsVolume * Mathf.Pow(OtherFloorVolume, floorGap)
-            );
+            _worldAudio.PlayOneShot(clip, GameSettings.Current.EffectsVolume);
         }
 
         // 누르는 사람 화면에서만 시체 자리에서 재생한다. 중간에 손을 떼면 멈춘다.

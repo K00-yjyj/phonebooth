@@ -56,6 +56,11 @@ namespace FactoryEscape.Monster
             _level = _idleVolume;
             _lastFootstepPosition = transform.position;
             _footsteps = CreateFootstepSource();
+            _footsteps.gameObject.AddComponent<OtherFloorMuffle>().Setup(_brain.Settings);
+            if (_breath != null)
+            {
+                _breath.gameObject.AddComponent<OtherFloorMuffle>().Setup(_brain.Settings);
+            }
         }
 
         private void OnEnable()

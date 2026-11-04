@@ -39,6 +39,10 @@ namespace FactoryEscape.Audio
         private const float RunVolume = 0.95f;
         private const float RemoteSprintSpeed = 4f;
 
+        // 다른 층에서 나는 소리를 먹먹하게 할 때 층 높이 기준(OtherFloorMuffle).
+        [SerializeField]
+        private MonsterSettings _monsterSettings;
+
         [Header("Player State")]
         [SerializeField]
         private AudioClip _deathClip;
@@ -123,6 +127,10 @@ namespace FactoryEscape.Audio
             _localSource = CreateSource("PlayerSfxLocal", 0f);
             _breathingSource = CreateSource("PlayerSfxBreathing", 1f);
             _breathingVolume = _breathingSource.GetComponent<AudioVolumeBinding>();
+            foreach (var source in new[] { _worldSource, _footstepSource, _breathingSource })
+            {
+                source.gameObject.AddComponent<OtherFloorMuffle>().Setup(_monsterSettings);
+            }
         }
 
         private void OnEnable()
