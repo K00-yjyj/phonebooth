@@ -110,7 +110,7 @@ namespace FactoryEscape.Player
         {
             if (!_player.CanEmote)
             {
-                CloseWheel(false);
+                CloseWheel(!FirstPersonPlayerController.InputBlocked);
                 if (IsPlaying)
                 {
                     Choose(None);
