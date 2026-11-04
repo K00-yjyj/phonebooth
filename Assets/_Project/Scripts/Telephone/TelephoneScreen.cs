@@ -347,6 +347,8 @@ namespace FactoryEscape.Telephone
                         State = booth.State,
                         RoomId = room.Id,
                         Mine = booth == _booth,
+                        Missed = booth.HasMissedCall,
+                        CalledMe = _booth.MissedFrom == booth,
                     }
                 );
                 _markerBooths.Add(booth);

@@ -13,6 +13,12 @@ namespace FactoryEscape.UI
 
         // 내가 수화기를 든 부스.
         public bool Mine;
+
+        // 받지 못한 전화가 남아 있는 부스.
+        public bool Missed;
+
+        // 내가 수화기를 든 부스로 전화를 걸었다가 못 받은 부스. 클릭하면 바로 다시 건다.
+        public bool CalledMe;
     }
 
     public readonly struct PdaMapMarkerPlacement
@@ -495,7 +501,12 @@ namespace FactoryEscape.UI
                 var placement = _boothPlacements[index];
                 Vector2 center = placement.Position;
                 // 걸 수 있는 부스는 주황, 누가 쓰거나 통화 중이면 빨강, 내가 든 부스는 노랑.
+                // 부재중 부스는 벨보다 느리게 깜빡이고, 내 부스로 걸었던 부스는 빨강·노랑으로 강조한다.
                 Color tint = booth.State == BoothState.Idle ? _orange : _red;
+                if (booth.Missed && booth.State == BoothState.Idle)
+                {
+                    tint = Color.Lerp(_orange, _red, Mathf.PingPong(Time.unscaledTime, 1f));
+                }
                 if (booth.Mine)
                 {
                     tint = _amber;
@@ -503,6 +514,10 @@ namespace FactoryEscape.UI
                 if (booth.State == BoothState.Ringing)
                 {
                     tint = Color.Lerp(_red, _amber, Mathf.PingPong(Time.unscaledTime * 3f, 1f));
+                }
+                if (booth.CalledMe)
+                {
+                    tint = Color.Lerp(_red, _amber, Mathf.PingPong(Time.unscaledTime * 2f, 1f));
                 }
 
                 int firstVertex = mesh.currentVertCount;

@@ -1564,6 +1564,12 @@ MonoBehaviour:
     m_Localized: NEEDS A DEFIBRILLATOR
     m_Metadata:
       m_Items: []
+  - m_Id: 6796982407110656
+    m_Localized: 'CHECK MISSED CALL
+
+      AUTO REGISTER / SYNC MAP'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
