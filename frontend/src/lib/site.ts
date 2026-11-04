@@ -19,6 +19,32 @@ export type RankingRow = {
   deaths: number;
   seconds: number;
 };
+// 랭킹 표 정렬(S15P31E107-468). 순위는 정렬과 무관하게 랭킹 기준이다.
+export const rankingSorts = [
+  'rank',
+  'bestStage',
+  'escapes',
+  'escapeRate',
+  'deaths',
+  'matches',
+  'seconds',
+] as const;
+export type RankingSort = (typeof rankingSorts)[number];
+export type SortOrder = 'asc' | 'desc';
+export type RankingOrdering = { sort: RankingSort; order: SortOrder };
+export const defaultRankingOrdering: RankingOrdering = { sort: 'rank', order: 'asc' };
+
+// URL의 sort·order를 읽는다. 모르는 값이면 기본(순위 오름차순).
+export function rankingOrdering(params: URLSearchParams): RankingOrdering {
+  const sort = params.get('sort');
+  const order = params.get('order');
+  if (!sort || !(rankingSorts as readonly string[]).includes(sort)) return defaultRankingOrdering;
+  return {
+    sort: sort as RankingSort,
+    order: order === 'asc' ? 'asc' : order === 'desc' ? 'desc' : sort === 'rank' ? 'asc' : 'desc',
+  };
+}
+
 export type PageResult<T> = {
   items: T[];
   page: number;
@@ -180,7 +206,10 @@ export const siteApi = {
   notices: (page: number, type?: NoticeType) =>
     api.get<PageResult<Notice>>(`/notices?page=${page}&size=10${type ? `&type=${type}` : ''}`),
   notice: (id: string) => api.get<NoticeDetail>(`/notices/${encodeURIComponent(id)}`),
-  rankings: (page: number) => api.get<PageResult<RankingRow>>(`/rankings?page=${page}&size=20`),
+  rankings: (page: number, ordering: RankingOrdering = defaultRankingOrdering) =>
+    api.get<PageResult<RankingRow>>(
+      `/rankings?page=${page}&size=20&sort=${ordering.sort}&order=${ordering.order}`,
+    ),
   games: (page: number) => api.get<PageResult<GameSummary>>(`/matches?page=${page}&size=20`),
   game: (id: string) => api.get<GameDetail>(`/matches/${encodeURIComponent(id)}`),
   player: (id: string) => api.get<PlayerProfile>(`/players/${encodeURIComponent(id)}`),

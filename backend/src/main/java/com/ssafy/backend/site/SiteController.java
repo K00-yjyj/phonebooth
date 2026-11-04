@@ -90,12 +90,22 @@ public class SiteController {
         }
     }
 
+    // sort는 rank·bestStage·escapes·escapeRate·deaths·matches·seconds, order는
+    // asc·desc(S15P31E107-468).
     @GetMapping("/rankings")
     public PageResponse<RankingEntry> rankings(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "rank") String sort,
+            @RequestParam(defaultValue = "asc") String order) {
         validatePage(page, size);
-        return repository.rankings(page, size);
+        if (!SiteRepository.isRankingSort(sort)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "정렬 기준이 올바르지 않습니다.");
+        }
+        if (!order.equals("asc") && !order.equals("desc")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "정렬 방향은 asc 또는 desc여야 합니다.");
+        }
+        return repository.rankings(page, size, sort, order.equals("asc"));
     }
 
     private static void validateNotice(NoticeRequest request) {

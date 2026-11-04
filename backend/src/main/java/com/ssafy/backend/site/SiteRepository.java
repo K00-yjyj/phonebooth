@@ -2,6 +2,7 @@ package com.ssafy.backend.site;
 
 import java.sql.PreparedStatement;
 import java.time.OffsetDateTime;
+import java.util.Map;
 import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -62,7 +63,34 @@ public class SiteRepository {
                 .findFirst();
     }
 
+    // 랭킹 표 정렬 기준(S15P31E107-468). 키는 API의 sort 값, 값은 SELECT 결과를 기준으로 한 ORDER BY 식이다.
+    // 순위(position)는 정렬과 상관없이 최고 단계·탈출 횟수로 매긴다.
+    private static final Map<String, String> RANKING_SORTS =
+            Map.of(
+                    "rank", "position",
+                    "bestStage", "ps.best_stage",
+                    "escapes", "ps.escapes",
+                    "escapeRate",
+                            "CASE WHEN ps.matches > 0 THEN ps.escapes * 1.0 / ps.matches ELSE 0 END",
+                    "deaths", "COALESCE(gr.deaths, 0)",
+                    "matches", "ps.matches",
+                    "seconds", "COALESCE(gr.seconds, 0)");
+
+    public static boolean isRankingSort(String sort) {
+        return RANKING_SORTS.containsKey(sort);
+    }
+
     public PageResponse<RankingEntry> rankings(int page, int size) {
+        return rankings(page, size, "rank", true);
+    }
+
+    // ascending이 거짓이면 내림차순. 같은 값끼리는 랭킹 순서(최고 단계·탈출·플레이어 ID)로 고정한다.
+    public PageResponse<RankingEntry> rankings(int page, int size, String sort, boolean ascending) {
+        String expression = RANKING_SORTS.get(sort);
+        if (expression == null) {
+            throw new IllegalArgumentException("unknown ranking sort: " + sort);
+        }
+        String direction = ascending ? "ASC" : "DESC";
         long count =
                 jdbc.queryForObject(
                         "SELECT COUNT(*) FROM player_stats WHERE matches > 0 AND user_id IS NOT NULL",
@@ -77,7 +105,11 @@ public class SiteRepository {
                                 + " SUM(COALESCE(seconds, 0)) AS seconds FROM game_results"
                                 + " GROUP BY player_id) gr ON gr.player_id = ps.player_id"
                                 + " WHERE ps.matches > 0 AND ps.user_id IS NOT NULL"
-                                + " ORDER BY ps.best_stage DESC, ps.escapes DESC, ps.player_id"
+                                + " ORDER BY "
+                                + expression
+                                + " "
+                                + direction
+                                + ", ps.best_stage DESC, ps.escapes DESC, ps.player_id"
                                 + " LIMIT ? OFFSET ?",
                         (row, index) ->
                                 new RankingEntry(
