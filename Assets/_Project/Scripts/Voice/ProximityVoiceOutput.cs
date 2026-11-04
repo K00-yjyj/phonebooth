@@ -45,7 +45,7 @@ namespace FactoryEscape.Voice
         private const float PhoneHighCutHz = 3400f;
 
         // 벽·닫힌 문·바닥 너머 먹먹한 소리. 말소리 윤곽만 남기고 단어는 잘 안 들리게 1 kHz 위를 자른다.
-        private const float MuffledHighCutHz = 1000f;
+        public const float MuffledHighCutHz = 1000f;
 
         // 먹먹한 소리는 거리 감쇠와 별도로 이만큼(약 -10 dB) 줄인다. 거리만으로는 벽 너머 3 m가 -0.6 dB라 그대로 들렸다.
         // 열린 문으로 돌아가는 길이 더 크게 들리면 그쪽을 고르므로 문이 열려 있으면 줄지 않는다.
@@ -71,21 +71,46 @@ namespace FactoryEscape.Voice
             _stream.PitchMaxCorrection = MaxPitchCorrection;
             _stream.PitchDeadZoneSec = PitchDeadZoneSeconds;
             _source = _stream.UnityAudioSource;
-            // 거리 감쇠는 소리 길로 직접 계산하므로 Unity 감쇠는 끄고 방향만 3D로 쓴다.
-            _source.rolloffMode = AudioRolloffMode.Custom;
-            _source.SetCustomCurve(
-                AudioSourceCurveType.CustomRolloff,
-                AnimationCurve.Constant(0f, 1f, 1f)
-            );
-            _source.maxDistance = 500f;
-
-            // 캐릭터를 따라 순간이동해도 음 높이가 변하지 않게 한다.
-            _source.dopplerLevel = 0f;
+            ConfigureSpatialSource(_source);
 
             _phoneLowCut = gameObject.AddComponent<AudioHighPassFilter>();
             _phoneLowCut.cutoffFrequency = PhoneLowCutHz;
             _highCut = gameObject.AddComponent<AudioLowPassFilter>();
             SetFilters(false, false);
+        }
+
+        // 괴물 흉내(MonsterVoiceMimic)도 근거리 음성과 같은 규칙으로 들리게 이 두 함수를 쓴다.
+        // 거리 감쇠는 소리 길로 직접 계산하므로 Unity 감쇠는 끄고 방향만 3D로 쓴다.
+        public static void ConfigureSpatialSource(AudioSource source)
+        {
+            source.rolloffMode = AudioRolloffMode.Custom;
+            source.SetCustomCurve(
+                AudioSourceCurveType.CustomRolloff,
+                AnimationCurve.Constant(0f, 1f, 1f)
+            );
+            source.maxDistance = 500f;
+
+            // 캐릭터를 따라 순간이동해도 음 높이가 변하지 않게 한다.
+            source.dopplerLevel = 0f;
+        }
+
+        // speaker(발 위치)에서 listener까지 소리 길을 따라 들리는 크기(0~1, 설정 음량 제외)와 소리가 들려오는 입 위치를 정한다.
+        // muffled이면 벽·닫힌 문·바닥 너머라 MuffledHighCutHz 위를 잘라야 한다.
+        public static float ProximityVolume(
+            Vector3 speaker,
+            Vector3 listener,
+            MonsterSettings monsterSettings,
+            out Vector3 apparentMouth,
+            out bool muffled
+        )
+        {
+            int floorGap = Mathf.Abs(
+                monsterSettings.FloorOf(speaker) - monsterSettings.FloorOf(listener)
+            );
+            var path = TracePath(speaker, listener, floorGap);
+            apparentMouth = path.ApparentPosition + Vector3.up * MouthHeight;
+            muffled = path.Muffled;
+            return PathVolume(path);
         }
 
         private void LateUpdate()
@@ -148,15 +173,17 @@ namespace FactoryEscape.Voice
                 return;
             }
 
-            int floorGap = Mathf.Abs(
-                _monsterSettings.FloorOf(_speaker.position)
-                    - _monsterSettings.FloorOf(listener.transform.position)
+            float pathVolume = ProximityVolume(
+                _speaker.position,
+                listener.transform.position,
+                _monsterSettings,
+                out var mouth,
+                out bool muffled
             );
-            var path = TracePath(_speaker.position, listener.transform.position, floorGap);
-            transform.position = path.ApparentPosition + Vector3.up * MouthHeight;
-            SetFilters(false, path.Muffled);
+            transform.position = mouth;
+            SetFilters(false, muffled);
             _source.spatialBlend = 1f;
-            _source.volume = volume * PathVolume(path);
+            _source.volume = volume * pathVolume;
         }
 
         private static float PathVolume(SoundRoomGraph.SoundPath path)

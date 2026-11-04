@@ -472,12 +472,33 @@ namespace FactoryEscape.Voice
 
         // 마이크 목소리는 효과음보다 훨씬 작게 녹음되는데 AudioSource 음량은 1이 최대라, 받은 소리 자체를 키운다.
         // 플레이어별 볼륨(기본 0.5)을 여기서 곱해 기본은 5배, 최대 10배다(통화 상대는 PhoneGain배 더). 키운 뒤에 곱하면 눌린 소리가 작아지기만 하므로 먼저 곱한다.
-        // 키운 뒤 Threshold를 넘는 부분만 부드럽게 눌러 1을 넘지 않게 한다.
+        // 키운 뒤 BoostThreshold를 넘는 부분만 부드럽게 눌러 1을 넘지 않게 한다. 괴물 흉내도 같은 크기로 들리게 이 함수를 쓴다.
+        public static void BoostReceivedVoice(
+            float[] samples,
+            ulong speakerId,
+            float extraGain = 1f
+        )
+        {
+            float gain = BoostMaxGain * PlayerVoiceVolumes.Get(speakerId) * extraGain;
+            for (int i = 0; i < samples.Length; i++)
+            {
+                float boosted = samples[i] * gain;
+                float size = Mathf.Abs(boosted);
+                if (size > BoostThreshold)
+                {
+                    float over = (size - BoostThreshold) / (1f - BoostThreshold);
+                    size = BoostThreshold + (1f - BoostThreshold) * (float)System.Math.Tanh(over);
+                }
+
+                samples[i] = Mathf.Sign(boosted) * size;
+            }
+        }
+
+        private const float BoostMaxGain = 10f;
+        private const float BoostThreshold = 0.6f;
+
         private sealed class PlaybackBoost : IAudioFilter
         {
-            private const float MaxGain = 10f;
-            private const float Threshold = 0.6f;
-
             // 전화 음질 필터(300~3400 Hz)가 목소리 저음을 깎아 같은 배율이면 로비보다 작게 들린다. 통화 상대만 더 키운다.
             private const float PhoneGain = 2f;
 
@@ -493,7 +514,7 @@ namespace FactoryEscape.Voice
 
             public AudioFrame Run(AudioFrame input)
             {
-                float gain = MaxGain * PlayerVoiceVolumes.Get(SpeakerId);
+                float phoneGain = 1f;
                 var channels = VoiceChannelState.Instance;
                 var network = NetworkManager.Singleton;
                 if (
@@ -503,7 +524,7 @@ namespace FactoryEscape.Voice
                     && channels.AreInCall(network.LocalClientId, SpeakerId)
                 )
                 {
-                    gain *= PhoneGain;
+                    phoneGain = PhoneGain;
                 }
 
                 var samples = Utils.Bytes.BytesToFloats(input.samples);
@@ -526,19 +547,7 @@ namespace FactoryEscape.Voice
                 }
 
                 _owner.RecordVoiceLevel(SpeakerId, samples);
-                for (int i = 0; i < samples.Length; i++)
-                {
-                    float boosted = samples[i] * gain;
-                    float size = Mathf.Abs(boosted);
-                    if (size > Threshold)
-                    {
-                        float over = (size - Threshold) / (1f - Threshold);
-                        size = Threshold + (1f - Threshold) * (float)System.Math.Tanh(over);
-                    }
-
-                    samples[i] = Mathf.Sign(boosted) * size;
-                }
-
+                BoostReceivedVoice(samples, SpeakerId, phoneGain);
                 input.samples = Utils.Bytes.FloatsToBytes(samples);
                 return input;
             }
