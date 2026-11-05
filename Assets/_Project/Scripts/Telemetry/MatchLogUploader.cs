@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -12,6 +13,7 @@ namespace FactoryEscape.Telemetry
     public static class MatchLogUploader
     {
         private const int TimeoutSeconds = 30;
+        private static readonly TimeSpan _liveFileGrace = TimeSpan.FromMinutes(2);
 
         private static readonly Queue<string> _pending = new Queue<string>();
         private static bool _sending;
@@ -84,11 +86,20 @@ namespace FactoryEscape.Telemetry
                 return System.Array.Empty<string>();
             }
 
+            // 지금 기록 중인 파일은 건드리지 않는다. 판 중간에 압축하면 앞부분만 올라가고 뒷부분이 새 파일로 갈라진다.
+            // 같은 폴더를 쓰는 다른 프로세스(MPPM 클론·두 번째 에디터)가 기록 중일 수도 있어 최근에 쓰인 파일도 둔다(flush 5초).
+            DateTime stale = DateTime.UtcNow - _liveFileGrace;
             foreach (
                 string unfinished in Directory.GetFiles(folder, "*" + MatchLogFile.WritingExtension)
             )
             {
-                MatchLogFile.Compress(unfinished);
+                if (
+                    !MatchLogFile.IsActive(unfinished)
+                    && File.GetLastWriteTimeUtc(unfinished) < stale
+                )
+                {
+                    MatchLogFile.Compress(unfinished);
+                }
             }
 
             var finished = Directory

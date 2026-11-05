@@ -284,6 +284,10 @@ namespace FactoryEscape.Player
 
         public bool IsCrouching => IsSpawned ? _networkCrouching.Value : _localCrouching;
 
+        // 매치 로그용. 서버가 검증해 동기화한 시선 pitch(도)와 달리기 애니메이션 여부.
+        public float AimPitch => _networkAimPitch.Value;
+        public bool IsRunningSynced => _networkAnimation.Value == RunAnimation;
+
         public float CurrentStamina => IsSpawned ? _networkStamina.Value : _localStamina;
 
         // 탈진 페널티가 반영된 현재 최대치. 막대 비율은 원래 최대치 기준이라 깎인 만큼 끝까지 차지 않는다.
