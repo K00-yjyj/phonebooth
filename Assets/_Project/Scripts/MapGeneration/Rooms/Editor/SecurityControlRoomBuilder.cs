@@ -22,7 +22,8 @@ namespace FactoryEscape.EditorTools.Rooms
             "Assets/_Project/Prefabs/Rooms/OfficeKit/Rooms/ControlRoom_A.prefab";
         private const string OfficeOutputPrefabPath =
             "Assets/_Project/Prefabs/Rooms/OfficeKit/Rooms/SecurityControlRoom_A.prefab";
-        private const string OfficeCatalogPath = "Assets/_Project/Data/Rooms/RoomCatalog_Office.asset";
+        private const string OfficeCatalogPath =
+            "Assets/_Project/Data/Rooms/RoomCatalog_Office.asset";
         private const string TestScenePath =
             "Assets/_Project/Scenes/Sandbox/SecurityControlRoomTest.unity";
         private const string MaterialFolder = "Assets/_Project/Art/Materials/SecurityControlRoom";
@@ -41,7 +42,8 @@ namespace FactoryEscape.EditorTools.Rooms
             "Assets/ThirdParty/ScifiOfficeLite/Prefabs/Chairs and Stools/Office Chair.prefab";
         private const string ServerRackPath =
             "Assets/ThirdParty/ScifiOfficeLite/Prefabs/Tech Accessories/Server Rack.prefab";
-        private const string PcPath = "Assets/ThirdParty/ScifiOfficeLite/Prefabs/Tech Accessories/PC 2.prefab";
+        private const string PcPath =
+            "Assets/ThirdParty/ScifiOfficeLite/Prefabs/Tech Accessories/PC 2.prefab";
         private const string PhonePath =
             "Assets/ThirdParty/OfficeAndPoliceStation/Prefabs/Props/Phone.prefab";
         private const string KeyboardPath =
@@ -399,8 +401,10 @@ namespace FactoryEscape.EditorTools.Rooms
 
                 if (office)
                 {
-                    const float officeCeiling = 4f;
-                    foreach (var groupName in new[] { "CCTV", "ControlDesk", "Electronics", "Lighting" })
+                    const float OfficeCeiling = 4f;
+                    foreach (
+                        var groupName in new[] { "CCTV", "ControlDesk", "Electronics", "Lighting" }
+                    )
                     {
                         var group = root.transform.Find(groupName);
                         if (group == null)
@@ -411,7 +415,7 @@ namespace FactoryEscape.EditorTools.Rooms
                         foreach (var renderer in group.GetComponentsInChildren<Renderer>(true))
                         {
                             Require(
-                                renderer.bounds.max.y <= officeCeiling,
+                                renderer.bounds.max.y <= OfficeCeiling,
                                 $"오피스 천장(4 m) 뚫음: {renderer.name} 꼭대기 {renderer.bounds.max.y:0.00} m",
                                 failures
                             );
@@ -530,17 +534,7 @@ namespace FactoryEscape.EditorTools.Rooms
                 ? new[] { liveA, liveB, liveA, liveB, liveB, liveA, staticNoise, liveB }
                 : new[] { liveA, liveB, liveA, liveB, staticNoise, off, broken, staticNoise };
             var states = office
-                ? new[]
-                {
-                    "LIVE_A",
-                    "LIVE_B",
-                    "LIVE_C",
-                    "LIVE_D",
-                    "IDLE",
-                    "IDLE",
-                    "STATIC",
-                    "IDLE",
-                }
+                ? new[] { "LIVE_A", "LIVE_B", "LIVE_C", "LIVE_D", "IDLE", "IDLE", "STATIC", "IDLE" }
                 : new[]
                 {
                     "LIVE_A",

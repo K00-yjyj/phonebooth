@@ -35,3 +35,4 @@
 - S15P31E107-500 발전기 톱니바퀴를 6개(필요 4개 + 여유분 2개) 놓고, 자리가 모자라면 간격을 단계적으로 풀어 다 놓기, 완료 뒤에도 여유분을 지우지 않기(성웅 님 영역 `GeneratorMission`, 준성 님 영역 튜토리얼 변형은 여유분 0)
 - S15P31E107-501 발전기가 없는 판에서 들고 온 톱니바퀴를 G로 버리면 칸 비우기, 완료된 발전기가 있으면 바닥에 다시 놓기(준성 님 영역 `ItemDrop`)
 - S15P31E107-502 오피스 맵용 보안 통제실(CCTV) 추가: `SecurityControlRoomBuilder` 오피스 메뉴로 `OfficeKit/ControlRoom_A` 바탕 밝은 사무실 테마 방 생성(천장 4 m에 맞춰 모니터 벽 72%), `RoomCatalog_Office`에 맵당 1개(준성 님 영역), 에셋 경로를 `Assets/ThirdParty/`로 수정
+- S15P31E107-506 보안실 생성기(`SecurityControlRoomBuilder`) 공용 lint 오류 수정(지역 상수 이름·100열 포맷, 동작 변경 없음)
