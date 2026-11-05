@@ -21,7 +21,7 @@ namespace FactoryEscape.MapGeneration.Rooms
         private const float RenderIntervalSeconds = 0.03f;
 
         // 벽 부착 자리 찾기. 높이는 방 바닥 기준이다.
-        private const float RayStartHeight = 1.2f;
+        private const float WallProbeHeight = 1.6f;
         private const float MinMountHeight = 2.2f;
         private const float CeilingGap = 0.35f;
         private const float LookHeight = 1.2f;
@@ -213,7 +213,18 @@ namespace FactoryEscape.MapGeneration.Rooms
         private Camera CreateFeedCamera(Transform room, int feedIndex)
         {
             var bounds = CalculateRoomBounds(room);
-            GetCameraPose(room, bounds, feedIndex, out var position, out var lookTarget);
+            GetCameraPose(
+                room,
+                bounds,
+                feedIndex,
+                out var position,
+                out var lookTarget,
+                out var placement
+            );
+            Debug.Log(
+                $"[SecurityRoomCCTV] {feedIndex + 1}번 카메라 {room.name}: {placement}",
+                this
+            );
 
             var rig = new GameObject($"SecurityCCTV_{feedIndex + 1:00}_{room.name}");
             // Keep the feed stable when a target room animates, such as the elevator shaft.
@@ -270,17 +281,28 @@ namespace FactoryEscape.MapGeneration.Rooms
             Bounds bounds,
             int feedIndex,
             out Vector3 position,
-            out Vector3 lookTarget
+            out Vector3 lookTarget,
+            out string placement
         )
         {
             if (MatchesGeneratedRoomName(room.name, "ElevatorShaft_A"))
             {
                 position = room.TransformPoint(new Vector3(3f, 1.9f, 1.4f));
                 lookTarget = room.TransformPoint(new Vector3(3f, 1.45f, 4.6f));
+                placement = "엘리베이터 고정 자리";
                 return;
             }
 
-            if (TryFindWallMount(room, bounds, feedIndex, out position, out lookTarget))
+            if (
+                TryFindWallMount(
+                    room,
+                    bounds,
+                    feedIndex,
+                    out position,
+                    out lookTarget,
+                    out placement
+                )
+            )
             {
                 return;
             }
@@ -307,21 +329,20 @@ namespace FactoryEscape.MapGeneration.Rooms
 
         // 실제 CCTV처럼 천장 바로 아래 벽에 붙인다. 방 중심에서 모서리 쪽(대각선)으로 먼저 쏘고,
         // 모두 실패하면 벽 정면 쪽으로 쏜다. 문 근처는 문틀과 환풍구(막힌 문 자리)에 겹치므로 피한다.
+        // 벽 충돌체가 천장까지 올라가지 않는 방이 있어 벽은 사람 키 높이에서 찾고, 높이는 그 뒤에 올린다.
         private static bool TryFindWallMount(
             Transform room,
             Bounds bounds,
             int feedIndex,
             out Vector3 position,
-            out Vector3 lookTarget
+            out Vector3 lookTarget,
+            out string placement
         )
         {
             Physics.SyncTransforms();
             float floorY = room.position.y;
-            var center = new Vector3(bounds.center.x, floorY + RayStartHeight, bounds.center.z);
-            float ceilingY = FindCeilingY(room, center, bounds.max.y);
-            float mountY = Mathf.Max(floorY + MinMountHeight, ceilingY - CeilingGap);
-            var origin = new Vector3(center.x, mountY, center.z);
-            lookTarget = new Vector3(center.x, floorY + LookHeight, center.z);
+            var origin = new Vector3(bounds.center.x, floorY + WallProbeHeight, bounds.center.z);
+            lookTarget = new Vector3(bounds.center.x, floorY + LookHeight, bounds.center.z);
 
             Vector3 right = Flatten(room.right);
             Vector3 forward = Flatten(room.forward);
@@ -334,20 +355,41 @@ namespace FactoryEscape.MapGeneration.Rooms
             };
             Vector3[] sides = { -forward, right, forward, -right };
             List<Vector3> doors = CollectDoorPositions(room);
+            var misses = new Dictionary<string, int>();
 
             foreach (Vector3[] directions in new[] { corners, sides })
             {
                 for (int step = 0; step < directions.Length; step++)
                 {
                     Vector3 direction = directions[(feedIndex + step) % directions.Length];
-                    if (TryHitWall(room, origin, direction, doors, out position))
+                    if (!TryHitWall(room, origin, direction, doors, out position, out string miss))
                     {
-                        return true;
+                        misses[miss] = misses.TryGetValue(miss, out int count) ? count + 1 : 1;
+                        continue;
                     }
+
+                    // 천장은 붙일 자리 바로 위에서 찾는다. 충돌체가 없으면 방 모델의 맨 위를 쓴다.
+                    var below = new Vector3(position.x, floorY + WallProbeHeight, position.z);
+                    float ceilingY = FindCeilingY(room, below, out bool hitCeiling);
+                    if (!hitCeiling)
+                    {
+                        ceilingY = bounds.max.y;
+                    }
+
+                    position.y = Mathf.Max(floorY + MinMountHeight, ceilingY - CeilingGap);
+                    placement =
+                        $"{(directions == corners ? "모서리" : "벽 정면")} 벽, "
+                        + $"천장 {ceilingY - floorY:0.0}m({(hitCeiling ? "충돌체" : "모델 높이")}), "
+                        + $"카메라 높이 {position.y - floorY:0.0}m";
+                    return true;
                 }
             }
 
             position = default;
+            placement =
+                "벽을 찾지 못해 기존 위치 사용 ("
+                + string.Join(", ", misses.Select(entry => $"{entry.Key} {entry.Value}"))
+                + ")";
             return false;
         }
 
@@ -356,7 +398,8 @@ namespace FactoryEscape.MapGeneration.Rooms
             Vector3 origin,
             Vector3 direction,
             List<Vector3> doors,
-            out Vector3 position
+            out Vector3 position,
+            out string miss
         )
         {
             position = default;
@@ -371,16 +414,20 @@ namespace FactoryEscape.MapGeneration.Rooms
                 )
             )
             {
+                miss = "맞은 것 없음";
                 return false;
             }
 
             // 문 구멍으로 빠져 옆 방 벽에 맞았거나, 방 한가운데 기둥·소품에 맞은 경우는 버린다.
-            if (
-                !hit.transform.IsChildOf(room)
-                || hit.distance < MinWallDistance
-                || Mathf.Abs(hit.normal.y) > MaxWallNormalY
-            )
+            if (!hit.transform.IsChildOf(room))
             {
+                miss = "옆 방";
+                return false;
+            }
+
+            if (hit.distance < MinWallDistance || Mathf.Abs(hit.normal.y) > MaxWallNormalY)
+            {
+                miss = "가까운 소품";
                 return false;
             }
 
@@ -390,16 +437,18 @@ namespace FactoryEscape.MapGeneration.Rooms
                 Vector2 offset = new Vector2(mount.x - door.x, mount.z - door.z);
                 if (offset.sqrMagnitude < DoorClearance * DoorClearance)
                 {
+                    miss = "문 근처";
                     return false;
                 }
             }
 
             position = mount;
+            miss = string.Empty;
             return true;
         }
 
         // 천장에 걸리는 가장 가까운 자기 방 표면을 쓴다. 매달린 조명처럼 충돌체 없는 물체는 무시된다.
-        private static float FindCeilingY(Transform room, Vector3 center, float fallback)
+        private static float FindCeilingY(Transform room, Vector3 center, out bool found)
         {
             float best = float.MaxValue;
             foreach (
@@ -418,7 +467,8 @@ namespace FactoryEscape.MapGeneration.Rooms
                 }
             }
 
-            return best < float.MaxValue ? best : fallback;
+            found = best < float.MaxValue;
+            return best;
         }
 
         private static List<Vector3> CollectDoorPositions(Transform room)
