@@ -1461,6 +1461,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 7140542482456587
     m_Key: accountGuest
+    m_Metadata:
+      m_Items: []
   - m_Id: 6842289425719301
     m_Key: menuStartWork
     m_Metadata:
@@ -1515,6 +1517,134 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 6842289425719314
     m_Key: roomLocked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7144543476191234
+    m_Key: diagnosticsOff
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7144543476191235
+    m_Key: diagnosticsOffline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7144543476191236
+    m_Key: diagnosticsConnecting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7144543476191237
+    m_Key: diagnosticsHost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7144543476191238
+    m_Key: diagnosticsClient
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7153042302111744
+    m_Key: diagnosticsSection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7153042415357952
+    m_Key: diagnosticsDisplay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7153042415357953
+    m_Key: diagnosticsBasic
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7153042415357954
+    m_Key: diagnosticsDetailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997729456128
+    m_Key: statsTab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147904
+    m_Key: statsCaption
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147905
+    m_Key: diagnosticsCustom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147906
+    m_Key: diagnosticsOn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147907
+    m_Key: diagnosticsPreset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147908
+    m_Key: diagnosticsBasicSection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147909
+    m_Key: diagnosticsDetailSection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147910
+    m_Key: diagnosticsFps
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147911
+    m_Key: diagnosticsPing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147912
+    m_Key: diagnosticsLoss
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147913
+    m_Key: diagnosticsFrameTime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147914
+    m_Key: diagnosticsJitter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147915
+    m_Key: diagnosticsConnection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147916
+    m_Key: diagnosticsBandwidth
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147917
+    m_Key: diagnosticsPacketRate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147918
+    m_Key: diagnosticsPacketTotal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147919
+    m_Key: diagnosticsHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7170041140940800
+    m_Key: diagnosticsLossShort
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7170041178689536
+    m_Key: diagnosticsFrameShort
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7170041178689537
+    m_Key: diagnosticsJitterShort
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7170041178689538
+    m_Key: diagnosticsTotalShort
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7170041178689539
+    m_Key: diagnosticsRxTx
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7170041178689540
+    m_Key: diagnosticsHostPeers
     m_Metadata:
       m_Items: []
   m_Metadata:

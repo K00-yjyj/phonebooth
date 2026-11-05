@@ -60,7 +60,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 804982790
-    m_Localized: Display mode, resolution, brightness calibration and frame rate.
+    m_Localized: Display mode, resolution, brightness and frame rate limit.
     m_Metadata:
       m_Items: []
   - m_Id: 804982791
@@ -1644,6 +1644,8 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 7140542482456587
     m_Localized: GUEST
+    m_Metadata:
+      m_Items: []
   - m_Id: 6842289425719301
     m_Localized: START WORK
     m_Metadata:
@@ -1698,6 +1700,138 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 6842289425719314
     m_Localized: LOCKED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7144543476191234
+    m_Localized: false
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7144543476191235
+    m_Localized: OFFLINE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7144543476191236
+    m_Localized: CONNECTING
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7144543476191237
+    m_Localized: HOST
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7144543476191238
+    m_Localized: CLIENT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7153042302111744
+    m_Localized: PERFORMANCE & NETWORK
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7153042415357952
+    m_Localized: Performance display
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7153042415357953
+    m_Localized: BASIC
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7153042415357954
+    m_Localized: DETAILED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997729456128
+    m_Localized: STATISTICS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147904
+    m_Localized: 'Choose the performance and network information
+
+      shown at
+      the top of the screen.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147905
+    m_Localized: CUSTOM
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147906
+    m_Localized: true
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147907
+    m_Localized: Display preset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147908
+    m_Localized: BASIC
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147909
+    m_Localized: DETAILS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147910
+    m_Localized: FPS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147911
+    m_Localized: Ping
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147912
+    m_Localized: Packet loss
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147913
+    m_Localized: Frame time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147914
+    m_Localized: Jitter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147915
+    m_Localized: Connection status
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147916
+    m_Localized: Data rate (RX / TX)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147917
+    m_Localized: Packets per second
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147918
+    m_Localized: Total packets
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147919
+    m_Localized: "BASIC: FPS / ping / packet loss \xB7 Item changes select CUSTOM
+      \xB7 Unavailable: --"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7170041140940800
+    m_Localized: LOSS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7170041178689536
+    m_Localized: FRAME
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7170041178689537
+    m_Localized: JITTER
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7170041178689538
+    m_Localized: TOTAL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7170041178689539
+    m_Localized: RX/TX
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7170041178689540
+    m_Localized: "HOST \xB7 {0} players"
     m_Metadata:
       m_Items: []
   references:

@@ -45,6 +45,12 @@ namespace FactoryEscape.UI
         private TMP_Dropdown _resolution;
 
         [SerializeField]
+        private TMP_Dropdown _diagnosticsDisplay;
+
+        [SerializeField]
+        private TMP_Dropdown[] _diagnosticMetrics;
+
+        [SerializeField]
         private UnityEngine.UI.Button _apply;
 
         [SerializeField]
@@ -113,6 +119,13 @@ namespace FactoryEscape.UI
             _crouchMode.onValueChanged.AddListener(ChangeCrouchMode);
             _displayMode.onValueChanged.AddListener(ChangeDisplayMode);
             _resolution.onValueChanged.AddListener(ChangeResolution);
+            _diagnosticsDisplay.onValueChanged.AddListener(ChangeDiagnosticsDisplay);
+            for (int i = 0; i < _diagnosticMetrics.Length; i++)
+            {
+                int index = i;
+                _diagnosticMetrics[i]
+                    .onValueChanged.AddListener(value => ChangeDiagnosticMetric(index, value));
+            }
             CollectResolutions();
             LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
             // 게임 중에는 음성 채팅이 마이크를 쓰고 있어서 테스트 녹음이 그 녹음을 끊는다.
@@ -209,6 +222,8 @@ namespace FactoryEscape.UI
                 && !_crouchMode.IsExpanded
                 && !_displayMode.IsExpanded
                 && !_resolution.IsExpanded
+                && !_diagnosticsDisplay.IsExpanded
+                && !Array.Exists(_diagnosticMetrics, dropdown => dropdown.IsExpanded)
             )
             {
                 // 펼친 드롭다운은 자체 Cancel로 닫고 다음 ESC에서 설정을 나간다.
@@ -368,10 +383,15 @@ namespace FactoryEscape.UI
                 _draft.MicrophoneVolume = defaults.MicrophoneVolume;
                 _draft.MicrophoneDevice = defaults.MicrophoneDevice;
             }
-            else
+            else if (_page == 2)
             {
                 _draft.Brightness = defaults.Brightness;
                 _draft.FrameRate = defaults.FrameRate;
+            }
+            else
+            {
+                _draft.DiagnosticsDisplay = defaults.DiagnosticsDisplay;
+                _draft.DiagnosticsMetrics = defaults.DiagnosticsMetrics;
             }
 
             _waitingKey = -1;
@@ -535,6 +555,23 @@ namespace FactoryEscape.UI
         private void ChangeCrouchMode(int index)
         {
             _draft.ToggleCrouch = index == 1;
+            GameSettings.Preview(_draft);
+            Refresh();
+        }
+
+        private void ChangeDiagnosticsDisplay(int index)
+        {
+            _draft.DiagnosticsDisplay = index;
+            GameSettings.Preview(_draft);
+            Refresh();
+        }
+
+        private void ChangeDiagnosticMetric(int index, int value)
+        {
+            var metrics = _draft.VisibleDiagnostics;
+            var metric = (DiagnosticMetric)(1 << index);
+            _draft.DiagnosticsMetrics = value == 1 ? metrics | metric : metrics & ~metric;
+            _draft.DiagnosticsDisplay = 3;
             GameSettings.Preview(_draft);
             Refresh();
         }
@@ -726,6 +763,31 @@ namespace FactoryEscape.UI
             _frameRate.ClearOptions();
             _frameRate.AddOptions(frames);
             _frameRate.SetValueWithoutNotify(Array.IndexOf(_frameRates, _draft.FrameRate));
+
+            var diagnosticOptions = new List<string>
+            {
+                Translate("diagnosticsOff"),
+                Translate("diagnosticsBasic"),
+                Translate("diagnosticsDetailed"),
+                Translate("diagnosticsCustom"),
+            };
+            _diagnosticsDisplay.ClearOptions();
+            _diagnosticsDisplay.AddOptions(diagnosticOptions);
+            _diagnosticsDisplay.SetValueWithoutNotify(_draft.DiagnosticsDisplay);
+            var visibilityOptions = new List<string>
+            {
+                Translate("diagnosticsOff"),
+                Translate("diagnosticsOn"),
+            };
+            for (int i = 0; i < _diagnosticMetrics.Length; i++)
+            {
+                var dropdown = _diagnosticMetrics[i];
+                dropdown.ClearOptions();
+                dropdown.AddOptions(visibilityOptions);
+                dropdown.SetValueWithoutNotify(
+                    (_draft.VisibleDiagnostics & (DiagnosticMetric)(1 << i)) != 0 ? 1 : 0
+                );
+            }
 
             var modes = new List<string>();
             foreach (var key in _displayModeKeys)
