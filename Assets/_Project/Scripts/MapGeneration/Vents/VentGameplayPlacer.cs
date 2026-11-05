@@ -91,6 +91,8 @@ namespace FactoryEscape.MapGeneration.Vents
         private List<VentPick> _receivedPicks;
         private int _receivedSeed;
         private float _nextRequest;
+        private bool _waitingAsClient;
+        private int _requestCount;
 
         public bool HasPlaced => _placedInto != null;
         public int PlacedCount { get; private set; }
@@ -143,6 +145,7 @@ namespace FactoryEscape.MapGeneration.Vents
                 _placedInto = null;
                 _placedOnce = false;
                 _timedOut = false;
+                _requestCount = 0;
                 _deadline = Time.realtimeSinceStartup + _readyTimeout;
             }
 
@@ -167,15 +170,25 @@ namespace FactoryEscape.MapGeneration.Vents
             bool networked = network != null && network.IsListening;
             UpdateMessaging(network, networked);
 
+            // 클라이언트로 목록을 기다리다 연결이 끊긴 것이다(Play 종료·퇴장). 혼자 하는 판으로 보고
+            // 따로 놓으면 서버와 다른 자리에 환풍구가 생기므로 이 맵에는 놓지 않는다.
+            if (!networked && _waitingAsClient)
+            {
+                return;
+            }
+
             // 클라이언트는 NavMesh가 없어 스스로 고르지 않는다. 서버 목록이 올 때까지 기다린다.
             if (networked && !network.IsServer)
             {
                 if (_receivedPicks == null || _receivedSeed != seed)
                 {
+                    _waitingAsClient = true;
                     RequestPicks(network, seed);
                     CheckTimeout("서버가 고른 환풍구 목록을 받지 못했습니다.");
                     return;
                 }
+
+                _waitingAsClient = false;
 
                 _placedInto = root;
                 _placedOnce = true;
@@ -246,6 +259,16 @@ namespace FactoryEscape.MapGeneration.Vents
             using var writer = new FastBufferWriter(sizeof(int), Allocator.Temp);
             writer.WriteValueSafe(seed);
             _messaging.SendNamedMessage(RequestMessage, NetworkManager.ServerClientId, writer);
+
+            // 매초 보내므로 처음과 5번마다만 남긴다.
+            _requestCount++;
+            if (_requestCount == 1 || _requestCount % 5 == 0)
+            {
+                Debug.Log(
+                    $"{LogPrefix} 서버에 환풍구 목록 요청 {_requestCount}회째 (시드 {seed}).",
+                    this
+                );
+            }
         }
 
         // 같은 맵(시드)의 목록이 있을 때만 답한다. 아직 배치 전이면 클라이언트가 다시 요청한다.
@@ -255,7 +278,14 @@ namespace FactoryEscape.MapGeneration.Vents
             if (_hostPicks != null && _hostSeed == seed)
             {
                 SendPicks(new[] { sender });
+                return;
             }
+
+            Debug.Log(
+                $"{LogPrefix} 클라이언트 {sender} 목록 요청(시드 {seed})에 아직 답할 수 없습니다 "
+                    + $"(이 서버 {(_hostPicks == null ? "배치 전" : $"시드 {_hostSeed}")}).",
+                this
+            );
         }
 
         private void SendPicks(IReadOnlyList<ulong> clients)
@@ -282,6 +312,11 @@ namespace FactoryEscape.MapGeneration.Vents
                 writer,
                 NetworkDelivery.ReliableFragmentedSequenced
             );
+            Debug.Log(
+                $"{LogPrefix} 환풍구 목록 {_hostPicks.Count}개를 클라이언트 "
+                    + $"{string.Join(", ", clients)} 에 보냈습니다 (시드 {_hostSeed}).",
+                this
+            );
         }
 
         private void OnPicksReceived(ulong sender, FastBufferReader reader)
@@ -306,6 +341,7 @@ namespace FactoryEscape.MapGeneration.Vents
 
             _receivedSeed = seed;
             _receivedPicks = picks;
+            Debug.Log($"{LogPrefix} 서버에서 환풍구 목록 {count}개를 받았습니다 (시드 {seed}).", this);
         }
 
         private void CheckTimeout(string what)
