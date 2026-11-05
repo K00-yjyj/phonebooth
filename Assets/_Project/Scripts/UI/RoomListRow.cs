@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace FactoryEscape.UI
 {
-    // 시작화면 방 목록의 한 줄. 방 이름·인원을 보여 주고 참가 버튼을 누르면 세션 ID로 알린다.
+    // 시작화면 방 목록의 한 줄. 방 이름·인원·비밀번호 여부를 보여 주고 참가 버튼을 누르면 방 정보로 알린다.
     public sealed class RoomListRow : MonoBehaviour
     {
         [SerializeField]
@@ -15,23 +15,28 @@ namespace FactoryEscape.UI
         [SerializeField]
         private TMP_Text _playersLabel;
 
+        // 비밀번호가 있는 방에만 보이는 잠금 표시.
+        [SerializeField]
+        private GameObject _lockLabel;
+
         [SerializeField]
         private Button _joinButton;
 
-        private string _sessionId;
-        private Action<string> _join;
+        private ISessionInfo _room;
+        private Action<ISessionInfo> _join;
 
         private void Awake()
         {
-            _joinButton.onClick.AddListener(() => _join?.Invoke(_sessionId));
+            _joinButton.onClick.AddListener(() => _join?.Invoke(_room));
         }
 
-        public void Show(ISessionInfo room, Action<string> join)
+        public void Show(ISessionInfo room, Action<ISessionInfo> join)
         {
-            _sessionId = room.Id;
+            _room = room;
             _join = join;
             _nameLabel.text = room.Name;
             _playersLabel.text = $"{room.MaxPlayers - room.AvailableSlots}/{room.MaxPlayers}";
+            _lockLabel.SetActive(room.HasPassword);
             gameObject.SetActive(true);
         }
     }

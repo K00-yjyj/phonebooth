@@ -1710,6 +1710,34 @@ MonoBehaviour:
     m_Localized: "\uB2EB\uAE30"
     m_Metadata:
       m_Items: []
+  - m_Id: 6842289425719308
+    m_Localized: "\uBC29 \uC774\uB984"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719309
+    m_Localized: "\uBE44\uBC00\uBC88\uD638 (\uC120\uD0DD, 8\uC790 \uC774\uC0C1)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719310
+    m_Localized: "\uBC29\uC744 \uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4. \uC774\uB984\uC740 1~32\uC790, \uBE44\uBC00\uBC88\uD638\uB294 8\uC790 \uC774\uC0C1\uC785\uB2C8\uB2E4."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719311
+    m_Localized: "\uBE44\uBC00\uBC88\uD638 \uC785\uB825"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719312
+    m_Localized: "\uBE44\uBC00\uBC88\uD638"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719313
+    m_Localized: "\uBE44\uBC00\uBC88\uD638\uAC00 \uD2C0\uB838\uAC70\uB098 \uCC38\uAC00\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719314
+    m_Localized: "\uC7A0\uAE08"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
