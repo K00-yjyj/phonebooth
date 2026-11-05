@@ -66,7 +66,6 @@ namespace FactoryEscape.UI
         private const float RoomListRefreshSeconds = 3f;
 
         private TMP_Text _languageLabel;
-        private RectTransform _languageContainer;
         private TMP_Text _accountLabel;
         private RectTransform _accountContainer;
         private readonly List<RoomListRow> _roomRows = new List<RoomListRow>();
@@ -78,7 +77,6 @@ namespace FactoryEscape.UI
             if (_languageButton != null)
             {
                 _languageLabel = _languageButton.GetComponentInChildren<TMP_Text>(true);
-                _languageContainer = (RectTransform)_languageButton.transform.parent;
             }
 
             if (_accountButton != null)
@@ -113,11 +111,10 @@ namespace FactoryEscape.UI
 
         private void LateUpdate()
         {
-            FitBlock(_languageLabel, _languageContainer);
             FitBlock(_accountLabel, _accountContainer);
         }
 
-        // 글자 폭에 맞춘 짧은 사각 블록. 한영 폰트가 바뀌어도 블록이 글자를 따라간다.
+        // 계정 버튼은 한영 글자 폭을 따르고 언어 블록은 씬의 고정 너비를 유지한다.
         private static void FitBlock(TMP_Text label, RectTransform container)
         {
             if (label == null)
