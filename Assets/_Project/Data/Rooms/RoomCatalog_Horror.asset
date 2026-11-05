@@ -112,7 +112,7 @@ MonoBehaviour:
     MaxLoops: 2
     TelephonesPerFloor: 3
     Ring: 1
-    MinStage: 5
+    MinStage: 8
   _roomRules:
   - Room: {fileID: 6801270262361958814, guid: da40e3b073cf7f94a80e25874a5b33c1, type: 3}
     Weight: 1
