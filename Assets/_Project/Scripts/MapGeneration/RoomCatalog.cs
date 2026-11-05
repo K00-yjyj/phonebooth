@@ -61,6 +61,15 @@ namespace FactoryEscape.MapGeneration
             // 층마다 놓을 전화부스 수. 후보 자리가 이보다 적은 배치는 버리고 다시 만든다.
             [Min(1)]
             public int TelephonesPerFloor = 1;
+
+            // 건물 전체가 고리인 순환형 맵. 1층은 좌우로 갈리고, 2층 가운데가 둘을 잇고,
+            // 3층은 양 끝 계단탑으로만 1층과 이어진다. 방 수는 1층 한쪽·2층에는 절반만 쓴다.
+            // 가로 17칸 이상이어야 구역이 겹치지 않는다(TempMapGenerator.RingZoneOf).
+            public bool Ring;
+
+            // 이 단계(완료한 판 수 + 1)부터 나온다. 어려운 맵을 뒤 단계에만 내보낼 때 올린다.
+            [Min(1)]
+            public int MinStage = 1;
         }
 
         // 판마다 방 바닥에 흩어 놓는 잡동사니(드럼통·상자 등). 방이 텅 비어 보이지 않게 한다.

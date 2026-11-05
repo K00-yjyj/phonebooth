@@ -199,7 +199,8 @@ public sealed class TempMapGenerator : MonoBehaviour
     // 멀티에서는 서버가 정한 시드로 모든 피어가 이 함수를 불러 같은 맵을 만든다.
     // 같은 맵이 나오려면 생성 중 랜덤은 전달받은 System.Random만 쓴다(UnityEngine.Random 금지).
     // NavMesh는 괴물 AI가 도는 서버만 굽는다.
-    internal static void Generate(int seed, bool bakeNavMesh)
+    // stage(완료한 판 수 + 1)보다 MinStage가 큰 맵 종류는 고르지 않는다. 모든 피어가 같은 값을 넘겨야 한다.
+    internal static void Generate(int seed, bool bakeNavMesh, int stage = 1)
     {
         var generator = _instance != null ? _instance : FindAnyObjectByType<TempMapGenerator>();
         var catalog = generator != null ? generator.PickCatalog(seed) : null;
@@ -226,14 +227,14 @@ public sealed class TempMapGenerator : MonoBehaviour
         }
 
         // 맵 종류는 시드로 고른다. 그 종류로 MaxAttempts번 모두 실패하면 다음 종류로 넘어가 맵이 빠지지 않게 한다.
-        foreach (var layout in LayoutOrder(catalog, new System.Random(seed)))
+        foreach (var layout in LayoutOrder(catalog, stage, new System.Random(seed)))
         {
             // 같은 시드면 같은 Random 순서가 나오므로 항상 같은 맵이 만들어진다.
             for (int attempt = 0; attempt < MaxAttempts; attempt++)
             {
                 var random = new System.Random(seed + attempt);
-                if (
-                    TryLayout(
+                bool laidOut = layout.Ring
+                    ? TryRingLayout(
                         templates,
                         layout,
                         catalog.MinMissionSpots,
@@ -242,7 +243,16 @@ public sealed class TempMapGenerator : MonoBehaviour
                         out var doors,
                         out var report
                     )
-                )
+                    : TryLayout(
+                        templates,
+                        layout,
+                        catalog.MinMissionSpots,
+                        random,
+                        out rooms,
+                        out doors,
+                        out report
+                    );
+                if (laidOut)
                 {
                     Build(catalog, layout, rooms, doors, random, bakeNavMesh, out var spawnReport);
                     Debug.Log(
@@ -295,12 +305,16 @@ public sealed class TempMapGenerator : MonoBehaviour
     }
 
     // 가중치에 비례해 고른 맵 종류를 맨 앞에 두고, 나머지는 목록 순서대로 뒤에 둔다.
+    // 아직 나올 단계가 아닌 맵 종류는 실패했을 때의 대체 후보에도 넣지 않는다.
     private static List<RoomCatalog.MapLayout> LayoutOrder(
         RoomCatalog catalog,
+        int stage,
         System.Random random
     )
     {
-        var layouts = catalog.Layouts.Where(l => l != null && l.Weight > 0f).ToList();
+        var layouts = catalog
+            .Layouts.Where(l => l != null && l.Weight > 0f && l.MinStage <= stage)
+            .ToList();
         if (layouts.Count == 0)
         {
             return new List<RoomCatalog.MapLayout> { _defaultLayout };
@@ -497,20 +511,7 @@ public sealed class TempMapGenerator : MonoBehaviour
                 }
                 else
                 {
-                    // 가중치대로 섞되 최대 개수에 닿은 방은 빼고, 최소 개수를 못 채운 방을 먼저 시도한다.
-                    pool = WeightedShuffle(
-                            normal.Where(t =>
-                                t.MaxPerMap == 0 || PlacedCount(placements, t) < t.MaxPerMap
-                            ),
-                            random
-                        )
-                        .OrderByDescending(t => PlacedCount(placements, t) < t.MinPerMap)
-                        .ToList();
-                    // 문이 1개뿐인 방만 붙으면 금방 막다른 길이 되므로, 열린 문이 적을 땐 복도를 먼저 시도한다.
-                    if (open.Count <= 3)
-                    {
-                        pool = pool.OrderByDescending(t => t == connector).ToList();
-                    }
+                    pool = NormalPool(normal, connector, placements, open.Count, random);
                 }
 
                 if (TryAttach(pool, target, layout, occupied, reserved, random, out var placed))
@@ -540,47 +541,21 @@ public sealed class TempMapGenerator : MonoBehaviour
                 return false;
             }
 
-            // 한 층은 모두 이어져야 한다. 계단 쪽과 엘리베이터 쪽 구역이 따로 자라면 일반 방으로,
-            // 그게 안 되면 통로로 잇는다. (엘리베이터로만 갈 수 있는 구역은 고난이도 맵 아이디어로 남겨 둔다.)
-            for (int guard = 0; guard < 10 && CountComponents(level, rooms, doors) > 1; guard++)
-            {
-                var groups = FloorComponents(level, rooms, doors);
-                if (
-                    TryBridge(
-                        level,
-                        (a, b) => groups[a.Owner] != groups[b.Owner],
-                        normal,
-                        layout,
-                        rooms,
-                        doors,
-                        occupied,
-                        reserved,
-                        random
-                    )
+            // 한 층은 모두 이어져야 한다. 계단 쪽과 엘리베이터 쪽 구역이 따로 자라면 잇는다.
+            // (엘리베이터로만 갈 수 있는 구역은 고난이도 맵 아이디어로 남겨 둔다.)
+            if (
+                !ConnectFloor(
+                    level,
+                    normal,
+                    passage,
+                    layout,
+                    rooms,
+                    doors,
+                    occupied,
+                    reserved,
+                    random
                 )
-                {
-                    continue;
-                }
-
-                if (
-                    !TryCarveBest(
-                        level,
-                        (a, b) => groups[a.Owner] != groups[b.Owner] ? 0 : -1,
-                        MaxPassageRun,
-                        layout,
-                        passage,
-                        rooms,
-                        doors,
-                        occupied,
-                        random
-                    )
-                )
-                {
-                    break;
-                }
-            }
-
-            if (CountComponents(level, rooms, doors) > 1)
+            )
             {
                 report = null;
                 return false;
@@ -604,12 +579,7 @@ public sealed class TempMapGenerator : MonoBehaviour
             int loops = CountLoops(level, rooms, doors);
 
             // 기획 규칙: 층마다 전화부스 1개 이상. 맵 종류가 정한 수만큼 후보 자리가 있어야 한다.
-            int telephones = rooms.Sum(r =>
-                r.Room.Spawns.Count(s =>
-                    s.Kind == "TelephoneSpawnPoint" && r.BaseLevel + s.Level == level
-                )
-            );
-            if (telephones < layout.TelephonesPerFloor)
+            if (TelephoneSpots(level, rooms) < layout.TelephonesPerFloor)
             {
                 report = null;
                 return false;
@@ -628,26 +598,616 @@ public sealed class TempMapGenerator : MonoBehaviour
             return false;
         }
 
-        // 꼭 나와야 하는 방(RoomCatalog.RoomRules의 MinPerMap)을 못 넣었으면 다시 생성한다.
-        if (normal.Any(t => PlacedCount(placements, t) < t.MinPerMap))
-        {
-            report = null;
-            return false;
-        }
-
-        // 미션 자리(일반 + 방 전용)가 모자라면 MissionDirector가 미션을 덜 놓고 탈출 목표도 줄어든다. 다시 생성한다.
-        int missionSpots = rooms.Sum(r =>
-            r.Room.Spawns.Count(s =>
-                s.Kind == MissionSpotKind || _roomMissionKinds.Contains(s.Kind)
-            )
-        );
-        if (missionSpots < minMissionSpots)
+        if (!HasRequiredRoomsAndSpots(normal, rooms, minMissionSpots))
         {
             report = null;
             return false;
         }
 
         log.AppendLine($"층 이동 엘리베이터: {(placedShaft != null ? "있음" : "없음")}");
+        report = FinishReport(log, rooms, doors);
+        return true;
+    }
+
+    // 순환형 맵(MapLayout.Ring) 배치. 구역을 잇는 계단실 6개를 먼저 박고, 구역마다 방을 채워 하나로 잇는다.
+    //   1층 왼쪽(시작 방) ─ 가운데 계단 ─ 2층 가운데 ─ 가운데 계단 ─ 1층 오른쪽
+    //   1층 양 끝 ─ 계단실 두 개를 이은 계단탑(2층 가운데와 안 이어짐) ─ 3층
+    // 1층 좌우는 빈 칸 한 줄로 갈리고, 2층 가운데와 3층 사이엔 계단이 없어 동선 전체가 고리 하나가 된다.
+    // 층 이동 엘리베이터는 모든 층에 서서 고리를 끊으므로 놓지 않는다.
+    private static bool TryRingLayout(
+        List<Template> templates,
+        RoomCatalog.MapLayout layout,
+        int minMissionSpots,
+        System.Random random,
+        out List<Placement> rooms,
+        out List<OpenDoor> doors,
+        out string report
+    )
+    {
+        rooms = new List<Placement>();
+        doors = new List<OpenDoor>();
+        report = null;
+        var occupied = new HashSet<(int, int, int)>();
+        var reserved = new HashSet<(int, int, int)>(); // 엘리베이터가 없어 비워 둔다
+        var start = templates.First(t => t.Prefab.name == StartRoomName);
+        var stair = templates.First(t => t.Prefab.name == StairRoomName);
+        var connector = templates.First(t => t.Prefab.name == ConnectorRoomName);
+        var passage = templates.First(t => t.Prefab.name == PassageRoomName);
+        var normal = templates
+            .Where(t => t != stair && t != start && t != passage && t.Prefab.name != ShaftRoomName)
+            .ToList();
+        // 구역 출발점을 잇는 긴 통로의 곧은 구간에 쓸 폭 1칸 복도(Corridor_A 3칸, LongCorridor_A 4칸)
+        var straightRooms = templates
+            .Where(t => t.Width == 1 && _stationRoomNames.Contains(t.Prefab.name))
+            .ToList();
+
+        Commit(
+            new Placement
+            {
+                Room = start,
+                Origin = new Vector3(
+                    Mathf.FloorToInt(layout.Width * 0.2f) * Tile,
+                    0f,
+                    Mathf.FloorToInt(layout.Depth * 0.3f) * Tile
+                ),
+            },
+            rooms,
+            doors,
+            occupied
+        );
+
+        // 계단을 놓는 동안 앞서 놓은 방·계단의 문 앞 칸을 비워 둔다. 막히면 그 문으로 드나들 수 없다.
+        var doorways = new HashSet<(int, int, int)>(doors.Select(OutsideCell));
+        bool anchored =
+            AnchorStair(
+                stair,
+                RingZone.Left,
+                RingZone.Middle,
+                layout,
+                rooms,
+                doors,
+                occupied,
+                doorways,
+                random
+            )
+            && AnchorStair(
+                stair,
+                RingZone.Right,
+                RingZone.Middle,
+                layout,
+                rooms,
+                doors,
+                occupied,
+                doorways,
+                random
+            )
+            && AnchorTower(
+                stair,
+                RingZone.Left,
+                RingZone.LeftTower,
+                layout,
+                rooms,
+                doors,
+                occupied,
+                doorways,
+                random
+            )
+            && AnchorTower(
+                stair,
+                RingZone.Right,
+                RingZone.RightTower,
+                layout,
+                rooms,
+                doors,
+                occupied,
+                doorways,
+                random
+            );
+        if (!anchored)
+        {
+            return false;
+        }
+
+        // 1층 한쪽과 2층 가운데는 층 하나의 절반 크기라 방도 절반만 둔다.
+        int target = random.Next(layout.MinRooms, layout.MaxRooms + 1);
+        int half = Mathf.Max(3, target / 2);
+        var zones = new (int Level, RingZone Zone, int Count)[]
+        {
+            (0, RingZone.Left, half),
+            (0, RingZone.Right, half),
+            (1, RingZone.Middle, half),
+            (2, RingZone.Top, target),
+        };
+        foreach (var (level, zone, count) in zones)
+        {
+            // 구역 안의 출발점(시작 방·계단 입구)이 여럿이라 따로 키우면 문이 안 맞은 채 공간을 메워 버린다.
+            // 방을 키우기 전에 출발점끼리 통로로 먼저 잇고, 방은 그 뒤에 붙인다.
+            if (
+                !LinkRingZone(
+                    level,
+                    zone,
+                    layout,
+                    passage,
+                    straightRooms,
+                    rooms,
+                    doors,
+                    occupied,
+                    random
+                )
+            )
+            {
+                return false;
+            }
+
+            GrowRingZone(
+                level,
+                zone,
+                count,
+                normal,
+                connector,
+                layout,
+                rooms,
+                doors,
+                occupied,
+                reserved,
+                random
+            );
+        }
+
+        var log = new System.Text.StringBuilder();
+        int wantLoops = random.Next(layout.MinLoops, layout.MaxLoops + 1);
+        for (int level = 0; level < Floors; level++)
+        {
+            CarveLoops(
+                level,
+                wantLoops,
+                layout,
+                normal,
+                passage,
+                rooms,
+                doors,
+                occupied,
+                reserved,
+                random
+            );
+            if (TelephoneSpots(level, rooms) < layout.TelephonesPerFloor)
+            {
+                return false;
+            }
+
+            int floorRooms = rooms.Count(r => r.BaseLevel == level && r.Room != passage);
+            log.AppendLine(
+                $"{level + 1}층: 방 {floorRooms}개, 순환 고리 {CountLoops(level, rooms, doors)}개"
+            );
+        }
+
+        if (!HasRequiredRoomsAndSpots(normal, rooms, minMissionSpots))
+        {
+            return false;
+        }
+
+        log.AppendLine($"순환형 맵: 구역별 방 목표 {half}개, 3층 {target}개");
+        report = FinishReport(log, rooms, doors);
+        return true;
+    }
+
+    // 순환형 맵에서 칸이 속한 구역. 1층은 가운데 한 줄을 비워 좌우로 가르고,
+    // 2층은 그 빈 줄 위 가운데(좌우 구역에 3칸씩 걸침)와 양 끝 계단탑 자리만 쓰며, 3층은 전부 쓴다.
+    private enum RingZone
+    {
+        None,
+        Left,
+        Right,
+        Middle,
+        LeftTower,
+        RightTower,
+        Top,
+    }
+
+    private const int RingMiddleReach = 3; // 2층 가운데가 빈 줄에서 양쪽으로 뻗는 칸 수
+    private const int RingTowerWidth = 4; // 계단실(2×2칸) 두 개가 맞붙어 설 폭
+
+    private static RingZone RingZoneOf((int Level, int X, int Z) cell, RoomCatalog.MapLayout layout)
+    {
+        int gap = layout.Width / 2;
+        if (cell.Level >= 2)
+        {
+            return RingZone.Top;
+        }
+
+        if (cell.Level == 0)
+        {
+            if (cell.X == gap)
+            {
+                return RingZone.None;
+            }
+
+            return cell.X < gap ? RingZone.Left : RingZone.Right;
+        }
+
+        if (Mathf.Abs(cell.X - gap) <= RingMiddleReach)
+        {
+            return RingZone.Middle;
+        }
+
+        if (cell.X < RingTowerWidth)
+        {
+            return RingZone.LeftTower;
+        }
+
+        return cell.X >= layout.Width - RingTowerWidth ? RingZone.RightTower : RingZone.None;
+    }
+
+    // 문 안쪽 칸(문이 달린 방 쪽)의 구역
+    private static RingZone DoorZone(OpenDoor door, RoomCatalog.MapLayout layout)
+    {
+        var p = door.Position - door.Facing * (Tile / 2f);
+        return RingZoneOf(
+            (door.Level, Mathf.FloorToInt(p.x / Tile), Mathf.FloorToInt(p.z / Tile)),
+            layout
+        );
+    }
+
+    private static RingZone RoomZone(Placement room, int level, RoomCatalog.MapLayout layout) =>
+        RingZoneOf(Cells(room).First(c => c.Item1 == level), layout);
+
+    // 계단실을 아래층 칸은 lower, 위층 칸은 upper 구역에 걸치게 박는다. 문 앞 칸도 같은 구역의 빈 칸이어야 한다.
+    private static bool AnchorStair(
+        Template stair,
+        RingZone lower,
+        RingZone upper,
+        RoomCatalog.MapLayout layout,
+        List<Placement> rooms,
+        List<OpenDoor> doors,
+        HashSet<(int, int, int)> occupied,
+        HashSet<(int, int, int)> doorways,
+        System.Random random
+    )
+    {
+        var placed = Shuffle(StairSpots(stair, 0, layout).ToList(), random)
+            .FirstOrDefault(c => FitsRing(c, lower, upper, -1, layout, occupied, doorways));
+        if (placed == null)
+        {
+            return false;
+        }
+
+        Anchor(placed, rooms, doors, occupied, doorways);
+        return true;
+    }
+
+    // 1층 끝에서 3층까지 오르는 계단탑. 아래 계단의 2층 문에 위 계단의 1층 쪽 문을 맞대어 얹는다.
+    // 2층 칸은 tower 구역 안에만 있어 2층 가운데와 이어지지 않는다.
+    private static bool AnchorTower(
+        Template stair,
+        RingZone lower,
+        RingZone tower,
+        RoomCatalog.MapLayout layout,
+        List<Placement> rooms,
+        List<OpenDoor> doors,
+        HashSet<(int, int, int)> occupied,
+        HashSet<(int, int, int)> doorways,
+        System.Random random
+    )
+    {
+        var tops = Shuffle(StairSpots(stair, 1, layout).ToList(), random);
+        foreach (var bottom in Shuffle(StairSpots(stair, 0, layout).ToList(), random))
+        {
+            if (!FitsRing(bottom, lower, tower, -1, layout, occupied, doorways))
+            {
+                continue;
+            }
+
+            var withBottom = new HashSet<(int, int, int)>(occupied.Concat(Cells(bottom)));
+            var top = tops.FirstOrDefault(c =>
+                Joins(bottom, c)
+                && FitsRing(c, tower, RingZone.Top, 0, layout, withBottom, doorways)
+            );
+            if (top != null)
+            {
+                Anchor(bottom, rooms, doors, occupied, doorways);
+                Anchor(top, rooms, doors, occupied, doorways);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // 격자의 모든 자리·회전에 놓은 계단실. 회전하면 기준점 반대쪽으로 뻗으므로 맵 끝 한 칸까지 본다.
+    private static IEnumerable<Placement> StairSpots(
+        Template stair,
+        int baseLevel,
+        RoomCatalog.MapLayout layout
+    )
+    {
+        for (int x = 0; x <= layout.Width; x++)
+        {
+            for (int z = 0; z <= layout.Depth; z++)
+            {
+                foreach (float yaw in new[] { 0f, 90f, 180f, 270f })
+                {
+                    yield return new Placement
+                    {
+                        Room = stair,
+                        Origin = new Vector3(x * Tile, 0f, z * Tile),
+                        Yaw = yaw,
+                        BaseLevel = baseLevel,
+                    };
+                }
+            }
+        }
+    }
+
+    // 계단 칸이 구역 안의 빈 칸이고, 문 앞 칸(skipDoorLevel 층 문 제외)도 같은 구역의 빈 칸인지 본다.
+    private static bool FitsRing(
+        Placement stair,
+        RingZone lower,
+        RingZone upper,
+        int skipDoorLevel,
+        RoomCatalog.MapLayout layout,
+        HashSet<(int, int, int)> occupied,
+        HashSet<(int, int, int)> doorways
+    )
+    {
+        RingZone ZoneAt(int level) => level == stair.BaseLevel ? lower : upper;
+        bool Free((int Level, int X, int Z) c) =>
+            InBounds(c, layout)
+            && !occupied.Contains(c)
+            && RingZoneOf(c, layout) == ZoneAt(c.Level);
+
+        if (!Cells(stair).All(c => Free(c) && !doorways.Contains(c)))
+        {
+            return false;
+        }
+
+        return stair
+            .Room.Doors.Where(d => d.Level != skipDoorLevel)
+            .All(d => Free(OutsideCell(StairDoor(stair, d))));
+    }
+
+    // 아래 계단의 2층 문과 위 계단의 1층 쪽 문이 같은 자리에서 마주 보는지
+    private static bool Joins(Placement bottom, Placement top)
+    {
+        var up = StairDoor(bottom, bottom.Room.Doors.First(d => d.Level == 1));
+        var down = StairDoor(top, top.Room.Doors.First(d => d.Level == 0));
+        return (up.Position - down.Position).sqrMagnitude < 0.01f
+            && Vector3.Dot(up.Facing, down.Facing) < -0.99f;
+    }
+
+    private static OpenDoor StairDoor(Placement stair, Door door) =>
+        new OpenDoor
+        {
+            Owner = stair,
+            Door = door,
+            Position = stair.ToWorld(door.Position),
+            Facing = stair.Rotation * door.Facing,
+            Level = stair.BaseLevel + door.Level,
+        };
+
+    private static void Anchor(
+        Placement stair,
+        List<Placement> rooms,
+        List<OpenDoor> doors,
+        HashSet<(int, int, int)> occupied,
+        HashSet<(int, int, int)> doorways
+    )
+    {
+        Commit(stair, rooms, doors, occupied);
+        foreach (var door in doors.Where(d => d.Owner == stair && !d.Connected))
+        {
+            doorways.Add(OutsideCell(door));
+        }
+    }
+
+    // zone 안의 떨어진 묶음을 통로로 잇는다. 아직 방이 없을 때 하므로 통로가 길어질 수 있어
+    // 곧은 구간은 긴 복도 방(straightRooms)으로 채운다.
+    // 첫 통로가 출발점 문을 써 버리면 다음 묶음은 그 통로의 옆문으로 이어야 하므로 통로 문도 쓴다.
+    private static bool LinkRingZone(
+        int level,
+        RingZone zone,
+        RoomCatalog.MapLayout layout,
+        Template passage,
+        List<Template> straightRooms,
+        List<Placement> rooms,
+        List<OpenDoor> doors,
+        HashSet<(int, int, int)> occupied,
+        System.Random random
+    )
+    {
+        for (int guard = 0; guard < 10; guard++)
+        {
+            var groups = FloorComponents(level, rooms, doors)
+                .Where(g => RoomZone(g.Key, level, layout) == zone)
+                .ToDictionary(g => g.Key, g => g.Value);
+            if (groups.Values.Distinct().Count() <= 1)
+            {
+                return true;
+            }
+
+            bool carved = TryCarveBest(
+                level,
+                (a, b) =>
+                    groups.TryGetValue(a.Owner, out int ga)
+                    && groups.TryGetValue(b.Owner, out int gb)
+                    && ga != gb
+                        ? 0
+                        : -1,
+                layout.Width + layout.Depth,
+                layout,
+                passage,
+                rooms,
+                doors,
+                occupied,
+                random,
+                fromPassages: true,
+                straightRooms: straightRooms
+            );
+            if (!carved)
+            {
+                return false;
+            }
+        }
+
+        return false;
+    }
+
+    // zone의 열린 문에 방을 붙여 count개까지 키운다. 못 채워도 그대로 두고 자리 검사에 맡긴다.
+    private static void GrowRingZone(
+        int level,
+        RingZone zone,
+        int count,
+        List<Template> normal,
+        Template connector,
+        RoomCatalog.MapLayout layout,
+        List<Placement> rooms,
+        List<OpenDoor> doors,
+        HashSet<(int, int, int)> occupied,
+        HashSet<(int, int, int)> reserved,
+        System.Random random
+    )
+    {
+        int added = 0;
+        for (int step = 0; step < 300 && added < count; step++)
+        {
+            var open = doors
+                .Where(d => !d.Connected && d.Level == level && DoorZone(d, layout) == zone)
+                .ToList();
+            if (open.Count == 0)
+            {
+                return;
+            }
+
+            var pool = NormalPool(normal, connector, rooms, open.Count, random);
+            if (
+                TryAttach(
+                    pool,
+                    open[random.Next(open.Count)],
+                    layout,
+                    occupied,
+                    reserved,
+                    random,
+                    out var room
+                )
+            )
+            {
+                Commit(room, rooms, doors, occupied);
+                added++;
+            }
+        }
+    }
+
+    // 가중치대로 섞되 최대 개수에 닿은 방은 빼고, 최소 개수를 못 채운 방을 먼저 시도한다.
+    // 문이 1개뿐인 방만 붙으면 금방 막다른 길이 되므로, 열린 문이 적을 땐 복도를 먼저 시도한다.
+    private static List<Template> NormalPool(
+        List<Template> normal,
+        Template connector,
+        List<Placement> rooms,
+        int openCount,
+        System.Random random
+    )
+    {
+        var pool = WeightedShuffle(
+                normal.Where(t => t.MaxPerMap == 0 || PlacedCount(rooms, t) < t.MaxPerMap),
+                random
+            )
+            .OrderByDescending(t => PlacedCount(rooms, t) < t.MinPerMap)
+            .ToList();
+        if (openCount <= 3)
+        {
+            pool = pool.OrderByDescending(t => t == connector).ToList();
+        }
+
+        return pool;
+    }
+
+    // 한 층의 떨어진 구역을 일반 방으로, 그게 안 되면 통로 조각으로 잇는다. 다 이어졌으면 true.
+    private static bool ConnectFloor(
+        int level,
+        List<Template> normal,
+        Template passage,
+        RoomCatalog.MapLayout layout,
+        List<Placement> rooms,
+        List<OpenDoor> doors,
+        HashSet<(int, int, int)> occupied,
+        HashSet<(int, int, int)> reserved,
+        System.Random random
+    )
+    {
+        for (int guard = 0; guard < 10 && CountComponents(level, rooms, doors) > 1; guard++)
+        {
+            var groups = FloorComponents(level, rooms, doors);
+            if (
+                TryBridge(
+                    level,
+                    (a, b) => groups[a.Owner] != groups[b.Owner],
+                    normal,
+                    layout,
+                    rooms,
+                    doors,
+                    occupied,
+                    reserved,
+                    random
+                )
+            )
+            {
+                continue;
+            }
+
+            if (
+                !TryCarveBest(
+                    level,
+                    (a, b) => groups[a.Owner] != groups[b.Owner] ? 0 : -1,
+                    MaxPassageRun,
+                    layout,
+                    passage,
+                    rooms,
+                    doors,
+                    occupied,
+                    random
+                )
+            )
+            {
+                break;
+            }
+        }
+
+        return CountComponents(level, rooms, doors) <= 1;
+    }
+
+    private static int TelephoneSpots(int level, List<Placement> rooms) =>
+        rooms.Sum(r =>
+            r.Room.Spawns.Count(s =>
+                s.Kind == "TelephoneSpawnPoint" && r.BaseLevel + s.Level == level
+            )
+        );
+
+    // 꼭 나와야 하는 방(RoomCatalog.RoomRules의 MinPerMap)과 미션 자리(일반 + 방 전용)가 충분한지 본다.
+    // 미션 자리가 모자라면 MissionDirector가 미션을 덜 놓고 탈출 목표도 줄어드므로 다시 생성한다.
+    private static bool HasRequiredRoomsAndSpots(
+        List<Template> normal,
+        List<Placement> rooms,
+        int minMissionSpots
+    )
+    {
+        if (normal.Any(t => PlacedCount(rooms, t) < t.MinPerMap))
+        {
+            return false;
+        }
+
+        int missionSpots = rooms.Sum(r =>
+            r.Room.Spawns.Count(s =>
+                s.Kind == MissionSpotKind || _roomMissionKinds.Contains(s.Kind)
+            )
+        );
+        return missionSpots >= minMissionSpots;
+    }
+
+    private static string FinishReport(
+        System.Text.StringBuilder log,
+        List<Placement> rooms,
+        List<OpenDoor> doors
+    )
+    {
         foreach (var room in rooms)
         {
             log.AppendLine(
@@ -657,8 +1217,7 @@ public sealed class TempMapGenerator : MonoBehaviour
 
         int closed = doors.Count(d => !d.Connected);
         log.AppendLine($"이어진 문 {doors.Count(d => d.Connected) / 2}쌍, 막은 문 {closed}개");
-        report = log.ToString();
-        return true;
+        return log.ToString();
     }
 
     // 열린 문(target)에 붙일 수 있는 방을 찾는다.
@@ -684,7 +1243,8 @@ public sealed class TempMapGenerator : MonoBehaviour
         OpenDoor target,
         RoomCatalog.MapLayout layout,
         HashSet<(int, int, int)> occupied,
-        System.Random random
+        System.Random random,
+        int multiLevelAttachLevel = 0
     )
     {
         foreach (var room in pool)
@@ -693,8 +1253,9 @@ public sealed class TempMapGenerator : MonoBehaviour
             {
                 // 계단실처럼 여러 층짜리 방은 맨 아래층 문으로만 붙여 위층으로 뻗게 한다.
                 // 위층 문으로 붙으면 이미 다 만든 아래층으로 내려가 다음 층이 시작되지 않는다.
+                // 순환형 맵은 2층에서 아직 비어 있는 1층 오른쪽으로 내려갈 때만 위층 문(1)으로 붙인다.
                 int baseLevel = target.Level - door.Level;
-                if (room.Levels > 1 && door.Level != 0)
+                if (room.Levels > 1 && door.Level != multiLevelAttachLevel)
                 {
                     continue;
                 }
@@ -993,13 +1554,19 @@ public sealed class TempMapGenerator : MonoBehaviour
         List<Placement> rooms,
         List<OpenDoor> doors,
         HashSet<(int, int, int)> occupied,
-        System.Random random
+        System.Random random,
+        bool fromPassages = false,
+        List<Template> straightRooms = null
     )
     {
         var open = Shuffle(
             // 기존 통로 조각의 옆문에서 다시 통로를 시작하면 통로가 3칸 넘게 이어지므로 뺀다.
             doors
-                .Where(d => d.Level == level && d.Partner == null && d.Owner.Room != passage)
+                .Where(d =>
+                    d.Level == level
+                    && d.Partner == null
+                    && (fromPassages || d.Owner.Room != passage)
+                )
                 .ToList(),
             random
         );
@@ -1040,27 +1607,53 @@ public sealed class TempMapGenerator : MonoBehaviour
         }
 
         // FindPath는 도착 칸(bestTo 쪽)부터 출발 칸(bestFrom 쪽) 순서로 돌려준다.
+        // 칸마다 이어지는 두 방향(앞뒤 칸 또는 끝의 문 쪽)을 구한다.
+        var links = new List<Vector3>[best.Count];
         for (int k = 0; k < best.Count; k++)
         {
-            var sides = new HashSet<string>();
+            links[k] = new List<Vector3>();
             if (k == 0)
             {
-                sides.Add(PassageSide(-bestTo.Facing));
+                links[k].Add(-bestTo.Facing);
             }
 
             if (k == best.Count - 1)
             {
-                sides.Add(PassageSide(-bestFrom.Facing));
+                links[k].Add(-bestFrom.Facing);
             }
 
             if (k > 0)
             {
-                sides.Add(PassageSide(Step(best[k], best[k - 1])));
+                links[k].Add(Step(best[k], best[k - 1]));
             }
 
             if (k < best.Count - 1)
             {
-                sides.Add(PassageSide(Step(best[k], best[k + 1])));
+                links[k].Add(Step(best[k], best[k + 1]));
+            }
+        }
+
+        bool Straight(int k) =>
+            links[k].Count == 2 && Vector3.Dot(links[k][0], links[k][1]) < -0.99f;
+
+        for (int k = 0; k < best.Count; )
+        {
+            // 곧게 뻗은 구간은 1칸 조각을 줄줄이 잇는 대신 긴 복도 방으로 채운다. 복도 양 끝 문이 앞뒤를 잇는다.
+            if (straightRooms != null && Straight(k))
+            {
+                int run = 1;
+                while (k + run < best.Count && Straight(k + run))
+                {
+                    run++;
+                }
+
+                var hall = StraightRoomFor(best.GetRange(k, run), straightRooms, level);
+                if (hall != null)
+                {
+                    Commit(hall, rooms, doors, occupied);
+                    k += hall.Room.Depth;
+                    continue;
+                }
             }
 
             var piece = new Placement
@@ -1069,10 +1662,57 @@ public sealed class TempMapGenerator : MonoBehaviour
                 Origin = new Vector3(best[k].Item2 * Tile, 0f, best[k].Item3 * Tile),
                 BaseLevel = level,
             };
-            Commit(piece, rooms, doors, occupied, sides);
+            Commit(
+                piece,
+                rooms,
+                doors,
+                occupied,
+                new HashSet<string>(links[k].Select(PassageSide))
+            );
+            k++;
         }
 
         return true;
+    }
+
+    // 일직선 칸들의 앞쪽부터 들어가는 가장 긴 복도 방 자리. 폭 1칸 복도만 쓰고, 맞는 게 없으면 null.
+    private static Placement StraightRoomFor(
+        List<(int, int, int)> run,
+        List<Template> straightRooms,
+        int level
+    )
+    {
+        foreach (
+            var room in straightRooms
+                .Where(r => r.Depth <= run.Count)
+                .OrderByDescending(r => r.Depth)
+        )
+        {
+            var cells = new HashSet<(int, int, int)>(run.Take(room.Depth));
+            // 회전마다 기준점이 칸 묶음의 다른 모서리에 오므로 칸 모서리 후보를 모두 대 본다.
+            foreach (var (_, x, z) in cells)
+            {
+                foreach (var (dx, dz) in new[] { (0, 0), (1, 0), (0, 1), (1, 1) })
+                {
+                    foreach (float yaw in new[] { 0f, 90f, 180f, 270f })
+                    {
+                        var candidate = new Placement
+                        {
+                            Room = room,
+                            Origin = new Vector3((x + dx) * Tile, 0f, (z + dz) * Tile),
+                            Yaw = yaw,
+                            BaseLevel = level,
+                        };
+                        if (cells.SetEquals(Cells(candidate)))
+                        {
+                            return candidate;
+                        }
+                    }
+                }
+            }
+        }
+
+        return null;
     }
 
     private static Vector3 Step((int, int, int) from, (int, int, int) to) =>
@@ -1165,8 +1805,13 @@ public sealed class TempMapGenerator : MonoBehaviour
         }
     }
 
+    // 순환형 맵은 구역 밖 칸(1층 가운데 빈 줄, 2층 빈 곳)에 방이나 통로를 놓지 않는다.
     private static bool InBounds((int Level, int X, int Z) cell, RoomCatalog.MapLayout layout) =>
-        cell.X >= 0 && cell.X < layout.Width && cell.Z >= 0 && cell.Z < layout.Depth;
+        cell.X >= 0
+        && cell.X < layout.Width
+        && cell.Z >= 0
+        && cell.Z < layout.Depth
+        && (!layout.Ring || RingZoneOf(cell, layout) != RingZone.None);
 
     // 회전 계산의 작은 소수점 오차를 없애려고 6m 격자에 맞춘다.
     private static Vector3 Snap(Vector3 v) =>

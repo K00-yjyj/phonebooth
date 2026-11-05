@@ -263,3 +263,10 @@ Jira 번호 미정 항목은 Task가 생성되고 담당 범위가 확인되기 
 - 수행한 테스트와 결과: MonsterSandbox Host에서 1·2라운드 Run 8/8, 3라운드 HandCrawl 3/8. 공격 시작 0.11초 안에 HandCrawl 종료·0.22초 Attack 재생. MPPM Host/Client에서 시작 13~58ms·종료 40ms 차이로 같은 모션, 같은 포즈 수치. 2층(9m) 뒤집기 시작 프레임 골반 높이 버그를 찾아 수정 후 Host/Client 확인. LocalGameplay 실제 맵에서 1·2라운드 Run만, 3라운드 HandCrawl 추격·계단 이동·공격 전환, 장갑·방독면·조끼 바닥 관통 없음, 실제 플레이어 시선 오차 중앙값 4°. 스태미나를 채운 같은 조건에서 Run·HandCrawl 모두 5.5m/s로 달리다 4.0초에 지친 속도 3m/s로 바뀌어 HandCrawl이 추격 속도를 바꾸지 않음을 확인. 컴파일·UnityLint C# 266개 오류 0개
 - 미검증 사항 및 알려진 문제: 추격 속도 5.5m/s에서 딛은 손이 뒤쪽 한계에 닿으면 미끄러짐(p90 2.3~2.6m/s). 계단에서는 손을 루트 높이 평면에 짚어 손이 떠 보일 수 있음. 전화부스 문 열기 종료, 중간 참가 클라이언트, 실제 판 이어하기로 3라운드 진입(테스트는 CompletedRounds를 직접 설정), Windows 빌드는 미검증
 - 다음 작업: 괴물 담당 리뷰 후 계단 손 접지·미끄러짐 개선 여부 결정
+
+### 2026-11-05, S15P31E107-485
+- 구현한 기능: HandCrawl 발동 기준을 라운드(`CompletedRounds + 1`)에서 `MonsterBrain.Stage`로 바꿔 단계별 강화와 통일(1·2단계 미발동, 3단계 이상 확률 발동). 손발 박자를 루트 이동 속도에 맞춰 올려(5.5m/s에서 6.3→8.6회/초) 딛은 손이 끌려가는 미끄러짐 제거. 추격 속도는 그대로
+- 변경한 파일: `Scripts/Monster/MonsterHandCrawl.cs`, `docs/development/team-agreements.md`, `docs/team/members/yunji.md`
+- 수행한 테스트와 결과: 실제 흐름(opening → Relay Host → Lobby → Gameplay)에서 확률 1로 1단계 0/1·2단계 0/2·3단계 매 추격·5단계 3/3 발동. 임시 측정 스크립트로 딛은 손 미끄러짐 7.5~9.3% → 0~0.2%(5회), 팔 최대 뻗음 0.999 → 0.83~0.86, 뼈 길이 변화 0, 속도 5.50m/s 유지, 머리-플레이어 각도 평균 4.7~6.8°. 공격 시 HandCrawl 종료 후 공격, 시야 상실 시 Search 복귀 확인. 컴파일·UnityLint 오류 0개
+- 미검증 사항 및 알려진 문제: Host/Client 동기화(이번 변경은 포즈 계산만 바꿔 동기화 값은 그대로), 공격 자세 화면 캡처, 지친 추격(3m/s)에서의 모습(코드상 기본 박자 그대로)
+- 다음 작업: MonsterCreepyCrawlTest 3·4번 기어오기를 실제 게임에 넣는 일은 별도 Jira

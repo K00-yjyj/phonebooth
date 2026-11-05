@@ -103,6 +103,8 @@ MonoBehaviour:
     MinLoops: 1
     MaxLoops: 2
     TelephonesPerFloor: 3
+    Ring: 0
+    MinStage: 1
   - Name: LargeSquare
     Weight: 1
     Width: 16
@@ -112,6 +114,8 @@ MonoBehaviour:
     MinLoops: 1
     MaxLoops: 2
     TelephonesPerFloor: 3
+    Ring: 0
+    MinStage: 1
   - Name: Long
     Weight: 1
     Width: 22
@@ -121,6 +125,19 @@ MonoBehaviour:
     MinLoops: 1
     MaxLoops: 2
     TelephonesPerFloor: 3
+    Ring: 0
+    MinStage: 1
+  - Name: Ring
+    Weight: 1
+    Width: 22
+    Depth: 10
+    MinRooms: 10
+    MaxRooms: 14
+    MinLoops: 1
+    MaxLoops: 2
+    TelephonesPerFloor: 3
+    Ring: 1
+    MinStage: 8
   _roomRules:
   - Room: {fileID: 5760368753881461890, guid: d29c7210a5587514d9179cbdf6e9ebe5, type: 3}
     Weight: 1
