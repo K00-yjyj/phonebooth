@@ -53,6 +53,29 @@ namespace FactoryEscape.Items
             DropRpc(HotbarView.SelectedSlot);
         }
 
+        // 사망한 순간 서버에서 비운다. 발전기 부품은 미션의 기존 사망·접속 종료 드롭이 처리한다.
+        internal void DropOnDeath()
+        {
+            var inventories = Inventories.Instance;
+            if (!IsSpawned || !IsServer || inventories == null || !inventories.IsSpawned)
+            {
+                return;
+            }
+
+            Vector3 floor = FindFloor(NetworkObject.transform);
+            for (int slot = 0; slot < Inventories.SlotCount; slot++)
+            {
+                if (
+                    inventories.TryGetSlot(OwnerClientId, slot, out var kind)
+                    && kind != ItemKind.GeneratorPart
+                    && inventories.TryTake(OwnerClientId, slot, out _)
+                )
+                {
+                    SpawnPickup(kind, floor);
+                }
+            }
+        }
+
         [Rpc(SendTo.Server, RequireOwnership = true)]
         private void DropRpc(int slot)
         {
@@ -82,6 +105,11 @@ namespace FactoryEscape.Items
                 return;
             }
 
+            SpawnPickup(kind, floor);
+        }
+
+        private void SpawnPickup(ItemKind kind, Vector3 floor)
+        {
             var pickup = Instantiate(_pickupPrefab, floor, Quaternion.identity);
             pickup.SetDropped(kind);
             pickup.NetworkObject.Spawn(destroyWithScene: true);

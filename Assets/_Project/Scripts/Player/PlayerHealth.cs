@@ -219,6 +219,7 @@ namespace FactoryEscape.Player
                 if (IsServer)
                 {
                     _draggerClientId.Value = NoDragger;
+                    GetComponentInChildren<ItemDrop>(true)?.DropOnDeath();
                 }
             }
             else if (previous)
