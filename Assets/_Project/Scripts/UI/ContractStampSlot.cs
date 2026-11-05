@@ -130,12 +130,12 @@ namespace FactoryEscape.UI
                     ? DossierUi.Ease(progress, .2f, .7f, .3f, 1)
                     : progress * progress;
                 rect.localScale = Vector3.one * Mathf.Lerp(_stampStartScale, 1f, eased);
-                _stampGroup.alpha = _dossierMotion ? Mathf.Lerp(.3f, .89f, eased) : progress;
+                _stampGroup.alpha = _dossierMotion ? Mathf.Lerp(.3f, .92f, eased) : progress;
                 yield return null;
             }
 
             rect.localScale = Vector3.one;
-            _stampGroup.alpha = _dossierMotion ? .89f : 1f;
+            _stampGroup.alpha = _dossierMotion ? .92f : 1f;
         }
     }
 }

@@ -256,7 +256,8 @@ namespace FactoryEscape.UI
                 _dossier != null
                     ? NetworkSession.JoinCode
                     : string.Format(Translate("contractJoinCode"), NetworkSession.JoinCode);
-            _copyButton.GetComponentInChildren<TMP_Text>().text = Translate("contractCopy");
+            var copyLabel = _copyButton.GetComponentInChildren<TMP_Text>();
+            copyLabel.text = Translate("contractCopy");
             _leaveButton.GetComponentInChildren<TMP_Text>().text = Translate("lobbyLeave");
             _settingsButton.GetComponentInChildren<TMP_Text>().text = Translate("settings");
             _playerCount.text = string.Format(
@@ -269,6 +270,8 @@ namespace FactoryEscape.UI
             _body.text = string.Format(Translate("contractBody"), _roster.RepairTarget);
             if (_dossier != null)
             {
+                CenterButtonLabel(copyLabel);
+                CenterButtonLabel(_startLabel);
                 _title.text = DossierText.Korean ? "" : "EMPLOYMENT CONTRACT";
                 _playerCount.text =
                     (DossierText.Korean ? "작업자 " : "Workers ")
@@ -325,6 +328,14 @@ namespace FactoryEscape.UI
             _startButton.interactable = canStart;
             _startFeedback?.SetPrompt(canStart);
             _startLabel.text = Translate("contractStart");
+        }
+
+        private static void CenterButtonLabel(TMP_Text label)
+        {
+            label.fontStyle = DossierText.Korean ? FontStyles.Bold : FontStyles.Normal;
+            label.verticalAlignment = DossierText.Korean
+                ? VerticalAlignmentOptions.Middle
+                : VerticalAlignmentOptions.Geometry;
         }
 
         private void ShowPlayerRow(int index, LobbyMember member, string name, bool isLocal)

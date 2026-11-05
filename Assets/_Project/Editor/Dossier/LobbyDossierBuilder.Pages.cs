@@ -599,7 +599,7 @@ namespace FactoryEscape.Editor
                     .746f,
                     ColumnWidth,
                     .035f,
-                    ko ? 33 : 29,
+                    ko ? 36 : 29,
                     _ink,
                     TextAlignmentOptions.Center
                 );
@@ -613,7 +613,7 @@ namespace FactoryEscape.Editor
                     ColumnWidth,
                     .030f,
                     ko ? 27 : 26,
-                    _ink,
+                    i == 1 ? _red : _ink,
                     TextAlignmentOptions.Center
                 );
                 rendered.Add(

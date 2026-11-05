@@ -23,6 +23,10 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
+    - _IncidentPaper:
+        m_Texture: {fileID: 2800000, guid: 76928369cbc1ded44adf4aafbcbeeaf6, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _MainTex:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
@@ -30,8 +34,10 @@ Material:
     m_Ints: []
     m_Floats:
     - _ActiveIndex: 0
+    - _PaperOnly: 0
     m_Colors:
     - _PaperColor: {r: 0.84, g: 0.82, b: 0.76, a: 1}
-    - _RedColor: {r: 0.52, g: 0.14, b: 0.12, a: 1}
+    - _PaperUvRect: {r: 0.012, g: 0.012, b: 0.976, a: 0.976}
+    - _RedColor: {r: 0.385, g: 0.18, b: 0.122, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -35,7 +35,7 @@ namespace FactoryEscape.Editor
 
         public static void StyleSidebarButton(UnityEngine.UI.Button button)
         {
-            FrontendButtonStyle.Apply(button);
+            FrontendButtonStyle.Apply(button, DossierUi.Red);
             var label = button.GetComponentInChildren<TMP_Text>(true);
             label.transform.SetParent(button.transform.Find("ButtonSurface"), false);
             label.color = button.name == "Copy" ? DossierUi.Ink : new Color(.94f, .92f, .86f);
@@ -43,7 +43,8 @@ namespace FactoryEscape.Editor
             label.enableAutoSizing = true;
             label.fontSizeMax = label.fontSize;
             label.fontSizeMin = button.name == "StartWork" ? 40 : 30;
-            label.fontStyle |= FontStyles.Bold;
+            label.fontStyle = FontStyles.Normal;
+            label.verticalAlignment = VerticalAlignmentOptions.Geometry;
             label.margin = new Vector4(8, 0, 8, 0);
             label.transform.SetAsLastSibling();
             button.targetGraphic = label;
@@ -105,7 +106,12 @@ namespace FactoryEscape.Editor
                 true
             );
             frame.transform.SetSiblingIndex(1);
-            var highlight = Image("UtilityBoxHighlight", new Color(.68f, .18f, .15f, 0), true);
+            var accent = DossierUi.Red;
+            var highlight = Image(
+                "UtilityBoxHighlight",
+                new Color(accent.r, accent.g, accent.b, 0),
+                true
+            );
             highlight.transform.SetSiblingIndex(2);
             button
                 .GetComponent<FrontendButtonFeedback>()

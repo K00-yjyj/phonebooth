@@ -20,6 +20,13 @@
 - 설정의 Esc는 키 재지정 취소, 펼친 드롭다운 닫기, 미저장 확인 창 닫기를 우선한다. 설정을 종료한 Esc는 같은 프레임에 ESC 메뉴를 다시 열지 않으며 저장·버리기·취소 확인을 유지한다.
 - 로컬 재현 스크립트·검증 결과·브랜치 이동 전 패치는 제품 Assets 밖 `outputs/settings-resume/`에 보관한다. MR 검토와 필요한 증거 이전을 마치면 삭제할 수 있다. `safety/settings-resume-before-develop-update-20261105` stash는 기존 로컬 변경 복구를 확인하기 전까지 삭제하지 않는다.
 
+## 로비 밝기·색감 (S15P31E107-484)
+
+- 로비 강조색은 `DossierUi.Red`의 `#622E1F`로, READY 도장의 화면상 색과 비슷한 밝기·색조에서 HSV 채도만 약 3%p 높였다. `FrontendButtonStyle.Apply(button, accent)`로 로비 버튼에만 같은 색을 전달하며 기존 1인자 호출의 색은 유지한다. 영어 작업 시작·복사 버튼은 `Geometry` 세로 정렬과 일반 굵기를 사용하고 한국어는 기존 굵기·가운데 정렬을 유지한다. 콜라 체력 제한은 같은 강조색, 한국어 소모품 효과 문장은 36 크기, 영어 아이템명은 `COLA CAN`이다. 오른쪽 위의 끌린 핏자국은 제거하고 왼쪽 위의 작은 혈흔은 유지한다.
+
+- 로비는 이전 서류철의 베이지 종이색을 사용하고, 1.0.9처럼 선명한 글자와 원본의 접힌 선·핏자국·지문으로 분위기를 낸다. 내장 이미지 생성으로 원본 종이의 인쇄선만 제거한 `UI/Frontend/Dossier/paper-incident.png`를 사용한다. `IndexTabs.mat`의 `_IncidentPaper`를 서류철과 종이 뒷면이 공유하며 `_PaperOnly`는 뒷면에만 켠다. 별도 `OldBloodDrops`·`OldDraggedBlood`·`OldTallyScratches`는 원본 질감과 겹치므로 런타임에 숨긴다. READY는 원본 도장에 최종 불투명도 0.92를 적용하고 서명·시작 판정은 기존 경로를 유지한다.
+- 로컬 비교 이미지·미리보기 스크립트는 저장소 밖 `outputs/lobby-atmosphere-484/`에 보관한다. 변경 검토가 끝나면 삭제할 수 있다. `safety/settings-resume-before-lobby-484-20261105` stash는 설정 작업 복구를 확인하기 전까지 삭제하지 않는다.
+
 ## 단계 번호 상한 없음 (S15P31E107-458)
 
 `MissionDirector.Difficulty`는 탈출할 때마다 1씩 오르고 상한이 없다(7, 8, …). 미션 수·탈출 목표는 `MissionSettings.Levels`의 마지막 단계(6단계, 10개 중 6개) 값을 유지하고, 괴물은 `MonsterSettings`의 단계별 강화로 계속 세진다. 결과·전적·랭킹·매치 로그의 `difficulty`도 그 숫자를 그대로 쓰며 백엔드는 999까지 받는다. 단계를 3이나 6으로 가정하는 UI·검증을 두지 않는다.
