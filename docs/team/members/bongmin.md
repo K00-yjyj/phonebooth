@@ -111,6 +111,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-479 괴물 에이전트를 안 쓸 때(클라이언트·규칙 순찰) `Awake`에서 꺼서 ML-Agents 센서가 없는 상태의 `OnDisable` NullReferenceException 제거(`MonsterAgent`)
 - S15P31E107-486 시작화면 `작업 시작` 창(방 만들기·코드 입장·채널 1 공개 방 목록), 게임 중 세션 잠금 (`NetworkSession.QueryRooms/JoinRoom/SetLocked`, `RoomListRow`)
 - S15P31E107-491 매치 로그 schema 6: 플레이어 속도·시선 pitch·달리기·괴물 시야(`sees`)·조준 장치(`aim`), 미션 조작 단계 `work` 사건(`Mission.Worked`, 수리·밸브·키패드·발전기·배전반·배터리·유리 미로)
+- S15P31E107-492 매치 로그 입력 샘플: 플레이어가 이동 키·달리기·웅크리기·상호작용·PDA·조준 대상을 서버로 보내 `pos`의 `ix`·`iz`·`keys`·`look`으로 기록(`PlayerInputReporter`)
 
 ## 작업 메모
 
