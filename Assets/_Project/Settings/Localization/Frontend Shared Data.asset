@@ -1647,6 +1647,18 @@ MonoBehaviour:
     m_Key: diagnosticsHostPeers
     m_Metadata:
       m_Items: []
+  - m_Id: 7208997765189632
+    m_Key: lobbyChatYou
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7208997865852928
+    m_Key: lobbyChatJoined
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7208997865852929
+    m_Key: lobbyChatLeft
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
