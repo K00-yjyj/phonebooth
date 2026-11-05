@@ -8,6 +8,9 @@ namespace FactoryEscape.Networking
     {
         private readonly NetworkVariable<int> _seed = new NetworkVariable<int>();
 
+        // 단계(완료한 판 수 + 1)에 따라 나오는 맵 종류가 다르다. 완료한 판 수는 서버만 알아 함께 보낸다.
+        private readonly NetworkVariable<int> _stage = new NetworkVariable<int>(1);
+
         public int Seed => _seed.Value;
 
         public override void OnNetworkSpawn()
@@ -15,10 +18,11 @@ namespace FactoryEscape.Networking
             if (IsServer)
             {
                 _seed.Value = System.Environment.TickCount & 0x7fffffff;
+                _stage.Value = RoundContinuation.CompletedRounds + 1;
             }
 
             // 클라이언트는 스폰될 때 서버가 정한 값을 이미 받아 둔 상태다.
-            TempMapGenerator.Generate(_seed.Value, IsServer);
+            TempMapGenerator.Generate(_seed.Value, IsServer, _stage.Value);
         }
     }
 }
