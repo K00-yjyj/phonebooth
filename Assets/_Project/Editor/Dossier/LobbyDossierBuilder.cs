@@ -399,6 +399,7 @@ namespace FactoryEscape.Editor
                 pageRoots[i].SetActive(false);
             }
             previous.gameObject.SetActive(false);
+            LobbyChatBuilder.Configure(view, roster);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();

@@ -9,6 +9,7 @@
 - 설정 화면: `Settings` 씬, `SettingsController`, `GameSettings` 관련 UI·저장·미리보기
 - 공통 UI 리소스: `Assets/_Project/UI/Fonts/`, `Assets/_Project/Settings/Localization/`, 아이콘·색상·버튼 스타일
 - 게임플레이 UI: HUD, PDA·전화부스 화면, 관전·결과 화면의 프리팹·표시·버튼 동작
+- 로비 교신 기록: `Scripts/UI/LobbyChat`, `LobbyChatView`, `LobbyChatFrame`, `Editor/Dossier/LobbyChatBuilder`(S15P31E107-507, 사용자 승인 범위)
 - UI·장치 외형에 필요한 에셋 후보, 출처·라이선스·사용 위치 정리. 공용 폴더 전체의 소유권을 뜻하지 않는다.
 
 ## 협업 범위
@@ -93,6 +94,8 @@
 - [ ] 장문·빈 값·연속 클릭·화면 비율·한영 전환을 확인하며 각 기능의 실제 데이터 연결 후 다시 검증한다.
 
 ## 한 일
+
+- S15P31E107-507 로비 명단 압축과 둥근 교신 기록 채팅창, 서버 채팅·입퇴장 이력·한영 표시·전송·스크롤 구현 및 검증 (MR 리뷰 준비)
 
 - S15P31E107-504 키패드 12개·밸브 3개 조작부의 빈 원·선택 테두리·사용 가능 연두색 표시를 공통 조준점 S15P31E107-505와 통합했다. 최신 develop 통합본에서 Host 193개 조건과 배전반 회귀 107개, Unity 컴파일·공통 UI C# lint를 확인했다. 엘리베이터의 기존 공통 표시는 변경하지 않았으며 별도 Client·실제 키보드 홀드·플레이어 빌드는 미검증이다 (MR 준비).
 

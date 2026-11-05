@@ -1834,6 +1834,18 @@ MonoBehaviour:
     m_Localized: "HOST \xB7 {0} players"
     m_Metadata:
       m_Items: []
+  - m_Id: 7208997765189632
+    m_Localized: You
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7208997865852928
+    m_Localized: '{0} joined the lobby.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7208997865852929
+    m_Localized: '{0} left the lobby.'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
