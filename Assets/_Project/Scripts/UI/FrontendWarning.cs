@@ -11,6 +11,9 @@ namespace FactoryEscape.UI
         [SerializeField]
         private CanvasGroup _menu;
 
+        private const float HoldDuration = 3f;
+        private const float FadeDuration = .25f;
+
         public static bool Acknowledged { get; private set; }
         public static bool Transitioning { get; private set; }
 
@@ -37,11 +40,11 @@ namespace FactoryEscape.UI
 
         private IEnumerator Start()
         {
-            yield return new WaitForSecondsRealtime(1.75f);
+            yield return new WaitForSecondsRealtime(HoldDuration);
             Transitioning = true;
-            for (float elapsed = 0f; elapsed < 0.25f; elapsed += Time.unscaledDeltaTime)
+            for (float elapsed = 0f; elapsed < FadeDuration; elapsed += Time.unscaledDeltaTime)
             {
-                _panel.alpha = 1f - Mathf.Clamp01(elapsed / 0.25f);
+                _panel.alpha = 1f - Mathf.Clamp01(elapsed / FadeDuration);
                 yield return null;
             }
 
