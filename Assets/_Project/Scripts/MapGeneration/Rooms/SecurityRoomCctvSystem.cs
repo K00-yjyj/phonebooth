@@ -20,6 +20,18 @@ namespace FactoryEscape.MapGeneration.Rooms
         private const int BindRetryCount = 30;
         private const float RenderIntervalSeconds = 0.03f;
 
+        // 벽 부착 자리 찾기. 높이는 방 바닥 기준이다.
+        private const float RayStartHeight = 1.2f;
+        private const float MinMountHeight = 2.2f;
+        private const float CeilingGap = 0.35f;
+        private const float LookHeight = 1.2f;
+        private const float WallGap = 0.18f;
+        private const float MinWallDistance = 1f;
+        private const float MaxWallDistance = 30f;
+        private const float MaxCeilingDistance = 8f;
+        private const float MaxWallNormalY = 0.3f;
+        private const float DoorClearance = 1.5f;
+
         [SerializeField]
         private GameObject _surveillanceCameraPrefab;
 
@@ -268,6 +280,11 @@ namespace FactoryEscape.MapGeneration.Rooms
                 return;
             }
 
+            if (TryFindWallMount(room, bounds, feedIndex, out position, out lookTarget))
+            {
+                return;
+            }
+
             var xSign = feedIndex % 2 == 0 ? -1f : 1f;
             var zSign = feedIndex < 2 ? -1f : 1f;
             var cameraHeight = Mathf.Clamp(
@@ -286,6 +303,148 @@ namespace FactoryEscape.MapGeneration.Rooms
                 bounds.center.z + bounds.extents.z * 0.42f * zSign
             );
             lookTarget = new Vector3(bounds.center.x, targetHeight, bounds.center.z);
+        }
+
+        // 실제 CCTV처럼 천장 바로 아래 벽에 붙인다. 방 중심에서 모서리 쪽(대각선)으로 먼저 쏘고,
+        // 모두 실패하면 벽 정면 쪽으로 쏜다. 문 근처는 문틀과 환풍구(막힌 문 자리)에 겹치므로 피한다.
+        private static bool TryFindWallMount(
+            Transform room,
+            Bounds bounds,
+            int feedIndex,
+            out Vector3 position,
+            out Vector3 lookTarget
+        )
+        {
+            Physics.SyncTransforms();
+            float floorY = room.position.y;
+            var center = new Vector3(bounds.center.x, floorY + RayStartHeight, bounds.center.z);
+            float ceilingY = FindCeilingY(room, center, bounds.max.y);
+            float mountY = Mathf.Max(floorY + MinMountHeight, ceilingY - CeilingGap);
+            var origin = new Vector3(center.x, mountY, center.z);
+            lookTarget = new Vector3(center.x, floorY + LookHeight, center.z);
+
+            Vector3 right = Flatten(room.right);
+            Vector3 forward = Flatten(room.forward);
+            Vector3[] corners =
+            {
+                (-right - forward).normalized,
+                (right - forward).normalized,
+                (-right + forward).normalized,
+                (right + forward).normalized,
+            };
+            Vector3[] sides = { -forward, right, forward, -right };
+            List<Vector3> doors = CollectDoorPositions(room);
+
+            foreach (Vector3[] directions in new[] { corners, sides })
+            {
+                for (int step = 0; step < directions.Length; step++)
+                {
+                    Vector3 direction = directions[(feedIndex + step) % directions.Length];
+                    if (TryHitWall(room, origin, direction, doors, out position))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            position = default;
+            return false;
+        }
+
+        private static bool TryHitWall(
+            Transform room,
+            Vector3 origin,
+            Vector3 direction,
+            List<Vector3> doors,
+            out Vector3 position
+        )
+        {
+            position = default;
+            if (
+                !Physics.Raycast(
+                    origin,
+                    direction,
+                    out RaycastHit hit,
+                    MaxWallDistance,
+                    Physics.AllLayers,
+                    QueryTriggerInteraction.Ignore
+                )
+            )
+            {
+                return false;
+            }
+
+            // 문 구멍으로 빠져 옆 방 벽에 맞았거나, 방 한가운데 기둥·소품에 맞은 경우는 버린다.
+            if (
+                !hit.transform.IsChildOf(room)
+                || hit.distance < MinWallDistance
+                || Mathf.Abs(hit.normal.y) > MaxWallNormalY
+            )
+            {
+                return false;
+            }
+
+            Vector3 mount = hit.point + (Flatten(hit.normal) * WallGap);
+            foreach (Vector3 door in doors)
+            {
+                Vector2 offset = new Vector2(mount.x - door.x, mount.z - door.z);
+                if (offset.sqrMagnitude < DoorClearance * DoorClearance)
+                {
+                    return false;
+                }
+            }
+
+            position = mount;
+            return true;
+        }
+
+        // 천장에 걸리는 가장 가까운 자기 방 표면을 쓴다. 매달린 조명처럼 충돌체 없는 물체는 무시된다.
+        private static float FindCeilingY(Transform room, Vector3 center, float fallback)
+        {
+            float best = float.MaxValue;
+            foreach (
+                RaycastHit hit in Physics.RaycastAll(
+                    center,
+                    Vector3.up,
+                    MaxCeilingDistance,
+                    Physics.AllLayers,
+                    QueryTriggerInteraction.Ignore
+                )
+            )
+            {
+                if (hit.transform.IsChildOf(room) && hit.normal.y < -0.5f && hit.point.y < best)
+                {
+                    best = hit.point.y;
+                }
+            }
+
+            return best < float.MaxValue ? best : fallback;
+        }
+
+        private static List<Vector3> CollectDoorPositions(Transform room)
+        {
+            var doors = new List<Vector3>();
+            Transform points = room.Find("Points");
+            if (points == null)
+            {
+                return doors;
+            }
+
+            foreach (Transform point in points)
+            {
+                if (point.name.StartsWith("DoorPoint", StringComparison.Ordinal))
+                {
+                    doors.Add(point.position);
+                }
+            }
+
+            return doors;
+        }
+
+        private static Vector3 Flatten(Vector3 value)
+        {
+            value.y = 0f;
+            return value.sqrMagnitude > 0.0001f ? value.normalized : Vector3.forward;
         }
 
         private static Quaternion CreateLevelLookRotation(Vector3 position, Vector3 target)
