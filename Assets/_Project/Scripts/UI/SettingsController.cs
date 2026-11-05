@@ -85,6 +85,7 @@ namespace FactoryEscape.UI
         private int _page;
         private int _waitingKey = -1;
         private bool _ready;
+        private bool _closing;
         private bool _requestingMicrophone;
         private float _nextMicrophoneRefresh;
         private float _microphoneStartedAt;
@@ -136,8 +137,14 @@ namespace FactoryEscape.UI
 
         private void Update()
         {
-            if (!_ready)
+            if (!_ready || _closing)
             {
+                return;
+            }
+
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                HandleEscape();
                 return;
             }
 
@@ -182,6 +189,30 @@ namespace FactoryEscape.UI
                         Mathf.Sqrt(sum / _microphoneSamples.Length) * _draft.MicrophoneVolume * 6f
                     );
                 }
+            }
+        }
+
+        private void HandleEscape()
+        {
+            if (_waitingKey >= 0)
+            {
+                TryAssignKey(KeyCode.Escape);
+            }
+            else if (_unsavedDialog.activeSelf)
+            {
+                CancelBack();
+            }
+            else if (
+                !_language.IsExpanded
+                && !_microphone.IsExpanded
+                && !_frameRate.IsExpanded
+                && !_crouchMode.IsExpanded
+                && !_displayMode.IsExpanded
+                && !_resolution.IsExpanded
+            )
+            {
+                // 펼친 드롭다운은 자체 Cancel로 닫고 다음 ESC에서 설정을 나간다.
+                Back();
             }
         }
 
@@ -284,6 +315,12 @@ namespace FactoryEscape.UI
 
         private void Close()
         {
+            if (_closing)
+            {
+                return;
+            }
+
+            _closing = true;
             if (OpenedOverGame)
             {
                 SceneManager.UnloadSceneAsync(gameObject.scene);

@@ -75,6 +75,7 @@ namespace FactoryEscape.UI
         private GameSettingsData _draft;
         private float _nextRowsRefresh;
         private bool _settingsOpen;
+        private int _ignoreEscapeThroughFrame = -1;
 
         private bool IsOpen => _panel.activeSelf;
 
@@ -122,7 +123,11 @@ namespace FactoryEscape.UI
             }
 
             // 설정 씬이 열려 있으면 ESC는 설정 화면(키 변경 취소 등)이 쓴다.
-            if (!_settingsOpen && Input.GetKeyDown(KeyCode.Escape))
+            if (
+                !_settingsOpen
+                && Time.frameCount > _ignoreEscapeThroughFrame
+                && Input.GetKeyDown(KeyCode.Escape)
+            )
             {
                 if (_leaveDialog.activeSelf)
                 {
@@ -165,6 +170,11 @@ namespace FactoryEscape.UI
             SaveMicrophoneVolume();
             _panel.SetActive(false);
             _leaveDialog.SetActive(false);
+            if (FactoryEscape.Escape.EscapeResultScreen.IsShowing)
+            {
+                return;
+            }
+
             FirstPersonPlayerController.InputBlocked = false;
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
@@ -187,6 +197,11 @@ namespace FactoryEscape.UI
 
         private void OpenSettings()
         {
+            if (_settingsOpen)
+            {
+                return;
+            }
+
             SaveMicrophoneVolume();
             _settingsOpen = true;
             _panel.SetActive(false);
@@ -228,7 +243,11 @@ namespace FactoryEscape.UI
 
             _settingsOpen = false;
             _eventSystem.SetActive(true);
-            Open();
+            // 설정에서 저장한 값을 이전 마이크 초안으로 덮어쓰지 않고 게임으로 바로 돌아간다.
+            _draft = GameSettings.GetSaved();
+            // 설정을 닫은 ESC를 같은 프레임에 다시 읽어 메뉴를 열지 않는다.
+            _ignoreEscapeThroughFrame = Time.frameCount;
+            Close();
         }
 
         // 나가는 동안 다시 누르지 못하게 막고, 실패해도 LeaveGame이 시작화면으로 보낸다.
