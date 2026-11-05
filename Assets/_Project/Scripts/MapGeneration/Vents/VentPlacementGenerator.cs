@@ -7,6 +7,25 @@ using UnityEngine.AI;
 
 namespace FactoryEscape.MapGeneration.Vents
 {
+    // 서버가 고른 환풍구 하나. 맵은 모든 피어가 같은 시드로 같게 만들므로 같은 후보를 찾을 수 있다.
+    // 같은 방이 두 번 나오면 후보 ID도 겹치므로 위치를 함께 보내 위치가 맞는 후보를 쓴다.
+    // Slot 은 환풍구 이름·ID(v1, v2…)에 쓰는 번호라 그대로 넘겨야 피어끼리 ID가 같다.
+    public readonly struct VentPick
+    {
+        public readonly string CandidateId;
+        public readonly int FloorIndex;
+        public readonly int Slot;
+        public readonly Vector3 Position;
+
+        public VentPick(string candidateId, int floorIndex, int slot, Vector3 position)
+        {
+            CandidateId = candidateId;
+            FloorIndex = floorIndex;
+            Slot = slot;
+            Position = position;
+        }
+    }
+
     // 같은 Seed면 같은 지점을 고른다. 층마다 환풍구를 배치하고 위아래 층을 짝지어 연결한다.
     // MonsterSandboxNavMesh는 Awake에서 NavMesh를 굽고 괴물을 켜므로, 이 생성은 Start에서 한다.
     // 실행 순서를 당겨 MonsterBrain.Start보다 먼저 돌려야 괴물이 사라질 환풍구를 참조하지 않는다.
@@ -45,6 +64,11 @@ namespace FactoryEscape.MapGeneration.Vents
 
         public int Seed => _seed;
         public string LastReport { get; private set; }
+
+        // 마지막으로 실제 배치한 환풍구. 층 순서·층 안 순서가 연결 순서이므로 그대로 보존한다.
+        public IReadOnlyList<VentPick> LastPicks => _lastPicks;
+
+        private readonly List<VentPick> _lastPicks = new List<VentPick>();
 
         public void Setup(
             GameObject ventPrefab,
@@ -97,7 +121,14 @@ namespace FactoryEscape.MapGeneration.Vents
 
         public bool TryGenerate(int seed, out string report)
         {
+            return TryGenerate(seed, null, out report);
+        }
+
+        // picks 가 있으면 고르지 않고 그 목록대로만 놓는다. 서버가 고른 결과를 클라이언트가 따라 할 때 쓴다.
+        public bool TryGenerate(int seed, IReadOnlyList<VentPick> picks, out string report)
+        {
             ClearGenerated();
+            _lastPicks.Clear();
             if (_ventPrefab == null || _placementPointsRoot == null || _generatedParent == null)
             {
                 report = "Prefab, PlacementPointsRoot, GeneratedParent를 모두 연결해야 합니다.";
@@ -120,7 +151,8 @@ namespace FactoryEscape.MapGeneration.Vents
                 return false;
             }
 
-            bool checkNavAccess = _requireNavAccess && HasBakedNavMesh();
+            bool checkNavAccess = picks == null && _requireNavAccess && HasBakedNavMesh();
+            Vector3 accessOffset = MonsterAccessOffset(prefabModule);
 
             List<IGrouping<int, VentPlacementPoint>> floors = _placementPointsRoot
                 .GetComponentsInChildren<VentPlacementPoint>(true)
@@ -137,10 +169,25 @@ namespace FactoryEscape.MapGeneration.Vents
             }
 
             var selectedByFloor = new List<List<VentPlacementPoint>>();
+            var slotsByFloor = new List<List<int>>();
             var shortfalls = new List<string>();
             var emptyFloors = new List<string>();
+            if (picks != null)
+            {
+                if (!TryFollowPicks(floors, picks, selectedByFloor, slotsByFloor, out report))
+                {
+                    LastReport = report;
+                    return false;
+                }
+            }
+
             foreach (IGrouping<int, VentPlacementPoint> floor in floors)
             {
+                if (picks != null)
+                {
+                    break;
+                }
+
                 List<VentPlacementPoint> candidates = floor.ToList();
                 Shuffle(candidates, new System.Random(CombineSeed(seed, floor.Key)));
                 var selected = new List<VentPlacementPoint>();
@@ -156,6 +203,14 @@ namespace FactoryEscape.MapGeneration.Vents
                     if (checkNavAccess && !candidate.TryGetNavAccess(out _, out string navReason))
                     {
                         failures.Add($"{candidate.StableId}: {navReason}");
+                        continue;
+                    }
+
+                    // 괴물은 환풍구 앞 기준점이 아니라 MonsterVent 자리로 걸어온다. 배치 뒤 감사와 같은 자리를
+                    // 미리 확인해야, 고른 뒤에 걷어내서 층 개수가 비는 일이 없다.
+                    if (checkNavAccess && !IsOnNavMesh(candidate, accessOffset))
+                    {
+                        failures.Add($"{candidate.StableId}: 괴물 진입 지점이 NavMesh 밖입니다.");
                         continue;
                     }
 
@@ -189,30 +244,32 @@ namespace FactoryEscape.MapGeneration.Vents
                 }
 
                 selectedByFloor.Add(selected);
+                slotsByFloor.Add(Enumerable.Range(1, selected.Count).ToList());
             }
 
             var modulesByFloor = new List<List<VentModule>>();
+            var pointOf = new Dictionary<VentModule, VentPlacementPoint>();
             for (int floorIndex = 0; floorIndex < selectedByFloor.Count; floorIndex++)
             {
                 List<VentPlacementPoint> points = selectedByFloor[floorIndex];
+                List<int> slots = slotsByFloor[floorIndex];
                 var modules = new List<VentModule>();
-                for (int slot = 0; slot < points.Count; slot++)
+                for (int index = 0; index < points.Count; index++)
                 {
-                    VentPlacementPoint point = points[slot];
+                    VentPlacementPoint point = points[index];
+                    int slot = slots[index];
                     GameObject instance = Instantiate(
                         _ventPrefab,
                         point.Position,
                         point.Rotation,
                         _generatedParent
                     );
-                    instance.name = $"Vent_F{point.FloorIndex}_{slot + 1}";
+                    instance.name = $"Vent_F{point.FloorIndex}_{slot}";
                     ReplaceClosedDoorWall(point);
                     VentModule module = instance.GetComponent<VentModule>();
-                    module.Configure(
-                        $"seed-{seed}-f{point.FloorIndex}-v{slot + 1}",
-                        point.FloorIndex
-                    );
+                    module.Configure($"seed-{seed}-f{point.FloorIndex}-v{slot}", point.FloorIndex);
                     modules.Add(module);
+                    pointOf[module] = point;
                 }
 
                 modulesByFloor.Add(modules);
@@ -224,6 +281,22 @@ namespace FactoryEscape.MapGeneration.Vents
                 if (dropped > 0)
                 {
                     shortfalls.Add($"NavMesh 밖이라 제외한 {dropped}개 ({droppedDetail})");
+                }
+            }
+
+            foreach (List<VentModule> modules in modulesByFloor)
+            {
+                foreach (VentModule module in modules)
+                {
+                    VentPlacementPoint point = pointOf[module];
+                    _lastPicks.Add(
+                        new VentPick(
+                            point.StableId,
+                            point.FloorIndex,
+                            SlotOf(module.VentId),
+                            point.Position
+                        )
+                    );
                 }
             }
 
@@ -300,6 +373,96 @@ namespace FactoryEscape.MapGeneration.Vents
         private static bool HasBakedNavMesh()
         {
             return NavMesh.CalculateTriangulation().indices.Length > 0;
+        }
+
+        // 서버가 보낸 목록을 층별로 나눈다. 받은 순서가 연결 순서라 그대로 둔다.
+        // 같은 ID·같은 위치의 후보가 하나라도 없으면 맵이 서버와 다르다는 뜻이라 엉뚱한 자리에 놓지 않고 멈춘다.
+        private static bool TryFollowPicks(
+            List<IGrouping<int, VentPlacementPoint>> floors,
+            IReadOnlyList<VentPick> picks,
+            List<List<VentPlacementPoint>> selectedByFloor,
+            List<List<int>> slotsByFloor,
+            out string report
+        )
+        {
+            foreach (IGrouping<int, VentPlacementPoint> floor in floors)
+            {
+                var selected = new List<VentPlacementPoint>();
+                var slots = new List<int>();
+                foreach (VentPick pick in picks)
+                {
+                    if (pick.FloorIndex != floor.Key)
+                    {
+                        continue;
+                    }
+
+                    VentPlacementPoint point = FindPickedPoint(floor, pick);
+                    if (point == null)
+                    {
+                        report =
+                            $"서버가 고른 후보 {pick.CandidateId} {pick.Position:F2} 가 "
+                            + "이 피어 맵에 없습니다.";
+                        return false;
+                    }
+
+                    selected.Add(point);
+                    slots.Add(pick.Slot);
+                }
+
+                selectedByFloor.Add(selected);
+                slotsByFloor.Add(slots);
+            }
+
+            report = string.Empty;
+            return true;
+        }
+
+        private static VentPlacementPoint FindPickedPoint(
+            IEnumerable<VentPlacementPoint> floor,
+            VentPick pick
+        )
+        {
+            const float matchSqr = 0.25f;
+            VentPlacementPoint best = null;
+            float bestSqr = matchSqr;
+            foreach (VentPlacementPoint point in floor)
+            {
+                if (!string.Equals(point.StableId, pick.CandidateId, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                float sqr = (point.Position - pick.Position).sqrMagnitude;
+                if (sqr < bestSqr)
+                {
+                    best = point;
+                    bestSqr = sqr;
+                }
+            }
+
+            return best;
+        }
+
+        // 프리팹 루트 기준 MonsterVent 위치. 후보 자리에 같은 회전으로 놓이므로 그대로 옮겨 쓰면 된다.
+        private static Vector3 MonsterAccessOffset(VentModule prefabModule)
+        {
+            Transform root = prefabModule.transform;
+            return Quaternion.Inverse(root.rotation)
+                * (prefabModule.EntryPoint.position - root.position);
+        }
+
+        // VentGameplayPlacer 감사와 같은 반경이다. 기준이 다르면 통과한 환풍구가 감사에서 떨어진다.
+        private static bool IsOnNavMesh(VentPlacementPoint candidate, Vector3 accessOffset)
+        {
+            Vector3 access = candidate.Position + (candidate.Rotation * accessOffset);
+            return NavMesh.SamplePosition(access, out _, 0.3f, NavMesh.AllAreas);
+        }
+
+        // VentId 는 seed-{시드}-f{층}-v{번호} 형식이다.
+        private static int SlotOf(string ventId)
+        {
+            int mark = ventId.LastIndexOf("-v", StringComparison.Ordinal);
+            return mark >= 0 && int.TryParse(ventId.Substring(mark + 2), out int slot) ? slot : 0;
         }
 
         // 괴물은 MonsterVent 위치로 걸어와 같은 위치로 Warp한다. 그 자리가 NavMesh 밖이면 경로가 끊긴다.
