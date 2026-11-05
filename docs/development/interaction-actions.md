@@ -48,12 +48,6 @@ public InteractionInstruction Instruction =>
 
 공통 `InteractionAimGraphic` 렌더러를 재사용하며 배전반의 케이블 보유 중 빈 단자 표시·E 놓기는 유지한다. 큰 충돌체가 화면 가로·세로 40%를 넘으면 테두리를 생략하는 공통 규칙도 유지한다. 프리팹·조작 충돌체·네트워크 상태·키 설정·한영 문구는 변경하지 않는다.
 
-검증은 별도 Bootstrap Play 세션에서 `tools/gimmick-checks/MissionAimChecks.cs`의 `Start` → `Run`을 Pipeline `run_script`로 호출한다. 운영 설정을 복제해 키패드·밸브·배전반을 배치하고 검증 중에만 괴물·엘리베이터·플레이어 자동 입력을 멈춘다. 종료 시 Play를 멈추며 복제 설정·테스트 조명·촬영 위치를 운영 에셋에 저장하지 않는다.
-
-2026-11-05, 공통 조준점 S15P31E107-505가 포함된 `develop` 0e57ab75 통합본에서 Unity 6000.3.26f1 컴파일·공통 UI C# 3개 lint 오류 0개, 실제 Gameplay 로컬 Host의 키패드·밸브 193개 조건과 배전반 107개 회귀 조건을 통과했다. 15개 조작부의 실제 E 대상·연두색 빈 원·선택 테두리, 숫자·C·OK 실행, 밸브 증감·확정, 잠김·완료·거리·벽·사망·입력 차단·커서 해제, E→F 재설정과 한영 안내를 포함한다. 사용할 수 없는 조작부가 제외된 뒤 다른 사용 가능한 대상이 선택되면 그 대상의 공통 강조가 일치하는지도 확인한다.
-
-다른 참가자의 밸브 사용은 복제된 작업자 상태를 모사한 검사이며 별도 Client는 실행하지 않았다. 실제 키보드 홀드·인터넷 지연·플레이어 빌드는 미검증이다. 로컬 증거는 작업 폴더 밖 `outputs/keypad-valve-aim-504-evidence/`의 `common-aim-checks.json`, `common-switchboard-checks.json`, `keypad.png`, `valve.png`에 보관한다.
-
 ## 이미 있는 입력 코드
 
 입력을 자체 처리하는 장비는 동일한 에셋을 `GameSettings.GetKey(action)` 또는 `GameSettings.GetKey("행동 ID")`로 읽는다. 안내는 같은 에셋을 사용한다. `Input.GetKeyDown(KeyCode.G)`처럼 직접 지정한 키는 설정 변경을 읽지 않으므로 이 공통 조회를 사용한다.
