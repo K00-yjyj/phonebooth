@@ -3330,6 +3330,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 2624566909678251312, guid: e95a0ab6562aed64d9211311aca95614, type: 3}
       insertIndex: -1
       addedObject: {fileID: 3738453260910602977}
+    - targetCorrespondingSourceObject: {fileID: 2624566909678251312, guid: e95a0ab6562aed64d9211311aca95614, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3140359480805434169}
+    - targetCorrespondingSourceObject: {fileID: 2624566909678251312, guid: e95a0ab6562aed64d9211311aca95614, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4493675477086083774}
   m_SourcePrefab: {fileID: 100100000, guid: e95a0ab6562aed64d9211311aca95614, type: 3}
 --- !u!95 &34803143286987925 stripped
 Animator:
@@ -3525,6 +3531,10 @@ MonoBehaviour:
       NameHash: 207596745
       Synchronize: 1
       ParameterType: 9
+    - name: CreepyCrawl
+      NameHash: 723604586
+      Synchronize: 1
+      ParameterType: 4
   AnimatorParametersExpanded: 0
 --- !u!114 &8883935749921155424
 MonoBehaviour:
@@ -3672,5 +3682,34 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.MonsterHandCrawl
   ShowTopMostFoldoutHeaderGroup: 1
-  _handCrawlChance: 0.5
-  _firstHandCrawlRound: 3
+--- !u!114 &3140359480805434169
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6760001165108026453}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9b4a0d3c272af448b7e918243460c86, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.MonsterCreepyCrawl
+  ShowTopMostFoldoutHeaderGroup: 1
+  _clipMetersPerSecond: 2.02
+--- !u!114 &4493675477086083774
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6760001165108026453}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f97aed388a2f7b46affb288af988b65, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.MonsterChasePicker
+  _firstVariantStage: 3
+  _runWeight: 40
+  _creepyCrawlWeight: 20
+  _fastCreepyCrawlWeight: 20
+  _handCrawlWeight: 20

@@ -422,9 +422,9 @@ namespace FactoryEscape.MapGeneration.Vents
             VentPick pick
         )
         {
-            const float matchSqr = 0.25f;
+            const float MatchSqr = 0.25f;
             VentPlacementPoint best = null;
-            float bestSqr = matchSqr;
+            float bestSqr = MatchSqr;
             foreach (VentPlacementPoint point in floor)
             {
                 if (!string.Equals(point.StableId, pick.CandidateId, StringComparison.Ordinal))

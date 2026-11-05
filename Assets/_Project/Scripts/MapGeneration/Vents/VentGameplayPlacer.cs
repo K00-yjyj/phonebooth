@@ -325,7 +325,10 @@ namespace FactoryEscape.MapGeneration.Vents
             reader.ReadValueSafe(out int count);
             if (count < 0 || count > MaxPicks)
             {
-                Debug.LogError($"{LogPrefix} 서버가 보낸 환풍구 목록 크기가 이상합니다 ({count}).", this);
+                Debug.LogError(
+                    $"{LogPrefix} 서버가 보낸 환풍구 목록 크기가 이상합니다 ({count}).",
+                    this
+                );
                 return;
             }
 
@@ -341,7 +344,10 @@ namespace FactoryEscape.MapGeneration.Vents
 
             _receivedSeed = seed;
             _receivedPicks = picks;
-            Debug.Log($"{LogPrefix} 서버에서 환풍구 목록 {count}개를 받았습니다 (시드 {seed}).", this);
+            Debug.Log(
+                $"{LogPrefix} 서버에서 환풍구 목록 {count}개를 받았습니다 (시드 {seed}).",
+                this
+            );
         }
 
         private void CheckTimeout(string what)
@@ -459,10 +465,19 @@ namespace FactoryEscape.MapGeneration.Vents
             // 멀티플레이 서버는 NavMesh로 확인해 고르고 그 결과를 클라이언트에 보내므로 피어마다 갈리지 않는다.
             bool requireNavAccess = asHost || _mode == SelectionMode.ServerFiltered;
             bool hasNavMesh = NavMesh.CalculateTriangulation().indices.Length > 0;
-            string how =
-                picks != null ? $"서버 목록 {picks.Count}개를 따름"
-                : asHost ? "서버가 NavMesh로 골라 클라이언트에 보냄"
-                : $"모드 {_mode}";
+            string how;
+            if (picks != null)
+            {
+                how = $"서버 목록 {picks.Count}개를 따름";
+            }
+            else if (asHost)
+            {
+                how = "서버가 NavMesh로 골라 클라이언트에 보냄";
+            }
+            else
+            {
+                how = $"모드 {_mode}";
+            }
             Debug.Log(
                 $"{LogPrefix} 배치 시작. 시드 {seed} ({seedSource}), 층 높이 {_floorHeight:0.#}m, "
                     + $"층당 {_ventsPerFloor}개, {how}, 이 피어 NavMesh {(hasNavMesh ? "있음" : "없음")}",
