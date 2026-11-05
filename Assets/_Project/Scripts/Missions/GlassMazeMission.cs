@@ -151,6 +151,7 @@ namespace FactoryEscape.Missions
 
             _alarming.Value = false;
             Credit(rpcParams.Receive.SenderClientId);
+            ReportWork(rpcParams.Receive.SenderClientId, "button", 1);
             Complete();
         }
 

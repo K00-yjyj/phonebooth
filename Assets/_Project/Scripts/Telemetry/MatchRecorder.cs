@@ -23,7 +23,13 @@ namespace FactoryEscape.Telemetry
     // 닉네임·클라이언트 ID·음성은 남기지 않는다. 플레이어는 로비 자리 번호(p0~p3)로만 구분한다.
     public sealed class MatchRecorder : MonoBehaviour
     {
-        private const int SchemaVersion = 5;
+        private const int SchemaVersion = 6;
+
+        // 플레이어 시점 판정. 시야 반각은 1인칭 카메라(세로 60°, 16:9 가로 약 90°)보다 조금 넓게 잡고, 눈 위치가 자기 콜라이더 안이라 조금 앞에서 쏜다.
+        private const float SeeHalfAngle = 50f;
+        private const float MonsterChestHeight = 1.2f;
+        private const float ViewStartOffset = 0.5f;
+        private const float AimDistance = 3f;
         private const string MonsterId = "m";
         private const float TileSize = 6f;
         private const float FloorHeight = 9f;
@@ -71,9 +77,13 @@ namespace FactoryEscape.Telemetry
             public string Id;
             public ulong ClientId = ulong.MaxValue;
             public PlayerHealth Health;
+            public FirstPersonPlayerController Controller;
             public bool WasAlive = true;
             public int Hits;
             public ulong Dragger = ulong.MaxValue;
+            public bool HasLast;
+            public Vector3 LastPosition;
+            public float LastTime;
         }
 
         private sealed class BoothTrack
@@ -310,6 +320,7 @@ namespace FactoryEscape.Telemetry
 
             Mission.Touched += OnMissionTouched;
             Mission.Failed += OnMissionFailed;
+            Mission.Worked += OnMissionWorked;
             ItemPickup.PickedUp += OnPickedUp;
             if (NetworkManager.Singleton != null)
             {
@@ -359,6 +370,7 @@ namespace FactoryEscape.Telemetry
 
             Mission.Touched -= OnMissionTouched;
             Mission.Failed -= OnMissionFailed;
+            Mission.Worked -= OnMissionWorked;
             ItemPickup.PickedUp -= OnPickedUp;
             if (NetworkManager.Singleton != null)
             {
@@ -440,6 +452,8 @@ namespace FactoryEscape.Telemetry
                 AppendNumber("light", target.IsFlashlightOn ? 1 : 0);
                 AppendNumber("crouch", target.IsCrouching ? 1 : 0);
                 AppendNumber("booth", IsInAnyBooth(target.Position) ? 1 : 0);
+                AppendMotion(track, target.transform.position);
+                AppendView(track);
                 if (track.ClientId != ulong.MaxValue)
                 {
                     ulong client = track.ClientId;
@@ -602,6 +616,102 @@ namespace FactoryEscape.Telemetry
             BeginEvent("fail");
             AppendText("mission", MissionId(mission));
             EndLine();
+        }
+
+        // 서버가 검증한 조작 단계(schema 6). 어떤 미션을 누가 어디까지 했는지 봇 학습용으로 남긴다.
+        private void OnMissionWorked(Mission mission, ulong clientId, string step, int value)
+        {
+            BeginEvent("work");
+            AppendText("mission", MissionId(mission));
+            AppendText("who", SeatOf(clientId));
+            AppendText("step", step);
+            AppendNumber("value", value);
+            EndLine();
+        }
+
+        // 이동 속도(cm/s)·시선 pitch·달리기. 호스트가 보는 동기화 상태라 클라이언트 입력 그 자체는 아니지만 방향·달리기 판단에 쓸 수 있다.
+        private void AppendMotion(Track track, Vector3 position)
+        {
+            float now = Time.time;
+            if (track.HasLast && now > track.LastTime)
+            {
+                Vector3 velocity = (position - track.LastPosition) / (now - track.LastTime);
+                AppendNumber("vx", Mathf.RoundToInt(velocity.x * 100f));
+                AppendNumber("vy", Mathf.RoundToInt(velocity.y * 100f));
+                AppendNumber("vz", Mathf.RoundToInt(velocity.z * 100f));
+            }
+
+            track.LastPosition = position;
+            track.LastTime = now;
+            track.HasLast = true;
+            if (track.Controller != null)
+            {
+                AppendNumber("pitch", Mathf.RoundToInt(track.Controller.AimPitch));
+                AppendNumber("run", track.Controller.IsRunningSynced ? 1 : 0);
+            }
+        }
+
+        // 그 사람 시점에서 괴물이 보이는지(sees)와 바라보는 장치·부스(aim). 동기화된 pitch가 적용된 카메라 피벗에서 쏜다.
+        private void AppendView(Track track)
+        {
+            Transform pivot =
+                track.Controller != null ? track.Controller.FlashlightAimTransform : null;
+            if (pivot == null)
+            {
+                return;
+            }
+
+            Vector3 origin = pivot.position;
+            Vector3 toMonster =
+                _monster.transform.position + Vector3.up * MonsterChestHeight - origin;
+            bool sees = false;
+            if (Vector3.Angle(pivot.forward, toMonster) <= SeeHalfAngle)
+            {
+                Vector3 start = origin + toMonster.normalized * ViewStartOffset;
+                sees =
+                    !Physics.Linecast(
+                        start,
+                        origin + toMonster,
+                        out RaycastHit block,
+                        Physics.DefaultRaycastLayers,
+                        QueryTriggerInteraction.Ignore
+                    ) || block.transform.IsChildOf(_monster.transform);
+            }
+
+            AppendNumber("sees", sees ? 1 : 0);
+            if (
+                !Physics.Raycast(
+                    origin + pivot.forward * ViewStartOffset,
+                    pivot.forward,
+                    out RaycastHit hit,
+                    AimDistance,
+                    Physics.DefaultRaycastLayers,
+                    QueryTriggerInteraction.Ignore
+                )
+            )
+            {
+                return;
+            }
+
+            var mission = hit.collider.GetComponentInParent<Mission>();
+            if (mission != null)
+            {
+                AppendText("aim", MissionId(mission));
+                return;
+            }
+
+            var booth = hit.collider.GetComponentInParent<TelephoneBooth>();
+            if (booth != null)
+            {
+                for (int i = 0; i < _booths.Count; i++)
+                {
+                    if (_booths[i].Booth == booth)
+                    {
+                        AppendText("aim", _booths[i].Id);
+                        return;
+                    }
+                }
+            }
         }
 
         private void OnPickedUp(ulong clientId, ItemKind kind)
@@ -1009,6 +1119,7 @@ namespace FactoryEscape.Telemetry
                             ? SeatId(networkObject.OwnerClientId)
                             : "x" + _tracks.Count,
                     Health = target.GetComponent<PlayerHealth>(),
+                    Controller = target.GetComponent<FirstPersonPlayerController>(),
                 };
                 if (networkObject != null)
                 {
