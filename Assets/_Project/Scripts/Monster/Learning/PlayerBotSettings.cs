@@ -247,7 +247,18 @@ namespace FactoryEscape.Monster.Learning
         [SerializeField]
         private Vector2 _companionship = new Vector2(0f, 0.5f);
 
+        [Header("학습한 목표 선택 (S15P31E107-511)")]
+        // 실제 판 로그로 학습한 결정트리 JSON(notes/bot_goal_train.py). 켜져 있고 파일이 맞으면
+        // 위 가중치 대신 이 트리로 목적지를 뽑고, 달리기·웅크림도 실제 비율을 쓴다.
+        [SerializeField]
+        private bool _useGoalModel = true;
+
+        [SerializeField]
+        private TextAsset _goalModel;
+
         public float WalkSpeed => _walkSpeed;
+        public bool UseGoalModel => _useGoalModel;
+        public TextAsset GoalModel => _goalModel;
         public float RunSpeed => _runSpeed;
         public float WalkNoiseDistance => _walkNoiseDistance;
         public float RunNoiseDistance => _runNoiseDistance;

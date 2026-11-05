@@ -1,0 +1,490 @@
+{
+ "Source": "segments.csv",
+ "Segments": 1951,
+ "Features": [
+  "mon_dist",
+  "mon_same_floor",
+  "chased_now",
+  "since_chase",
+  "since_seen",
+  "hits",
+  "bat",
+  "charge",
+  "missions_left",
+  "nearest_mission_d",
+  "nearest_mission_same_floor",
+  "booth_d",
+  "mate_d",
+  "elapsed_s",
+  "players"
+ ],
+ "Labels": [
+  "room",
+  "item",
+  "mission",
+  "stay",
+  "booth",
+  "companion",
+  "escape"
+ ],
+ "Missing": 999.0,
+ "NearDistance": 15.0,
+ "Nodes": [
+  {
+   "Feature": 13,
+   "Threshold": 117.583,
+   "Left": 1,
+   "Right": 20,
+   "Leaf": []
+  },
+  {
+   "Feature": 13,
+   "Threshold": 13.077,
+   "Left": 2,
+   "Right": 9,
+   "Leaf": []
+  },
+  {
+   "Feature": 13,
+   "Threshold": 4.086,
+   "Left": 3,
+   "Right": 4,
+   "Leaf": []
+  },
+  {
+   "Feature": -1,
+   "Threshold": 0.0,
+   "Left": -1,
+   "Right": -1,
+   "Leaf": [
+    0.2207,
+    0.4104,
+    0.1954,
+    0.0894,
+    0.0108,
+    0.0717,
+    0.0016
+   ]
+  },
+  {
+   "Feature": 13,
+   "Threshold": 9.561,
+   "Left": 5,
+   "Right": 8,
+   "Leaf": []
+  },
+  {
+   "Feature": 11,
+   "Threshold": 8.8,
+   "Left": 6,
+   "Right": 7,
+   "Leaf": []
+  },
+  {
+   "Feature": -1,
+   "Threshold": 0.0,
+   "Left": -1,
+   "Right": -1,
+   "Leaf": [
+    0.2153,
+    0.5573,
+    0.1351,
+    0.0214,
+    0.0656,
+    0.0037,
+    0.0016
+   ]
+  },
+  {
+   "Feature": -1,
+   "Threshold": 0.0,
+   "Left": -1,
+   "Right": -1,
+   "Leaf": [
+    0.0955,
+    0.7745,
+    0.0702,
+    0.0214,
+    0.0331,
+    0.0037,
+    0.0016
+   ]
+  },
+  {
+   "Feature": -1,
+   "Threshold": 0.0,
+   "Left": -1,
+   "Right": -1,
+   "Leaf": [
+    0.3341,
+    0.4742,
+    0.077,
+    0.0214,
+    0.0623,
+    0.0294,
+    0.0016
+   ]
+  },
+  {
+   "Feature": 4,
+   "Threshold": 4.05,
+   "Left": 10,
+   "Right": 13,
+   "Leaf": []
+  },
+  {
+   "Feature": 11,
+   "Threshold": 8.85,
+   "Left": 11,
+   "Right": 12,
+   "Leaf": []
+  },
+  {
+   "Feature": -1,
+   "Threshold": 0.0,
+   "Left": -1,
+   "Right": -1,
+   "Leaf": [
+    0.5267,
+    0.2404,
+    0.0594,
+    0.0554,
+    0.0788,
+    0.0377,
+    0.0016
+   ]
+  },
+  {
+   "Feature": -1,
+   "Threshold": 0.0,
+   "Left": -1,
+   "Right": -1,
+   "Leaf": [
+    0.5197,
+    0.0364,
+    0.1427,
+    0.1972,
+    0.0108,
+    0.0916,
+    0.0016
+   ]
+  },
+  {
+   "Feature": 8,
+   "Threshold": 8.5,
+   "Left": 14,
+   "Right": 17,
+   "Leaf": []
+  },
+  {
+   "Feature": 0,
+   "Threshold": 45.75,
+   "Left": 15,
+   "Right": 16,
+   "Leaf": []
+  },
+  {
+   "Feature": -1,
+   "Threshold": 0.0,
+   "Left": -1,
+   "Right": -1,
+   "Leaf": [
+    0.2632,
+    0.3513,
+    0.1848,
+    0.0897,
+    0.1056,
+    0.0037,
+    0.0016
+   ]
+  },
+  {
+   "Feature": -1,
+   "Threshold": 0.0,
+   "Left": -1,
+   "Right": -1,
+   "Leaf": [
+    0.2693,
+    0.2549,
+    0.3897,
+    0.0457,
+    0.035,
+    0.0037,
+    0.0016
+   ]
+  },
+  {
+   "Feature": 11,
+   "Threshold": 13.5,
+   "Left": 18,
+   "Right": 19,
+   "Leaf": []
+  },
+  {
+   "Feature": -1,
+   "Threshold": 0.0,
+   "Left": -1,
+   "Right": -1,
+   "Leaf": [
+    0.2237,
+    0.3032,
+    0.1045,
+    0.1943,
+    0.1491,
+    0.0235,
+    0.0016
+   ]
+  },
+  {
+   "Feature": -1,
+   "Threshold": 0.0,
+   "Left": -1,
+   "Right": -1,
+   "Leaf": [
+    0.105,
+    0.3438,
+    0.2786,
+    0.148,
+    0.0469,
+    0.076,
+    0.0016
+   ]
+  },
+  {
+   "Feature": 3,
+   "Threshold": 1.8,
+   "Left": 21,
+   "Right": 30,
+   "Leaf": []
+  },
+  {
+   "Feature": 12,
+   "Threshold": 32.7,
+   "Left": 22,
+   "Right": 23,
+   "Leaf": []
+  },
+  {
+   "Feature": -1,
+   "Threshold": 0.0,
+   "Left": -1,
+   "Right": -1,
+   "Leaf": [
+    0.4545,
+    0.1214,
+    0.1529,
+    0.2339,
+    0.032,
+    0.0037,
+    0.0016
+   ]
+  },
+  {
+   "Feature": 10,
+   "Threshold": 0.5,
+   "Left": 24,
+   "Right": 27,
+   "Leaf": []
+  },
+  {
+   "Feature": 11,
+   "Threshold": 8.65,
+   "Left": 25,
+   "Right": 26,
+   "Leaf": []
+  },
+  {
+   "Feature": -1,
+   "Threshold": 0.0,
+   "Left": -1,
+   "Right": -1,
+   "Leaf": [
+    0.6882,
+    0.1578,
+    0.0862,
+    0.0517,
+    0.0108,
+    0.0037,
+    0.0016
+   ]
+  },
+  {
+   "Feature": -1,
+   "Threshold": 0.0,
+   "Left": -1,
+   "Right": -1,
+   "Leaf": [
+    0.7874,
+    0.0647,
+    0.0538,
+    0.078,
+    0.0108,
+    0.0037,
+    0.0016
+   ]
+  },
+  {
+   "Feature": 0,
+   "Threshold": 7.35,
+   "Left": 28,
+   "Right": 29,
+   "Leaf": []
+  },
+  {
+   "Feature": -1,
+   "Threshold": 0.0,
+   "Left": -1,
+   "Right": -1,
+   "Leaf": [
+    0.6627,
+    0.1384,
+    0.0594,
+    0.0894,
+    0.0448,
+    0.0037,
+    0.0016
+   ]
+  },
+  {
+   "Feature": -1,
+   "Threshold": 0.0,
+   "Left": -1,
+   "Right": -1,
+   "Leaf": [
+    0.4431,
+    0.1018,
+    0.0908,
+    0.2502,
+    0.0435,
+    0.0364,
+    0.0343
+   ]
+  },
+  {
+   "Feature": 9,
+   "Threshold": 59.1,
+   "Left": 31,
+   "Right": 38,
+   "Leaf": []
+  },
+  {
+   "Feature": 9,
+   "Threshold": 11.85,
+   "Left": 32,
+   "Right": 35,
+   "Leaf": []
+  },
+  {
+   "Feature": 12,
+   "Threshold": 6.55,
+   "Left": 33,
+   "Right": 34,
+   "Leaf": []
+  },
+  {
+   "Feature": -1,
+   "Threshold": 0.0,
+   "Left": -1,
+   "Right": -1,
+   "Leaf": [
+    0.1039,
+    0.1957,
+    0.2114,
+    0.1542,
+    0.117,
+    0.1896,
+    0.0282
+   ]
+  },
+  {
+   "Feature": -1,
+   "Threshold": 0.0,
+   "Left": -1,
+   "Right": -1,
+   "Leaf": [
+    0.3376,
+    0.166,
+    0.2401,
+    0.1382,
+    0.0788,
+    0.0292,
+    0.0101
+   ]
+  },
+  {
+   "Feature": 11,
+   "Threshold": 4.65,
+   "Left": 36,
+   "Right": 37,
+   "Leaf": []
+  },
+  {
+   "Feature": -1,
+   "Threshold": 0.0,
+   "Left": -1,
+   "Right": -1,
+   "Leaf": [
+    0.479,
+    0.2375,
+    0.1228,
+    0.0927,
+    0.0497,
+    0.0037,
+    0.0146
+   ]
+  },
+  {
+   "Feature": -1,
+   "Threshold": 0.0,
+   "Left": -1,
+   "Right": -1,
+   "Leaf": [
+    0.3541,
+    0.1817,
+    0.1692,
+    0.1999,
+    0.0582,
+    0.0242,
+    0.0127
+   ]
+  },
+  {
+   "Feature": -1,
+   "Threshold": 0.0,
+   "Left": -1,
+   "Right": -1,
+   "Leaf": [
+    0.2936,
+    0.4411,
+    0.0254,
+    0.0618,
+    0.0512,
+    0.0037,
+    0.123
+   ]
+  }
+ ],
+ "Movement": {
+  "Chased": {
+   "N": 214,
+   "RunRatioMean": 0.51,
+   "RunNeverShare": 0.107,
+   "CrouchShare": 0.037,
+   "MeanSpeed": 4.11
+  },
+  "Near": {
+   "N": 495,
+   "RunRatioMean": 0.246,
+   "RunNeverShare": 0.293,
+   "CrouchShare": 0.109,
+   "MeanSpeed": 3.21
+  },
+  "Far": {
+   "N": 1242,
+   "RunRatioMean": 0.196,
+   "RunNeverShare": 0.359,
+   "CrouchShare": 0.097,
+   "MeanSpeed": 2.99
+  }
+ }
+}

@@ -115,6 +115,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-491 매치 로그 schema 6: 플레이어 속도·시선 pitch·달리기·괴물 시야(`sees`)·조준 장치(`aim`), 미션 조작 단계 `work` 사건(`Mission.Worked`, 수리·밸브·키패드·발전기·배전반·배터리·유리 미로)
 - S15P31E107-503 유리 미로 경보 중 버튼 잠금, 잘못 밟은 사람은 출발 지점 복귀 뒤에만 누를 수 있게(`GlassMazeMission`, 로그 `fail`·`work alarm/blocked/restart`), 성웅 님 미션 영역이라 MR에서 공유
 - S15P31E107-508 CI `unity-lint` 잡(모든 MR·develop·master, .NET SDK 이미지)과 파이프라인 성공 머지 조건, 훅 없이 들어온 !347 보안실 빌더 lint 2건 정리
+- S15P31E107-511 실제 판 로그 68판에서 이동 구간 2016개를 뽑아 "상황 → 목적지" 결정트리를 학습(`notes/bot_segments.py`·`bot_goal_train.py`), 학습 봇이 `PlayerBotGoals.json`으로 목표·달리기를 고르게(`PlayerBotGoalModel`, 설정으로 끄면 규칙), 봇 vs 사람 수치 비교표 노트
 - S15P31E107-492 매치 로그 입력 샘플: 플레이어가 이동 키·달리기·웅크리기·상호작용·PDA·조준 대상을 서버로 보내 `pos`의 `ix`·`iz`·`keys`·`look`으로 기록(`PlayerInputReporter`)
 - S15P31E107-497 방 만들기 창(방 이름·비밀번호)과 비밀번호 방 참가, 에디터에서도 로그인 선택 창 표시
 

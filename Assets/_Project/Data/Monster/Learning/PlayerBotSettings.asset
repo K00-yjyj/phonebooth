@@ -25,6 +25,11 @@ MonoBehaviour:
   _minimumStaminaCap: 0.5
   _capRecoveryDelay: 30
   _capRecoveryPerSecond: 0.01
+  _missionWeight: 6
+  _phoneWeight: 2
+  _batteryWeight: 1
+  _urgentItemWeight: 6
+  _roomWeight: 2
   _infoReadSeconds: 3
   _phoneCallSeconds: 3
   _valveWorkSeconds: 4
@@ -36,11 +41,6 @@ MonoBehaviour:
   _mistakeChance: 0.2
   _roleWaitSeconds: 60
   _departWaitSeconds: 20
-  _missionWeight: 6
-  _phoneWeight: 2
-  _batteryWeight: 1
-  _urgentItemWeight: 6
-  _roomWeight: 2
   _flashlightDrainSeconds: 100
   _reloadBelowCharge: 0.2
   _recoverDelaySeconds: {x: 2, y: 10}
@@ -76,3 +76,5 @@ MonoBehaviour:
   _talkativeness: {x: 0, y: 0.6}
   _flashlightUse: {x: 0, y: 1}
   _companionship: {x: 0, y: 0.5}
+  _useGoalModel: 1
+  _goalModel: {fileID: 4900000, guid: a72193915db3a454c8b645e75408089c, type: 3}
