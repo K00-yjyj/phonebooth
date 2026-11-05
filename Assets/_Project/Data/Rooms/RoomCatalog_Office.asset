@@ -27,6 +27,7 @@ MonoBehaviour:
   - {fileID: 357789969947250117, guid: 0233795f83ae35b45bff7d0e0946890b, type: 3}
   - {fileID: 1029063893762361449, guid: efd5b2fc59a4bfd4da48c9cc2c12bc78, type: 3}
   - {fileID: 8896116145658892504, guid: 3ba8a4c06404cff4fb347688b5d97e20, type: 3}
+  - {fileID: 5970887452282288212, guid: 257cf8d5f98365442b1ccf21a33e84e6, type: 3}
   _clutter:
   - Prefab: {fileID: 6666727426171881883, guid: 8b932f9f340ca5444b82aa743cb4fb17, type: 3}
     Weight: 1
@@ -163,6 +164,10 @@ MonoBehaviour:
     Weight: 0.8
     MinPerMap: 0
     MaxPerMap: 2
+  - Room: {fileID: 5970887452282288212, guid: 257cf8d5f98365442b1ccf21a33e84e6, type: 3}
+    Weight: 1
+    MinPerMap: 1
+    MaxPerMap: 1
   _minMissionSpots: 13
   _closedDoorWall: {fileID: 8214005189500504838, guid: 807893cc9f6f45148bd7c2987255bdab, type: 3}
   _plainWall: {fileID: 1272975501679415115, guid: b0b837c3cbf1e734691e6f6ebd028961, type: 3}
