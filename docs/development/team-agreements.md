@@ -282,6 +282,7 @@
 | `Scripts/Monster/Learning/MonsterAgent.cs`, `tools/monster-ai/configs/*.yaml` | 괴물 순찰 방 선택 학습. `MonsterAgent`·`BehaviorParameters`는 `Monster.prefab`에 붙어 있어 게임 호스트도 `Data/Monster/Learning/MonsterRoomChoice.onnx`로 순찰 방을 고른다(S15P31E107-374). 모델을 빼면 Heuristic(규칙)으로 돌아간다. 학습 씬 전용 변형 `MonsterTrainee.prefab`은 지웠다. 미션 관측은 `Mission.All`·`MissionDirector.Instance`(성웅 님 영역의 공개 API)를 읽기만 한다. | 괴물 학습을 접으면 `Monster.prefab`에서 두 컴포넌트를 떼고 삭제한다. | S15P31E107-285, S15P31E107-374 |
 | `Scenes/Sandbox/LocalGameplay.unity`, `Scripts/Testing/LocalGameplayLauncher.cs` | 로비·Relay 없이 혼자 최신 게임을 해 보는 테스트 씬. Play하면 Bootstrap을 띄우고 메뉴 씬이 뜬 뒤 로컬 호스트로 `Gameplay`를 연다. Bootstrap·메뉴 씬 이름(`NetworkSession.MenuSceneName`)이 바뀌면 같이 고친다. | 팀 공용 로컬 실행 방법이 생기거나 사람 기준 측정이 끝나면 삭제한다. | S15P31E107-294 |
 | `Audio/Narration/TempTTS/`, `Audio/Narration/NarrationVoice_TempTTS.asset` | 성우 녹음 전까지 안내 방송에 쓰는 Windows TTS(Heami·Zira) 기계음 처리 음성. 배포 라이선스 미확인 | 성우 녹음이나 상업 이용이 허락된 음성으로 대본(`Settings/Resources/Narration`)의 Voice를 바꾸면 폴더째 삭제한다. 공개 배포 전에 반드시 교체한다. | S15P31E107-384, S15P31E107-406 |
+| `Assets/_Project/Sandbox/MonsterCreepyCrawl/`(MonsterCreepyCrawlTest 씬·스크립트·Animator Controller·Head Mask) | 3번 Creepy Crawl·4번 Fast Creepy Crawl 모션 확인 전용 테스트 씬. 실제 게임 코드와 연결하지 않고 빌드 설정에 넣지 않는다. | 두 모션을 실제 괴물 추격에 연결하는 MR에서 실제 동작 확인 뒤 삭제한다. | S15P31E107-496 |
 
 ## 전화부스 외형 통합 (S15P31E107-302)
 
