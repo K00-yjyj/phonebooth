@@ -33,6 +33,7 @@ namespace FactoryEscape.MapGeneration.Rooms
         private const float DoorClearance = 1.5f;
         private const float WallContact = 0.02f;
         private const float MaxFeedPitch = 35f;
+        private const float ModelTilt = 10f;
 
         [SerializeField]
         private GameObject _surveillanceCameraPrefab;
@@ -242,7 +243,11 @@ namespace FactoryEscape.MapGeneration.Rooms
                 var shell = Instantiate(_surveillanceCameraPrefab, rig.transform);
                 shell.name = "SurveillanceCamera_Model";
                 shell.transform.localPosition = Vector3.zero;
-                shell.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                // 받침대가 벽에 수직으로 붙도록 모델은 좌우로만 돌리고 살짝만 숙인다.
+                // 화면을 찍는 카메라만 실제 각도로 기울인다.
+                float yaw = rig.transform.eulerAngles.y;
+                shell.transform.rotation =
+                    Quaternion.Euler(ModelTilt, yaw, 0f) * Quaternion.Euler(0f, 180f, 0f);
                 shell.transform.localScale = Vector3.one * 1.45f;
 
                 foreach (var collider in shell.GetComponentsInChildren<Collider>(true))
