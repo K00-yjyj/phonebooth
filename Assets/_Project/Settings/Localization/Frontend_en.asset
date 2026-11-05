@@ -1672,6 +1672,34 @@ MonoBehaviour:
     m_Localized: CLOSE
     m_Metadata:
       m_Items: []
+  - m_Id: 6842289425719308
+    m_Localized: ROOM NAME
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719309
+    m_Localized: PASSWORD (OPTIONAL, 8+ CHARS)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719310
+    m_Localized: COULD NOT CREATE ROOM. NAME 1-32 CHARS, PASSWORD 8+ CHARS.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719311
+    m_Localized: ENTER PASSWORD
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719312
+    m_Localized: PASSWORD
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719313
+    m_Localized: WRONG PASSWORD OR FAILED TO JOIN
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719314
+    m_Localized: LOCKED
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

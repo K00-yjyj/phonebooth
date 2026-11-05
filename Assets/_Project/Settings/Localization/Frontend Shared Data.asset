@@ -1489,6 +1489,34 @@ MonoBehaviour:
     m_Key: roomListClose
     m_Metadata:
       m_Items: []
+  - m_Id: 6842289425719308
+    m_Key: roomNamePlaceholder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719309
+    m_Key: roomPasswordPlaceholder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719310
+    m_Key: roomCreateFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719311
+    m_Key: roomPasswordTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719312
+    m_Key: roomJoinPasswordPlaceholder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719313
+    m_Key: roomPasswordFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719314
+    m_Key: roomLocked
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

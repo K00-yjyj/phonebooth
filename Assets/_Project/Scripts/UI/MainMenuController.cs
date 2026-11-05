@@ -63,6 +63,29 @@ namespace FactoryEscape.UI
         [SerializeField]
         private GameObject _roomListError;
 
+        // 방 만들기 창: 방 이름(기본 닉네임)과 선택 비밀번호를 받는다.
+        [SerializeField]
+        private GameObject _createRoomPanel;
+
+        [SerializeField]
+        private TMP_InputField _roomNameInput;
+
+        [SerializeField]
+        private TMP_InputField _roomPasswordInput;
+
+        [SerializeField]
+        private GameObject _createRoomError;
+
+        // 비밀번호 방 참가 창. 목록에서 잠긴 방의 참가를 누르면 연다.
+        [SerializeField]
+        private GameObject _roomPasswordPanel;
+
+        [SerializeField]
+        private TMP_InputField _joinPasswordInput;
+
+        [SerializeField]
+        private GameObject _roomPasswordError;
+
         private const float RoomListRefreshSeconds = 3f;
 
         private TMP_Text _languageLabel;
@@ -71,6 +94,7 @@ namespace FactoryEscape.UI
         private readonly List<RoomListRow> _roomRows = new List<RoomListRow>();
         private Coroutine _roomRefreshLoop;
         private bool _refreshingRooms;
+        private string _passwordRoomId;
 
         private void OnEnable()
         {
@@ -242,7 +266,75 @@ namespace FactoryEscape.UI
 
         public void OnCreateRoomClicked()
         {
-            Connect(NetworkSession.StartHost);
+            ShowPanel(_createRoomPanel);
+            _createRoomError.SetActive(false);
+            _roomNameInput.text = PlayerAccount.Nickname;
+            _roomPasswordInput.text = "";
+            _roomNameInput.ActivateInputField();
+        }
+
+        public void OnCreateConfirmClicked()
+        {
+            var roomName = _roomNameInput.text;
+            var password = _roomPasswordInput.text;
+            if (
+                !NetworkSession.IsValidRoomName(roomName)
+                || !NetworkSession.IsValidPassword(password)
+            )
+            {
+                _createRoomError.SetActive(true);
+                return;
+            }
+
+            _createRoomError.SetActive(false);
+            Connect(() => NetworkSession.StartHost(roomName, password));
+        }
+
+        public void OnCreateCancelClicked()
+        {
+            HidePanel(_createRoomPanel);
+        }
+
+        public void OnPasswordConfirmClicked()
+        {
+            var password = _joinPasswordInput.text;
+            if (password.Length == 0)
+            {
+                return;
+            }
+
+            _roomPasswordError.SetActive(false);
+            var roomId = _passwordRoomId;
+            Connect(() => NetworkSession.JoinRoom(roomId, password));
+        }
+
+        public void OnPasswordCancelClicked()
+        {
+            HidePanel(_roomPasswordPanel);
+        }
+
+        private static void ShowPanel(GameObject panel)
+        {
+            if (panel.TryGetComponent<FrontendPanelTransition>(out var transition))
+            {
+                transition.Show();
+            }
+            else
+            {
+                panel.SetActive(true);
+            }
+        }
+
+        private static void HidePanel(GameObject panel)
+        {
+            if (panel.TryGetComponent<FrontendPanelTransition>(out var transition))
+            {
+                transition.Hide();
+            }
+            else
+            {
+                panel.SetActive(false);
+            }
         }
 
         public void OnTutorialClicked()
@@ -352,10 +444,22 @@ namespace FactoryEscape.UI
             _roomListEmpty.SetActive(rooms.Count == 0);
         }
 
-        private void JoinRoom(string sessionId)
+        // 비밀번호 방은 입력 창을 거치고, 아니면 바로 들어간다.
+        private void JoinRoom(ISessionInfo room)
         {
             _roomListError.SetActive(false);
-            Connect(() => NetworkSession.JoinRoom(sessionId));
+            if (room.HasPassword)
+            {
+                _passwordRoomId = room.Id;
+                ShowPanel(_roomPasswordPanel);
+                _roomPasswordError.SetActive(false);
+                _joinPasswordInput.text = "";
+                _joinPasswordInput.ActivateInputField();
+                return;
+            }
+
+            var roomId = room.Id;
+            Connect(() => NetworkSession.JoinRoom(roomId, null));
         }
 
         public void OnSettingsClicked()
@@ -397,6 +501,15 @@ namespace FactoryEscape.UI
                 {
                     _joinError.SetActive(true);
                     _joinCodeInput.ActivateInputField();
+                }
+                else if (_createRoomPanel.activeSelf)
+                {
+                    _createRoomError.SetActive(true);
+                }
+                else if (_roomPasswordPanel.activeSelf)
+                {
+                    _roomPasswordError.SetActive(true);
+                    _joinPasswordInput.ActivateInputField();
                 }
                 else if (_startPanel.activeSelf)
                 {
