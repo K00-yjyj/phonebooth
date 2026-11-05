@@ -16,6 +16,10 @@ PrefabInstance:
       propertyPath: _minPartDistance
       value: 3
       objectReference: {fileID: 0}
+    - target: {fileID: 1280827522123189950, guid: 99f802d76d068754fb2e08755a925034, type: 3}
+      propertyPath: _spareParts
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 1927800560369302637, guid: 99f802d76d068754fb2e08755a925034, type: 3}
       propertyPath: m_Name
       value: TutorialGeneratorMission
