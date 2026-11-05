@@ -118,6 +118,41 @@ class MatchEndpointTests {
                 .andExpect(jsonPath("$.items", hasSize(0)));
     }
 
+    @Test
+    void clampedLegacyStagesCountRounds() throws Exception {
+        // 1.0.9 이전 게임은 4판째부터 단계를 3으로 보냈다. 판 순서로 세어 6단계까지 간 것으로 본다.
+        int[] sent = {1, 2, 3, 3, 3, 3};
+        for (int i = 0; i < sent.length; i++) {
+            String matchId = "legacy-000" + (i + 1);
+            send(
+                    matchId,
+                    "run-00000002",
+                    sent[i],
+                    "playerA",
+                    "봉민",
+                    i == 5 ? "dead" : "escaped",
+                    true);
+            jdbc.update(
+                    "UPDATE game_results SET created_at = ? WHERE match_id = ?",
+                    OffsetDateTime.now().minusMinutes(60 - i * 10),
+                    matchId);
+        }
+        // 5단계에서 시작한 게임은 보낸 값을 그대로 쓴다.
+        send("start5-0001", "run-00000003", 5, "playerB", "윤지", "dead", true);
+
+        mockMvc.perform(get("/matches/run-00000002"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.game.stage").value(6))
+                .andExpect(jsonPath("$.game.stages").value(6))
+                .andExpect(jsonPath("$.game.cleared").value(false))
+                .andExpect(jsonPath("$.stages[2].stage").value(3))
+                .andExpect(jsonPath("$.stages[3].stage").value(4))
+                .andExpect(jsonPath("$.stages[5].stage").value(6));
+        mockMvc.perform(get("/matches/run-00000003"))
+                .andExpect(jsonPath("$.game.stage").value(5))
+                .andExpect(jsonPath("$.stages[0].stage").value(5));
+    }
+
     private void send(
             String matchId,
             String runId,
