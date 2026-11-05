@@ -410,6 +410,25 @@ namespace FactoryEscape.MapGeneration.Vents
             Place(root, seed, seedSource, null, false);
         }
 
+        // 마지막 배치에서 실제로 놓은 목록. 멀티플레이 서버라면 클라이언트에 보낸 것과 같다.
+        public IReadOnlyList<VentPick> LastPicks { get; private set; } = new List<VentPick>();
+
+        // 검증 도구용. 네트워크 없이 멀티플레이 서버·클라이언트와 같은 경로로 놓는다.
+        public void PlaceAsHost(Transform root, int seed, string seedSource)
+        {
+            Place(root, seed, seedSource, null, true);
+        }
+
+        public void PlaceFromPicks(
+            Transform root,
+            int seed,
+            string seedSource,
+            IReadOnlyList<VentPick> picks
+        )
+        {
+            Place(root, seed, seedSource, picks, false);
+        }
+
         // picks: 서버가 보낸 목록(클라이언트). asHost: 멀티플레이 서버라 NavMesh로 골라 목록을 보낸다.
         private void Place(
             Transform root,
@@ -422,6 +441,7 @@ namespace FactoryEscape.MapGeneration.Vents
             LastSeed = seed;
             LastSeedSource = seedSource;
             PlacedCount = 0;
+            LastPicks = new List<VentPick>();
             LastSignature = string.Empty;
             LastAudit = string.Empty;
             LastAuditPassed = false;
@@ -482,6 +502,8 @@ namespace FactoryEscape.MapGeneration.Vents
                 out string report,
                 out List<VentPick> placedPicks
             );
+
+            LastPicks = placedPicks;
 
             // 실패해도 빈 목록을 보내야 클라이언트가 서버 목록을 기다리다 시간 초과로 끝나지 않는다.
             if (asHost)
