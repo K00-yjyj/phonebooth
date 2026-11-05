@@ -78,6 +78,7 @@ namespace FactoryEscape.Telemetry
             public ulong ClientId = ulong.MaxValue;
             public PlayerHealth Health;
             public FirstPersonPlayerController Controller;
+            public PlayerInputReporter Input;
             public bool WasAlive = true;
             public int Hits;
             public ulong Dragger = ulong.MaxValue;
@@ -454,6 +455,7 @@ namespace FactoryEscape.Telemetry
                 AppendNumber("booth", IsInAnyBooth(target.Position) ? 1 : 0);
                 AppendMotion(track, target.transform.position);
                 AppendView(track);
+                AppendInput(track);
                 if (track.ClientId != ulong.MaxValue)
                 {
                     ulong client = track.ClientId;
@@ -700,18 +702,65 @@ namespace FactoryEscape.Telemetry
                 return;
             }
 
-            var booth = hit.collider.GetComponentInParent<TelephoneBooth>();
-            if (booth != null)
+            string boothId = BoothId(hit.collider.GetComponentInParent<TelephoneBooth>());
+            if (boothId != null)
             {
-                for (int i = 0; i < _booths.Count; i++)
+                AppendText("aim", boothId);
+            }
+        }
+
+        // 플레이어 본인이 보낸 입력 샘플(PlayerInputReporter). 호스트가 모르는 키·PDA·로컬 조준이다. 2초 안의 것만 쓴다.
+        private void AppendInput(Track track)
+        {
+            if (track.Input == null || !track.Input.TryGetRecent(out var sample))
+            {
+                return;
+            }
+
+            AppendNumber("ix", sample.MoveX);
+            AppendNumber("iz", sample.MoveZ);
+            AppendNumber("keys", (int)sample.Keys);
+            if (
+                sample.LookObjectId == 0
+                || !NetworkManager.Singleton.SpawnManager.SpawnedObjects.TryGetValue(
+                    sample.LookObjectId,
+                    out var looked
+                )
+            )
+            {
+                return;
+            }
+
+            var mission = looked.GetComponentInParent<Mission>();
+            if (mission != null)
+            {
+                AppendText("look", MissionId(mission));
+                return;
+            }
+
+            string boothId = BoothId(looked.GetComponentInParent<TelephoneBooth>());
+            if (boothId != null)
+            {
+                AppendText("look", boothId);
+            }
+        }
+
+        private string BoothId(TelephoneBooth booth)
+        {
+            if (booth == null)
+            {
+                return null;
+            }
+
+            for (int i = 0; i < _booths.Count; i++)
+            {
+                if (_booths[i].Booth == booth)
                 {
-                    if (_booths[i].Booth == booth)
-                    {
-                        AppendText("aim", _booths[i].Id);
-                        return;
-                    }
+                    return _booths[i].Id;
                 }
             }
+
+            return null;
         }
 
         private void OnPickedUp(ulong clientId, ItemKind kind)
@@ -1120,6 +1169,7 @@ namespace FactoryEscape.Telemetry
                             : "x" + _tracks.Count,
                     Health = target.GetComponent<PlayerHealth>(),
                     Controller = target.GetComponent<FirstPersonPlayerController>(),
+                    Input = target.GetComponent<PlayerInputReporter>(),
                 };
                 if (networkObject != null)
                 {
