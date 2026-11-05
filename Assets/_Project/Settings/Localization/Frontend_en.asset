@@ -1594,6 +1594,56 @@ MonoBehaviour:
     m_Localized: Monitor default
     m_Metadata:
       m_Items: []
+  - m_Id: 7140542281129984
+    m_Localized: SIGN IN
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456576
+    m_Localized: EMAIL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456577
+    m_Localized: PASSWORD
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456578
+    m_Localized: SIGN IN
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456579
+    m_Localized: PLAY AS GUEST
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456580
+    m_Localized: NO ACCOUNT? SIGN UP ON THE SITE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456581
+    m_Localized: CHECKING...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456582
+    m_Localized: WRONG EMAIL OR PASSWORD.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456583
+    m_Localized: COULD NOT REACH THE SERVER.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456584
+    m_Localized: NO RESPONSE FROM THE SERVER. TRY AGAIN LATER.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456585
+    m_Localized: SIGN IN
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456586
+    m_Localized: SIGN OUT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456587
+    m_Localized: GUEST
   - m_Id: 6842289425719301
     m_Localized: START WORK
     m_Metadata:

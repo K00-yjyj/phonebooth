@@ -179,6 +179,8 @@ namespace FactoryEscape.Missions
 
             Credit(sender);
             _inserted.Value++;
+            ReportWork(sender, "insert", _inserted.Value);
+            ReportWork(sender, "required", _required.Value);
         }
 
         [Rpc(SendTo.Server)]
@@ -198,6 +200,7 @@ namespace FactoryEscape.Missions
             Credit(sender);
             _worker.Value = sender;
             _nextNoise = Time.time;
+            ReportWork(sender, "start", Mathf.RoundToInt(_progress.Value * 100f));
         }
 
         [Rpc(SendTo.Server)]
@@ -267,6 +270,11 @@ namespace FactoryEscape.Missions
         // 시동은 끊기면 처음부터 다시 건다.
         private void StopWork()
         {
+            if (_worker.Value != NoClient)
+            {
+                ReportWork(_worker.Value, "stop", Mathf.RoundToInt(_progress.Value * 100f));
+            }
+
             _worker.Value = NoClient;
             _progress.Value = 0f;
         }

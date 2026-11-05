@@ -10,6 +10,7 @@
 - 괴물 AI: `Assets/_Project/Scripts/Monster/`, `Data/Monster/`, `Scenes/Sandbox/MonsterSandbox`, `Prefabs/Monsters/Monster.prefab`, `Art/Animations/Monster/`
 - 소음 이벤트: `Assets/_Project/Scripts/Audio/`의 `NoiseEvents`·`NoiseEvent`·`NoiseType`·`NoiseSettings`
 - 피격·사망: `Assets/_Project/Scripts/Player/PlayerHealth`, `Data/Player/PlayerHealthSettings`
+- 사이트 계정 로그인: `Assets/_Project/Scripts/Networking/PlayerAccount.cs`, `Scripts/UI/LoginPanel.cs`와 `opening` 씬의 `LoginPanel`·계정 블록(시작화면 나머지는 유정 님)
 
 ## 할 일
 
@@ -100,6 +101,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-439 사이트 전적 상세·개인 전적에 플레이어별 미션 완료·피격·생존 시간·이동 거리·통화 시간(게임 서버 집계 `RoundStats`·`RoundPlayerResult`, 부활 뒤도 이어서 셈, 백엔드 `game_results` 열 5개, 사이트 화면)
 - S15P31E107-447 사이트 전적 피격 수를 단계 누적으로(회복·부활 뒤에도 셈)
 - S15P31E107-480 사이트 단계를 같은 게임(`run_id`) 안의 판 순서와 보낸 값 중 큰 쪽으로 계산(`MatchStages`, 1.0.9 이전 빌드가 단계를 3으로 잘라 보내던 기록 보정, 전적·개인 전적·랭킹 `best_stage` 시작 시 재계산)
+- S15P31E107-488 게임 안 로그인 창(사이트 계정 이메일·비밀번호 `POST /auth/login`, 게스트로 입장, 사이트 가입 링크)과 메인 메뉴 계정 블록(로그인 상태 표시·로그아웃), `PlayerAccount.Login/Logout`, Frontend 한영 키 13개
 - S15P31E107-442 단계 결과 칭호 데이터·계산(`RoundTitles`, 흉내·추격·통화 중 사망 집계), 화면은 유정 님 영역이라 [사용법](../../development/round-titles.md)만
 - S15P31E107-418 사이트 `index.html`에 `Cache-Control: no-cache`(배포 직후 예전 화면이 남던 문제, `frontend/nginx/default.conf`)
 - S15P31E107-451 매치 로그 schema 5: 위치 샘플에 실제 목소리 크기 `voice`(호스트가 받은 음성 RMS dBFS, `talk`는 VAD라 부풀어 있음), `ProximityVoice`는 성웅 님 영역에 측정·읽기만 추가
@@ -108,6 +110,8 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-408 괴물 시야가 전화부스 유리·문을 비쳐 보게 수정(문 닫은 부스 안이 어디서도 안 보이던 문제, `MonsterVision`)
 - S15P31E107-479 괴물 에이전트를 안 쓸 때(클라이언트·규칙 순찰) `Awake`에서 꺼서 ML-Agents 센서가 없는 상태의 `OnDisable` NullReferenceException 제거(`MonsterAgent`)
 - S15P31E107-486 시작화면 `작업 시작` 창(방 만들기·코드 입장·채널 1 공개 방 목록), 게임 중 세션 잠금 (`NetworkSession.QueryRooms/JoinRoom/SetLocked`, `RoomListRow`)
+- S15P31E107-491 매치 로그 schema 6: 플레이어 속도·시선 pitch·달리기·괴물 시야(`sees`)·조준 장치(`aim`), 미션 조작 단계 `work` 사건(`Mission.Worked`, 수리·밸브·키패드·발전기·배전반·배터리·유리 미로)
+- S15P31E107-492 매치 로그 입력 샘플: 플레이어가 이동 키·달리기·웅크리기·상호작용·PDA·조준 대상을 서버로 보내 `pos`의 `ix`·`iz`·`keys`·`look`으로 기록(`PlayerInputReporter`)
 
 ## 작업 메모
 

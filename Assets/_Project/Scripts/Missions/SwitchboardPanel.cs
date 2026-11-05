@@ -204,6 +204,10 @@ namespace FactoryEscape.Missions
             }
             _holder.Value = player.OwnerClientId;
             _heldWire.Value = wire;
+            if (_mission.Value.TryGet(out SwitchboardMission picked))
+            {
+                picked.ReportWork(player.OwnerClientId, "pick", wire);
+            }
             _connected.Value &= ~(7 << (wire * 3));
             _failedAttempt.Value = false;
         }
@@ -289,6 +293,7 @@ namespace FactoryEscape.Missions
                 return;
             }
             mission.Credit(rpcParams.Receive.SenderClientId);
+            mission.ReportWork(rpcParams.Receive.SenderClientId, "wire", wire * 10 + socket);
             _connected.Value |= socket << (wire * 3);
             Release();
             if (!AllConnected)

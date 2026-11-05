@@ -1,5 +1,13 @@
 # 팀 합의 기록
 
+## 인트로 글리치·메인 로고 (S15P31E107-483)
+
+- 경고 3초와 이미지 로고 인트로 3초로 약 6초에 메뉴로 이어진다. 경고의 0.25초 페이드는 인트로와 겹치고 기존 글리치·잡음을 1.2초 동안 한 번 재생하며 별도 반복 패턴은 추가하지 않는다. 부스 조립·결착 모션과 효과음은 제거한다. `FrontendBrandIntro._menuLogo`는 기존 `TitleText`를 참조하며, 메인에는 1.0.9 당시 `Frontend-SpecialElite` 폰트 로고를 한영 공통으로 표시한다. 실제 메뉴 부스·설정·네트워크 경로는 기존 구현을 사용한다. 수치는 `frontend-shell.md`에 기록한다.
+- 메인 언어 버튼의 `LanguageSelector` 너비는 영어 기준 98로 고정하고 글자를 가로·세로 중앙에 배치한다. `MainMenuController`는 언어에 따라 글자와 폰트만 갱신하고 언어 블록 폭을 다시 계산하지 않는다. 최신 develop의 계정 버튼은 기존 자동 너비 계산을 유지한다. 높이·글자 여백은 기존 배치를 유지한다.
+- 메인 메뉴·언어·계정·참가/취소 버튼 글자는 설정 화면 본문과 같은 `#E6E3D9`(RGB 0.9/0.89/0.85)를 공통으로 사용한다.
+- 메인 PHONEBOOTH 로고는 따뜻한 회백색 `#D9D6CC`(RGB 0.85/0.84/0.80)로 메뉴 글자보다 한 톤 낮춘다. 폰트·크기·배치와 인트로 이미지 로고는 기존 구성을 따른다.
+- 독립 작업 폴더는 저장소 옆 `outputs/intro-polish-483/`, 임시 검증·이미지는 `outputs/intro-polish-checks-483/`, 에디터 로그는 `outputs/intro-polish-483-*.log`에 보관한다. 검토가 끝나면 검증 자료를 삭제할 수 있으며, 브랜치 변경의 커밋·보존을 확인하기 전 작업 폴더는 삭제하지 않는다.
+
 ## 사망 시 소지품 드롭 (S15P31E107-477)
 
 서버의 `PlayerHealth.OnDeadChanged`가 플레이어 자식의 `ItemDrop.DropOnDeath`를 호출해 회복 캔·배터리·재세동기를 기존 `ItemPickup`으로 스폰하고 해당 슬롯을 비운다. 부활은 인벤토리를 복원하지 않으므로 재세동기로 살아나도 떨어뜨린 아이템이 돌아오지 않는다. 발전기 부품은 기존 `GeneratorMission`의 사망·접속 종료 감시와 바닥 이탈 시 재배치 경로를 유지한다. 기본 장비인 손전등·PDA는 소지품 슬롯에 포함하지 않는다. 플레이어팀 코드 수정은 사용자 승인 범위다.
@@ -35,7 +43,7 @@
 - 미션 탭 상단의 전체 수는 서버 동기화 `MissionDirector.Placed`다. 발견 목록 수나 탈출 목표 `Target`으로 대체하지 않는다. HUD는 기존 `Completed`/`Target`을 `작업 N/M 완료`로 표시한다.
 ## 메뉴·로비·결과 UI 외형 (S15P31E107-400)
 
-- 경고·로고 조립·실제 부스 전환은 약 5초다. 간판은 제공된 PHONE 이미지, 버전은 `Application.version`, 글꼴과 기존 개별 색은 유지한다. 언어 버튼은 좌우 8px 여백의 짧은 사각 블록으로 왼쪽 정렬한다.
+- 경고·로고 글리치·실제 부스 전환은 약 6초다(S15P31E107-483). 간판은 제공된 PHONE 이미지, 버전은 `Application.version`을 읽고 메인 로고는 기존 폰트 PHONEBOOTH를 사용한다. 언어 버튼은 영어 기준 너비 98과 좌우 8px 여백으로 가운데 정렬하며 한영 모두 같은 블록 크기를 사용한다.
 - 로비는 11쪽 종이 서류철이다. 작업 시작은 빨간 빈 네모, Settings·Leave는 밑줄, 복사·이름 변경은 사각 박스다. `LobbyRoster`가 서명·방장·게임 시작 판정을 유지하며 `DossierDepartureSync`는 출발 연출만 전달한다. 게스트 이름 변경은 기존 검증·RPC를 사용하고 사이트 계정 이름은 고정한다.
 - 조작 안내는 저장 키와 실제 한영 폰트를 읽는다. 고정 1~4는 비활성 효과 없는 글자로 표시하고 WHEEL 안내를 60 기준 단위 내리며 꺾임을 700에 둔다. 전화 배터리 수리·소모품·제세동기 안내는 기존 게임 데이터를 설명한다.
 - 접속 로딩은 검정 배경·붉은 막대 5개 순차 점등이다. `BeginConnection`·`CompleteConnection`·`CancelConnection`과 기존 게임 씬 신호를 따르며 완료 시 0.5초 페이드한다. 실패 시 기존 메뉴 오류 경로로 복귀한다.
@@ -207,6 +215,8 @@
 | Modular Horror Kit 메시 Read/Write | 맵 생성 → 괴물 NavMesh | 생성기는 게임 시작 때 충돌체로 NavMesh를 굽는데, 메시 충돌체의 Read/Write가 꺼져 있으면 그 충돌체가 빠진다(빌드에서는 굽기 실패). 키트는 Git에 있으므로 자동 설정 대신 메시 충돌체를 쓰는 모델 17개의 `.fbx.meta`에서 Read/Write를 켰다. 키트의 다른 모델에 메시 충돌체를 붙이면 같은 설정을 켠다. | S15P31E107-289 |
 | 호러 계단실 `HorrorKit/Rooms/Stairwell_A`의 경사판 | 맵 생성 → 플레이어·괴물 | 키트 계단(`Steel_ladder`)은 디딤판 사이가 뚫려 괴물 NavMesh가 끊기므로 충돌체를 지우고 겉모습만 둔다. 실제로 밟는 면은 보이지 않는 경사판(`Stairs Ramp`)과 양옆 막이다(약 34도, 1층 → 4.5m 층계참 → 9m 층계참). 계단 위치를 바꾸면 경사판도 같이 맞추고 1층 문 ↔ 2층 문 NavMesh 경로를 다시 확인한다. | S15P31E107-289 |
 | 매치 로그 `MatchRecorder`, `ElevatorSync.ResultsShown`, `POST /telemetry/matches` | 네트워크·백엔드 → 괴물 AI 학습 | 서버가 괴물 스폰 뒤 `MonsterBrain`의 `NoiseHeard`·`RoomChecked`·`ChaseStarted`·`TargetHit`·`TargetKilled`·`VentEntered`·`VentExited`와 `State`·`Chased`, `MonsterTarget.Active`, `NoiseEvents`, `MissionDirector.CompletedChanged`(목표 변경)·`MissionCompleted`(완료와 조작한 사람), `Mission.Touched`·`Failed`, `InfoExchangeMission.NextChange`·`Period`, `MonsterVoiceMimic.Mimicked`, `ItemPickup.PickedUp`, `TelephoneBooth.State`·`Holder`·`Peer`·`IsInside`, `ProximityVoice.IsSpeaking`·`TakeVoiceLevelDb`, `PlayerHealth.Hits`, `Inventories`, `Flashlights.GetCharge`, `MonsterVision.Awareness`·`Visible`·`VisibleDistance`, `MonsterBrain.PatrolChosen`·`PatrolCandidates`, `ElevatorSync.RequestAccepted`, `PlayerHealth.DraggerClientId`, `RoundContinuation.RunId`·`CompletedRounds`, 씬의 `GeneratedMap` 방 구조(`Structure`·`Points`)를 읽어 기록한다. 이 이벤트·속성의 이름이나 의미를 바꾸면 `MatchRecorder`도 함께 고친다. 형식·설정·서버 저장 위치는 `docs/development/match-telemetry.md`. | S15P31E107-370, S15P31E107-433, S15P31E107-434, S15P31E107-435, S15P31E107-438, S15P31E107-451 |
+| `Mission.Worked`·`ReportWork` (schema 6) | 미션 → 매치 로그 | 각 미션이 서버 검증을 통과한 조작 단계마다 `ReportWork(clientId, step, value)`를 부르고 `MatchRecorder`가 `work` 사건으로 남긴다. 새 미션을 만들면 조작 단계마다 같이 불러야 봇 학습 로그에 빠지지 않는다. 단계 이름은 `docs/development/match-telemetry.md`. | 미션 조작 방식이 바뀌면 단계 이름·값을 같이 고치고 문서를 갱신한다. | S15P31E107-491 |
+| `PlayerInputReporter` (NetworkPlayer 프리팹) | 플레이어 → 매치 로그 | 플레이어 본인이 이동 키·달리기·웅크리기·상호작용·PDA·조준 대상을 샘플 주기마다 서버 RPC로 보내고 `MatchRecorder`가 `pos`의 `ix`·`iz`·`keys`·`look`으로 남긴다. 조작 키를 바꾸면 `GameControlAction` 키 읽기를 같이 본다. | 플레이어 프리팹을 새로 만들면 이 컴포넌트를 같이 붙인다. 매치 로그를 접으면 뗀다. | S15P31E107-492 |
 
 ### 상호작용 안내 자동 연동 (S15P31E107-259, S15P31E107-275)
 
@@ -282,6 +292,7 @@
 | `Scripts/Monster/Learning/PlayerBot.cs`, `PlayerBotSettings.cs`, `Prefabs/Monsters/Learning/PlayerBot.prefab`, `Data/Monster/Learning/PlayerBotSettings.asset` | 학습 씬에서 사람 대신 소음·위치를 만드는 NavMesh 캡슐 봇. 이동 속도·스태미너는 `NetworkPlayer.prefab` 값을 복사해 두었으므로 플레이어 이동 수치를 바꾸면 `PlayerBotSettings.asset`도 같이 고친다. 미션 위치는 생성기의 `MissionSpawnPoint` 마커를 쓴다. 아이템은 생성기가 놓은 `SpawnMarkers`의 `BatterySpawnPoint`·`RecoveryItemSpawnPoint` 모델을 봇이 직접 줍고 `SetActive(false)`로 숨긴다(이름은 `ItemPickup` 상수를 쓰므로 마커 이름을 바꾸면 그 상수를 고친다). | 괴물 학습을 접으면 삭제한다. 미션 시스템이 들어오면 목표를 실제 미션으로 바꾼다. | S15P31E107-268, S15P31E107-369 |
 | `Scripts/Monster/Learning/MonsterAgent.cs`, `tools/monster-ai/configs/*.yaml` | 괴물 순찰 방 선택 학습. `MonsterAgent`·`BehaviorParameters`는 `Monster.prefab`에 붙어 있어 게임 호스트도 `Data/Monster/Learning/MonsterRoomChoice.onnx`로 순찰 방을 고른다(S15P31E107-374). 모델을 빼면 Heuristic(규칙)으로 돌아간다. 학습 씬 전용 변형 `MonsterTrainee.prefab`은 지웠다. 미션 관측은 `Mission.All`·`MissionDirector.Instance`(성웅 님 영역의 공개 API)를 읽기만 한다. | 괴물 학습을 접으면 `Monster.prefab`에서 두 컴포넌트를 떼고 삭제한다. | S15P31E107-285, S15P31E107-374 |
 | `Scenes/Sandbox/LocalGameplay.unity`, `Scripts/Testing/LocalGameplayLauncher.cs` | 로비·Relay 없이 혼자 최신 게임을 해 보는 테스트 씬. Play하면 Bootstrap을 띄우고 메뉴 씬이 뜬 뒤 로컬 호스트로 `Gameplay`를 연다. Bootstrap·메뉴 씬 이름(`NetworkSession.MenuSceneName`)이 바뀌면 같이 고친다. | 팀 공용 로컬 실행 방법이 생기거나 사람 기준 측정이 끝나면 삭제한다. | S15P31E107-294 |
+| `Scripts/UI/LoginPanel.cs`, `opening` 씬 `LoginPanel`·`AccountSelector`·`AccountStatusLabel` | 계정 → 시작화면 | 시작화면(유정 님 영역)의 `MainMenuController`가 `PlayerAccount.NeedsLoginPrompt`를 보고 로그인 창을 띄우고, 계정 버튼(`OnAccountClicked`)으로 로그인 창 열기·로그아웃을 한다. 창 자체와 `PlayerAccount`의 로그인·로그아웃은 봉민 담당. 문구는 Frontend 표의 `login*`·`account*` 키. | 시작화면을 다시 만들면 `LoginPanel`과 계정 블록을 같이 옮기고 `MainMenuController`의 세 참조를 다시 연결한다. | S15P31E107-488 |
 | `Audio/Narration/TempTTS/`, `Audio/Narration/NarrationVoice_TempTTS.asset` | 성우 녹음 전까지 안내 방송에 쓰는 Windows TTS(Heami·Zira) 기계음 처리 음성. 배포 라이선스 미확인 | 성우 녹음이나 상업 이용이 허락된 음성으로 대본(`Settings/Resources/Narration`)의 Voice를 바꾸면 폴더째 삭제한다. 공개 배포 전에 반드시 교체한다. | S15P31E107-384, S15P31E107-406 |
 
 ## 전화부스 외형 통합 (S15P31E107-302)

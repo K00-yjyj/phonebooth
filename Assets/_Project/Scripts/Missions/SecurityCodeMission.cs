@@ -63,11 +63,13 @@ namespace FactoryEscape.Missions
                     if (input.Length < CodeLength && digit <= 9)
                     {
                         _input.Value = input + digit;
+                        ReportWork(rpcParams.Receive.SenderClientId, "key", input.Length + 1);
                     }
 
                     break;
                 case KeypadButton.Key.Clear:
                     _input.Value = default;
+                    ReportWork(rpcParams.Receive.SenderClientId, "clear", input.Length);
                     break;
                 case KeypadButton.Key.Enter:
                     // 덜 누른 채 입력하면 실수로 보고 벌하지 않는다.
@@ -77,7 +79,9 @@ namespace FactoryEscape.Missions
                     }
 
                     _input.Value = default;
-                    if (input == _code.Value.ToString())
+                    bool correct = input == _code.Value.ToString();
+                    ReportWork(rpcParams.Receive.SenderClientId, "enter", correct ? 1 : 0);
+                    if (correct)
                     {
                         Complete();
                         return;

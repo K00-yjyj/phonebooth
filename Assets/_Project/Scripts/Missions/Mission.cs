@@ -30,6 +30,10 @@ namespace FactoryEscape.Missions
         // 서버에서만 발생한다. 오입력처럼 벌칙이 붙는 실패마다.
         public static event System.Action<Mission> Failed;
 
+        // 서버에서만 발생한다. 검증을 통과한 조작 단계마다(수리 시작·중단·진행, 밸브 돌리기·확정, 키 입력, 전선 연결, 부품·배터리 삽입).
+        // 매치 로그가 봇 학습용으로 "작업을 어떻게 했는지"를 남긴다(schema 6). step은 짧은 영문, value는 단계별 정수.
+        public static event System.Action<Mission, ulong, string, int> Worked;
+
         public bool IsCompleted => _completed.Value;
 
         public int Floor => MissionDirector.Instance.FloorOf(transform.position);
@@ -98,6 +102,14 @@ namespace FactoryEscape.Missions
             if (IsServer)
             {
                 Failed?.Invoke(this);
+            }
+        }
+
+        internal void ReportWork(ulong clientId, string step, int value)
+        {
+            if (IsServer)
+            {
+                Worked?.Invoke(this, clientId, step, value);
             }
         }
 
