@@ -143,6 +143,7 @@ MonoBehaviour:
     MinPerMap: 1
     MaxPerMap: 1
   _minMissionSpots: 13
+  _lightIntensityScale: 0.9
   _closedDoorWall: {fileID: 8042440897023739962, guid: 76027e48b8ca6ff41873fbb7eb917e27, type: 3}
   _plainWall: {fileID: 3605698273465608939, guid: e033fbe75907c534aa81dbc8abb51eb9, type: 3}
   _markerMaterial: {fileID: 2100000, guid: 1e8f0df0a94a96b43be21e27786f2b68, type: 2}

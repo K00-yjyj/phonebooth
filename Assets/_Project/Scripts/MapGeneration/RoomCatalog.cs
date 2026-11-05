@@ -113,6 +113,10 @@ namespace FactoryEscape.MapGeneration
         [SerializeField, Min(0)]
         private int _minMissionSpots;
 
+        // 이 테마 방 안의 모든 Light 세기에 곱하는 배율. 공장(호러)은 0.9, 오피스는 1이다. 방 프리팹·빌더 값은 그대로 둔다.
+        [SerializeField, Range(0f, 2f)]
+        private float _lightIntensityScale = 1f;
+
         [SerializeField]
         private GameObject _closedDoorWall; // 연결되지 않은 문을 막는 벽
 
@@ -144,6 +148,8 @@ namespace FactoryEscape.MapGeneration
         public float ClutterPerCell => _clutterPerCell;
         public IReadOnlyList<GameObject> NoClutterRooms => _noClutterRooms;
         public int MinMissionSpots => _minMissionSpots;
+
+        public float LightIntensityScale => _lightIntensityScale;
         public GameObject ClosedDoorWall => _closedDoorWall;
         public GameObject PlainWall => _plainWall;
         public Material MarkerMaterial => _markerMaterial;

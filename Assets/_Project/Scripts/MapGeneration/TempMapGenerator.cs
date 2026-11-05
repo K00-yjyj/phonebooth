@@ -1862,6 +1862,14 @@ public sealed class TempMapGenerator : MonoBehaviour
             );
             go.name = $"{room.BaseLevel + 1}F_{room.Room.Prefab.name}";
             instances[room] = go;
+            // 테마별 조명 배율(RoomCatalog.LightIntensityScale). 모든 피어가 같은 카탈로그로 생성하므로 결과가 같다.
+            if (!Mathf.Approximately(catalog.LightIntensityScale, 1f))
+            {
+                foreach (var light in go.GetComponentsInChildren<Light>(true))
+                {
+                    light.intensity *= catalog.LightIntensityScale;
+                }
+            }
         }
 
         AddSoundGraph(root, rooms, doors);
