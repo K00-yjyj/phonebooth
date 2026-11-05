@@ -1411,6 +1411,34 @@ MonoBehaviour:
     m_Key: resolutionDefault
     m_Metadata:
       m_Items: []
+  - m_Id: 6842289425719301
+    m_Key: menuStartWork
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719302
+    m_Key: joinByCode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719303
+    m_Key: roomListEmpty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719304
+    m_Key: roomListRefresh
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719305
+    m_Key: roomJoin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719306
+    m_Key: roomListError
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719307
+    m_Key: roomListClose
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

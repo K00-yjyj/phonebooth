@@ -1594,6 +1594,34 @@ MonoBehaviour:
     m_Localized: Monitor default
     m_Metadata:
       m_Items: []
+  - m_Id: 6842289425719301
+    m_Localized: START WORK
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719302
+    m_Localized: JOIN BY CODE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719303
+    m_Localized: NO OPEN ROOMS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719304
+    m_Localized: REFRESH
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719305
+    m_Localized: JOIN
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719306
+    m_Localized: FAILED TO JOIN
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719307
+    m_Localized: CLOSE
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

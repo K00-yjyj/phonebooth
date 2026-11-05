@@ -107,6 +107,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-464 프레임 제한 무제한일 때 VSync를 켜 메인 화면 프레임·리소스 폭증 방지(`GameSettingsRuntime`, 설정은 유정 님 영역, 사전 공유)
 - S15P31E107-408 괴물 시야가 전화부스 유리·문을 비쳐 보게 수정(문 닫은 부스 안이 어디서도 안 보이던 문제, `MonsterVision`)
 - S15P31E107-479 괴물 에이전트를 안 쓸 때(클라이언트·규칙 순찰) `Awake`에서 꺼서 ML-Agents 센서가 없는 상태의 `OnDisable` NullReferenceException 제거(`MonsterAgent`)
+- S15P31E107-486 시작화면 `작업 시작` 창(방 만들기·코드 입장·채널 1 공개 방 목록), 게임 중 세션 잠금 (`NetworkSession.QueryRooms/JoinRoom/SetLocked`, `RoomListRow`)
 
 ## 작업 메모
 
