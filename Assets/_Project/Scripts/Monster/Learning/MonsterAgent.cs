@@ -137,6 +137,7 @@ namespace FactoryEscape.Monster.Learning
 
         private MonsterBrain _brain;
         private NavMeshPath _path;
+        private bool _initialized;
         private Action<PatrolChoice> _chosen;
         private float _lastDecisionTime = -1f;
         private float _lastChaseTime = -1f;
@@ -156,6 +157,7 @@ namespace FactoryEscape.Monster.Learning
 
         public override void Initialize()
         {
+            _initialized = true;
             _brain = GetComponent<MonsterBrain>();
             _path = new NavMeshPath();
 
@@ -175,20 +177,7 @@ namespace FactoryEscape.Monster.Learning
                 parameters.GetWithDefault("vent_choice", _useVentChoice ? 1f : 0f) > 0.5f;
             _rechaseScale = parameters.GetWithDefault("rechase_scale", _rechaseScale);
 
-            // 괴물 판단은 서버에서만 돈다. 클라이언트의 에이전트는 결정을 받을 일이 없으니 끈다.
             NetworkManager network = NetworkManager.Singleton;
-            if (network != null && network.IsListening && !network.IsServer)
-            {
-                enabled = false;
-                return;
-            }
-
-            // 게임에서 규칙 순찰을 쓰면 에이전트는 할 일이 없다.
-            if (!GetComponent<MonsterBrain>().UsesLearnedRoomChoice)
-            {
-                enabled = false;
-                return;
-            }
 
             // 게임에서는 방 고르기만 맡긴다. 매복·환풍구는 1단계 모델이 배우지 않아 아무렇게나 고르고(방에서 30·60초 서 있기),
             // 흉내는 MonsterVoiceMimic이 규칙(확률·쿨다운)으로 낸다. 해당 단계를 학습한 모델로 비교한 뒤에 켠다.
@@ -206,15 +195,25 @@ namespace FactoryEscape.Monster.Learning
             );
         }
 
+        // 괴물 판단은 서버에서만 돌고, 게임에서 규칙 순찰을 쓰면 에이전트는 할 일이 없다.
+        // OnEnable 전에 꺼야 ML-Agents 초기화가 시작되지 않는다. Initialize() 안에서 끄면
+        // 관측 센서가 생기기 전에 OnDisable이 마지막 관측을 모으다 NullReferenceException이 난다.
+        // Unity는 여기서 꺼도 OnDisable을 한 번 부르므로 OnDisable 쪽에서 초기화 여부를 본다.
+        protected override void Awake()
+        {
+            base.Awake();
+
+            NetworkManager network = NetworkManager.Singleton;
+            bool client = network != null && network.IsListening && !network.IsServer;
+            if (client || !GetComponent<MonsterBrain>().UsesLearnedRoomChoice)
+            {
+                enabled = false;
+            }
+        }
+
         protected override void OnEnable()
         {
             base.OnEnable();
-
-            // 초기화에서 스스로 꺼졌으면(클라이언트·규칙 순찰) 보상 이벤트를 받지 않는다.
-            if (!enabled)
-            {
-                return;
-            }
 
             GetComponent<MonsterHearing>().Heard += OnHeard;
             MonsterBrain brain = GetComponent<MonsterBrain>();
@@ -227,6 +226,12 @@ namespace FactoryEscape.Monster.Learning
 
         protected override void OnDisable()
         {
+            // Awake에서 꺼진 에이전트는 ML-Agents 초기화가 없었다. base.OnDisable은 센서 목록이 null이라 터진다.
+            if (!_initialized)
+            {
+                return;
+            }
+
             GetComponent<MonsterHearing>().Heard -= OnHeard;
             MonsterBrain brain = GetComponent<MonsterBrain>();
             brain.TargetHit -= OnTargetHit;
