@@ -1,10 +1,9 @@
-using FactoryEscape.Networking;
 using Unity.Netcode;
 using UnityEngine;
 
 namespace FactoryEscape.Monster
 {
-    // 3라운드부터 추격이 시작될 때마다 서버가 기존 달리기(Run)와 HandCrawl 중 하나를 고른다.
+    // 괴물 단계(MonsterBrain.Stage) 3부터 추격이 시작될 때마다 서버가 기존 달리기(Run)와 HandCrawl 중 하나를 고른다.
     // HandCrawl: 서 있던 몸이 0.6초에 걸쳐 뒤로 뒤집히고, 허리를 활처럼 꺾고 거꾸로 매달린 머리로 추격 대상을 노려보며
     // 양손을 번갈아 짚고 기어온다. 이동(NavMeshAgent 5.5m/s)·회전·Animator는 그대로 두고 LateUpdate에서 뼈만 덮어쓴다.
     // 선택은 서버만 하고 NetworkVariable로 보낸다. 포즈는 모든 피어가 같은 규칙으로 각자 계산한다(중간 참가자 포함).
@@ -49,7 +48,8 @@ namespace FactoryEscape.Monster
         private const float FootBoneHeight = 0.08f;
         private const float BodyLift = 0.06f;
 
-        // 걸음 박자(회/초). 테스트 씬 기준 3.96회/초 × 1.15, 추격 속도가 훨씬 빨라 더 올린다.
+        // 기본 걸음 박자(회/초). 테스트 씬 기준 3.96회/초 × 1.15, 추격 속도가 훨씬 빨라 더 올린다.
+        // 실제 박자는 이보다 느려지지 않고, 빠를 때는 손이 미끄러지지 않을 만큼 올린다(ApplyHandCrawl).
         private const float StepsPerSecond = 3.96f * 1.6f;
 
         // 손: 손목 뼈 높이, 드는 높이, 드는 손이 짚을 자리보다 더 앞으로 뻗는 거리.
@@ -58,7 +58,6 @@ namespace FactoryEscape.Monster
         private const float HandSwingReach = 0.08f;
 
         // 한 손이 딛는 동안 손이 중립 앞뒤로 움직일 수 있는 최대 거리. 팔 길이(0.5m) 안에서만 짚게 한다.
-        // 추격 속도 5.5m/s에서는 보폭이 이보다 커서, 뒤쪽 한계에 닿은 손은 몸을 따라 미끄러진다.
         private const float HandStanceRange = 0.16f;
         private const float FingerStretch = 0.6f;
         private const float FingerSpread = 0.35f;
@@ -117,11 +116,12 @@ namespace FactoryEscape.Monster
             Recovering,
         }
 
-        // 3라운드부터 추격마다 HandCrawl을 고를 확률. 나머지는 기존 달리기.
+        // 3단계부터 추격마다 HandCrawl을 고를 확률. 나머지는 기존 달리기.
         [SerializeField, Range(0f, 1f)]
         private float _handCrawlChance = 0.5f;
 
-        // 이 라운드(첫 판 = 1)부터 HandCrawl이 후보에 들어간다.
+        // 괴물 단계(MonsterBrain.Stage, 강화와 같은 기준)가 이 값 이상이면 HandCrawl이 후보에 들어간다.
+        // 직렬화 값을 지키려고 예전 이름(Round)을 그대로 둔다.
         [SerializeField, Min(1)]
         private int _firstHandCrawlRound = 3;
 
@@ -145,6 +145,7 @@ namespace FactoryEscape.Monster
         private Phase _phase;
         private float _time;
         private float _stepPhase;
+        private float _stepsPerSecond = StepsPerSecond;
         private float _speed;
         private Vector3 _lastRootPosition;
         private float[] _startMuscles;
@@ -230,8 +231,8 @@ namespace FactoryEscape.Monster
 
         private void OnChaseStarted()
         {
-            int round = RoundContinuation.CompletedRounds + 1;
-            bool handCrawl = round >= _firstHandCrawlRound && Random.value < _handCrawlChance;
+            bool handCrawl =
+                _brain.Stage >= _firstHandCrawlRound && Random.value < _handCrawlChance;
             if (!handCrawl)
             {
                 return;
@@ -382,9 +383,12 @@ namespace FactoryEscape.Monster
             float flip = Mathf.SmoothStep(0f, 1f, _time / FlipSeconds);
             float lean = Mathf.SmoothStep(0f, 1f, (_time - LeanStart) / LeanRamp);
             bool walking = flip >= 1f;
+            // 딛는 반 박자 동안 몸이 나아가는 거리가 손이 짚는 앞뒤 범위(2 × HandStanceRange)를 넘으면
+            // 손이 뒤쪽 한계에서 끌려간다. 추격(5.5m/s)처럼 빠를 때는 그 거리에 맞게 박자를 올린다.
+            _stepsPerSecond = Mathf.Max(StepsPerSecond, _speed / (4f * HandStanceRange));
             if (walking)
             {
-                _stepPhase += deltaTime * StepsPerSecond * Mathf.PI * 2f;
+                _stepPhase += deltaTime * _stepsPerSecond * Mathf.PI * 2f;
             }
 
             _poseHandler.GetHumanPose(ref _pose);
@@ -651,7 +655,7 @@ namespace FactoryEscape.Monster
         )
         {
             float cycle = Mathf.Repeat(phase, Mathf.PI * 2f);
-            float halfStride = Mathf.Min(_speed / StepsPerSecond * 0.25f, HandStanceRange);
+            float halfStride = Mathf.Min(_speed / _stepsPerSecond * 0.25f, HandStanceRange);
             Vector3 next = neutral + headward * halfStride;
             if (cycle < Mathf.PI)
             {
