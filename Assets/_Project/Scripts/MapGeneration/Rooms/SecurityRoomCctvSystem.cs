@@ -34,6 +34,7 @@ namespace FactoryEscape.MapGeneration.Rooms
         private const float WallContact = 0.02f;
         private const float MaxFeedPitch = 35f;
         private const string ModelBodyPath = "Base/Camera";
+        private const float MaxBackWallDistance = 3f;
 
         [SerializeField]
         private GameObject _surveillanceCameraPrefab;
@@ -246,14 +247,14 @@ namespace FactoryEscape.MapGeneration.Rooms
                 shell.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
                 shell.transform.localScale = Vector3.one * 1.45f;
 
-                // 이 모델은 벽판(루트) → 팔 끝 관절(Base) → 몸체(Camera) 구조다. 팔은 루트의 +Z로
-                // 뻗고 렌즈는 몸체의 -Z를 본다. 벽판은 벽에 평평하게 세우고 몸체만 화면 방향으로 돌린다.
+                // 이 모델은 벽판(루트) → 팔 끝 관절(Base) → 몸체(Camera) 구조다. 팔과 렌즈 모두
+                // 각자의 +Z를 향한다. 벽판은 벽에 평평하게 세우고 몸체만 화면 방향으로 돌린다.
                 Transform cameraBody = shell.transform.Find(ModelBodyPath);
                 if (wallNormal != Vector3.zero && cameraBody != null)
                 {
                     shell.transform.rotation = Quaternion.LookRotation(wallNormal, Vector3.up);
                     cameraBody.rotation = Quaternion.LookRotation(
-                        -rig.transform.forward,
+                        rig.transform.forward,
                         Vector3.up
                     );
                 }
@@ -314,9 +315,32 @@ namespace FactoryEscape.MapGeneration.Rooms
             {
                 position = room.TransformPoint(new Vector3(3f, 1.9f, 1.4f));
                 lookTarget = room.TransformPoint(new Vector3(3f, 1.45f, 4.6f));
-                wallNormal = Vector3.zero;
                 ceilingY = float.NaN;
-                placement = "엘리베이터 고정 자리";
+
+                // 엘리베이터를 정면으로 비추는 고정 자리는 그대로 두고, 바로 뒤쪽 벽에 붙인다.
+                Physics.SyncTransforms();
+                Vector3 back = -Flatten(lookTarget - position);
+                if (
+                    Physics.Raycast(
+                        position,
+                        back,
+                        out RaycastHit wall,
+                        MaxBackWallDistance,
+                        Physics.AllLayers,
+                        QueryTriggerInteraction.Ignore
+                    )
+                    && wall.transform.IsChildOf(room)
+                    && Mathf.Abs(wall.normal.y) <= MaxWallNormalY
+                )
+                {
+                    wallNormal = Flatten(wall.normal);
+                    position = wall.point + (wallNormal * WallGap);
+                    placement = "엘리베이터 고정 자리, 뒤쪽 벽에 부착";
+                    return;
+                }
+
+                wallNormal = Vector3.zero;
+                placement = "엘리베이터 고정 자리 (뒤쪽 벽 없음)";
                 return;
             }
 
