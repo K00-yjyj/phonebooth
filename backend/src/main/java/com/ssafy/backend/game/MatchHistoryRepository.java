@@ -82,12 +82,14 @@ public class MatchHistoryRepository {
                 "SELECT COALESCE(gr.run_id, gr.match_id) AS game_id, gr.match_id, gr.player_id,"
                         + " gr.user_id, gr.created_at,"
                         + " COALESCE(gr.nickname, ps.nickname) AS nickname, gr.host, gr.escaped,"
-                        + " gr.outcome, gr.players, gr.difficulty, gr.seconds,"
+                        + " gr.outcome, gr.players, ms.stage, gr.seconds,"
                         + " gr.missions_completed, gr.missions_target, gr.game_version,"
                         + " gr.missions_done, gr.hits, gr.survival_seconds, gr.distance_m,"
                         + " gr.call_seconds, gr.mimicked, gr.chased, gr.died_in_call,"
                         + " gr.revived, gr.revives, gr.deaths, gr.titles"
-                        + " FROM game_results gr LEFT JOIN player_stats ps"
+                        + " FROM game_results gr JOIN "
+                        + MatchStages.SQL
+                        + " ms ON ms.match_id = gr.match_id LEFT JOIN player_stats ps"
                         + " ON ps.player_id = gr.player_id"
                         + " WHERE COALESCE(gr.run_id, gr.match_id) IN ("
                         + marks
@@ -105,7 +107,7 @@ public class MatchHistoryRepository {
                                             row.getBoolean("escaped"),
                                             row.getString("outcome"),
                                             (Integer) row.getObject("players"),
-                                            (Integer) row.getObject("difficulty"),
+                                            (Integer) row.getObject("stage"),
                                             (Integer) row.getObject("seconds"),
                                             (Integer) row.getObject("missions_completed"),
                                             (Integer) row.getObject("missions_target"),
@@ -157,7 +159,7 @@ public class MatchHistoryRepository {
         for (Row row : rows) {
             escaped += row.escaped() ? 1 : 0;
             players = max(players, row.players());
-            stage = max(stage, row.difficulty());
+            stage = max(stage, row.stage());
             seconds = max(seconds, row.seconds());
             missionsCompleted = max(missionsCompleted, row.missionsCompleted());
             missionsTarget = max(missionsTarget, row.missionsTarget());
@@ -239,7 +241,7 @@ public class MatchHistoryRepository {
             boolean escaped,
             String outcome,
             Integer players,
-            Integer difficulty,
+            Integer stage,
             Integer seconds,
             Integer missionsCompleted,
             Integer missionsTarget,
