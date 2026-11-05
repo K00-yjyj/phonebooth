@@ -50,7 +50,7 @@ namespace FactoryEscape.UI
                 || _dragging
                 || (_input != null && _input.isFocused)
                 || (_dropdown != null && _dropdown.IsExpanded);
-            float target = available && focused ? 1f : 0f;
+            float target = available && focused && _control is not UnityEngine.UI.Slider ? 1f : 0f;
             _amount = Mathf.MoveTowards(_amount, target, Time.unscaledDeltaTime * 5f);
             if (_focus != null)
             {

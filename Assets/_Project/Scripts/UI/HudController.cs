@@ -71,6 +71,10 @@ namespace FactoryEscape.UI
         private const string DeadEntryKey = "hudDead";
         private const float InteractionFontSize = 38f;
         private const float InteractionOutlineWidth = 0.08f;
+        private const string MissionCountLinkId = "hud-completed-count";
+        private const float MissionPulseDuration = 0.8f;
+        private const float MissionPulseScale = 1.08f;
+        private static readonly Color _missionPulseColor = new Color32(255, 244, 212, 255);
 
         private LocalizeStringEvent _interactionLocalization;
         private LocalizeStringEvent _alertLocalization;
@@ -100,6 +104,10 @@ namespace FactoryEscape.UI
         private int _completedMissions = -1;
         private int _missionTarget = -1;
         private Locale _missionLocale;
+        private MissionDirector _missionDirector;
+        private float _missionPulseStartedAt = -1f;
+        private int _missionCountStart;
+        private int _missionCountLength;
         private Vector2 _statusPosition;
 
         private void Awake()
@@ -184,23 +192,43 @@ namespace FactoryEscape.UI
             var locale = LocalizationSettings.SelectedLocale;
             bool ready = director != null && director.Target > 0;
             bool visible = ready && (_pda == null || !_pda.IsOpen);
+            if (!visible)
+            {
+                CancelMissionPulse();
+            }
             if (_missionProgress.gameObject.activeSelf != visible)
             {
                 _missionProgress.gameObject.SetActive(visible);
             }
 
+            if (!ready)
+            {
+                _missionDirector = null;
+                _completedMissions = -1;
+                _missionTarget = -1;
+                _missionLocale = null;
+                return;
+            }
+
             if (
-                !ready
-                || (
-                    _completedMissions == director.Completed
-                    && _missionTarget == director.Target
-                    && _missionLocale == locale
-                )
+                _missionDirector == director
+                && _completedMissions == director.Completed
+                && _missionTarget == director.Target
+                && _missionLocale == locale
             )
             {
                 return;
             }
 
+            bool completed =
+                visible
+                && _missionDirector == director
+                && _missionTarget == director.Target
+                && _missionLocale == locale
+                && _completedMissions >= 0
+                && director.Completed > _completedMissions;
+            CancelMissionPulse();
+            _missionDirector = director;
             _completedMissions = director.Completed;
             _missionTarget = director.Target;
             _missionLocale = locale;
@@ -208,7 +236,123 @@ namespace FactoryEscape.UI
                 "Frontend",
                 "hudMissionProgress"
             );
+            progress = progress.Replace("{0}", $"<link=\"{MissionCountLinkId}\">{{0}}</link>");
             _missionProgress.SetText(progress, _completedMissions, _missionTarget);
+            if (completed)
+            {
+                _missionProgress.ForceMeshUpdate();
+                var info = _missionProgress.textInfo;
+                for (int i = 0; i < info.linkCount; i++)
+                {
+                    var link = info.linkInfo[i];
+                    if (link.GetLinkID() == MissionCountLinkId)
+                    {
+                        _missionCountStart = link.linkTextfirstCharacterIndex;
+                        _missionCountLength = link.linkTextLength;
+                        _missionPulseStartedAt = Time.unscaledTime;
+                        break;
+                    }
+                }
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (_missionPulseStartedAt < 0f)
+            {
+                return;
+            }
+
+            float progress = (Time.unscaledTime - _missionPulseStartedAt) / MissionPulseDuration;
+            if (!_missionProgress.isActiveAndEnabled || progress >= 1f)
+            {
+                CancelMissionPulse();
+                return;
+            }
+
+            // 매 프레임 원본 메시에서 시작해 크기와 색상이 누적되지 않게 한다.
+            _missionProgress.ForceMeshUpdate();
+            var info = _missionProgress.textInfo;
+            int end = Mathf.Min(_missionCountStart + _missionCountLength, info.characterCount);
+            var min = Vector3.positiveInfinity;
+            var max = Vector3.negativeInfinity;
+            bool hasDigits = false;
+            for (int i = _missionCountStart; i < end; i++)
+            {
+                var character = info.characterInfo[i];
+                if (!character.isVisible)
+                {
+                    continue;
+                }
+                min = Vector3.Min(min, character.bottomLeft);
+                max = Vector3.Max(max, character.topRight);
+                hasDigits = true;
+            }
+            if (!hasDigits)
+            {
+                return;
+            }
+
+            float scale = 1f;
+            float highlight = 1f;
+            if (progress < 0.15f)
+            {
+                highlight = Mathf.SmoothStep(0f, 1f, progress / 0.15f);
+                scale = Mathf.Lerp(1f, MissionPulseScale, highlight);
+            }
+            else if (progress < 0.35f)
+            {
+                scale = Mathf.Lerp(
+                    MissionPulseScale,
+                    1f,
+                    Mathf.SmoothStep(0f, 1f, (progress - 0.15f) / 0.2f)
+                );
+            }
+            else
+            {
+                highlight = 1f - Mathf.SmoothStep(0f, 1f, (progress - 0.35f) / 0.65f);
+            }
+
+            var center = (min + max) * 0.5f;
+            for (int i = _missionCountStart; i < end; i++)
+            {
+                var character = info.characterInfo[i];
+                if (!character.isVisible)
+                {
+                    continue;
+                }
+                var mesh = info.meshInfo[character.materialReferenceIndex];
+                for (int corner = 0; corner < 4; corner++)
+                {
+                    int vertex = character.vertexIndex + corner;
+                    mesh.vertices[vertex] = center + (mesh.vertices[vertex] - center) * scale;
+                    Color32 original = mesh.colors32[vertex];
+                    Color32 color = Color.Lerp(original, _missionPulseColor, highlight);
+                    color.a = original.a;
+                    mesh.colors32[vertex] = color;
+                }
+            }
+            _missionProgress.UpdateVertexData(
+                TMPro.TMP_VertexDataUpdateFlags.Vertices | TMPro.TMP_VertexDataUpdateFlags.Colors32
+            );
+        }
+
+        private void CancelMissionPulse()
+        {
+            if (_missionPulseStartedAt >= 0f && _missionProgress != null)
+            {
+                _missionProgress.ForceMeshUpdate(true);
+            }
+            _missionPulseStartedAt = -1f;
+        }
+
+        private void OnDisable()
+        {
+            CancelMissionPulse();
+            _missionDirector = null;
+            _completedMissions = -1;
+            _missionTarget = -1;
+            _missionLocale = null;
         }
 
         private void UpdateDeathOpacity()
