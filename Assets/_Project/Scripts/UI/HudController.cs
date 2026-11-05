@@ -100,9 +100,14 @@ namespace FactoryEscape.UI
         private int _completedMissions = -1;
         private int _missionTarget = -1;
         private Locale _missionLocale;
+        private Vector2 _statusPosition;
 
         private void Awake()
         {
+            if (_statusGroup != null)
+            {
+                _statusPosition = ((RectTransform)_statusGroup.transform).anchoredPosition;
+            }
             if (_interactionPrompt != null)
             {
                 _interactionPrompt.fontSize = InteractionFontSize;
@@ -156,6 +161,11 @@ namespace FactoryEscape.UI
             UpdateHealth();
             UpdateDeathOpacity();
             UpdateMissionProgress();
+            if (_statusGroup != null)
+            {
+                ((RectTransform)_statusGroup.transform).anchoredPosition =
+                    _statusPosition + Vector2.down * RuntimeDiagnostics.HudTopInset;
+            }
         }
 
         private void UpdateMissionProgress()
