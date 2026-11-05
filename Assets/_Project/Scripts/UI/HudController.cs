@@ -93,7 +93,7 @@ namespace FactoryEscape.UI
             UnityEngine.UI.Image
         > _promptBackdrops = new();
         private FirstPersonPlayerController _localPlayer;
-        private SwitchboardAimGraphic _switchboardAim;
+        private InteractionAimGraphic _aimGraphic;
         private PlayerHealth _localHealth;
         private bool _deadShown;
         private PdaController _pda;
@@ -332,31 +332,32 @@ namespace FactoryEscape.UI
             PositionPrompt(_interactionPrompt, worldPosition, viewCamera);
         }
 
-        public void SetSwitchboardAim(
+        // 조준 중인 상호작용 대상의 조준점·테두리. available이면 강조색, 아니면 회백색이다.
+        public void SetAimTarget(
             bool visible,
             Collider target = null,
             Camera view = null,
-            bool canConnect = false
+            bool available = false
         )
         {
-            if (_switchboardAim == null && visible && _canvas != null)
+            if (_aimGraphic == null && visible && _canvas != null)
             {
-                var aim = new GameObject("SwitchboardAim", typeof(RectTransform));
+                var aim = new GameObject("InteractionAim", typeof(RectTransform));
                 aim.transform.SetParent(_canvas.transform, false);
                 var rect = (RectTransform)aim.transform;
                 rect.anchorMin = Vector2.zero;
                 rect.anchorMax = Vector2.one;
                 rect.offsetMin = Vector2.zero;
                 rect.offsetMax = Vector2.zero;
-                _switchboardAim = aim.AddComponent<SwitchboardAimGraphic>();
-                _switchboardAim.raycastTarget = false;
+                _aimGraphic = aim.AddComponent<InteractionAimGraphic>();
+                _aimGraphic.raycastTarget = false;
             }
-            if (_switchboardAim != null)
+            if (_aimGraphic != null)
             {
-                _switchboardAim.gameObject.SetActive(visible);
+                _aimGraphic.gameObject.SetActive(visible);
                 if (visible)
                 {
-                    _switchboardAim.SetTarget(target, view, canConnect);
+                    _aimGraphic.SetTarget(target, view, available);
                 }
             }
         }

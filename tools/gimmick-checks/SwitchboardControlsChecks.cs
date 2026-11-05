@@ -131,7 +131,7 @@ public static class SwitchboardControlsChecks
             Away();
             await Task.Delay(150);
             Assert(Panel.HeldWire==0,"looking away keeps the cable");
-            var aim=Object.FindFirstObjectByType<SwitchboardAimGraphic>();
+            var aim=Object.FindFirstObjectByType<InteractionAimGraphic>();
             Assert(aim!=null && !aim.raycastTarget,"reticle is visible while holding and does not intercept input");
             Assert(aim.GetComponent<CanvasRenderer>()!=null && aim.canvasRenderer.GetMesh().vertexCount>=8,"reticle actually generates rendered geometry");
             Assert(Player.HasInteractionTarget(),"held cable reserves E outside a world target");
@@ -195,7 +195,7 @@ public static class SwitchboardControlsChecks
             FirstPersonPlayerController.InputBlocked=true;
             await Task.Delay(160);
             Assert(Panel.HeldWire<0,"input blocking still releases the cable");
-            Assert(Object.FindFirstObjectByType<SwitchboardAimGraphic>()==null,"reticle hides when input is blocked");
+            Assert(Object.FindFirstObjectByType<InteractionAimGraphic>()==null,"reticle hides when input is blocked");
             FirstPersonPlayerController.InputBlocked=false;
             await Task.Delay(150);
             ((NetworkVariable<int>)Field(Panel,"_connected")).Value=0;
