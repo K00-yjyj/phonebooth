@@ -9,7 +9,10 @@ namespace FactoryEscape.UI
     {
         public static readonly Color Ink = new(.12f, .115f, .095f, 1);
         public static readonly Color Pale = new(.70f, .68f, .62f, 1);
-        public static readonly Color Red = new(.42f, .15f, .12f, 1);
+        public static readonly Color Red = new(.385f, .18f, .122f, 1);
+        public static readonly Color PaperTint = new(.97f, .92f, .83f, 1);
+        public static readonly Color BackdropTint = new(.24f, .24f, .24f, 1);
+        public static readonly Rect PaperUv = new(.012f, .012f, .976f, .976f);
 
         public static float Ease(float progress, float x1, float y1, float x2, float y2)
         {
@@ -126,7 +129,7 @@ namespace FactoryEscape.UI
             colors.pressedColor = new Color(.5f, .25f, .2f, .25f);
             button.colors = colors;
             var label = Text(button.transform, "Label", value, font, 0, 0, w, h, size, color, true);
-            FrontendButtonStyle.Apply(button);
+            FrontendButtonStyle.Apply(button, Red);
             label.transform.SetParent(button.transform.Find("ButtonSurface"), false);
             if (action != null)
             {

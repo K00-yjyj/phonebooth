@@ -203,7 +203,7 @@ namespace FactoryEscape.UI
                 : new Vector2(.285f + u * .625f, .917f - v * .825f);
             var vertex = UIVertex.simpleVert;
             vertex.position = new Vector3(rect.xMin + x, rect.yMax - y, 0);
-            vertex.color = tint;
+            vertex.color = _back ? tint * DossierUi.PaperTint : tint;
             vertex.uv0 = uv;
             return vertex;
         }
