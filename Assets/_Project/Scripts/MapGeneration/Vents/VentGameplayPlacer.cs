@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using FactoryEscape.Networking;
+using Unity.Collections;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -75,6 +77,21 @@ namespace FactoryEscape.MapGeneration.Vents
         private float _deadline;
         private bool _timedOut;
 
+        // 멀티플레이: 서버가 NavMesh로 확인해 고른 목록을 클라이언트가 받아 그대로 놓는다.
+        // 클라이언트는 맵이 준비되면 요청하고, 서버는 요청이 오거나 배치를 마치면 보낸다.
+        private const string PicksMessage = "FactoryEscape.Vents.Picks";
+        private const string RequestMessage = "FactoryEscape.Vents.Request";
+        private const float RequestInterval = 1f;
+        private const int MaxPicks = 256;
+
+        private CustomMessagingManager _messaging;
+        private bool _messagingAsServer;
+        private List<VentPick> _hostPicks;
+        private int _hostSeed;
+        private List<VentPick> _receivedPicks;
+        private int _receivedSeed;
+        private float _nextRequest;
+
         public bool HasPlaced => _placedInto != null;
         public int PlacedCount { get; private set; }
         public string LastReport { get; private set; } = string.Empty;
@@ -146,10 +163,147 @@ namespace FactoryEscape.MapGeneration.Vents
                 return;
             }
 
+            NetworkManager network = NetworkManager.Singleton;
+            bool networked = network != null && network.IsListening;
+            UpdateMessaging(network, networked);
+
+            // 클라이언트는 NavMesh가 없어 스스로 고르지 않는다. 서버 목록이 올 때까지 기다린다.
+            if (networked && !network.IsServer)
+            {
+                if (_receivedPicks == null || _receivedSeed != seed)
+                {
+                    RequestPicks(network, seed);
+                    CheckTimeout("서버가 고른 환풍구 목록을 받지 못했습니다.");
+                    return;
+                }
+
+                _placedInto = root;
+                _placedOnce = true;
+                Place(root, seed, source, _receivedPicks, false);
+                return;
+            }
+
             // 성공이든 실패든 같은 맵에 두 번 시도하지 않는다.
             _placedInto = root;
             _placedOnce = true;
-            Place(root, seed, source);
+            Place(root, seed, source, null, networked);
+        }
+
+        private void OnDestroy()
+        {
+            UnregisterMessaging();
+        }
+
+        // 네트워크가 켜지거나 꺼질 때, 역할(서버/클라이언트)이 바뀔 때 핸들러를 다시 단다.
+        private void UpdateMessaging(NetworkManager network, bool networked)
+        {
+            CustomMessagingManager messaging = networked ? network.CustomMessagingManager : null;
+            bool asServer = networked && network.IsServer;
+            if (ReferenceEquals(messaging, _messaging) && asServer == _messagingAsServer)
+            {
+                return;
+            }
+
+            UnregisterMessaging();
+            if (messaging == null)
+            {
+                return;
+            }
+
+            _messaging = messaging;
+            _messagingAsServer = asServer;
+            if (asServer)
+            {
+                messaging.RegisterNamedMessageHandler(RequestMessage, OnPicksRequested);
+            }
+            else
+            {
+                messaging.RegisterNamedMessageHandler(PicksMessage, OnPicksReceived);
+            }
+        }
+
+        private void UnregisterMessaging()
+        {
+            if (_messaging == null)
+            {
+                return;
+            }
+
+            _messaging.UnregisterNamedMessageHandler(
+                _messagingAsServer ? RequestMessage : PicksMessage
+            );
+            _messaging = null;
+        }
+
+        private void RequestPicks(NetworkManager network, int seed)
+        {
+            if (_messaging == null || Time.realtimeSinceStartup < _nextRequest)
+            {
+                return;
+            }
+
+            _nextRequest = Time.realtimeSinceStartup + RequestInterval;
+            using var writer = new FastBufferWriter(sizeof(int), Allocator.Temp);
+            writer.WriteValueSafe(seed);
+            _messaging.SendNamedMessage(RequestMessage, NetworkManager.ServerClientId, writer);
+        }
+
+        // 같은 맵(시드)의 목록이 있을 때만 답한다. 아직 배치 전이면 클라이언트가 다시 요청한다.
+        private void OnPicksRequested(ulong sender, FastBufferReader reader)
+        {
+            reader.ReadValueSafe(out int seed);
+            if (_hostPicks != null && _hostSeed == seed)
+            {
+                SendPicks(new[] { sender });
+            }
+        }
+
+        private void SendPicks(IReadOnlyList<ulong> clients)
+        {
+            if (_messaging == null || _hostPicks == null || clients.Count == 0)
+            {
+                return;
+            }
+
+            using var writer = new FastBufferWriter(256, Allocator.Temp, 64 * 1024);
+            writer.WriteValueSafe(_hostSeed);
+            writer.WriteValueSafe(_hostPicks.Count);
+            foreach (VentPick pick in _hostPicks)
+            {
+                writer.WriteValueSafe(pick.CandidateId);
+                writer.WriteValueSafe(pick.FloorIndex);
+                writer.WriteValueSafe(pick.Slot);
+            }
+
+            _messaging.SendNamedMessage(
+                PicksMessage,
+                clients,
+                writer,
+                NetworkDelivery.ReliableFragmentedSequenced
+            );
+        }
+
+        private void OnPicksReceived(ulong sender, FastBufferReader reader)
+        {
+            reader.ReadValueSafe(out int seed);
+            reader.ReadValueSafe(out int count);
+            if (count < 0 || count > MaxPicks)
+            {
+                Debug.LogError($"{LogPrefix} 서버가 보낸 환풍구 목록 크기가 이상합니다 ({count}).", this);
+                return;
+            }
+
+            var picks = new List<VentPick>(count);
+            for (int index = 0; index < count; index++)
+            {
+                reader.ReadValueSafe(out string candidateId);
+                reader.ReadValueSafe(out int floorIndex);
+                reader.ReadValueSafe(out int slot);
+                picks.Add(new VentPick(candidateId, floorIndex, slot));
+            }
+
+            _receivedSeed = seed;
+            _receivedPicks = picks;
         }
 
         private void CheckTimeout(string what)
@@ -215,6 +369,18 @@ namespace FactoryEscape.MapGeneration.Vents
 
         public void Place(Transform root, int seed, string seedSource)
         {
+            Place(root, seed, seedSource, null, false);
+        }
+
+        // picks: 서버가 보낸 목록(클라이언트). asHost: 멀티플레이 서버라 NavMesh로 골라 목록을 보낸다.
+        private void Place(
+            Transform root,
+            int seed,
+            string seedSource,
+            IReadOnlyList<VentPick> picks,
+            bool asHost
+        )
+        {
             LastSeed = seed;
             LastSeedSource = seedSource;
             PlacedCount = 0;
@@ -232,15 +398,20 @@ namespace FactoryEscape.MapGeneration.Vents
 
             ClearPrevious(root);
 
-            bool requireNavAccess = _mode == SelectionMode.ServerFiltered;
+            // 멀티플레이 서버는 NavMesh로 확인해 고르고 그 결과를 클라이언트에 보내므로 피어마다 갈리지 않는다.
+            bool requireNavAccess = asHost || _mode == SelectionMode.ServerFiltered;
             bool hasNavMesh = NavMesh.CalculateTriangulation().indices.Length > 0;
+            string how =
+                picks != null ? $"서버 목록 {picks.Count}개를 따름"
+                : asHost ? "서버가 NavMesh로 골라 클라이언트에 보냄"
+                : $"모드 {_mode}";
             Debug.Log(
                 $"{LogPrefix} 배치 시작. 시드 {seed} ({seedSource}), 층 높이 {_floorHeight:0.#}m, "
-                    + $"층당 {_ventsPerFloor}개, 모드 {_mode}, 이 피어 NavMesh {(hasNavMesh ? "있음" : "없음")}",
+                    + $"층당 {_ventsPerFloor}개, {how}, 이 피어 NavMesh {(hasNavMesh ? "있음" : "없음")}",
                 this
             );
 
-            if (_mode == SelectionMode.ServerFiltered)
+            if (!asHost && picks == null && _mode == SelectionMode.ServerFiltered)
             {
                 Debug.LogWarning(
                     $"{LogPrefix} ServerFiltered 는 NavMesh 유무에 따라 후보가 달라집니다. "
@@ -268,9 +439,27 @@ namespace FactoryEscape.MapGeneration.Vents
                 seed,
                 _ventsPerFloor,
                 _floorHeight,
+                requireNavAccess,
+                picks,
                 out string report,
-                requireNavAccess
+                out List<VentPick> placedPicks
             );
+
+            // 실패해도 빈 목록을 보내야 클라이언트가 서버 목록을 기다리다 시간 초과로 끝나지 않는다.
+            if (asHost)
+            {
+                _hostSeed = seed;
+                _hostPicks = placedPicks;
+                NetworkManager network = NetworkManager.Singleton;
+                if (network != null)
+                {
+                    SendPicks(
+                        network
+                            .ConnectedClientsIds.Where(id => id != NetworkManager.ServerClientId)
+                            .ToList()
+                    );
+                }
+            }
 
             LastReport = report;
             LastCensus = BuildCensus(root, !placed);
