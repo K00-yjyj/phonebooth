@@ -16,6 +16,13 @@ namespace FactoryEscape.EditorTools.Rooms
             "Assets/_Project/Prefabs/Rooms/HorrorKit/Rooms/ControlRoom_A.prefab";
         private const string OutputPrefabPath =
             "Assets/_Project/Prefabs/Rooms/HorrorKit/Rooms/SecurityControlRoom_A.prefab";
+
+        // 오피스 맵용. 같은 배치를 오피스 벽·바닥 방에 놓고, 고장·비상등 연출 대신 밝은 사무실 조명을 쓴다.
+        private const string OfficeBaseRoomPath =
+            "Assets/_Project/Prefabs/Rooms/OfficeKit/Rooms/ControlRoom_A.prefab";
+        private const string OfficeOutputPrefabPath =
+            "Assets/_Project/Prefabs/Rooms/OfficeKit/Rooms/SecurityControlRoom_A.prefab";
+        private const string OfficeCatalogPath = "Assets/_Project/Data/Rooms/RoomCatalog_Office.asset";
         private const string TestScenePath =
             "Assets/_Project/Scenes/Sandbox/SecurityControlRoomTest.unity";
         private const string MaterialFolder = "Assets/_Project/Art/Materials/SecurityControlRoom";
@@ -25,16 +32,16 @@ namespace FactoryEscape.EditorTools.Rooms
             "Assets/_Project/Audio/SFX/Environment/SecurityRoom_CRTStatic.wav";
 
         private const string CrtPrefabPath =
-            "Assets/Pekdata/PekdataCRTMonitor/Prefabs/CRTMonitor.prefab";
+            "Assets/ThirdParty/Pekdata/PekdataCRTMonitor/Prefabs/CRTMonitor.prefab";
         private const string SurveillanceCameraPrefabPath =
-            "Assets/AK Studio Art/Surveillance Camera/Prefabs/Surveillance Camera.prefab";
+            "Assets/ThirdParty/AK Studio Art/Surveillance Camera/Prefabs/Surveillance Camera.prefab";
         private const string LongDeskPath =
-            "Assets/ScifiOfficeLite/Prefabs/Tables/Grey Wood/Drawer Table Long Grey Wood Variant.prefab";
+            "Assets/ThirdParty/ScifiOfficeLite/Prefabs/Tables/Grey Wood/Drawer Table Long Grey Wood Variant.prefab";
         private const string ChairPath =
-            "Assets/ScifiOfficeLite/Prefabs/Chairs and Stools/Office Chair.prefab";
+            "Assets/ThirdParty/ScifiOfficeLite/Prefabs/Chairs and Stools/Office Chair.prefab";
         private const string ServerRackPath =
-            "Assets/ScifiOfficeLite/Prefabs/Tech Accessories/Server Rack.prefab";
-        private const string PcPath = "Assets/ScifiOfficeLite/Prefabs/Tech Accessories/PC 2.prefab";
+            "Assets/ThirdParty/ScifiOfficeLite/Prefabs/Tech Accessories/Server Rack.prefab";
+        private const string PcPath = "Assets/ThirdParty/ScifiOfficeLite/Prefabs/Tech Accessories/PC 2.prefab";
         private const string PhonePath =
             "Assets/ThirdParty/OfficeAndPoliceStation/Prefabs/Props/Phone.prefab";
         private const string KeyboardPath =
@@ -47,12 +54,91 @@ namespace FactoryEscape.EditorTools.Rooms
         [MenuItem("Tools/PHONEBOOTH/Rooms/Build Security Control Room")]
         public static void BuildAll()
         {
+            BuildRoom(BaseRoomPath, OutputPrefabPath, false);
+            BuildTestScene();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Report(OutputPrefabPath, false);
+        }
+
+        [MenuItem("Tools/PHONEBOOTH/Rooms/Build Office Security Control Room")]
+        public static void BuildOffice()
+        {
+            BuildRoom(OfficeBaseRoomPath, OfficeOutputPrefabPath, true);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            AddToOfficeCatalog();
+            Report(OfficeOutputPrefabPath, true);
+        }
+
+        // Horror 목록과 같이 맵마다 정확히 한 번 나오게 한다. 오피스 맵 생성기로 목록을 다시 만들면 빠지므로
+        // 그때 이 메뉴를 다시 누르면 된다. 이미 있으면 그대로 둔다.
+        private static void AddToOfficeCatalog()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<ScriptableObject>(OfficeCatalogPath);
+            var room = AssetDatabase.LoadAssetAtPath<GameObject>(OfficeOutputPrefabPath);
+            if (catalog == null || room == null)
+            {
+                Debug.LogError(
+                    $"[SecurityControlRoom] {OfficeCatalogPath} 또는 오피스 보안실 프리팹이 없어 목록에 넣지 못했습니다."
+                );
+                return;
+            }
+
+            var serialized = new SerializedObject(catalog);
+            var rooms = serialized.FindProperty("_rooms");
+            if (!Contains(rooms, room, null))
+            {
+                rooms.arraySize++;
+                rooms.GetArrayElementAtIndex(rooms.arraySize - 1).objectReferenceValue = room;
+            }
+
+            var rules = serialized.FindProperty("_roomRules");
+            if (!Contains(rules, room, "Room"))
+            {
+                rules.arraySize++;
+                var rule = rules.GetArrayElementAtIndex(rules.arraySize - 1);
+                rule.FindPropertyRelative("Room").objectReferenceValue = room;
+                rule.FindPropertyRelative("Weight").floatValue = 1f;
+                rule.FindPropertyRelative("MinPerMap").intValue = 1;
+                rule.FindPropertyRelative("MaxPerMap").intValue = 1;
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(catalog);
+            AssetDatabase.SaveAssets();
+        }
+
+        private static bool Contains(SerializedProperty array, GameObject room, string field)
+        {
+            for (int i = 0; i < array.arraySize; i++)
+            {
+                var element = array.GetArrayElementAtIndex(i);
+                var value = field == null ? element : element.FindPropertyRelative(field);
+                if (value.objectReferenceValue == room)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static void Report(string prefabPath, bool office)
+        {
+            Debug.Log(Validate(prefabPath, office));
+            Selection.activeObject = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            EditorGUIUtility.PingObject(Selection.activeObject);
+        }
+
+        private static void BuildRoom(string basePath, string outputPath, bool office)
+        {
             EnsureRequiredAssets();
 
             EnsureFolder(MaterialFolder);
             EnsureFolder($"{MaterialFolder}/Converted");
             EnsureFolder(ScreenTextureFolder);
-            EnsureFolder(Path.GetDirectoryName(OutputPrefabPath)?.Replace('\\', '/'));
+            EnsureFolder(Path.GetDirectoryName(outputPath)?.Replace('\\', '/'));
             EnsureFolder(Path.GetDirectoryName(TestScenePath)?.Replace('\\', '/'));
 
             var liveA = CreateOrUpdateEmissiveMaterial(
@@ -108,7 +194,7 @@ namespace FactoryEscape.EditorTools.Rooms
                 Color.black
             );
 
-            var root = PrefabUtility.LoadPrefabContents(BaseRoomPath);
+            var root = PrefabUtility.LoadPrefabContents(basePath);
             try
             {
                 root.name = "SecurityControlRoom_A";
@@ -121,7 +207,12 @@ namespace FactoryEscape.EditorTools.Rooms
                 var lighting = CreateGroup(root.transform, "Lighting");
                 var ambientAudio = CreateGroup(root.transform, "AmbientAudio");
 
-                BuildEnvironment(environment, staticNoise);
+                // 오피스는 깔끔한 사무실이라 부서진 경고판·늘어진 전선을 두지 않는다.
+                if (!office)
+                {
+                    BuildEnvironment(environment, staticNoise);
+                }
+
                 BuildCctvWall(
                     cctv,
                     liveA,
@@ -131,41 +222,50 @@ namespace FactoryEscape.EditorTools.Rooms
                     off,
                     broken,
                     unknown,
-                    rackMaterial
+                    rackMaterial,
+                    office
                 );
+                if (office)
+                {
+                    FitUnderOfficeCeiling(cctv);
+                }
+
                 BuildControlDesk(controlDesk);
-                BuildElectronics(electronics, red);
-                BuildLighting(lighting, liveA, red);
+                BuildElectronics(electronics, office ? liveB : red, office);
+                if (office)
+                {
+                    BuildOfficeLighting(lighting);
+                }
+                else
+                {
+                    BuildLighting(lighting, liveA, red);
+                }
+
                 BuildAmbientAudio(ambientAudio);
 
-                PrefabUtility.SaveAsPrefabAsset(root, OutputPrefabPath);
+                PrefabUtility.SaveAsPrefabAsset(root, outputPath);
             }
             finally
             {
                 PrefabUtility.UnloadPrefabContents(root);
             }
-
-            BuildTestScene();
-            AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
-
-            var report = Validate();
-            Debug.Log(report);
-            Selection.activeObject = AssetDatabase.LoadAssetAtPath<GameObject>(OutputPrefabPath);
-            EditorGUIUtility.PingObject(Selection.activeObject);
         }
 
         [MenuItem("Tools/PHONEBOOTH/Rooms/Validate Security Control Room")]
         public static void ValidateFromMenu()
         {
-            Debug.Log(Validate());
+            Debug.Log(Validate(OutputPrefabPath, false));
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(OfficeOutputPrefabPath) != null)
+            {
+                Debug.Log(Validate(OfficeOutputPrefabPath, true));
+            }
         }
 
-        public static string Validate()
+        public static string Validate(string prefabPath, bool office)
         {
             var failures = new List<string>();
             var notes = new List<string>();
-            var root = PrefabUtility.LoadPrefabContents(OutputPrefabPath);
+            var root = PrefabUtility.LoadPrefabContents(prefabPath);
 
             try
             {
@@ -245,9 +345,10 @@ namespace FactoryEscape.EditorTools.Rooms
                     );
 
                     var effects = cctvGroup.GetComponentsInChildren<SecurityRoomScreenEffect>(true);
+                    int expectedEffects = office ? 1 : 2;
                     Require(
-                        effects.Length == 2,
-                        $"동적 화면 효과 2개 (현재 {effects.Length}개)",
+                        effects.Length == expectedEffects,
+                        $"동적 화면 효과 {expectedEffects}개 (현재 {effects.Length}개)",
                         failures
                     );
 
@@ -293,6 +394,28 @@ namespace FactoryEscape.EditorTools.Rooms
                             $"출입구 여유 공간과 겹침: {renderer.name}",
                             failures
                         );
+                    }
+                }
+
+                if (office)
+                {
+                    const float officeCeiling = 4f;
+                    foreach (var groupName in new[] { "CCTV", "ControlDesk", "Electronics", "Lighting" })
+                    {
+                        var group = root.transform.Find(groupName);
+                        if (group == null)
+                        {
+                            continue;
+                        }
+
+                        foreach (var renderer in group.GetComponentsInChildren<Renderer>(true))
+                        {
+                            Require(
+                                renderer.bounds.max.y <= officeCeiling,
+                                $"오피스 천장(4 m) 뚫음: {renderer.name} 꼭대기 {renderer.bounds.max.y:0.00} m",
+                                failures
+                            );
+                        }
                     }
                 }
 
@@ -395,34 +518,40 @@ namespace FactoryEscape.EditorTools.Rooms
             Material off,
             Material broken,
             Material unknown,
-            Material rackMaterial
+            Material rackMaterial,
+            bool office
         )
         {
             var crt = LoadPrefab(CrtPrefabPath);
             var surveillanceCamera = LoadPrefab(SurveillanceCameraPrefabPath);
             var liveScreenRenderers = new List<Renderer>(4);
-            var materials = new[]
-            {
-                liveA,
-                liveB,
-                liveA,
-                liveB,
-                staticNoise,
-                off,
-                broken,
-                staticNoise,
-            };
-            var states = new[]
-            {
-                "LIVE_A",
-                "LIVE_B",
-                "LIVE_C",
-                "LIVE_D",
-                "STATIC",
-                "OFF",
-                "BROKEN",
-                "STATIC",
-            };
+            // 아래 줄은 실시간 화면이 아니다. 오피스는 정상 감시 화면처럼 보이게 하고 잡음 화면 하나만 둔다.
+            var materials = office
+                ? new[] { liveA, liveB, liveA, liveB, liveB, liveA, staticNoise, liveB }
+                : new[] { liveA, liveB, liveA, liveB, staticNoise, off, broken, staticNoise };
+            var states = office
+                ? new[]
+                {
+                    "LIVE_A",
+                    "LIVE_B",
+                    "LIVE_C",
+                    "LIVE_D",
+                    "IDLE",
+                    "IDLE",
+                    "STATIC",
+                    "IDLE",
+                }
+                : new[]
+                {
+                    "LIVE_A",
+                    "LIVE_B",
+                    "LIVE_C",
+                    "LIVE_D",
+                    "STATIC",
+                    "OFF",
+                    "BROKEN",
+                    "STATIC",
+                };
             // Keep the surveillance wall visually dense: large CRTs sit in two tight rows
             // directly above the control desks, leaving the server-rack side clear.
             // The complete monitor wall is centered on the 12 m room instead of leaning left.
@@ -1017,7 +1146,7 @@ namespace FactoryEscape.EditorTools.Rooms
             );
         }
 
-        private static void BuildElectronics(Transform parent, Material red)
+        private static void BuildElectronics(Transform parent, Material red, bool office)
         {
             var rack = LoadPrefab(ServerRackPath);
             InstantiateAndCenter(
@@ -1039,9 +1168,9 @@ namespace FactoryEscape.EditorTools.Rooms
             InstantiateAndCenter(
                 rack,
                 parent,
-                "ServerRack_03_Broken",
+                office ? "ServerRack_03" : "ServerRack_03_Broken",
                 new Vector3(11.45f, 1.14f, 3.58f),
-                new Vector3(0f, 266f, 4f),
+                office ? new Vector3(0f, 270f, 0f) : new Vector3(0f, 266f, 4f),
                 Vector3.one
             );
 
@@ -1111,6 +1240,53 @@ namespace FactoryEscape.EditorTools.Rooms
             );
 
             _ = cyan;
+        }
+
+        // 오피스 천장은 4 m라 호러(6 m) 기준 모니터 벽(랙 꼭대기 약 4.8 m)이 뚫고 나간다.
+        // 랙 선반 높이를 기준점으로 고르게 줄여 선반은 책상 위 그대로 두고 꼭대기만 천장 아래로 내린다.
+        private const float OfficeMonitorWallScale = 0.72f;
+        private static readonly Vector3 _officeMonitorWallPivot = new Vector3(5.98f, 1.72f, 5.7f);
+
+        private static void FitUnderOfficeCeiling(Transform cctv)
+        {
+            cctv.localPosition = _officeMonitorWallPivot * (1f - OfficeMonitorWallScale);
+            cctv.localScale = Vector3.one * OfficeMonitorWallScale;
+        }
+
+        // 깜빡임·빨간 비상등 없이 일정하게 밝은 흰 형광등. 책상 위만 조금 따뜻하게 둔다.
+        private static void BuildOfficeLighting(Transform parent)
+        {
+            var fluorescent = LoadPrefab(FluorescentPath);
+            foreach (var x in new[] { 3.4f, 8.4f })
+            {
+                InstantiateAndCenter(
+                    fluorescent,
+                    parent,
+                    $"Fluorescent_{(x < 6f ? 1 : 2):00}",
+                    new Vector3(x, 3.66f, 3.4f),
+                    Vector3.zero,
+                    Vector3.one
+                );
+                CreateLight(
+                    parent,
+                    $"Office_CeilingWhite_{(x < 6f ? 1 : 2):00}",
+                    new Vector3(x, 3.3f, 3.4f),
+                    new Color(0.93f, 0.96f, 1f),
+                    1.6f,
+                    8.5f,
+                    LightType.Point
+                );
+            }
+
+            CreateLight(
+                parent,
+                "Desk_WarmPool",
+                new Vector3(3.0f, 2.3f, 4.2f),
+                new Color(1f, 0.82f, 0.62f),
+                0.35f,
+                3.0f,
+                LightType.Point
+            );
         }
 
         private static void BuildAmbientAudio(Transform parent)
