@@ -31,6 +31,8 @@ namespace FactoryEscape.MapGeneration.Rooms
         private const float MaxCeilingDistance = 8f;
         private const float MaxWallNormalY = 0.3f;
         private const float DoorClearance = 1.5f;
+        private const float WallContact = 0.02f;
+        private const float MaxFeedPitch = 35f;
 
         [SerializeField]
         private GameObject _surveillanceCameraPrefab;
@@ -219,6 +221,8 @@ namespace FactoryEscape.MapGeneration.Rooms
                 feedIndex,
                 out var position,
                 out var lookTarget,
+                out var wallNormal,
+                out var ceilingY,
                 out var placement
             );
             Debug.Log(
@@ -230,7 +234,7 @@ namespace FactoryEscape.MapGeneration.Rooms
             // Keep the feed stable when a target room animates, such as the elevator shaft.
             rig.transform.SetParent(transform, true);
             rig.transform.position = position;
-            rig.transform.rotation = CreateLevelLookRotation(position, lookTarget);
+            rig.transform.rotation = CreateLevelLookRotation(position, lookTarget, MaxFeedPitch);
             _cameraRigs.Add(rig);
 
             if (_surveillanceCameraPrefab != null)
@@ -251,6 +255,12 @@ namespace FactoryEscape.MapGeneration.Rooms
                     body.isKinematic = true;
                     body.useGravity = false;
                     body.detectCollisions = false;
+                }
+
+                if (wallNormal != Vector3.zero)
+                {
+                    Vector3 wallPoint = position - (wallNormal * WallGap);
+                    SnapToWall(rig.transform, shell, wallPoint, wallNormal, ceilingY);
                 }
             }
 
@@ -282,6 +292,8 @@ namespace FactoryEscape.MapGeneration.Rooms
             int feedIndex,
             out Vector3 position,
             out Vector3 lookTarget,
+            out Vector3 wallNormal,
+            out float ceilingY,
             out string placement
         )
         {
@@ -289,6 +301,8 @@ namespace FactoryEscape.MapGeneration.Rooms
             {
                 position = room.TransformPoint(new Vector3(3f, 1.9f, 1.4f));
                 lookTarget = room.TransformPoint(new Vector3(3f, 1.45f, 4.6f));
+                wallNormal = Vector3.zero;
+                ceilingY = float.NaN;
                 placement = "엘리베이터 고정 자리";
                 return;
             }
@@ -300,12 +314,17 @@ namespace FactoryEscape.MapGeneration.Rooms
                     feedIndex,
                     out position,
                     out lookTarget,
+                    out wallNormal,
+                    out ceilingY,
                     out placement
                 )
             )
             {
                 return;
             }
+
+            wallNormal = Vector3.zero;
+            ceilingY = float.NaN;
 
             var xSign = feedIndex % 2 == 0 ? -1f : 1f;
             var zSign = feedIndex < 2 ? -1f : 1f;
@@ -336,6 +355,8 @@ namespace FactoryEscape.MapGeneration.Rooms
             int feedIndex,
             out Vector3 position,
             out Vector3 lookTarget,
+            out Vector3 wallNormal,
+            out float ceilingY,
             out string placement
         )
         {
@@ -362,7 +383,17 @@ namespace FactoryEscape.MapGeneration.Rooms
                 for (int step = 0; step < directions.Length; step++)
                 {
                     Vector3 direction = directions[(feedIndex + step) % directions.Length];
-                    if (!TryHitWall(room, origin, direction, doors, out position, out string miss))
+                    if (
+                        !TryHitWall(
+                            room,
+                            origin,
+                            direction,
+                            doors,
+                            out position,
+                            out wallNormal,
+                            out string miss
+                        )
+                    )
                     {
                         misses[miss] = misses.TryGetValue(miss, out int count) ? count + 1 : 1;
                         continue;
@@ -370,7 +401,7 @@ namespace FactoryEscape.MapGeneration.Rooms
 
                     // 천장은 붙일 자리 바로 위에서 찾는다. 충돌체가 없으면 방 모델의 맨 위를 쓴다.
                     var below = new Vector3(position.x, floorY + WallProbeHeight, position.z);
-                    float ceilingY = FindCeilingY(room, below, out bool hitCeiling);
+                    ceilingY = FindCeilingY(room, below, out bool hitCeiling);
                     if (!hitCeiling)
                     {
                         ceilingY = bounds.max.y;
@@ -386,6 +417,8 @@ namespace FactoryEscape.MapGeneration.Rooms
             }
 
             position = default;
+            wallNormal = Vector3.zero;
+            ceilingY = float.NaN;
             placement =
                 "벽을 찾지 못해 기존 위치 사용 ("
                 + string.Join(", ", misses.Select(entry => $"{entry.Key} {entry.Value}"))
@@ -399,10 +432,12 @@ namespace FactoryEscape.MapGeneration.Rooms
             Vector3 direction,
             List<Vector3> doors,
             out Vector3 position,
+            out Vector3 wallNormal,
             out string miss
         )
         {
             position = default;
+            wallNormal = Vector3.zero;
             if (
                 !Physics.Raycast(
                     origin,
@@ -443,8 +478,52 @@ namespace FactoryEscape.MapGeneration.Rooms
             }
 
             position = mount;
+            wallNormal = Flatten(hit.normal);
             miss = string.Empty;
             return true;
+        }
+
+        // 카메라 모델 크기와 기울기가 방마다 같지 않아 고정 간격으로는 벽에서 뜨거나 파묻힌다.
+        // 모델의 가장 뒤쪽 점이 벽에 닿고 맨 위가 천장 밑에 오도록 장치 전체를 민다.
+        private static void SnapToWall(
+            Transform rig,
+            GameObject model,
+            Vector3 wallPoint,
+            Vector3 wallNormal,
+            float ceilingY
+        )
+        {
+            float behind = float.MaxValue;
+            float top = float.MinValue;
+            foreach (var renderer in model.GetComponentsInChildren<Renderer>(true))
+            {
+                Bounds local = renderer.localBounds;
+                Matrix4x4 toWorld = renderer.transform.localToWorldMatrix;
+                for (int corner = 0; corner < 8; corner++)
+                {
+                    var offset = new Vector3(
+                        (corner & 1) == 0 ? -local.extents.x : local.extents.x,
+                        (corner & 2) == 0 ? -local.extents.y : local.extents.y,
+                        (corner & 4) == 0 ? -local.extents.z : local.extents.z
+                    );
+                    Vector3 point = toWorld.MultiplyPoint3x4(local.center + offset);
+                    behind = Mathf.Min(behind, Vector3.Dot(point - wallPoint, wallNormal));
+                    top = Mathf.Max(top, point.y);
+                }
+            }
+
+            if (behind == float.MaxValue)
+            {
+                return;
+            }
+
+            Vector3 shift = wallNormal * (WallContact - behind);
+            if (!float.IsNaN(ceilingY) && top > ceilingY - WallContact)
+            {
+                shift.y -= top - (ceilingY - WallContact);
+            }
+
+            rig.position += shift;
         }
 
         // 천장에 걸리는 가장 가까운 자기 방 표면을 쓴다. 매달린 조명처럼 충돌체 없는 물체는 무시된다.
@@ -497,12 +576,18 @@ namespace FactoryEscape.MapGeneration.Rooms
             return value.sqrMagnitude > 0.0001f ? value.normalized : Vector3.forward;
         }
 
-        private static Quaternion CreateLevelLookRotation(Vector3 position, Vector3 target)
+        private static Quaternion CreateLevelLookRotation(
+            Vector3 position,
+            Vector3 target,
+            float maxPitch
+        )
         {
             var direction = (target - position).normalized;
             var horizontalLength = new Vector2(direction.x, direction.z).magnitude;
             var yaw = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
             var pitch = -Mathf.Atan2(direction.y, horizontalLength) * Mathf.Rad2Deg;
+            // 천장이 높은 방에서 방 중심을 보면 발밑만 비친다. 실제 CCTV처럼 맞은편까지 보이게 제한한다.
+            pitch = Mathf.Clamp(pitch, -maxPitch, maxPitch);
             return Quaternion.Euler(pitch, yaw, 0f);
         }
 
