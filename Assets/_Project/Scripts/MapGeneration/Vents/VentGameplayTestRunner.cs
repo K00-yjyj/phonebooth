@@ -426,7 +426,9 @@ namespace FactoryEscape.MapGeneration.Vents
                 "- 배치 방식: 서버 조건은 NavMesh로 골라 목록을 만들고(PlaceAsHost), "
                     + "클라이언트 조건은 그 목록을 그대로 놓는다(PlaceFromPicks). 실제 멀티플레이와 같다."
             );
-            text.AppendLine("- 방 목록: Horror·Office 를 시드로 고른다. 단계 1~6 을 돌아가며 쓴다.");
+            text.AppendLine(
+                "- 방 목록: Horror·Office 를 시드로 고른다. 단계 1~6 을 돌아가며 쓴다."
+            );
             text.AppendLine();
             text.AppendLine("## 시드별 결과");
             text.AppendLine();

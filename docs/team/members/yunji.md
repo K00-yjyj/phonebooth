@@ -277,3 +277,10 @@ Jira 번호 미정 항목은 Task가 생성되고 담당 범위가 확인되기 
 - 수행한 테스트와 결과: 테스트 씬 Play에서 3번 23초(평균 0.72m/s, 멈칫 9회, 고개 꺾기 10회), 4번 2회(1.5초 뒤 돌진, 이후 평균 2.54~2.63m/s·재생 2.8배). 루트 x 0·z ±6.05 안·높이 0.002m 이하로 누적 없음, 최저 접촉점 0.023m 이상, 뼈 길이 변화 0. 정면·측면·후면 캡처 확인. 컴파일·UnityLint 오류 0개
 - 미검증 사항 및 알려진 문제: 실제 괴물 프리팹·Gameplay 추격 연결과 Host/Client(범위 밖). 테스트 씬 Ground는 원본 머티리얼 참조가 깨져 있어 `Concrete.mat`으로 바꿈
 - 다음 작업: 3·4번을 실제 추격 선택(Run·HandCrawl과 함께)과 `Monster.controller`에 연결하는 별도 Jira
+
+### 2026-11-05, S15P31E107-499
+- 구현한 기능: 추격 시작마다 서버가 3단계 이상에서 Run 40%·3번 Creepy Crawl 20%·4번 Fast Creepy Crawl 20%·HandCrawl 20%(Inspector 비율, 1·2단계는 Run)를 골라 추격 끝까지 유지(`MonsterChasePicker`). 3·4번을 실제 괴물에 연결(`MonsterCreepyCrawl`, `Monster.controller`의 `Creepy Crawl` 상태·`CreepyCrawl` 파라미터·`Head Snap` 레이어). 추격 속도는 그대로 두고 팔다리 재생을 실제 이동 속도에 맞추며, 멈칫은 0.1~0.2초 경직 연출로. HandCrawl은 자체 선택을 빼고 `ServerBegin()`으로 시작
+- 변경한 파일: `Scripts/Monster/MonsterChasePicker.cs`·`MonsterCreepyCrawl.cs`(새 파일), `MonsterHandCrawl.cs`, `Art/Animations/Monster/Monster.controller`, `MonsterCreepyCrawlHead.mask`(Sandbox 테스트용을 복사한 게임용, 테스트 씬 파일은 그대로), `Prefabs/Monsters/Monster.prefab`(컴포넌트 2개), `docs/development/team-agreements.md`, `docs/team/members/yunji.md`
+- 수행한 테스트와 결과: `Roll()` 10만 회 Run 39.86%·Creepy 19.91%·Fast 20.17%·Hand 20.06%. 실제 흐름(Relay Host) Gameplay에서 1·2단계는 변형만 남긴 비율에서도 Run, 3단계 강제 선택으로 3번·4번·HandCrawl 각각 발동, 기본 비율 실제 추격 8회 Run 4·Hand 3·Creepy 1. 모든 모션 추격 속도 5.50m/s, 4번 1.5초 전 팔다리 2.47배→이후 3.29배, 뼈 길이 변화 0.0001 이하, 3·4번 최저 손발 높이 0.030m, HandCrawl 딛은 손 미끄러짐 2.2%. 공격 시 크롤 종료 후 공격, 시야 상실 시 Search 복귀. 컴파일·UnityLint 오류 0개
+- 미검증 사항 및 알려진 문제: Host/Client 동기화. 3·4번 바닥 근처 손발의 미끄러짐 지표 0.62~0.70(Run 0.27)으로, 클립 자체와 원본의 몰아 기기·돌진 배율 때문에 남는다(재생 배율을 바꿔도 0.67~0.79로 비슷)
+- 다음 작업: Host/Client 검증 후 MonsterCreepyCrawl 테스트 씬은 별도 정리 작업에서 삭제(비교 검증용으로 유지)

@@ -3,10 +3,10 @@ using UnityEngine;
 
 namespace FactoryEscape.Monster
 {
-    // 괴물 단계(MonsterBrain.Stage) 3부터 추격이 시작될 때마다 서버가 기존 달리기(Run)와 HandCrawl 중 하나를 고른다.
+    // 추격 모션 중 뒤집기 HandCrawl. 언제 쓸지는 MonsterChasePicker가 추격 시작 때 서버에서 고르고 ServerBegin을 부른다.
     // HandCrawl: 서 있던 몸이 0.6초에 걸쳐 뒤로 뒤집히고, 허리를 활처럼 꺾고 거꾸로 매달린 머리로 추격 대상을 노려보며
     // 양손을 번갈아 짚고 기어온다. 이동(NavMeshAgent 5.5m/s)·회전·Animator는 그대로 두고 LateUpdate에서 뼈만 덮어쓴다.
-    // 선택은 서버만 하고 NetworkVariable로 보낸다. 포즈는 모든 피어가 같은 규칙으로 각자 계산한다(중간 참가자 포함).
+    // 시작은 서버만 하고 NetworkVariable로 보낸다. 포즈는 모든 피어가 같은 규칙으로 각자 계산한다(중간 참가자 포함).
     // 공격·전화부스 문 열기·환풍구 진입·추격 종료 때 바로 끝내고 Animator 자세로 짧게 섞어 돌아간다.
     // 테스트 씬 MonsterCreepyCrawlTest 8번 HandCrawl의 포즈 수치를 옮긴 것이다.
     [RequireComponent(typeof(Animator), typeof(MonsterBrain))]
@@ -116,15 +116,6 @@ namespace FactoryEscape.Monster
             Recovering,
         }
 
-        // 3단계부터 추격마다 HandCrawl을 고를 확률. 나머지는 기존 달리기.
-        [SerializeField, Range(0f, 1f)]
-        private float _handCrawlChance = 0.5f;
-
-        // 괴물 단계(MonsterBrain.Stage, 강화와 같은 기준)가 이 값 이상이면 HandCrawl이 후보에 들어간다.
-        // 직렬화 값을 지키려고 예전 이름(Round)을 그대로 둔다.
-        [SerializeField, Min(1)]
-        private int _firstHandCrawlRound = 3;
-
         private readonly NetworkVariable<bool> _active = new NetworkVariable<bool>();
         private readonly NetworkVariable<double> _startedAt = new NetworkVariable<double>();
         private readonly NetworkVariable<ulong> _targetClientId = new NetworkVariable<ulong>(
@@ -207,7 +198,6 @@ namespace FactoryEscape.Monster
             _active.OnValueChanged += OnActiveChanged;
             if (IsServer)
             {
-                _brain.ChaseStarted += OnChaseStarted;
                 _brain.AttackStarted += StopHandCrawl;
                 _brain.BoothDoorOpening += StopHandCrawl;
                 _brain.VentEntered += OnVentEntered;
@@ -223,17 +213,15 @@ namespace FactoryEscape.Monster
         public override void OnNetworkDespawn()
         {
             _active.OnValueChanged -= OnActiveChanged;
-            _brain.ChaseStarted -= OnChaseStarted;
             _brain.AttackStarted -= StopHandCrawl;
             _brain.BoothDoorOpening -= StopHandCrawl;
             _brain.VentEntered -= OnVentEntered;
         }
 
-        private void OnChaseStarted()
+        // MonsterChasePicker가 추격 시작 때 서버에서 부른다.
+        public void ServerBegin()
         {
-            bool handCrawl =
-                _brain.Stage >= _firstHandCrawlRound && Random.value < _handCrawlChance;
-            if (!handCrawl)
+            if (!IsServer || !IsSpawned)
             {
                 return;
             }
@@ -869,7 +857,7 @@ namespace FactoryEscape.Monster
                 Quaternion.Slerp(Quaternion.identity, neckSwing, weight) * _neck.rotation;
 
             Vector3 face = forward;
-            if (TryGetTargetEye(out Vector3 eye))
+            if (TryGetChasedEye(out Vector3 eye))
             {
                 Vector3 toTarget = eye - _head.position;
                 if (
@@ -900,7 +888,8 @@ namespace FactoryEscape.Monster
         }
 
         // 서버가 보낸 추격 대상 클라이언트의 플레이어 눈높이. 모든 피어에 있는 플레이어 오브젝트로 찾는다.
-        private bool TryGetTargetEye(out Vector3 eye)
+        // MonsterCreepyCrawl도 고개 방향에 쓴다.
+        public bool TryGetChasedEye(out Vector3 eye)
         {
             eye = default;
             ulong clientId = _targetClientId.Value;
