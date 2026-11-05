@@ -33,7 +33,7 @@ namespace FactoryEscape.MapGeneration.Rooms
         private const float DoorClearance = 1.5f;
         private const float WallContact = 0.02f;
         private const float MaxFeedPitch = 35f;
-        private const float ModelTilt = 10f;
+        private const string ModelBodyPath = "Base/Camera";
 
         [SerializeField]
         private GameObject _surveillanceCameraPrefab;
@@ -243,12 +243,20 @@ namespace FactoryEscape.MapGeneration.Rooms
                 var shell = Instantiate(_surveillanceCameraPrefab, rig.transform);
                 shell.name = "SurveillanceCamera_Model";
                 shell.transform.localPosition = Vector3.zero;
-                // 받침대가 벽에 수직으로 붙도록 모델은 좌우로만 돌리고 살짝만 숙인다.
-                // 화면을 찍는 카메라만 실제 각도로 기울인다.
-                float yaw = rig.transform.eulerAngles.y;
-                shell.transform.rotation =
-                    Quaternion.Euler(ModelTilt, yaw, 0f) * Quaternion.Euler(0f, 180f, 0f);
+                shell.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
                 shell.transform.localScale = Vector3.one * 1.45f;
+
+                // 이 모델은 벽판(루트) → 팔 끝 관절(Base) → 몸체(Camera) 구조다. 팔은 루트의 +Z로
+                // 뻗고 렌즈는 몸체의 -Z를 본다. 벽판은 벽에 평평하게 세우고 몸체만 화면 방향으로 돌린다.
+                Transform cameraBody = shell.transform.Find(ModelBodyPath);
+                if (wallNormal != Vector3.zero && cameraBody != null)
+                {
+                    shell.transform.rotation = Quaternion.LookRotation(wallNormal, Vector3.up);
+                    cameraBody.rotation = Quaternion.LookRotation(
+                        -rig.transform.forward,
+                        Vector3.up
+                    );
+                }
 
                 foreach (var collider in shell.GetComponentsInChildren<Collider>(true))
                 {
@@ -498,10 +506,13 @@ namespace FactoryEscape.MapGeneration.Rooms
             float ceilingY
         )
         {
+            // 벽에 닿는 기준은 벽판(모델 루트)이다. 몸체 끝까지 세면 몸체가 돌아간 만큼 벽판이 뜬다.
+            bool hasPlate = model.GetComponent<Renderer>() != null;
             float behind = float.MaxValue;
             float top = float.MinValue;
             foreach (var renderer in model.GetComponentsInChildren<Renderer>(true))
             {
+                bool isPlate = !hasPlate || renderer.transform == model.transform;
                 Bounds local = renderer.localBounds;
                 Matrix4x4 toWorld = renderer.transform.localToWorldMatrix;
                 for (int corner = 0; corner < 8; corner++)
@@ -512,7 +523,11 @@ namespace FactoryEscape.MapGeneration.Rooms
                         (corner & 4) == 0 ? -local.extents.z : local.extents.z
                     );
                     Vector3 point = toWorld.MultiplyPoint3x4(local.center + offset);
-                    behind = Mathf.Min(behind, Vector3.Dot(point - wallPoint, wallNormal));
+                    if (isPlate)
+                    {
+                        behind = Mathf.Min(behind, Vector3.Dot(point - wallPoint, wallNormal));
+                    }
+
                     top = Mathf.Max(top, point.y);
                 }
             }
