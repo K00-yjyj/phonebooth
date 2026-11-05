@@ -270,3 +270,10 @@ Jira 번호 미정 항목은 Task가 생성되고 담당 범위가 확인되기 
 - 수행한 테스트와 결과: 실제 흐름(opening → Relay Host → Lobby → Gameplay)에서 확률 1로 1단계 0/1·2단계 0/2·3단계 매 추격·5단계 3/3 발동. 임시 측정 스크립트로 딛은 손 미끄러짐 7.5~9.3% → 0~0.2%(5회), 팔 최대 뻗음 0.999 → 0.83~0.86, 뼈 길이 변화 0, 속도 5.50m/s 유지, 머리-플레이어 각도 평균 4.7~6.8°. 공격 시 HandCrawl 종료 후 공격, 시야 상실 시 Search 복귀 확인. 컴파일·UnityLint 오류 0개
 - 미검증 사항 및 알려진 문제: Host/Client 동기화(이번 변경은 포즈 계산만 바꿔 동기화 값은 그대로), 공격 자세 화면 캡처, 지친 추격(3m/s)에서의 모습(코드상 기본 박자 그대로)
 - 다음 작업: MonsterCreepyCrawlTest 3·4번 기어오기를 실제 게임에 넣는 일은 별도 Jira
+
+### 2026-11-05, S15P31E107-496
+- 구현한 기능: 커밋되지 않았던 MonsterCreepyCrawlTest의 3번 Creepy Crawl(0.8m/s·팔다리 2.2배, 0.25~0.7초 멈칫 뒤 1.9배 몰아 기기, 고개 꺾기·카메라 쪽 고개 최대 60°·떨림·팔 지연)과 4번 Fast Creepy Crawl(1.5초 뒤 3.2m/s·팔다리 2.86배·±25% 흔들림 돌진)을 최신 develop 테스트 씬에 복구. 1·2번(Walk·Run)은 비교용으로 남기고 5~8번은 제외. 실제 게임 연결 없음
+- 변경한 파일: `Sandbox/MonsterCreepyCrawl/`(테스트 씬·`MonsterCreepyCrawlTest.cs`·전용 Animator Controller·Head Mask와 `.meta`, 원본 GUID 유지), `docs/development/team-agreements.md`(임시 파일), `docs/team/members/yunji.md`
+- 수행한 테스트와 결과: 테스트 씬 Play에서 3번 23초(평균 0.72m/s, 멈칫 9회, 고개 꺾기 10회), 4번 2회(1.5초 뒤 돌진, 이후 평균 2.54~2.63m/s·재생 2.8배). 루트 x 0·z ±6.05 안·높이 0.002m 이하로 누적 없음, 최저 접촉점 0.023m 이상, 뼈 길이 변화 0. 정면·측면·후면 캡처 확인. 컴파일·UnityLint 오류 0개
+- 미검증 사항 및 알려진 문제: 실제 괴물 프리팹·Gameplay 추격 연결과 Host/Client(범위 밖). 테스트 씬 Ground는 원본 머티리얼 참조가 깨져 있어 `Concrete.mat`으로 바꿈
+- 다음 작업: 3·4번을 실제 추격 선택(Run·HandCrawl과 함께)과 `Monster.controller`에 연결하는 별도 Jira
