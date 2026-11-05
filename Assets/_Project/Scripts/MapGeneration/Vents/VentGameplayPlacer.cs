@@ -273,6 +273,7 @@ namespace FactoryEscape.MapGeneration.Vents
                 writer.WriteValueSafe(pick.CandidateId);
                 writer.WriteValueSafe(pick.FloorIndex);
                 writer.WriteValueSafe(pick.Slot);
+                writer.WriteValueSafe(pick.Position);
             }
 
             _messaging.SendNamedMessage(
@@ -299,7 +300,8 @@ namespace FactoryEscape.MapGeneration.Vents
                 reader.ReadValueSafe(out string candidateId);
                 reader.ReadValueSafe(out int floorIndex);
                 reader.ReadValueSafe(out int slot);
-                picks.Add(new VentPick(candidateId, floorIndex, slot));
+                reader.ReadValueSafe(out Vector3 position);
+                picks.Add(new VentPick(candidateId, floorIndex, slot, position));
             }
 
             _receivedSeed = seed;

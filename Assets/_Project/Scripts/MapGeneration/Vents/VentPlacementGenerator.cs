@@ -7,19 +7,22 @@ using UnityEngine.AI;
 
 namespace FactoryEscape.MapGeneration.Vents
 {
-    // 서버가 고른 환풍구 하나. 맵은 모든 피어가 같은 시드로 같게 만들므로 후보 ID만으로 같은 자리를 찾는다.
+    // 서버가 고른 환풍구 하나. 맵은 모든 피어가 같은 시드로 같게 만들므로 같은 후보를 찾을 수 있다.
+    // 같은 방이 두 번 나오면 후보 ID도 겹치므로 위치를 함께 보내 위치가 맞는 후보를 쓴다.
     // Slot 은 환풍구 이름·ID(v1, v2…)에 쓰는 번호라 그대로 넘겨야 피어끼리 ID가 같다.
     public readonly struct VentPick
     {
         public readonly string CandidateId;
         public readonly int FloorIndex;
         public readonly int Slot;
+        public readonly Vector3 Position;
 
-        public VentPick(string candidateId, int floorIndex, int slot)
+        public VentPick(string candidateId, int floorIndex, int slot, Vector3 position)
         {
             CandidateId = candidateId;
             FloorIndex = floorIndex;
             Slot = slot;
+            Position = position;
         }
     }
 
@@ -287,7 +290,12 @@ namespace FactoryEscape.MapGeneration.Vents
                 {
                     VentPlacementPoint point = pointOf[module];
                     _lastPicks.Add(
-                        new VentPick(point.StableId, point.FloorIndex, SlotOf(module.VentId))
+                        new VentPick(
+                            point.StableId,
+                            point.FloorIndex,
+                            SlotOf(module.VentId),
+                            point.Position
+                        )
                     );
                 }
             }
@@ -368,7 +376,7 @@ namespace FactoryEscape.MapGeneration.Vents
         }
 
         // 서버가 보낸 목록을 층별로 나눈다. 받은 순서가 연결 순서라 그대로 둔다.
-        // 후보 ID가 하나라도 없으면 맵이 서버와 다르다는 뜻이라 엉뚱한 자리에 놓지 않고 멈춘다.
+        // 같은 ID·같은 위치의 후보가 하나라도 없으면 맵이 서버와 다르다는 뜻이라 엉뚱한 자리에 놓지 않고 멈춘다.
         private static bool TryFollowPicks(
             List<IGrouping<int, VentPlacementPoint>> floors,
             IReadOnlyList<VentPick> picks,
@@ -377,15 +385,6 @@ namespace FactoryEscape.MapGeneration.Vents
             out string report
         )
         {
-            var byId = new Dictionary<string, VentPlacementPoint>(StringComparer.Ordinal);
-            foreach (IGrouping<int, VentPlacementPoint> floor in floors)
-            {
-                foreach (VentPlacementPoint point in floor)
-                {
-                    byId[point.StableId] = point;
-                }
-            }
-
             foreach (IGrouping<int, VentPlacementPoint> floor in floors)
             {
                 var selected = new List<VentPlacementPoint>();
@@ -397,9 +396,12 @@ namespace FactoryEscape.MapGeneration.Vents
                         continue;
                     }
 
-                    if (!byId.TryGetValue(pick.CandidateId, out VentPlacementPoint point))
+                    VentPlacementPoint point = FindPickedPoint(floor, pick);
+                    if (point == null)
                     {
-                        report = $"서버가 고른 후보 {pick.CandidateId} 가 이 피어 맵에 없습니다.";
+                        report =
+                            $"서버가 고른 후보 {pick.CandidateId} {pick.Position:F2} 가 "
+                            + "이 피어 맵에 없습니다.";
                         return false;
                     }
 
@@ -413,6 +415,32 @@ namespace FactoryEscape.MapGeneration.Vents
 
             report = string.Empty;
             return true;
+        }
+
+        private static VentPlacementPoint FindPickedPoint(
+            IEnumerable<VentPlacementPoint> floor,
+            VentPick pick
+        )
+        {
+            const float matchSqr = 0.25f;
+            VentPlacementPoint best = null;
+            float bestSqr = matchSqr;
+            foreach (VentPlacementPoint point in floor)
+            {
+                if (!string.Equals(point.StableId, pick.CandidateId, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                float sqr = (point.Position - pick.Position).sqrMagnitude;
+                if (sqr < bestSqr)
+                {
+                    best = point;
+                    bestSqr = sqr;
+                }
+            }
+
+            return best;
         }
 
         // 프리팹 루트 기준 MonsterVent 위치. 후보 자리에 같은 회전으로 놓이므로 그대로 옮겨 쓰면 된다.
