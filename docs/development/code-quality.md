@@ -28,7 +28,7 @@ Codex·Claude의 스킬 진입점도 각 도구가 검색하는 `.agents/skills/
 
 ## 팀원 최초 설치
 
-Git과 [.NET 8 이상의 SDK](https://dotnet.microsoft.com/download)가 필요하다. Unity에 포함된 Mono만으로는 실행되지 않는다.
+Git과 [.NET 10 SDK](https://dotnet.microsoft.com/download)가 필요하다(CSharpier 1.3.0이 Roslyn 5.3을 써서 .NET 8·9 SDK로는 빌드되지 않는다). Unity에 포함된 Mono만으로는 실행되지 않는다.
 저장소를 clone한 뒤 최상위에서 한 번 실행한다.
 
 ```sh
@@ -207,3 +207,7 @@ lint 통과 후에도 팀 Unity 버전에서 컴파일·플레이를 확인하�
 - [Git hooks](https://git-scm.com/docs/githooks): pre-commit index 검사와 pre-push stdin 프로토콜.
 - [Unity 6.3 C# 버전](https://docs.unity3d.com/6000.3/Documentation/Manual/csharp-compiler.html): Unity 프로젝트는 C# 9 기준이다. 검사 도구의 .NET 런타임과 Unity 런타임은 별개다.
 - [Codex 스킬](https://developers.openai.com/codex/skills/)·[Claude Code 스킬](https://code.claude.com/docs/en/skills): 저장소 공용 스킬의 발견·호출 방식.
+
+## CI 검사
+
+훅은 각자 clone에 설치해야만 돌기 때문에, 같은 `check`를 GitLab CI의 `unity-lint` 잡이 모든 MR과 `develop`·`master` 푸시에서 다시 돈다(`.gitlab-ci.yml`, S15P31E107-508). MR은 이 잡이 성공해야 머지할 수 있다. 훅 없이 올린 커밋이 걸리면 그 브랜치에서 `format`과 이름 수정을 하고 다시 푸시한다.
