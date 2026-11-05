@@ -19,6 +19,32 @@ export type RankingRow = {
   deaths: number;
   seconds: number;
 };
+// 랭킹 표 정렬(S15P31E107-468). 순위는 정렬과 무관하게 랭킹 기준이다.
+export const rankingSorts = [
+  'rank',
+  'bestStage',
+  'escapes',
+  'escapeRate',
+  'deaths',
+  'matches',
+  'seconds',
+] as const;
+export type RankingSort = (typeof rankingSorts)[number];
+export type SortOrder = 'asc' | 'desc';
+export type RankingOrdering = { sort: RankingSort; order: SortOrder };
+export const defaultRankingOrdering: RankingOrdering = { sort: 'rank', order: 'asc' };
+
+// URL의 sort·order를 읽는다. 모르는 값이면 기본(순위 오름차순).
+export function rankingOrdering(params: URLSearchParams): RankingOrdering {
+  const sort = params.get('sort');
+  const order = params.get('order');
+  if (!sort || !(rankingSorts as readonly string[]).includes(sort)) return defaultRankingOrdering;
+  return {
+    sort: sort as RankingSort,
+    order: order === 'asc' ? 'asc' : order === 'desc' ? 'desc' : sort === 'rank' ? 'asc' : 'desc',
+  };
+}
+
 export type PageResult<T> = {
   items: T[];
   page: number;
@@ -45,13 +71,35 @@ export type GameSummary = {
   version: string | null;
 };
 // 한 사람의 한 단계 기록. 1.0.7까지의 기록은 모두 null이다. distance는 m, 시간은 초.
+// 칭호·부활·추격(S15P31E107-462)은 그 전 기록이면 null·빈 배열이다.
 export type PlayerStats = {
   missionsDone: number | null;
   hits: number | null;
   survivalSeconds: number | null;
   distance: number | null;
   callSeconds: number | null;
+  mimicked: number | null;
+  chased: number | null;
+  diedInCall: boolean | null;
+  revived: number | null;
+  revives: number | null;
+  deaths: number | null;
+  titles: string[];
 };
+
+// 단계 결과 칭호(게임 RoundTitleKind)의 한국어 이름. 모르는 종류는 이름을 그대로 보여 준다.
+export const titleNames: Record<string, string> = {
+  EmployeeOfTheMonth: '이달의 우수사원',
+  SalaryThief: '월급 루팡',
+  WalkingSandbag: '걸어 다니는 샌드백',
+  MonstersFavorite: '최애의 아이',
+  DiedInMeeting: '회의 중 사망',
+  Marathoner: '마라토너',
+  LastSurvivor: '최후의 생존자',
+};
+export function titleLabel(kind: string) {
+  return titleNames[kind] ?? kind;
+}
 // playerId가 null이면 게스트다(개인 전적 없음).
 export type MatchMember = {
   playerId: string | null;
@@ -101,10 +149,17 @@ export type PlayerProfile = {
     longestSurvival: number | null;
     distance: number | null;
     callSeconds: number | null;
+    mimicked: number | null;
+    chased: number | null;
+    diedInCall: number | null;
+    revived: number | null;
+    revives: number | null;
   } | null;
   stages: { stage: number; plays: number; escapes: number; fastest: number | null }[];
   recentGames: { game: GameSummary; stage: number | null; outcome: MatchOutcome }[];
   teammates: { playerId: string; nickname: string | null; games: number }[];
+  // 받은 칭호 종류와 횟수, 많이 받은 순.
+  titles: { kind: string; count: number }[];
 };
 export type NoticeInput = { type: NoticeType; title: string; content: string };
 
@@ -151,7 +206,10 @@ export const siteApi = {
   notices: (page: number, type?: NoticeType) =>
     api.get<PageResult<Notice>>(`/notices?page=${page}&size=10${type ? `&type=${type}` : ''}`),
   notice: (id: string) => api.get<NoticeDetail>(`/notices/${encodeURIComponent(id)}`),
-  rankings: (page: number) => api.get<PageResult<RankingRow>>(`/rankings?page=${page}&size=20`),
+  rankings: (page: number, ordering: RankingOrdering = defaultRankingOrdering) =>
+    api.get<PageResult<RankingRow>>(
+      `/rankings?page=${page}&size=20&sort=${ordering.sort}&order=${ordering.order}`,
+    ),
   games: (page: number) => api.get<PageResult<GameSummary>>(`/matches?page=${page}&size=20`),
   game: (id: string) => api.get<GameDetail>(`/matches/${encodeURIComponent(id)}`),
   player: (id: string) => api.get<PlayerProfile>(`/players/${encodeURIComponent(id)}`),
@@ -282,6 +340,11 @@ export function formatDuration(seconds: number | null) {
   return minutes > 0 ? `${minutes}분 ${seconds % 60}초` : `${seconds}초`;
 }
 
+// 플레이한 게임 버전을 "v1.0.9"로. 버전을 보내지 않은 옛 기록은 null이라 빈 문자열.
+export function formatVersion(version: string | null) {
+  return version === null ? '' : `v${version}`;
+}
+
 // 걸은 거리(m)를 "420 m" 또는 "1.2 km"로. 기록이 없으면 대시.
 export function formatDistance(meters: number | null) {
   if (meters === null) return '-';
@@ -297,7 +360,12 @@ export function formatPlayerStats(stats: PlayerStats | null) {
     `생존 ${formatDuration(stats.survivalSeconds)}`,
     formatDistance(stats.distance),
     `통화 ${formatDuration(stats.callSeconds)}`,
-  ].join(' · ');
+    stats.chased !== null && `추격 ${stats.chased}`,
+    stats.revived !== null && stats.revived > 0 && `부활 ${stats.revived}`,
+    stats.revives !== null && stats.revives > 0 && `살림 ${stats.revives}`,
+  ]
+    .filter((part): part is string => typeof part === 'string')
+    .join(' · ');
 }
 
 export function formatDate(value: string) {

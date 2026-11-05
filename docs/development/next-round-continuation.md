@@ -100,3 +100,15 @@ Unity 6000.3.26f1 작업 전용 Editor와 해당 프로젝트의 가상 Editor�
 이전 검증에서 기존 `VentGameplayPlacer`가 Seed 2114578의 1층 환풍구 지점 부족 오류를 남긴 기록이 있다. 환풍구 배치 알고리즘은 이번 작업에서 수정하지 않았다.
 
 검증 호스트의 가상 플레이어 관리 도구에는 Unknown Player with VP ID와 MainPlayerSystems 내부 예외가 기록됐다. 실제 NGO Host/Client 연결·게임 상태 검증은 통과했으며, 이를 게임 스크립트 오류로 분류하지 않는다. 원문 로그는 stages-host-console.json에 남겼다.
+
+### 성공 결과 커서·실제 마우스·2인 전환 검증 (S15P31E107-454, 2026-11-04)
+
+- Unity 6000.3.26f1의 일반 에디터 호스트와 같은 수정본을 사용하는 MPPM 참가자를 로컬 NGO로 연결했다. 호스트에서 Windows 키 입력으로 PDA를 열고, 양쪽 모두 PDA 열림·커서 잠금·커서 숨김 상태를 기록한 뒤 실제 탈출 출발 RPC로 성공 결과를 표시했다.
+- 성공 결과에서 양쪽 PDA가 닫히고 커서가 풀려 표시됐다. 호스트만 다음 구역 버튼을 가지며 참가자는 대기했다. 성공 결과 중 실제 Tab 입력으로 PDA가 다시 열리지 않는 화면도 확인했다.
+- 호스트 화면의 `다음 구역으로 이동` 버튼을 Windows 마우스 입력으로 클릭했다. 클릭 관찰자는 같은 프레임의 `Input.GetMouseButtonUp(0)`과 `Input.GetMouseButtonDown(0)`, 창 포커스, 커서 표시를 기록했다. UI 클릭 이벤트나 다음 판 RPC를 검사 도구에서 직접 호출하지 않았다.
+- 이 클릭으로 호스트·참가자가 모두 2단계·목표 6개에서 3단계·목표 8개로 이동했다. 각 피어의 씬 핸들과 플레이어 오브젝트가 바뀌고 접속 ID 0·1과 호스트의 접속자 수 2명이 유지됐다. 양쪽 생존, 결과 표시 해제, 입력 차단 해제, 커서 잠금·숨김과 7초 동안의 프레임 진행을 확인했다. 3단계에서 Game 뷰에 포커스를 맞춘 실제 Tab 입력으로 호스트 PDA가 다시 열렸다.
+- 미션 완료는 서버 `Mission.Complete`로 설정하고 괴물 AI를 검사 중 정지했다. 개별 퍼즐 풀이, Relay 접속, 설치형 배포본, 실패 결과의 실제 마우스 검사는 이번 실행 범위에 포함하지 않는다. 최초 제보의 서버 로그는 아직 확보하지 못해 해당 제보의 원인으로 확정하지 않는다.
+- 별도 문제: 씬 초기화 때 `MonsterAgent.CollectObservations` 438행의 `NullReferenceException`이 호스트 2회·참가자 3회 기록됐다. 단계 전환과 입력 확인은 통과했지만 콘솔 오류가 없는 검증은 아니다. MPPM `MainPlayerSystems` 관리 오류와 CLI 명령 호환·초기 로딩 시간 초과도 원문 로그에 구분해 남겼다. 괴물·학습 코드는 이 작업에서 수정하지 않았다.
+- 원문 증거는 저장소 밖 `outputs/incident-20261103-0843/cursor454-native-click-stage2-to3.json`, `cursor454-multi-*-stage2-success-before-click.json`, `cursor454-multi-*-stage3-after-native-click.json`, `cursor454-multi-host-stage3-native-pda-restored.json`, `cursor454-native-*-console.json`에 보관한다. 최종 결과는 같은 폴더의 `cursor454-native-verification.json`으로 요약하며, 검사 도구와 원문 로그는 커밋하지 않는다.
+
+![실제 Windows 마우스로 다음 구역 버튼을 클릭한 후 호스트 3단계·목표 8개 화면](images/success-result-cursor-454-stage3.png)

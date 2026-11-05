@@ -43,16 +43,20 @@ namespace FactoryEscape.Missions
             public int MinPlayers = 1;
         }
 
-        // 지금 쓰는 스테이지. 1이 가장 쉽다. 단계는 Levels에 추가해 늘리고, 그보다 큰 값은 마지막 단계로 본다.
+        // 시작 스테이지. 1이 가장 쉽다. 탈출할 때마다 1씩 오르고 상한은 없다.
+        // Levels보다 큰 단계는 미션 수치만 마지막 단계 값을 쓰고, 괴물은 MonsterSettings의 단계별 강화로 계속 세진다.
         [SerializeField, Min(1)]
-        private int _difficulty = 2;
+        private int _difficulty = 1;
 
         [SerializeField]
         private Level[] _levels =
         {
-            new Level { MaxMissions = 6, EscapeTarget = 3 },
-            new Level { MaxMissions = 7, EscapeTarget = 4 },
-            new Level { MaxMissions = 8, EscapeTarget = 5 },
+            new Level { MaxMissions = 9, EscapeTarget = 4 },
+            new Level { MaxMissions = 9, EscapeTarget = 4 },
+            new Level { MaxMissions = 9, EscapeTarget = 4 },
+            new Level { MaxMissions = 10, EscapeTarget = 5 },
+            new Level { MaxMissions = 10, EscapeTarget = 5 },
+            new Level { MaxMissions = 10, EscapeTarget = 6 },
         };
 
         [SerializeField]
@@ -111,10 +115,14 @@ namespace FactoryEscape.Missions
         public int TelephoneRequiredBatteries => Mathf.Max(_telephoneRequiredBatteries, 1);
         public float MachineNoiseInterval => _machineNoiseInterval;
 
+        // 단계는 끝없이 오른다. 미션 수치는 LevelFor가 마지막 단계로 묶는다.
         public int DifficultyForRound(int completedRounds)
         {
-            return Mathf.Clamp(_difficulty + completedRounds, 1, _levels.Length);
+            return Mathf.Max(_difficulty + completedRounds, 1);
         }
+
+        // 미션 수치가 따로 정의된 단계 수. 그보다 큰 단계는 마지막 값을 쓴다.
+        public int LevelCount => _levels.Length;
 
         public int MaxMissionsFor(int difficulty)
         {

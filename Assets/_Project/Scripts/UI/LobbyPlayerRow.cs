@@ -48,6 +48,12 @@ namespace FactoryEscape.UI
         [SerializeField]
         private Button _applyNickname;
 
+        [SerializeField]
+        private bool _showMuteButton = true;
+
+        [SerializeField]
+        private bool _showNicknameEditor;
+
         public event Action<string> NicknameSubmitted;
 
         private ulong _clientId;
@@ -87,12 +93,13 @@ namespace FactoryEscape.UI
             _background.color = isLocal ? _localBackground : _otherBackground;
             _localMark.SetActive(isLocal);
 
-            // 다른 참가자의 줄은 듣기 볼륨을 조절한다. 닉네임은 사이트 계정(게스트면 guest 번호)으로 고정이라
-            // 게임 안에서 바꾸는 입력은 숨긴다(PlayerAccount, S15P31E107-423).
-            _muteButton.gameObject.SetActive(!isLocal);
+            // 계정 닉네임은 고정한다. 서류철의 게스트만 이름을 바꾸고, 다른 작업자는 듣기 볼륨을 조절한다.
+            _muteButton.gameObject.SetActive(!isLocal && _showMuteButton);
             _voiceVolume.gameObject.SetActive(!isLocal);
-            _nickname.gameObject.SetActive(false);
-            _applyNickname.gameObject.SetActive(false);
+            var canEditNickname = isLocal && _showNicknameEditor && PlayerAccount.IsGuest;
+            _name.gameObject.SetActive(!canEditNickname);
+            _nickname.gameObject.SetActive(canEditNickname);
+            _applyNickname.gameObject.SetActive(canEditNickname);
             _nickname.placeholder.GetComponent<TMP_Text>().text = Translate("lobbyNickname");
             _applyNickname.GetComponentInChildren<TMP_Text>().text = Translate(
                 "lobbyNicknameApply"
@@ -107,7 +114,11 @@ namespace FactoryEscape.UI
         {
             var value = nickname.Trim();
             _applyNickname.interactable =
-                _isLocal && LobbyRoster.IsValidNickname(value) && value != _playerName;
+                _isLocal
+                && _showNicknameEditor
+                && PlayerAccount.IsGuest
+                && LobbyRoster.IsValidNickname(value)
+                && value != _playerName;
         }
 
         private void SubmitNickname(string nickname)

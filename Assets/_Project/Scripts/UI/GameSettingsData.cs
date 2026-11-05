@@ -3,6 +3,23 @@ using UnityEngine;
 
 namespace FactoryEscape.UI
 {
+    [Flags]
+    public enum DiagnosticMetric
+    {
+        None = 0,
+        Fps = 1,
+        Ping = 2,
+        Loss = 4,
+        FrameTime = 8,
+        Jitter = 16,
+        Connection = 32,
+        Bandwidth = 64,
+        PacketRate = 128,
+        PacketTotal = 256,
+        Basic = Fps | Ping | Loss,
+        All = 511,
+    }
+
     public enum GameControlAction
     {
         MoveForward,
@@ -38,6 +55,24 @@ namespace FactoryEscape.UI
         public float MicrophoneVolume = 1f;
         public float Brightness = 0.5f;
         public int FrameRate = 60;
+        public int DiagnosticsDisplay;
+        public DiagnosticMetric DiagnosticsMetrics = DiagnosticMetric.Basic;
+
+        public DiagnosticMetric VisibleDiagnostics =>
+            DiagnosticsDisplay switch
+            {
+                1 => DiagnosticMetric.Basic,
+                2 => DiagnosticMetric.All,
+                3 => DiagnosticsMetrics,
+                _ => DiagnosticMetric.None,
+            };
+
+        // 화면 모드(S15P31E107-465): 0 테두리 없는 창(기본), 1 전체 화면, 2 창. 순서는 설정 드롭다운과 같다.
+        public int DisplayMode;
+
+        // 해상도. 둘 다 0이면 모니터 기본 해상도를 쓴다.
+        public int ResolutionWidth;
+        public int ResolutionHeight;
         public string MicrophoneDevice = "";
         public KeyCode[] Keys =
         {
@@ -121,6 +156,20 @@ namespace FactoryEscape.UI
             )
             {
                 FrameRate = 60;
+            }
+
+            DisplayMode = Mathf.Clamp(DisplayMode, 0, 2);
+            DiagnosticsDisplay = Mathf.Clamp(DiagnosticsDisplay, 0, 3);
+            DiagnosticsMetrics &= DiagnosticMetric.All;
+            if (
+                ResolutionWidth < 320
+                || ResolutionHeight < 240
+                || ResolutionWidth > 7680
+                || ResolutionHeight > 4320
+            )
+            {
+                ResolutionWidth = 0;
+                ResolutionHeight = 0;
             }
 
             var defaults = new GameSettingsData();

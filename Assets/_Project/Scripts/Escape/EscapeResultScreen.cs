@@ -34,6 +34,15 @@ namespace FactoryEscape.Escape
         private TMP_Text _heading;
 
         [SerializeField]
+        private TMP_Text _summary;
+
+        [SerializeField]
+        private TMP_Text _stage;
+
+        [SerializeField]
+        private TMP_Text _elapsed;
+
+        [SerializeField]
         private UnityEngine.UI.Button _nextRound;
 
         [SerializeField]
@@ -63,6 +72,9 @@ namespace FactoryEscape.Escape
         private bool _escapeNoticeShown;
         private bool _showing;
         private bool _succeeded;
+        private int _stageNumber;
+        private int _elapsedSeconds;
+        private Coroutine _resultsReveal;
 
         public static bool IsShowing { get; private set; }
         public static bool IsSuccessfulResultShowing { get; private set; }
@@ -92,7 +104,13 @@ namespace FactoryEscape.Escape
             _elevator = elevator;
         }
 
-        public void Show(RoundPlayerResult[] results, double returnAt, bool succeeded)
+        public void Show(
+            RoundPlayerResult[] results,
+            double returnAt,
+            bool succeeded,
+            int stage,
+            int elapsedSeconds
+        )
         {
             if (_showing)
             {
@@ -102,6 +120,8 @@ namespace FactoryEscape.Escape
             _results = results;
             _returnAt = returnAt;
             _succeeded = succeeded;
+            _stageNumber = stage;
+            _elapsedSeconds = elapsedSeconds;
             _showing = true;
             IsShowing = true;
             IsSuccessfulResultShowing = succeeded;
@@ -110,9 +130,9 @@ namespace FactoryEscape.Escape
             _result.alpha = 0f;
             _result.blocksRaycasts = true;
             FirstPersonPlayerController.InputBlocked = true;
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
-            RefreshResults();
+            Cursor.lockState = succeeded ? CursorLockMode.None : CursorLockMode.Locked;
+            Cursor.visible = succeeded;
+            RefreshResults(true);
             RefreshNavigation();
             StartCoroutine(FadeIn());
         }
@@ -120,8 +140,23 @@ namespace FactoryEscape.Escape
         private void RefreshNavigation()
         {
             bool canContinue = _succeeded && NetworkManager.Singleton.IsHost;
-            _heading.text = Translate(_succeeded ? "roundSuccess" : "roundReport");
+            _heading.text = Translate("roundReport");
+            _summary.text = Translate(_succeeded ? "roundEscapeSucceeded" : "roundEscapeFailed");
+            _summary.color = _succeeded
+                ? new Color(0.81f, 0.79f, 0.75f)
+                : OutcomeColor(Outcome.Dead);
+            _stage.text = Translate("roundStage", _stageNumber);
+            _elapsed.text = Translate(
+                _succeeded ? "roundEscapeTime" : "roundElapsedTime",
+                _elapsedSeconds / 60,
+                _elapsedSeconds % 60
+            );
             _nextRound.gameObject.SetActive(canContinue);
+            if (canContinue)
+            {
+                _nextRound.Select();
+            }
+
             _nextRoundText.text = Translate("roundContinue");
             if (_succeeded)
             {
@@ -166,6 +201,14 @@ namespace FactoryEscape.Escape
 
         private void LateUpdate()
         {
+            if (_showing)
+            {
+                FirstPersonPlayerController.InputBlocked = true;
+                Cursor.lockState = _succeeded ? CursorLockMode.None : CursorLockMode.Locked;
+                Cursor.visible = _succeeded;
+                return;
+            }
+
             if (!_warning.activeInHierarchy)
             {
                 return;
@@ -193,20 +236,48 @@ namespace FactoryEscape.Escape
             }
         }
 
-        private void RefreshResults()
+        private void RefreshResults(bool animate = false)
         {
+            if (_resultsReveal != null)
+            {
+                StopCoroutine(_resultsReveal);
+                _resultsReveal = null;
+            }
+
             foreach (var row in _rows)
             {
                 Destroy(row.gameObject);
             }
 
             _rows.Clear();
-            foreach (var result in _results)
+            var titles = RoundTitles.Compute(_results);
+            for (int index = 0; index < _results.Length; index++)
             {
                 var row = Instantiate(_rowPrefab, _players);
-                row.Show(result);
+                row.Show(_results[index], titles, index);
+                if (animate)
+                {
+                    row.PrepareReveal();
+                }
                 _rows.Add(row);
             }
+
+            if (animate)
+            {
+                _resultsReveal = StartCoroutine(RevealResults());
+            }
+        }
+
+        private IEnumerator RevealResults()
+        {
+            yield return new WaitForSecondsRealtime(0.24f);
+            foreach (var row in _rows)
+            {
+                yield return row.Reveal();
+                yield return new WaitForSecondsRealtime(0.12f);
+            }
+
+            _resultsReveal = null;
         }
 
         private void RefreshWarning()

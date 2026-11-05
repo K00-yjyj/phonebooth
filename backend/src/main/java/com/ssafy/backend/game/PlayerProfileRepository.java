@@ -59,20 +59,26 @@ public class PlayerProfileRepository {
                                 + " MIN(created_at) AS first_at, MAX(created_at) AS last_at,"
                                 + " SUM(missions_done) AS missions_done, SUM(hits) AS hits,"
                                 + " MAX(survival_seconds) AS longest_survival,"
-                                + " SUM(distance_m) AS distance, SUM(call_seconds) AS call_seconds"
+                                + " SUM(distance_m) AS distance, SUM(call_seconds) AS call_seconds,"
+                                + " SUM(mimicked) AS mimicked, SUM(chased) AS chased,"
+                                + " SUM(CASE WHEN died_in_call THEN 1 ELSE 0 END) AS died_in_call,"
+                                + " SUM(revived) AS revived, SUM(revives) AS revives"
                                 + " FROM game_results WHERE player_id = ?",
                         playerId);
 
         List<StageStat> stages =
                 jdbc.query(
-                        "SELECT difficulty, COUNT(*) AS plays,"
-                                + " SUM(CASE WHEN escaped THEN 1 ELSE 0 END) AS escapes,"
-                                + " MIN(CASE WHEN escaped THEN seconds END) AS fastest"
-                                + " FROM game_results WHERE player_id = ? AND difficulty IS NOT NULL"
-                                + " GROUP BY difficulty ORDER BY difficulty",
+                        "SELECT ms.stage, COUNT(*) AS plays,"
+                                + " SUM(CASE WHEN gr.escaped THEN 1 ELSE 0 END) AS escapes,"
+                                + " MIN(CASE WHEN gr.escaped THEN gr.seconds END) AS fastest"
+                                + " FROM game_results gr JOIN "
+                                + MatchStages.SQL
+                                + " ms ON ms.match_id = gr.match_id"
+                                + " WHERE gr.player_id = ? AND ms.stage IS NOT NULL"
+                                + " GROUP BY ms.stage ORDER BY ms.stage",
                         (row, index) ->
                                 new StageStat(
-                                        row.getInt("difficulty"),
+                                        row.getInt("stage"),
                                         row.getInt("plays"),
                                         row.getInt("escapes"),
                                         (Integer) row.getObject("fastest")),
@@ -98,18 +104,49 @@ public class PlayerProfileRepository {
                                 integerOrNull(totals.get("hits")),
                                 integerOrNull(totals.get("longest_survival")),
                                 integerOrNull(totals.get("distance")),
-                                integerOrNull(totals.get("call_seconds"))),
+                                integerOrNull(totals.get("call_seconds")),
+                                integerOrNull(totals.get("mimicked")),
+                                integerOrNull(totals.get("chased")),
+                                integerOrNull(totals.get("died_in_call")),
+                                integerOrNull(totals.get("revived")),
+                                integerOrNull(totals.get("revives"))),
                         stages,
                         recentGames(playerId),
-                        teammates(playerId)));
+                        teammates(playerId),
+                        titles(playerId)));
+    }
+
+    // 받은 칭호를 종류별로 세어 많이 받은 순으로. 칭호를 보낸 판이 없으면 빈 목록.
+    private List<TitleCount> titles(String playerId) {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        jdbc.query(
+                "SELECT titles FROM game_results WHERE player_id = ? AND titles IS NOT NULL",
+                (row) -> {
+                    for (String kind :
+                            MatchHistoryRepository.splitTitles(row.getString("titles"))) {
+                        counts.merge(kind, 1, Integer::sum);
+                    }
+                },
+                playerId);
+        List<TitleCount> result = new ArrayList<>();
+        counts.forEach((kind, count) -> result.add(new TitleCount(kind, count)));
+        result.sort(
+                (a, b) ->
+                        b.count() != a.count()
+                                ? b.count() - a.count()
+                                : a.kind().compareTo(b.kind()));
+        return result;
     }
 
     // 최근 게임과 그 게임에서 이 사람의 마지막 단계 결과.
     private List<PlayerGame> recentGames(String playerId) {
         Map<String, String[]> mine = new LinkedHashMap<>();
         jdbc.query(
-                "SELECT COALESCE(run_id, match_id) AS game_id, difficulty, outcome, escaped"
-                        + " FROM game_results WHERE player_id = ? ORDER BY created_at DESC",
+                "SELECT COALESCE(gr.run_id, gr.match_id) AS game_id, ms.stage, gr.outcome,"
+                        + " gr.escaped FROM game_results gr JOIN "
+                        + MatchStages.SQL
+                        + " ms ON ms.match_id = gr.match_id"
+                        + " WHERE gr.player_id = ? ORDER BY gr.created_at DESC, ms.stage DESC",
                 (row) -> {
                     String id = row.getString("game_id");
                     if (mine.containsKey(id) || mine.size() >= RECENT_GAMES) {
@@ -119,7 +156,7 @@ public class PlayerProfileRepository {
                     mine.put(
                             id,
                             new String[] {
-                                row.getString("difficulty"),
+                                row.getString("stage"),
                                 outcome != null
                                         ? outcome
                                         : row.getBoolean("escaped") ? "escaped" : "dead"
@@ -201,7 +238,11 @@ public class PlayerProfileRepository {
             Totals totals,
             List<StageStat> stages,
             List<PlayerGame> recentGames,
-            List<Teammate> teammates) {}
+            List<Teammate> teammates,
+            List<TitleCount> titles) {}
+
+    // 칭호 종류 이름(게임 RoundTitleKind)과 받은 횟수(S15P31E107-462).
+    public record TitleCount(String kind, int count) {}
 
     // fastest는 그 단계를 탈출한 판 중 가장 빨랐던 시간(초)이다.
     public record StageStat(int stage, int plays, int escapes, Integer fastest) {}
@@ -212,10 +253,17 @@ public class PlayerProfileRepository {
 
     // 개인 기록 합계(S15P31E107-439). 값을 보낸 판(1.0.8부터)이 하나도 없으면 null이다.
     // longestSurvival은 한 단계에서 가장 오래 산 시간(초), distance는 m, callSeconds는 초.
+    // mimicked·chased는 괴물에게 흉내·추격당한 횟수 합계, diedInCall은 통화 중 사망 판 수,
+    // revived·revives는 재세동기로 살아난·살린 횟수 합계(S15P31E107-462).
     public record Totals(
             Integer missionsDone,
             Integer hits,
             Integer longestSurvival,
             Integer distance,
-            Integer callSeconds) {}
+            Integer callSeconds,
+            Integer mimicked,
+            Integer chased,
+            Integer diedInCall,
+            Integer revived,
+            Integer revives) {}
 }

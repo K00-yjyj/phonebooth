@@ -1183,6 +1183,482 @@ MonoBehaviour:
     m_Key: pdaMissionCharged
     m_Metadata:
       m_Items: []
+  - m_Id: 6505632131387392
+    m_Key: roundTitleEmployeeOfTheMonth
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6505632181719040
+    m_Key: roundTitleEmployeeOfTheMonthRule
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6505632181719041
+    m_Key: roundTitleSalaryThief
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6505632181719042
+    m_Key: roundTitleSalaryThiefRule
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6505632181719043
+    m_Key: roundTitleWalkingSandbag
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6505632181719044
+    m_Key: roundTitleWalkingSandbagRule
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6505632181719045
+    m_Key: roundTitleMonstersFavorite
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6505632181719046
+    m_Key: roundTitleMonstersFavoriteRule
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6505632181719047
+    m_Key: roundTitleDiedInMeeting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6505632181719048
+    m_Key: roundTitleDiedInMeetingRule
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6505632181719049
+    m_Key: roundTitleMarathoner
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6505632181719050
+    m_Key: roundTitleMarathonerRule
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6505632181719051
+    m_Key: roundTitleLastSurvivor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6505632181719052
+    m_Key: roundTitleLastSurvivorRule
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6505632181719053
+    m_Key: roundEscapeSucceeded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6505632181719054
+    m_Key: roundEscapeFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6505632181719055
+    m_Key: roundStage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6505632185913344
+    m_Key: roundEscapeTime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6505632185913345
+    m_Key: roundElapsedTime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6509013390528512
+    m_Key: shellWarningTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6509013436665856
+    m_Key: shellWarningBody
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6509013436665857
+    m_Key: shellWarningContinue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6509013436665858
+    m_Key: shellWarningReduced
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6509013436665859
+    m_Key: shellWarningNote
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6509013436665860
+    m_Key: shellHeadphones
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6509013436665861
+    m_Key: shellTagline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6509013436665862
+    m_Key: shellLobbyTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6509013436665863
+    m_Key: shellLobbyNote
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6509013436665864
+    m_Key: shellLoading
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6509013436665865
+    m_Key: shellLoadingNote
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6509013436665866
+    m_Key: shellLine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6509013436665867
+    m_Key: shellAnswer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6509013436665868
+    m_Key: shellSkip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6509013436665869
+    m_Key: shellIncoming
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6509013436665870
+    m_Key: shellConnectTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6509013436665871
+    m_Key: shellConnectNote
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6509013436665872
+    m_Key: shellHangUp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6509013436665873
+    m_Key: shellVacant
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6509013436665874
+    m_Key: shellSlotAction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6509013436665875
+    m_Key: shellTerms
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6509013436665876
+    m_Key: shellClose
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6509013436665877
+    m_Key: shellCrew
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6509013436665878
+    m_Key: shellApproved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6509013436665879
+    m_Key: contractWaitingHost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6761173016174592
+    m_Key: tutorialBatteries
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6761173053923328
+    m_Key: tutorialStation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6761173053923329
+    m_Key: tutorialSelectDefibrillator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6761173053923330
+    m_Key: tutorialRevive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6761173053923331
+    m_Key: tutorialReviveDone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6761173053923332
+    m_Key: tutorialCorpseNeedsDefibrillator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6796982407110656
+    m_Key: interactionBoothMissed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289178255360
+    m_Key: displayMode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719296
+    m_Key: displayBorderless
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719297
+    m_Key: displayFullscreen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719298
+    m_Key: displayWindowed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719299
+    m_Key: resolution
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719300
+    m_Key: resolutionDefault
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542281129984
+    m_Key: loginTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456576
+    m_Key: loginEmail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456577
+    m_Key: loginPassword
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456578
+    m_Key: loginConfirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456579
+    m_Key: loginGuest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456580
+    m_Key: loginSignup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456581
+    m_Key: loginChecking
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456582
+    m_Key: loginFailedCredentials
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456583
+    m_Key: loginFailedNetwork
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456584
+    m_Key: loginFailedTimeout
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456585
+    m_Key: accountLogin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456586
+    m_Key: accountLogout
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456587
+    m_Key: accountGuest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719301
+    m_Key: menuStartWork
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719302
+    m_Key: joinByCode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719303
+    m_Key: roomListEmpty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719304
+    m_Key: roomListRefresh
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719305
+    m_Key: roomJoin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719306
+    m_Key: roomListError
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719307
+    m_Key: roomListClose
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719308
+    m_Key: roomNamePlaceholder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719309
+    m_Key: roomPasswordPlaceholder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719310
+    m_Key: roomCreateFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719311
+    m_Key: roomPasswordTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719312
+    m_Key: roomJoinPasswordPlaceholder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719313
+    m_Key: roomPasswordFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719314
+    m_Key: roomLocked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7144543476191234
+    m_Key: diagnosticsOff
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7144543476191235
+    m_Key: diagnosticsOffline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7144543476191236
+    m_Key: diagnosticsConnecting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7144543476191237
+    m_Key: diagnosticsHost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7144543476191238
+    m_Key: diagnosticsClient
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7153042302111744
+    m_Key: diagnosticsSection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7153042415357952
+    m_Key: diagnosticsDisplay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7153042415357953
+    m_Key: diagnosticsBasic
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7153042415357954
+    m_Key: diagnosticsDetailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997729456128
+    m_Key: statsTab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147904
+    m_Key: statsCaption
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147905
+    m_Key: diagnosticsCustom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147906
+    m_Key: diagnosticsOn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147907
+    m_Key: diagnosticsPreset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147908
+    m_Key: diagnosticsBasicSection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147909
+    m_Key: diagnosticsDetailSection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147910
+    m_Key: diagnosticsFps
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147911
+    m_Key: diagnosticsPing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147912
+    m_Key: diagnosticsLoss
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147913
+    m_Key: diagnosticsFrameTime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147914
+    m_Key: diagnosticsJitter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147915
+    m_Key: diagnosticsConnection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147916
+    m_Key: diagnosticsBandwidth
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147917
+    m_Key: diagnosticsPacketRate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147918
+    m_Key: diagnosticsPacketTotal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147919
+    m_Key: diagnosticsHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7170041140940800
+    m_Key: diagnosticsLossShort
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7170041178689536
+    m_Key: diagnosticsFrameShort
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7170041178689537
+    m_Key: diagnosticsJitterShort
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7170041178689538
+    m_Key: diagnosticsTotalShort
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7170041178689539
+    m_Key: diagnosticsRxTx
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7170041178689540
+    m_Key: diagnosticsHostPeers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7208997765189632
+    m_Key: lobbyChatYou
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7208997865852928
+    m_Key: lobbyChatJoined
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7208997865852929
+    m_Key: lobbyChatLeft
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

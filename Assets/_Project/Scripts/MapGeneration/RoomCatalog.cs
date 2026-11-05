@@ -61,6 +61,15 @@ namespace FactoryEscape.MapGeneration
             // 층마다 놓을 전화부스 수. 후보 자리가 이보다 적은 배치는 버리고 다시 만든다.
             [Min(1)]
             public int TelephonesPerFloor = 1;
+
+            // 건물 전체가 고리인 순환형 맵. 1층은 좌우로 갈리고, 2층 가운데가 둘을 잇고,
+            // 3층은 양 끝 계단탑으로만 1층과 이어진다. 방 수는 1층 한쪽·2층에는 절반만 쓴다.
+            // 가로 17칸 이상이어야 구역이 겹치지 않는다(TempMapGenerator.RingZoneOf).
+            public bool Ring;
+
+            // 이 단계(완료한 판 수 + 1)부터 나온다. 어려운 맵을 뒤 단계에만 내보낼 때 올린다.
+            [Min(1)]
+            public int MinStage = 1;
         }
 
         // 판마다 방 바닥에 흩어 놓는 잡동사니(드럼통·상자 등). 방이 텅 비어 보이지 않게 한다.
@@ -104,6 +113,10 @@ namespace FactoryEscape.MapGeneration
         [SerializeField, Min(0)]
         private int _minMissionSpots;
 
+        // 이 테마 방 안의 모든 Light 세기에 곱하는 배율. 공장(호러)은 0.9, 오피스는 1이다. 방 프리팹·빌더 값은 그대로 둔다.
+        [SerializeField, Range(0f, 2f)]
+        private float _lightIntensityScale = 1f;
+
         [SerializeField]
         private GameObject _closedDoorWall; // 연결되지 않은 문을 막는 벽
 
@@ -135,6 +148,8 @@ namespace FactoryEscape.MapGeneration
         public float ClutterPerCell => _clutterPerCell;
         public IReadOnlyList<GameObject> NoClutterRooms => _noClutterRooms;
         public int MinMissionSpots => _minMissionSpots;
+
+        public float LightIntensityScale => _lightIntensityScale;
         public GameObject ClosedDoorWall => _closedDoorWall;
         public GameObject PlainWall => _plainWall;
         public Material MarkerMaterial => _markerMaterial;

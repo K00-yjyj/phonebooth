@@ -1,5 +1,6 @@
 using System.Collections;
 using FactoryEscape.Audio;
+using FactoryEscape.Missions;
 using FactoryEscape.Monster;
 using FactoryEscape.Networking;
 using FactoryEscape.UI;
@@ -282,6 +283,10 @@ namespace FactoryEscape.Player
         public bool IsSprinting { get; private set; }
 
         public bool IsCrouching => IsSpawned ? _networkCrouching.Value : _localCrouching;
+
+        // 매치 로그용. 서버가 검증해 동기화한 시선 pitch(도)와 달리기 애니메이션 여부.
+        public float AimPitch => _networkAimPitch.Value;
+        public bool IsRunningSynced => _networkAnimation.Value == RunAnimation;
 
         public float CurrentStamina => IsSpawned ? _networkStamina.Value : _localStamina;
 
@@ -1092,6 +1097,13 @@ namespace FactoryEscape.Player
 
         public bool TryInteract()
         {
+            var heldPanel = SwitchboardPanel.FindHeldPanel(this);
+            if (heldPanel != null)
+            {
+                heldPanel.InteractHeld(this);
+                return true;
+            }
+
             PlayerHealth nearbyCorpse = FindNearbyCorpse();
             if (nearbyCorpse != null)
             {
@@ -1262,7 +1274,9 @@ namespace FactoryEscape.Player
 
         public bool HasInteractionTarget()
         {
-            return FindNearbyCorpse() != null || FindInteractable() != null;
+            return SwitchboardPanel.FindHeldPanel(this) != null
+                || FindNearbyCorpse() != null
+                || FindInteractable() != null;
         }
 
         public Collider FindInteractionCollider()

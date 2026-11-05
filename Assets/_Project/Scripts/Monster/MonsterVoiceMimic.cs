@@ -111,7 +111,10 @@ namespace FactoryEscape.Monster
             }
 
             CollectNearbyListeners();
-            if (_listeners.Count == 0 || Random.value >= _brain.Settings.MimicChance)
+            if (
+                _listeners.Count == 0
+                || Random.value >= _brain.Settings.MimicChanceAt(_brain.Stage)
+            )
             {
                 return;
             }

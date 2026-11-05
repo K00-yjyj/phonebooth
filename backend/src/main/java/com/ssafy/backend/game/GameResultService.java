@@ -29,13 +29,17 @@ public class GameResultService {
 
     // 선택 값의 상식적인 범위. 테스트로 정원을 늘려도 넘지 않게 넉넉히 잡았다.
     private static final int MAX_PLAYERS = 16;
-    private static final int MAX_DIFFICULTY = 9;
+    // 단계는 탈출할 때마다 끝없이 오르므로 상한은 조작만 거르는 수준으로 둔다.
+    private static final int MAX_DIFFICULTY = 999;
     private static final int MAX_SECONDS = 24 * 60 * 60;
     private static final int MAX_MISSIONS = 100;
     private static final int MAX_HITS = 100;
     // 한 단계에서 걸을 수 있는 거리의 넉넉한 상한(m). 이보다 크면 순간이동 계산 오류로 본다.
     private static final int MAX_DISTANCE = 100_000;
     private static final Set<String> OUTCOMES = Set.of("escaped", "dead", "leftBehind");
+    // 칭호 종류 이름(게임 RoundTitleKind). 모르는 이름도 저장하되 글자 수·문자만 제한한다.
+    private static final Pattern TITLE = Pattern.compile("[A-Za-z]{1,40}");
+    private static final int MAX_TITLES = 8;
     private static final Pattern VERSION = Pattern.compile("[A-Za-z0-9._+-]{1,32}");
 
     private final JdbcTemplate jdbc;
@@ -103,8 +107,10 @@ public class GameResultService {
                     "INSERT INTO game_results (match_id, run_id, player_id, user_id, nickname,"
                             + " host, escaped, outcome, players, difficulty, seconds,"
                             + " missions_completed, missions_target, game_version,"
-                            + " missions_done, hits, survival_seconds, distance_m, call_seconds)"
-                            + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                            + " missions_done, hits, survival_seconds, distance_m, call_seconds,"
+                            + " mimicked, chased, died_in_call, revived, revives, deaths, titles)"
+                            + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,"
+                            + " ?, ?, ?, ?, ?, ?, ?)",
                     request.matchId(),
                     request.runId(),
                     playerId,
@@ -123,7 +129,16 @@ public class GameResultService {
                     request.hits(),
                     request.survivalSeconds(),
                     request.distance(),
-                    request.callSeconds());
+                    request.callSeconds(),
+                    request.mimicked(),
+                    request.chased(),
+                    request.diedInCall(),
+                    request.revived(),
+                    request.revives(),
+                    request.deaths(),
+                    request.titles() == null || request.titles().isEmpty()
+                            ? null
+                            : String.join(",", request.titles()));
         } catch (DuplicateKeyException duplicate) {
             return false;
         }
@@ -137,7 +152,16 @@ public class GameResultService {
         int escapes = request.escaped() ? 1 : 0;
 
         // 단계(difficulty)를 플레이했다면 그 단계에 도달한 것이다. 랭킹은 최고 도달 단계가 우선이다.
+        // 1.0.9 이전 게임은 단계를 3으로 잘라 보내므로 같은 게임의 몇 번째 판인지와 비교해 큰 쪽을 쓴다(MatchStages).
         int stage = request.difficulty() != null ? request.difficulty() : 0;
+        if (request.runId() != null && request.difficulty() != null) {
+            Integer rounds =
+                    jdbc.queryForObject(
+                            "SELECT COUNT(DISTINCT match_id) FROM game_results WHERE run_id = ?",
+                            Integer.class,
+                            request.runId());
+            stage = Math.max(stage, rounds != null ? rounds : 0);
+        }
         int updated =
                 jdbc.update(
                         "UPDATE player_stats SET nickname = ?, matches = matches + 1,"
@@ -196,6 +220,20 @@ public class GameResultService {
                 || !inRange(request.distance(), 0, MAX_DISTANCE)
                 || !inRange(request.callSeconds(), 0, MAX_SECONDS)) {
             throw badRequest("개인 미션 수·피격·생존 시간·이동 거리·통화 시간이 범위를 벗어났습니다.");
+        }
+        if (!inRange(request.mimicked(), 0, MAX_HITS)
+                || !inRange(request.chased(), 0, MAX_HITS)
+                || !inRange(request.revived(), 0, MAX_HITS)
+                || !inRange(request.revives(), 0, MAX_HITS)
+                || !inRange(request.deaths(), 0, MAX_HITS)) {
+            throw badRequest("흉내·추격·부활·사망 횟수가 범위를 벗어났습니다.");
+        }
+        if (request.titles() != null) {
+            if (request.titles().size() > MAX_TITLES
+                    || request.titles().stream()
+                            .anyMatch(title -> title == null || !TITLE.matcher(title).matches())) {
+                throw badRequest("칭호 목록이 올바르지 않습니다.");
+            }
         }
         if (request.outcome() != null && !OUTCOMES.contains(request.outcome())) {
             throw badRequest("결과 종류는 escaped, dead, leftBehind 중 하나여야 합니다.");

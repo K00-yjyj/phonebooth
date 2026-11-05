@@ -312,7 +312,12 @@ namespace FactoryEscape.Missions.Editor
             for (int side = -1; side <= 1; side += 2)
             {
                 int count = side == 1 ? 3 : 2;
-                float x = kind == "keypad" ? .45f : .62f;
+                float x = kind switch
+                {
+                    "keypad" => .45f,
+                    "switchboard" => .80f,
+                    _ => .62f,
+                };
                 for (int i = 0; i < count; i++)
                 {
                     ReferencePipe(
@@ -326,7 +331,7 @@ namespace FactoryEscape.Missions.Editor
                 {
                     if (side == 1)
                     {
-                        Junction(V(.68f, 1.77f, .16f), new Vector2(.31f, .72f));
+                        Junction(V(.91f, 1.77f, .16f), new Vector2(.31f, .72f));
                     }
                 }
                 else
@@ -337,12 +342,12 @@ namespace FactoryEscape.Missions.Editor
             ReferencePipe(V(.12f, 2.17f, .08f), V(.12f, 2.88f, .08f), .065f, _steel);
             if (kind == "switchboard")
             {
-                ReferencePipe(V(-.63f, 1.13f, .18f), V(-.63f, 2.03f, .18f), .065f, _steel);
-                Rod("Return pipe top", V(-.50f, 2.03f, .18f), V(-.63f, 2.03f, .18f), .065f, _steel);
+                ReferencePipe(V(-.81f, 1.13f, .18f), V(-.81f, 2.03f, .18f), .065f, _steel);
+                Rod("Return pipe top", V(-.68f, 2.03f, .18f), V(-.81f, 2.03f, .18f), .065f, _steel);
                 Rod(
                     "Return pipe bottom",
-                    V(-.50f, 1.13f, .18f),
-                    V(-.63f, 1.13f, .18f),
+                    V(-.68f, 1.13f, .18f),
+                    V(-.81f, 1.13f, .18f),
                     .065f,
                     _steel
                 );

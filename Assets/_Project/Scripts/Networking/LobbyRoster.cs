@@ -98,6 +98,8 @@ namespace FactoryEscape.Networking
             NetworkManager.OnClientConnectedCallback += AddClient;
             NetworkManager.OnClientDisconnectCallback += RemoveClient;
             WorkStartRequested += LoadGameScene;
+            // 게임에서 돌아온 로비는 다시 새 참가자를 받는다.
+            NetworkSession.SetLocked(false);
         }
 
         public override void OnNetworkDespawn()
@@ -181,6 +183,8 @@ namespace FactoryEscape.Networking
         private void LoadGameScene()
         {
             PlayerSpawner.RememberSeats(Members);
+            // 게임 중에는 방 목록·참가 코드로 난입하지 못하게 세션을 잠근다.
+            NetworkSession.SetLocked(true);
             NetworkManager.SceneManager.LoadScene(
                 NetworkSession.GameSceneName,
                 UnityEngine.SceneManagement.LoadSceneMode.Single

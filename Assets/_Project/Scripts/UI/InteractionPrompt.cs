@@ -1,5 +1,6 @@
 using FactoryEscape.Escape;
 using FactoryEscape.Items;
+using FactoryEscape.Missions;
 using FactoryEscape.Player;
 using FactoryEscape.Telephone;
 using Unity.Netcode;
@@ -60,6 +61,7 @@ namespace FactoryEscape.UI
                 _hud.SetInteractionVisible(false);
                 _hud.SetEquipmentVisible(false);
                 _hud.HideActionHintsFrom(0);
+                _hud.SetAimTarget(false);
                 return;
             }
 
@@ -70,6 +72,7 @@ namespace FactoryEscape.UI
                 {
                     _hud.SetEquipmentVisible(false);
                     _hud.HideActionHintsFrom(0);
+                    _hud.SetAimTarget(false);
                     _hud.ShowInteractionAt(
                         _camera.ViewportToWorldPoint(new Vector3(0.16f, 0.035f, 1f)),
                         _camera,
@@ -87,24 +90,46 @@ namespace FactoryEscape.UI
                 _hud.SetInteractionVisible(false);
                 _hud.SetEquipmentVisible(false);
                 _hud.HideActionHintsFrom(0);
+                _hud.SetAimTarget(false);
                 return;
             }
 
             UpdateEquipmentPrompt();
             UpdateActionPrompts();
+            var heldPanel = SwitchboardPanel.FindHeldPanel(_player);
+            if (heldPanel != null)
+            {
+                var socket = heldPanel.FindConnectionTarget(_player);
+                var collider = socket != null ? socket.GetComponent<Collider>() : null;
+                _hud.SetAimTarget(true, collider, _camera, available: socket != null);
+                _hud.ShowInteractionAt(
+                    collider != null
+                        ? collider.bounds.center
+                        : _camera.ViewportToWorldPoint(new Vector3(0.5f, 0.42f, 1f)),
+                    _camera,
+                    socket != null
+                        ? socket.Instruction
+                        : new InteractionInstruction("interactionWireReturn")
+                );
+                return;
+            }
             var target = _player.FindInteractionCollider();
             if (target == null)
             {
+                _hud.SetAimTarget(false);
                 _hud.SetInteractionVisible(false);
                 return;
             }
 
             var interactable = target.GetComponentInParent<IInteractable>();
             var instruction = interactable.Instruction;
+            bool available = interactable.CanInteract(_player);
+            // 모든 상호작용 대상에 조준점·테두리를 띄운다. 쓸 수 있으면 강조색, 정보 안내만이면 회백색이다.
+            _hud.SetAimTarget(true, target, _camera, available);
             var hint = (interactable as Component)?.GetComponent<InteractionHint>();
             Vector3 position = hint != null ? hint.GetWorldPosition(target) : target.bounds.center;
             position += instruction.HintOffset;
-            if (!interactable.CanInteract(_player))
+            if (!available)
             {
                 _hud.ShowInteractionAt(
                     position,
@@ -246,6 +271,7 @@ namespace FactoryEscape.UI
 
         private void OnDisable()
         {
+            _hud.SetAimTarget(false);
             _hud.SetInteractionVisible(false);
             _hud.SetEquipmentVisible(false);
             _hud.HideActionHintsFrom(0);

@@ -43,6 +43,9 @@ namespace FactoryEscape.Player
         public event Action Changed;
         public event Action Recovered;
 
+        // 서버에서 재세동기로 되살아난 순간(되살아난 사람 clientId, 살린 사람 clientId). RoundStats가 센다.
+        public static event Action<ulong, ulong> RevivedBy;
+
         public int Hits => _hits.Value;
         public int MaxHits => _settings.HitsToDie;
         public bool IsDead => _isDead.Value;
@@ -216,6 +219,7 @@ namespace FactoryEscape.Player
                 if (IsServer)
                 {
                     _draggerClientId.Value = NoDragger;
+                    GetComponentInChildren<ItemDrop>(true)?.DropOnDeath();
                 }
             }
             else if (previous)
@@ -437,6 +441,7 @@ namespace FactoryEscape.Player
             }
 
             Revive();
+            RevivedBy?.Invoke(OwnerClientId, sender);
         }
 
         // 내가 고른 칸이 재세동기면 그 칸 번호, 아니면 -1.

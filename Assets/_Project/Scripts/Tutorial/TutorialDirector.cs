@@ -16,7 +16,7 @@ using UnityEngine.Localization.SmartFormat.PersistentVariables;
 namespace FactoryEscape.Tutorial
 {
     // 혼자 하는 튜토리얼의 진행 순서. 구간마다 할 일을 끝내야 다음 문이 열린다.
-    // 기본 조작 → 배전반 미션 → 괴물 추격(문이 닫혀 막아 줌) → 탈출 엘리베이터 → 시작화면.
+    // 기본 조작 → 배전반 미션 → 다른 미션 자유 체험 → 재세동기 소생 → 괴물 추격(문이 닫혀 막아 줌) → 탈출 엘리베이터 → 시작화면.
     // 튜토리얼은 이 PC 혼자 호스트이므로 판정을 모두 여기서 로컬로 한다.
     public sealed class TutorialDirector : MonoBehaviour
     {
@@ -44,6 +44,10 @@ namespace FactoryEscape.Tutorial
 
         [SerializeField]
         private ElevatorDoor _missionDoor;
+
+        // 쓰러진 동료를 살려야 열리는 문. 지나가면 추격이 시작된다.
+        [SerializeField]
+        private ElevatorDoor _reviveDoor;
 
         [SerializeField]
         private ElevatorDoor _safeDoor;
@@ -79,7 +83,18 @@ namespace FactoryEscape.Tutorial
 
         [Header("Showcase")]
         [SerializeField]
+        private TutorialMissionPractice _practice;
+
+        [SerializeField]
         private ShowcaseItem[] _showcase = Array.Empty<ShowcaseItem>();
+
+        [Header("Revive")]
+        // 이 표식을 넘으면 미션 체험이 끝나고 재세동기 소생 연습이 시작된다.
+        [SerializeField]
+        private Transform _reviveArea;
+
+        [SerializeField]
+        private TutorialCorpse _corpse;
 
         [SerializeField]
         private float _showcaseRange = 2.5f;
@@ -169,8 +184,13 @@ namespace FactoryEscape.Tutorial
             // 문은 Awake에서 열린 자리를 기억하므로 모든 Awake가 끝난 뒤에 닫는다.
             _controlsDoor.CloseImmediately();
             _missionDoor.CloseImmediately();
+            _reviveDoor.CloseImmediately();
             _elevatorDoor.CloseImmediately();
             yield return new WaitUntil(FindLocalPlayer);
+            yield return new WaitUntil(() =>
+                MissionDirector.Instance != null && MissionDirector.Instance.MissionsPlaced
+            );
+            _practice.Spawn();
 
             // 시작 자리가 어두워서 손전등부터 켜게 한다.
             Show(
@@ -217,7 +237,11 @@ namespace FactoryEscape.Tutorial
 
             _missionDoor.Open();
             yield return ShowcaseLesson();
+            yield return ReviveLesson();
 
+            _reviveDoor.Open();
+            Show("tutorialReviveDone");
+            yield return new WaitUntil(() => Passed(_ventTrigger));
             yield return ChaseLesson();
 
             _elevatorDoor.Open();
@@ -287,11 +311,11 @@ namespace FactoryEscape.Tutorial
                 || phone.State == BoothState.InCall;
         }
 
-        // 동작 없는 다른 미션 전시물 사이를 지나간다. 가까이 간 전시물의 설명을 보여 준다.
+        // 실제로 해 볼 수 있는 다른 미션 사이를 지나간다. 가까이 간 미션의 설명을 보여 주고, 하지 않아도 지나갈 수 있다.
         private IEnumerator ShowcaseLesson()
         {
             string shown = null;
-            while (!Passed(_ventTrigger))
+            while (!Passed(_reviveArea))
             {
                 string entry = "tutorialShowcase";
                 float nearest = _showcaseRange;
@@ -316,6 +340,64 @@ namespace FactoryEscape.Tutorial
 
                 yield return null;
             }
+        }
+
+        // 배터리 4개를 주워 충전기에 넣고, 받은 재세동기를 골라 쓰러진 동료를 살릴 때까지 지금 할 일을 안내한다.
+        private IEnumerator ReviveLesson()
+        {
+            Func<KeyCode> interact = () => GameSettings.GetKey(GameControlAction.Interact);
+            string shown = null;
+            while (!_corpse.Revived)
+            {
+                string entry = ReviveStep();
+                if (entry != shown)
+                {
+                    Show(entry, ("key", interact));
+                    shown = entry;
+                }
+
+                yield return null;
+            }
+        }
+
+        private static string ReviveStep()
+        {
+            if (Holds(ItemKind.Defibrillator))
+            {
+                return Selected(ItemKind.Defibrillator)
+                    ? "tutorialRevive"
+                    : "tutorialSelectDefibrillator";
+            }
+
+            return Holds(ItemKind.Battery) ? "tutorialStation" : "tutorialBatteries";
+        }
+
+        private static bool Holds(ItemKind kind)
+        {
+            for (int slot = 0; slot < Inventories.SlotCount; slot++)
+            {
+                if (InSlot(slot, kind))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool Selected(ItemKind kind)
+        {
+            return InSlot(HotbarView.SelectedSlot, kind);
+        }
+
+        private static bool InSlot(int slot, ItemKind kind)
+        {
+            return Inventories.Instance.TryGetSlot(
+                    NetworkManager.Singleton.LocalClientId,
+                    slot,
+                    out var held
+                )
+                && held == kind;
         }
 
         private IEnumerator ChaseLesson()

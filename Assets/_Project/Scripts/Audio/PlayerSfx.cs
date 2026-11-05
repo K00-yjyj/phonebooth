@@ -37,6 +37,9 @@ namespace FactoryEscape.Audio
         private const float RunPitchScale = 1.1f;
         private const float WalkVolume = 0.65f;
         private const float RunVolume = 0.95f;
+
+        // 내 발소리만 내 귀에서 조금 줄인다. 팀원·괴물 발소리와 괴물이 듣는 소음은 그대로다.
+        private const float OwnFootstepVolumeScale = 0.85f;
         private const float RemoteSprintSpeed = 4f;
 
         [Header("Player State")]
@@ -275,7 +278,13 @@ namespace FactoryEscape.Audio
             // 발소리는 같은 녹음이라 음높이를 조금씩 흔들어 준다. 뛰면 더 세고 조금 높게.
             float pitch = Random.Range(FootstepPitchMinimum, FootstepPitchMaximum);
             _footstepSource.pitch = sprinting ? pitch * RunPitchScale : pitch;
-            _footstepSource.PlayOneShot(clip, sprinting ? RunVolume : WalkVolume);
+            float volume = sprinting ? RunVolume : WalkVolume;
+            if (_networkObject.IsOwner)
+            {
+                volume *= OwnFootstepVolumeScale;
+            }
+
+            _footstepSource.PlayOneShot(clip, volume);
             _footstepSource.pitch = 1f;
         }
 

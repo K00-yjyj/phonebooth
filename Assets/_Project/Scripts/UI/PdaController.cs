@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using FactoryEscape.Audio;
+using FactoryEscape.Escape;
 using FactoryEscape.Exploration;
 using FactoryEscape.Monster;
 using FactoryEscape.Player;
@@ -43,8 +44,6 @@ namespace FactoryEscape.UI
         private Camera _overlayCamera;
         private int _cameraMask;
         private float _nextRefresh;
-        private CursorLockMode _previousCursorLock;
-        private bool _previousCursorVisible;
         private bool _preview;
         private Vector3 _previewPosition = new Vector3(54f, 9f, 35f);
         private Vector3 _previewForward = new Vector3(-1f, 0f, 1f);
@@ -72,6 +71,12 @@ namespace FactoryEscape.UI
 
         private void Update()
         {
+            if (EscapeResultScreen.IsShowing)
+            {
+                Close();
+                return;
+            }
+
             if (!_preview)
             {
                 var network = NetworkManager.Singleton;
@@ -195,13 +200,17 @@ namespace FactoryEscape.UI
 
         public void Open()
         {
-            if (_view == null || IsOpen || (_pause != null && _pause.CapturesInput))
+            if (
+                EscapeResultScreen.IsShowing
+                || FirstPersonPlayerController.InputBlocked
+                || _view == null
+                || IsOpen
+                || (_pause != null && _pause.CapturesInput)
+            )
             {
                 return;
             }
 
-            _previousCursorLock = Cursor.lockState;
-            _previousCursorVisible = Cursor.visible;
             if (!_overlayCamera.gameObject.activeSelf)
             {
                 _cameraMask = _playerCamera.cullingMask;
@@ -251,12 +260,16 @@ namespace FactoryEscape.UI
                 _handheld.SetRaised(false);
             }
 
-            if (_pause == null || !_pause.CapturesInput)
+            if (
+                !EscapeResultScreen.IsShowing
+                && !FirstPersonPlayerController.InputBlocked
+                && (_pause == null || !_pause.CapturesInput)
+            )
             {
                 // 판이 끝나 내 캐릭터가 사라진 뒤 닫히면 로비·메뉴 버튼을 눌러야 하므로 잠그지 않고 풀어 둔다.
                 bool inGame = _player != null && _player.IsSpawned;
-                Cursor.lockState = inGame ? _previousCursorLock : CursorLockMode.None;
-                Cursor.visible = inGame ? _previousCursorVisible : true;
+                Cursor.lockState = inGame ? CursorLockMode.Locked : CursorLockMode.None;
+                Cursor.visible = !inGame;
             }
         }
 
@@ -406,6 +419,8 @@ namespace FactoryEscape.UI
                             State = booth.State,
                             RoomId = room.Id,
                             Mine = booth == _held,
+                            Missed = booth.HasMissedCall,
+                            CalledMe = _held != null && _held.MissedFrom == booth,
                         }
                     );
                 }

@@ -169,6 +169,7 @@ namespace FactoryEscape.Missions
             }
             Credit(sender);
             _insertedBatteries.Value++;
+            ReportWork(sender, "battery", _insertedBatteries.Value);
             if (InsertedBatteries >= RequiredBatteries)
             {
                 Complete();

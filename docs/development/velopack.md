@@ -93,6 +93,16 @@
 - **설치 훅 종료(S15P31E107-395)**: 훅 뒤 Velopack은 `Environment.Exit`으로 끝내는데 Unity 플레이어에서는 멈춘다. 그러면 설치기가 30초 기다렸다 강제 종료하고 "설치가 부분적으로 성공했습니다" 창을 띄운 뒤 30초 더 지나 게임을 켰다. 훅마다 일을 마치면 `TerminateProcess(..., 0)`으로 바로 끝낸다. `Process.Kill`은 종료 코드가 -1이라 같은 창이 뜨고, `ExitProcess(0)`은 `Environment.Exit`처럼 멈춰서 쓰지 않는다. 확인은 `--silent` 없이 Setup.exe를 실행해 창이 안 뜨는지로 한다.
 - 위 코드는 `UNITY_STANDALONE_WIN && !UNITY_EDITOR` 안이라 에디터 컴파일로는 검사되지 않는다. 고치면 Windows 빌드까지 해서 확인한다.
 
+## 게임 아이콘 갱신 (S15P31E107-452)
+
+`VelopackStartup`의 `OnFirstRun`·`OnRestarted`에서 `SHChangeNotify(SHCNE_UPDATEITEM, SHCNF_PATHW | SHCNF_FLUSHNOWAIT, ...)`로 현재 실행 파일과 사용자 바탕화면·시작 메뉴의 기본 `PHONE BOOTH.lnk` 변경을 알린다. Windows의 알려진 폴더 경로를 사용하므로 바탕화면 위치 변경을 따른다. 없는 바로가기는 만들지 않으며, 알림 실패는 로그만 남기고 게임을 시작한다.
+
+Velopack 1.2.161은 업데이트 완료 fast callback **뒤에** 바로가기를 저장한다. 따라서 알림은 그 callback에서 보내지 않고, 저장을 마친 뒤 새 게임 프로세스가 시작되는 callback에서 보낸다. 설치·업데이트 훅의 기존 `TerminateProcess(..., 0)` 처리는 유지한다. 아이콘 캐시 파일 삭제, Explorer 재시작, 관리자 권한, 백신 설정 변경은 사용하지 않는다.
+
+검증 시 이전 버전에서 새 버전으로 업데이트한 뒤 바탕화면·시작 메뉴 표시, 게임 정상 시작, 플레이어 로그의 `Windows 게임 아이콘 갱신 알림`을 함께 확인한다. 새 설치도 확인한다. 이 알림은 Windows에 갱신을 요청하는 것이며, 사용자 지정 바로가기·작업 표시줄 고정 캐시나 V3/SmartScreen 신뢰도 경고 해소를 보장하지 않는다.
+
+근거: [Velopack 1.2.161 업데이트 순서](https://github.com/velopack/velopack/blob/1.2.161/src/bins/src/commands/apply_windows_impl.rs), [Microsoft SHChangeNotify](https://learn.microsoft.com/en-us/windows/win32/api/shlobj_core/nf-shlobj_core-shchangenotify).
+
 ## 다음 단계
 
 1. 코드 서명 인증서를 붙여 설치할 때 SmartScreen 경고를 없앤다.

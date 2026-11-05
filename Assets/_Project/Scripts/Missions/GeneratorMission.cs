@@ -31,8 +31,13 @@ namespace FactoryEscape.Missions
         private static readonly Color _workingColor = new Color(1f, 0.75f, 0.2f);
         private static readonly Color _doneColor = new Color(0.1f, 1f, 0.2f);
 
+        // 발전기에 끼워야 하는 수.
         [SerializeField, Min(1)]
         private int _partCount = 4;
+
+        // 필요 수보다 더 놓는 여유분. 혼자서도 가까운 부품부터 주워 끼울 수 있게 한다.
+        [SerializeField, Min(0)]
+        private int _spareParts;
 
         [SerializeField, Min(0.5f)]
         private float _startSeconds = 3f;
@@ -70,7 +75,6 @@ namespace FactoryEscape.Missions
         private readonly NetworkVariable<float> _progress = new NetworkVariable<float>();
         private readonly NetworkVariable<ulong> _worker = new NetworkVariable<ulong>(NoClient);
 
-        private readonly List<GeneratorPart> _looseParts = new List<GeneratorPart>();
         private readonly Dictionary<ulong, Vector3> _lastPositions =
             new Dictionary<ulong, Vector3>();
 
@@ -100,12 +104,13 @@ namespace FactoryEscape.Missions
             }
 
             NetworkManager.OnClientDisconnectCallback += DropPartsOf;
-            var spots = FindPartSpots(_partCount);
-            _required.Value = spots.Count;
-            if (spots.Count < _partCount)
+            int placeCount = _partCount + _spareParts;
+            var spots = FindPartSpots(placeCount);
+            _required.Value = Mathf.Min(_partCount, spots.Count);
+            if (spots.Count < placeCount)
             {
                 Debug.LogWarning(
-                    $"[GeneratorMission] {name}: 부품 자리를 {spots.Count}/{_partCount}개만 찾아 필요 부품 수를 줄였습니다."
+                    $"[GeneratorMission] {name}: 부품 자리를 {spots.Count}/{placeCount}개만 찾았습니다. 필요 부품 {_required.Value}개."
                 );
             }
 
@@ -179,6 +184,8 @@ namespace FactoryEscape.Missions
 
             Credit(sender);
             _inserted.Value++;
+            ReportWork(sender, "insert", _inserted.Value);
+            ReportWork(sender, "required", _required.Value);
         }
 
         [Rpc(SendTo.Server)]
@@ -198,6 +205,7 @@ namespace FactoryEscape.Missions
             Credit(sender);
             _worker.Value = sender;
             _nextNoise = Time.time;
+            ReportWork(sender, "start", Mathf.RoundToInt(_progress.Value * 100f));
         }
 
         [Rpc(SendTo.Server)]
@@ -211,7 +219,7 @@ namespace FactoryEscape.Missions
 
         private void Update()
         {
-            if (IsServer && !IsCompleted)
+            if (IsServer)
             {
                 UpdateServer();
             }
@@ -230,6 +238,7 @@ namespace FactoryEscape.Missions
             UpdatePresentation();
         }
 
+        // 완료 뒤에도 여유분 부품이 남으므로 든 사람이 죽으면 계속 떨어뜨린다.
         private void UpdateServer()
         {
             if (Time.time >= _nextCarrierCheck)
@@ -238,7 +247,7 @@ namespace FactoryEscape.Missions
                 CheckCarriers();
             }
 
-            if (_worker.Value == NoClient)
+            if (IsCompleted || _worker.Value == NoClient)
             {
                 return;
             }
@@ -260,13 +269,17 @@ namespace FactoryEscape.Missions
             {
                 _worker.Value = NoClient;
                 Complete();
-                ClearLeftoverParts();
             }
         }
 
         // 시동은 끊기면 처음부터 다시 건다.
         private void StopWork()
         {
+            if (_worker.Value != NoClient)
+            {
+                ReportWork(_worker.Value, "stop", Mathf.RoundToInt(_progress.Value * 100f));
+            }
+
             _worker.Value = NoClient;
             _progress.Value = 0f;
         }
@@ -310,8 +323,7 @@ namespace FactoryEscape.Missions
         {
             var inventories = Inventories.Instance;
             if (
-                IsCompleted
-                || NetworkManager.ShutdownInProgress
+                NetworkManager.ShutdownInProgress
                 || inventories == null
                 || !_lastPositions.TryGetValue(clientId, out var position)
             )
@@ -352,7 +364,7 @@ namespace FactoryEscape.Missions
             }
         }
 
-        // 서버에서만 부른다. 플레이어가 버린 부품을 놓아 수리 완료 때 남은 부품 정리에 함께 잡히게 한다.
+        // 서버에서만 부른다. 플레이어가 버린 부품을 다시 주울 수 있게 바닥에 놓는다.
         public void DropPart(Vector3 floor, Vector3 from)
         {
             SpawnPart(floor).PlayDropFromRpc(from);
@@ -381,39 +393,6 @@ namespace FactoryEscape.Missions
             return origin;
         }
 
-        // 완료 뒤 남은 부품은 쓸모가 없으니 바닥과 인벤토리에서 치운다.
-        private void ClearLeftoverParts()
-        {
-            foreach (var part in _looseParts)
-            {
-                if (part != null && part.IsSpawned)
-                {
-                    part.NetworkObject.Despawn();
-                }
-            }
-
-            _looseParts.Clear();
-            var inventories = Inventories.Instance;
-            if (inventories == null)
-            {
-                return;
-            }
-
-            foreach (ulong clientId in NetworkManager.ConnectedClientsIds)
-            {
-                for (int slot = 0; slot < Inventories.SlotCount; slot++)
-                {
-                    if (
-                        inventories.TryGetSlot(clientId, slot, out var kind)
-                        && kind == ItemKind.GeneratorPart
-                    )
-                    {
-                        inventories.TryTake(clientId, slot, out _);
-                    }
-                }
-            }
-        }
-
         private GeneratorPart SpawnPart(Vector3 position)
         {
             var part = Instantiate(
@@ -422,12 +401,11 @@ namespace FactoryEscape.Missions
                 Quaternion.Euler(0f, Random.Range(0f, 360f), 0f)
             );
             part.NetworkObject.Spawn(destroyWithScene: true);
-            _looseParts.Add(part);
             return part;
         }
 
         // 발전기에서 걸어갈 수 있고(NavMesh 경로), 평평하고, 머리 위가 막히지 않은 바닥을 넓이 비례로 고른다.
-        // 조건을 다 만족하는 자리가 모자라면 거리 조건만 풀어 한 번 더 찾는다.
+        // 자리가 모자라면 발전기 거리 → 부품 간격 절반 → 간격 없음 순으로 풀어 작은 맵에서도 다 놓는다.
         private List<Vector3> FindPartSpots(int count)
         {
             var spots = new List<Vector3>();
@@ -458,7 +436,14 @@ namespace FactoryEscape.Missions
             }
 
             var path = new NavMeshPath();
-            foreach (float minDistance in new[] { _minPartDistance, 0f })
+            var passes = new[]
+            {
+                (distance: _minPartDistance, spacing: _minPartSpacing),
+                (distance: 0f, spacing: _minPartSpacing),
+                (distance: 0f, spacing: _minPartSpacing * 0.5f),
+                (distance: 0f, spacing: 0f),
+            };
+            foreach (var pass in passes)
             {
                 for (int attempt = 0; attempt < PlacementAttempts && spots.Count < count; attempt++)
                 {
@@ -466,8 +451,8 @@ namespace FactoryEscape.Missions
                     index = Mathf.Clamp(index < 0 ? ~index : index, 0, triangles - 1);
                     Vector3 point = RandomPointIn(mesh, index);
                     if (
-                        Vector3.Distance(point, transform.position) < minDistance
-                        || IsNearAny(spots, point)
+                        Vector3.Distance(point, transform.position) < pass.distance
+                        || IsNearAny(spots, point, pass.spacing)
                         || Physics.Raycast(point + Vector3.up * 0.1f, Vector3.up, 1.8f)
                         || !NavMesh.CalculatePath(origin.position, point, NavMesh.AllAreas, path)
                         || path.status != NavMeshPathStatus.PathComplete
@@ -483,11 +468,11 @@ namespace FactoryEscape.Missions
             return spots;
         }
 
-        private bool IsNearAny(List<Vector3> spots, Vector3 point)
+        private static bool IsNearAny(List<Vector3> spots, Vector3 point, float spacing)
         {
             foreach (var spot in spots)
             {
-                if (Vector3.Distance(spot, point) < _minPartSpacing)
+                if (Vector3.Distance(spot, point) < spacing)
                 {
                     return true;
                 }

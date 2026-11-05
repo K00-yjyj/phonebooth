@@ -136,6 +136,19 @@ namespace FactoryEscape.Missions
             );
         }
 
+        // 서버 전용. 무작위·방 전용 배치 밖에서 따로 놓은 미션(튜토리얼 체험)을 배치 수와 목표에 더한다.
+        // 배치가 끝난 뒤(MissionsPlaced) 불러야 SpawnMissions가 덮어쓰지 않는다.
+        public void AddPlacedMissions(int count)
+        {
+            if (!IsServer || !MissionsPlaced)
+            {
+                return;
+            }
+
+            _placed.Value += count;
+            _target.Value += count;
+        }
+
         // 목표는 배치가 끝나야 정해진다. 그 전(목표 0)에 완료가 보고돼도 탈출을 열지 않는다.
         private void UnlockIfGoalReached()
         {

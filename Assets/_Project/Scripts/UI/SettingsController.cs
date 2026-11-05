@@ -39,6 +39,18 @@ namespace FactoryEscape.UI
         private TMP_Dropdown _crouchMode;
 
         [SerializeField]
+        private TMP_Dropdown _displayMode;
+
+        [SerializeField]
+        private TMP_Dropdown _resolution;
+
+        [SerializeField]
+        private TMP_Dropdown _diagnosticsDisplay;
+
+        [SerializeField]
+        private TMP_Dropdown[] _diagnosticMetrics;
+
+        [SerializeField]
         private UnityEngine.UI.Button _apply;
 
         [SerializeField]
@@ -60,6 +72,15 @@ namespace FactoryEscape.UI
         private GameObject _unsavedDialog;
 
         private static readonly int[] _frameRates = { 30, 60, 120, 144, -1 };
+        private static readonly string[] _displayModeKeys =
+        {
+            "displayBorderless",
+            "displayFullscreen",
+            "displayWindowed",
+        };
+
+        // 모니터가 지원하는 해상도(가로×세로, 중복 없이 큰 순). 드롭다운 0번은 "모니터 기본"이다.
+        private readonly List<Vector2Int> _resolutions = new();
         private static readonly KeyCode[] _availableKeys = (KeyCode[])
             Enum.GetValues(typeof(KeyCode));
         private readonly float[] _microphoneSamples = new float[128];
@@ -70,6 +91,7 @@ namespace FactoryEscape.UI
         private int _page;
         private int _waitingKey = -1;
         private bool _ready;
+        private bool _closing;
         private bool _requestingMicrophone;
         private float _nextMicrophoneRefresh;
         private float _microphoneStartedAt;
@@ -95,6 +117,16 @@ namespace FactoryEscape.UI
             _microphone.onValueChanged.AddListener(ChangeMicrophone);
             _frameRate.onValueChanged.AddListener(ChangeFrameRate);
             _crouchMode.onValueChanged.AddListener(ChangeCrouchMode);
+            _displayMode.onValueChanged.AddListener(ChangeDisplayMode);
+            _resolution.onValueChanged.AddListener(ChangeResolution);
+            _diagnosticsDisplay.onValueChanged.AddListener(ChangeDiagnosticsDisplay);
+            for (int i = 0; i < _diagnosticMetrics.Length; i++)
+            {
+                int index = i;
+                _diagnosticMetrics[i]
+                    .onValueChanged.AddListener(value => ChangeDiagnosticMetric(index, value));
+            }
+            CollectResolutions();
             LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
             // 게임 중에는 음성 채팅이 마이크를 쓰고 있어서 테스트 녹음이 그 녹음을 끊는다.
             _microphoneTest.gameObject.SetActive(!OpenedOverGame);
@@ -118,8 +150,14 @@ namespace FactoryEscape.UI
 
         private void Update()
         {
-            if (!_ready)
+            if (!_ready || _closing)
             {
+                return;
+            }
+
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                HandleEscape();
                 return;
             }
 
@@ -167,6 +205,32 @@ namespace FactoryEscape.UI
             }
         }
 
+        private void HandleEscape()
+        {
+            if (_waitingKey >= 0)
+            {
+                TryAssignKey(KeyCode.Escape);
+            }
+            else if (_unsavedDialog.activeSelf)
+            {
+                CancelBack();
+            }
+            else if (
+                !_language.IsExpanded
+                && !_microphone.IsExpanded
+                && !_frameRate.IsExpanded
+                && !_crouchMode.IsExpanded
+                && !_displayMode.IsExpanded
+                && !_resolution.IsExpanded
+                && !_diagnosticsDisplay.IsExpanded
+                && !Array.Exists(_diagnosticMetrics, dropdown => dropdown.IsExpanded)
+            )
+            {
+                // 펼친 드롭다운은 자체 Cancel로 닫고 다음 ESC에서 설정을 나간다.
+                Back();
+            }
+        }
+
         public void ShowPage(int page)
         {
             _page = page;
@@ -180,12 +244,15 @@ namespace FactoryEscape.UI
             {
                 _pages[i].SetActive(i == page);
                 var colors = _tabs[i].colors;
-                colors.normalColor = i == page ? new Color(0.9f, 0.86f, 0.74f) : Color.white;
+                colors.normalColor = Color.white;
                 _tabs[i].colors = colors;
-                _tabs[i].GetComponent<UnityEngine.UI.Image>().color =
-                    i == page ? new Color(0.9f, 0.86f, 0.74f) : new Color(0.13f, 0.15f, 0.15f);
+                _tabs[i].GetComponent<UnityEngine.UI.Image>().color = Color.clear;
+                if (_tabs[i].TryGetComponent<FrontendButtonFeedback>(out var feedback))
+                {
+                    feedback.SetActiveTab(i == page);
+                }
                 _tabs[i].GetComponentInChildren<TMP_Text>().color =
-                    i == page ? new Color(0.07f, 0.08f, 0.08f) : new Color(0.94f, 0.9f, 0.78f);
+                    i == page ? new Color(0.87f, 0.85f, 0.79f) : new Color(0.59f, 0.58f, 0.53f);
             }
 
             if (_ready)
@@ -263,6 +330,12 @@ namespace FactoryEscape.UI
 
         private void Close()
         {
+            if (_closing)
+            {
+                return;
+            }
+
+            _closing = true;
             if (OpenedOverGame)
             {
                 SceneManager.UnloadSceneAsync(gameObject.scene);
@@ -275,7 +348,14 @@ namespace FactoryEscape.UI
 
         public void CancelBack()
         {
-            _unsavedDialog.SetActive(false);
+            if (_unsavedDialog.TryGetComponent<FrontendPanelTransition>(out var transition))
+            {
+                transition.Hide();
+            }
+            else
+            {
+                _unsavedDialog.SetActive(false);
+            }
         }
 
         public void ResetTab()
@@ -303,10 +383,15 @@ namespace FactoryEscape.UI
                 _draft.MicrophoneVolume = defaults.MicrophoneVolume;
                 _draft.MicrophoneDevice = defaults.MicrophoneDevice;
             }
-            else
+            else if (_page == 2)
             {
                 _draft.Brightness = defaults.Brightness;
                 _draft.FrameRate = defaults.FrameRate;
+            }
+            else
+            {
+                _draft.DiagnosticsDisplay = defaults.DiagnosticsDisplay;
+                _draft.DiagnosticsMetrics = defaults.DiagnosticsMetrics;
             }
 
             _waitingKey = -1;
@@ -474,6 +559,64 @@ namespace FactoryEscape.UI
             Refresh();
         }
 
+        private void ChangeDiagnosticsDisplay(int index)
+        {
+            _draft.DiagnosticsDisplay = index;
+            GameSettings.Preview(_draft);
+            Refresh();
+        }
+
+        private void ChangeDiagnosticMetric(int index, int value)
+        {
+            var metrics = _draft.VisibleDiagnostics;
+            var metric = (DiagnosticMetric)(1 << index);
+            _draft.DiagnosticsMetrics = value == 1 ? metrics | metric : metrics & ~metric;
+            _draft.DiagnosticsDisplay = 3;
+            GameSettings.Preview(_draft);
+            Refresh();
+        }
+
+        private void ChangeDisplayMode(int index)
+        {
+            _draft.DisplayMode = index;
+            GameSettings.Preview(_draft);
+            Refresh();
+        }
+
+        private void ChangeResolution(int index)
+        {
+            var size =
+                index > 0 && index <= _resolutions.Count
+                    ? _resolutions[index - 1]
+                    : Vector2Int.zero;
+            _draft.ResolutionWidth = size.x;
+            _draft.ResolutionHeight = size.y;
+            GameSettings.Preview(_draft);
+            Refresh();
+        }
+
+        // 에디터·일부 환경은 Screen.resolutions가 비어 있다. 그때는 저장된 값만 목록에 둔다.
+        private void CollectResolutions()
+        {
+            _resolutions.Clear();
+            foreach (var resolution in Screen.resolutions)
+            {
+                var size = new Vector2Int(resolution.width, resolution.height);
+                if (!_resolutions.Contains(size))
+                {
+                    _resolutions.Add(size);
+                }
+            }
+
+            var saved = new Vector2Int(_draft.ResolutionWidth, _draft.ResolutionHeight);
+            if (saved.x > 0 && saved.y > 0 && !_resolutions.Contains(saved))
+            {
+                _resolutions.Add(saved);
+            }
+
+            _resolutions.Sort((a, b) => b.x != a.x ? b.x.CompareTo(a.x) : b.y.CompareTo(a.y));
+        }
+
         private void OnLocaleChanged(Locale locale)
         {
             if (_ready)
@@ -620,6 +763,55 @@ namespace FactoryEscape.UI
             _frameRate.ClearOptions();
             _frameRate.AddOptions(frames);
             _frameRate.SetValueWithoutNotify(Array.IndexOf(_frameRates, _draft.FrameRate));
+
+            var diagnosticOptions = new List<string>
+            {
+                Translate("diagnosticsOff"),
+                Translate("diagnosticsBasic"),
+                Translate("diagnosticsDetailed"),
+                Translate("diagnosticsCustom"),
+            };
+            _diagnosticsDisplay.ClearOptions();
+            _diagnosticsDisplay.AddOptions(diagnosticOptions);
+            _diagnosticsDisplay.SetValueWithoutNotify(_draft.DiagnosticsDisplay);
+            var visibilityOptions = new List<string>
+            {
+                Translate("diagnosticsOff"),
+                Translate("diagnosticsOn"),
+            };
+            for (int i = 0; i < _diagnosticMetrics.Length; i++)
+            {
+                var dropdown = _diagnosticMetrics[i];
+                dropdown.ClearOptions();
+                dropdown.AddOptions(visibilityOptions);
+                dropdown.SetValueWithoutNotify(
+                    (_draft.VisibleDiagnostics & (DiagnosticMetric)(1 << i)) != 0 ? 1 : 0
+                );
+            }
+
+            var modes = new List<string>();
+            foreach (var key in _displayModeKeys)
+            {
+                modes.Add(Translate(key));
+            }
+
+            _displayMode.ClearOptions();
+            _displayMode.AddOptions(modes);
+            _displayMode.SetValueWithoutNotify(_draft.DisplayMode);
+
+            var sizes = new List<string> { Translate("resolutionDefault") };
+            foreach (var size in _resolutions)
+            {
+                sizes.Add(size.x + " × " + size.y);
+            }
+
+            _resolution.ClearOptions();
+            _resolution.AddOptions(sizes);
+            _resolution.SetValueWithoutNotify(
+                _resolutions.IndexOf(
+                    new Vector2Int(_draft.ResolutionWidth, _draft.ResolutionHeight)
+                ) + 1
+            );
             var dirty = GameSettings.HasUnsavedChanges(_draft);
             _apply.interactable = dirty;
             _status.text = Translate(dirty ? "unsaved" : "saved");
@@ -647,8 +839,10 @@ namespace FactoryEscape.UI
             );
             var viewport = (RectTransform)viewportObject.transform;
             viewport.SetParent(page, false);
-            viewport.sizeDelta = new Vector2(540f, 294f);
-            viewport.anchoredPosition = new Vector2(280f, -154.5f);
+            viewport.anchorMin = new Vector2(.52f, .30f);
+            viewport.anchorMax = new Vector2(.98f, .75f);
+            viewport.offsetMin = Vector2.zero;
+            viewport.offsetMax = Vector2.zero;
             viewportObject.GetComponent<UnityEngine.UI.Image>().color = Color.clear;
             var content = (RectTransform)new GameObject("Content", typeof(RectTransform)).transform;
             content.SetParent(viewport, false);
@@ -656,7 +850,7 @@ namespace FactoryEscape.UI
             content.anchorMax = new Vector2(1f, 1f);
             content.pivot = new Vector2(0.5f, 1f);
             content.anchoredPosition = Vector2.zero;
-            content.sizeDelta = new Vector2(0f, 49f * (1 + GameKeyAction.All.Count));
+            content.sizeDelta = new Vector2(0f, 45f * (1 + GameKeyAction.All.Count));
             var scroll = viewportObject.GetComponent<UnityEngine.UI.ScrollRect>();
             scroll.viewport = viewport;
             scroll.content = content;
@@ -666,8 +860,8 @@ namespace FactoryEscape.UI
 
             labelTemplate.transform.SetParent(content, false);
             buttonTemplate.transform.SetParent(content, false);
-            PlaceBinding(labelTemplate.rectTransform, -100f, 0);
-            PlaceBinding((RectTransform)buttonTemplate.transform, 190f, 0);
+            PlaceBinding(labelTemplate.rectTransform, .02f, .73f, 0);
+            PlaceBinding((RectTransform)buttonTemplate.transform, .78f, .99f, 0);
             foreach (var action in GameKeyAction.All)
             {
                 int index = _keyActions.Count;
@@ -684,19 +878,20 @@ namespace FactoryEscape.UI
                 button.name = action.Id + "Key";
                 button.onClick = new UnityEngine.UI.Button.ButtonClickedEvent();
                 button.onClick.AddListener(() => BeginRebind(_keyButtons.Length + index));
-                PlaceBinding(label.rectTransform, -100f, index + 1);
-                PlaceBinding((RectTransform)button.transform, 190f, index + 1);
+                PlaceBinding(label.rectTransform, .02f, .73f, index + 1);
+                PlaceBinding((RectTransform)button.transform, .78f, .99f, index + 1);
                 _keyActions.Add(action);
                 _actionLabels.Add(label);
                 _actionButtons.Add(button);
             }
         }
 
-        private static void PlaceBinding(RectTransform rect, float x, int row)
+        private static void PlaceBinding(RectTransform rect, float left, float right, int row)
         {
-            rect.anchorMin = new Vector2(0.5f, 1f);
-            rect.anchorMax = new Vector2(0.5f, 1f);
-            rect.anchoredPosition = new Vector2(x, -24.5f - 49f * row);
+            rect.anchorMin = new Vector2(left, 1f);
+            rect.anchorMax = new Vector2(right, 1f);
+            rect.sizeDelta = new Vector2(0f, 45f);
+            rect.anchoredPosition = new Vector2(0f, -22.5f - 45f * row);
         }
     }
 }

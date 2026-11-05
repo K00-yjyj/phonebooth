@@ -29,6 +29,9 @@ namespace FactoryEscape.Missions
 
         private readonly NetworkVariable<float> _progress = new NetworkVariable<float>();
         private readonly NetworkVariable<ulong> _worker = new NetworkVariable<ulong>(NoClient);
+
+        // 매치 로그용. 25%마다 한 번만 진행 단계를 남긴다.
+        private int _loggedQuarter;
         private readonly Dictionary<ulong, float> _contributions = new Dictionary<ulong, float>();
         private NetworkList<ulong> _cappedWorkers;
 
@@ -106,6 +109,7 @@ namespace FactoryEscape.Missions
 
             _worker.Value = sender;
             _nextNoise = Time.time;
+            ReportWork(sender, "start", Mathf.RoundToInt(_progress.Value * 100f));
         }
 
         [Rpc(SendTo.Server)]
@@ -113,6 +117,7 @@ namespace FactoryEscape.Missions
         {
             if (_worker.Value == rpcParams.Receive.SenderClientId)
             {
+                ReportWork(_worker.Value, "stop", Mathf.RoundToInt(_progress.Value * 100f));
                 _worker.Value = NoClient;
             }
         }
@@ -153,6 +158,7 @@ namespace FactoryEscape.Missions
 
             if (!IsPlayerInRange(_worker.Value, UseDistance, UseHeight))
             {
+                ReportWork(_worker.Value, "away", Mathf.RoundToInt(_progress.Value * 100f));
                 _worker.Value = NoClient;
                 return;
             }
@@ -173,6 +179,12 @@ namespace FactoryEscape.Missions
                 total += value;
             }
             _progress.Value = Mathf.Min(1f, total);
+            int quarter = Mathf.FloorToInt(_progress.Value * 4f);
+            if (quarter > _loggedQuarter && quarter < 4)
+            {
+                _loggedQuarter = quarter;
+                ReportWork(_worker.Value, "progress", quarter * 25);
+            }
 
             if (Time.time >= _nextNoise)
             {
@@ -182,6 +194,7 @@ namespace FactoryEscape.Missions
 
             if (!alone && contribution >= MaxPlayerContribution)
             {
+                ReportWork(_worker.Value, "capped", Mathf.RoundToInt(_progress.Value * 100f));
                 _cappedWorkers.Add(_worker.Value);
                 _worker.Value = NoClient;
             }

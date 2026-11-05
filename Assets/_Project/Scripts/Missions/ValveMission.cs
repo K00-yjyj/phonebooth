@@ -107,6 +107,12 @@ namespace FactoryEscape.Missions
             _worker.Value = sender;
             _direction.Value = (sbyte)System.Math.Sign(direction);
             _nextNoise = Time.time;
+            ReportWork(
+                sender,
+                direction > 0 ? "turnUp" : "turnDown",
+                Mathf.RoundToInt(_pressure.Value)
+            );
+            ReportWork(sender, "target", _target.Value);
         }
 
         [Rpc(SendTo.Server)]
@@ -114,6 +120,7 @@ namespace FactoryEscape.Missions
         {
             if (_worker.Value == rpcParams.Receive.SenderClientId)
             {
+                ReportWork(_worker.Value, "release", Mathf.RoundToInt(_pressure.Value));
                 _worker.Value = NoClient;
             }
         }
@@ -131,6 +138,11 @@ namespace FactoryEscape.Missions
             }
 
             Credit(rpcParams.Receive.SenderClientId);
+            ReportWork(
+                rpcParams.Receive.SenderClientId,
+                "confirm",
+                Mathf.RoundToInt(_pressure.Value)
+            );
             _worker.Value = NoClient;
             if (Mathf.Abs(_pressure.Value - _target.Value) <= _tolerance)
             {

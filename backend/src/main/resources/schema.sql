@@ -45,10 +45,19 @@ CREATE INDEX IF NOT EXISTS game_results_created_idx ON game_results (created_at 
 
 -- 한 게임(성공해서 다음 단계로 이어진 판들)을 묶는 ID와 랭킹 기준인 최고 도달 단계(S15P31E107-419).
 -- run_id가 없는 옛 기록은 판(match_id) 하나가 한 게임이다. best_stage는 시작할 때마다 원본으로 다시 맞춘다.
+-- 1.0.9 이전 게임은 단계를 3으로 잘라 보냈으므로 같은 게임의 몇 번째 판인지와 비교해 큰 쪽을 쓴다(MatchStages, S15P31E107-480).
 ALTER TABLE game_results ADD COLUMN IF NOT EXISTS run_id VARCHAR(64);
 ALTER TABLE player_stats ADD COLUMN IF NOT EXISTS best_stage INTEGER DEFAULT 0 NOT NULL;
 UPDATE player_stats SET best_stage = COALESCE(
-    (SELECT MAX(gr.difficulty) FROM game_results gr WHERE gr.player_id = player_stats.player_id), 0);
+    (SELECT MAX(ms.stage) FROM game_results gr JOIN
+        (SELECT m.match_id, CASE WHEN m.difficulty IS NULL THEN NULL
+                ELSE GREATEST(m.difficulty, CAST(m.ordinal AS INTEGER)) END AS stage
+         FROM (SELECT match_id, MAX(difficulty) AS difficulty,
+                      DENSE_RANK() OVER (PARTITION BY COALESCE(run_id, match_id)
+                                         ORDER BY MIN(created_at), match_id) AS ordinal
+               FROM game_results GROUP BY COALESCE(run_id, match_id), match_id) m) ms
+        ON ms.match_id = gr.match_id
+     WHERE gr.player_id = player_stats.player_id), 0);
 
 -- 사이트 계정으로 게임 로그인(S15P31E107-423). GAME START가 받는 1회용 코드는 해시만 둔다.
 -- user_id가 있는 결과·통계만 사이트(랭킹·전적·개인 전적)에 보인다. 게스트(user_id 없음)는 원본에만 남는다.
@@ -61,6 +70,16 @@ ALTER TABLE game_results ADD COLUMN IF NOT EXISTS hits INTEGER;
 ALTER TABLE game_results ADD COLUMN IF NOT EXISTS survival_seconds INTEGER;
 ALTER TABLE game_results ADD COLUMN IF NOT EXISTS distance_m INTEGER;
 ALTER TABLE game_results ADD COLUMN IF NOT EXISTS call_seconds INTEGER;
+
+-- 칭호·부활·추격 기록(S15P31E107-462). titles는 그 판에서 받은 칭호 종류 이름(RoundTitleKind)을 쉼표로 이은 것.
+-- mimicked·chased는 괴물에게 흉내·추격당한 횟수, revived·revives는 재세동기로 살아난·살린 횟수, deaths는 그 단계에서 죽은 횟수.
+ALTER TABLE game_results ADD COLUMN IF NOT EXISTS mimicked INTEGER;
+ALTER TABLE game_results ADD COLUMN IF NOT EXISTS chased INTEGER;
+ALTER TABLE game_results ADD COLUMN IF NOT EXISTS died_in_call BOOLEAN;
+ALTER TABLE game_results ADD COLUMN IF NOT EXISTS revived INTEGER;
+ALTER TABLE game_results ADD COLUMN IF NOT EXISTS revives INTEGER;
+ALTER TABLE game_results ADD COLUMN IF NOT EXISTS deaths INTEGER;
+ALTER TABLE game_results ADD COLUMN IF NOT EXISTS titles VARCHAR(255);
 ALTER TABLE player_stats ADD COLUMN IF NOT EXISTS user_id BIGINT;
 
 CREATE INDEX IF NOT EXISTS player_stats_stage_ranking_idx

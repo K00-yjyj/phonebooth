@@ -1,7 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using FactoryEscape.Audio;
+using FactoryEscape.Items;
+using FactoryEscape.MapGeneration;
 using FactoryEscape.Missions;
+using FactoryEscape.Player;
 using FactoryEscape.UI;
 using TMPro;
 using Unity.Netcode;
@@ -18,7 +21,8 @@ using UnityEngine.UI;
 namespace FactoryEscape.Tutorial.Editor
 {
     // 혼자 하는 일자 복도 튜토리얼 씬을 만든다. 다시 실행하면 씬을 새로 만들고 문구·프리팹·메뉴 버튼은 있으면 갱신한다.
-    // 복도는 +Z 방향이다. 기본 조작(0~30: 달리기 직선 → 숙여 지나가는 낮은 통로) → 배전반(30~46) → 추격(46~68) → 엘리베이터(68~82).
+    // 복도는 +Z 방향이다. 기본 조작(0~30: 달리기 직선 → 숙여 지나가는 낮은 통로) → 배전반(30~46)
+    // → 미션 체험(46~66) → 재세동기 소생(66~78) → 추격(78~100) → 엘리베이터(100~114).
     public static class TutorialSceneBuilder
     {
         private const string ScenePath = "Assets/_Project/Scenes/Tutorial/Tutorial.unity";
@@ -28,6 +32,17 @@ namespace FactoryEscape.Tutorial.Editor
             "Assets/_Project/Prefabs/Missions/Switchboard/SwitchboardMission.prefab";
         private const string TutorialSwitchboardPath =
             "Assets/_Project/Prefabs/Missions/Switchboard/TutorialSwitchboardMission.prefab";
+        private const string GeneratorPath =
+            "Assets/_Project/Prefabs/Missions/GeneratorStation.prefab";
+        private const string TutorialGeneratorPath =
+            "Assets/_Project/Prefabs/Missions/TutorialGeneratorMission.prefab";
+        private const string CorpseModelPath =
+            "Assets/_Project/Prefabs/Players/BaseWorkerFullGearBoots/BaseWorkerFullGearBootsCharacter.prefab";
+        private const string StandUpPath = "Assets/_Project/Art/Animations/Player/Standing Up.fbx";
+        private const string HealthSettingsPath =
+            "Assets/_Project/Data/Player/PlayerHealthSettings.asset";
+        private const string RoomCatalogPath =
+            "Assets/_Project/Data/Rooms/RoomCatalog_Horror.asset";
         private const string MissionSettingsPath =
             "Assets/_Project/Data/Missions/MissionSettings.asset";
         private const string TutorialMissionSettingsPath =
@@ -52,14 +67,18 @@ namespace FactoryEscape.Tutorial.Editor
         private const float Width = 5f;
         private const float Height = 3f;
         private const float Start = -1f;
-        private const float End = 96f;
+        private const float End = 114f;
 
         // 기본 조작 구간(0~30 m) 뒤의 배전반·추격·엘리베이터 구간이 시작하는 거리. 처음 만든 배치(14 m)에서 이만큼 밀었다.
         private const float Shift = 16f;
 
-        // 배전반 문 뒤에 다른 미션 전시 구간(14 m)을 넣고, 추격·엘리베이터 구간을 그만큼 더 밀었다.
-        private const float Showcase = 14f;
+        // 배전반 문 뒤에 미션 체험 구간과 재세동기 소생 구간을 넣고, 추격·엘리베이터 구간을 그만큼 더 밀었다.
+        private const float Practice = 20f;
+        private const float ReviveRoom = 12f;
+        private const float Showcase = Practice + ReviveRoom;
         private const float Chase = Shift + Showcase;
+        private const float PracticeStart = Shift + 30f;
+        private const float ReviveStart = PracticeStart + Practice;
         private const float DoorHeight = 2.4f;
         private const float CrawlHeight = 1.4f;
         private const float DoorPanelWidth = 1.05f;
@@ -72,9 +91,12 @@ namespace FactoryEscape.Tutorial.Editor
             "Inventories",
             "MissionDirector",
             "VoiceChannelState",
+            "ItemSpawner",
+            "DefibrillatorStationSpawner",
         };
 
-        // 배전반 뒤 전시 구간에 둘 다른 미션. 외형만 남기고 동작은 없다. z는 배전반 문에서 떨어진 거리다.
+        // 미션 체험 구간에 둘 실제 미션. z는 배전반 문에서 떨어진 거리다.
+        // 정보 교환형(밸브·보안 코드)은 정보 단말기를 같은 z의 맞은편 벽에 둔다.
         private static readonly (
             string Path,
             string Entry,
@@ -91,21 +113,25 @@ namespace FactoryEscape.Tutorial.Editor
             (
                 "Assets/_Project/Prefabs/Missions/SecurityKeypad.prefab",
                 "tutorialShowKeypad",
-                5.5f,
+                8f,
                 true
             ),
-            (
-                "Assets/_Project/Prefabs/Missions/GeneratorStation.prefab",
-                "tutorialShowGenerator",
-                8.5f,
-                false
-            ),
+            (TutorialGeneratorPath, "tutorialShowGenerator", 13f, false),
             (
                 "Assets/_Project/Prefabs/Missions/RepairStation.prefab",
                 "tutorialShowRepair",
-                11f,
+                17f,
                 true
             ),
+        };
+
+        // 재세동기 소생 구간 바닥에 떨어뜨려 둘 배터리 자리(x, 소생 구간 시작에서 떨어진 거리).
+        private static readonly Vector2[] _batterySpots =
+        {
+            new Vector2(-1f, 2f),
+            new Vector2(1.1f, 2.8f),
+            new Vector2(-0.6f, 4.2f),
+            new Vector2(0.9f, 5f),
         };
 
         private static readonly string[] _gameplayUi = { "HUDCanvas", "PauseMenu" };
@@ -120,6 +146,7 @@ namespace FactoryEscape.Tutorial.Editor
 
             AddText();
             BuildSwitchboardVariant();
+            BuildGeneratorVariant();
             BuildMissionSettings();
             BuildScene();
             AddToBuildSettings();
@@ -185,28 +212,58 @@ namespace FactoryEscape.Tutorial.Editor
                 },
                 {
                     "tutorialShowcase",
-                    "이 밖에도 여러 미션이 있습니다. 가까이 가서 살펴보세요",
-                    "THERE ARE OTHER JOBS TOO. GET CLOSE TO TAKE A LOOK",
+                    "이 밖에도 여러 미션이 있습니다. 가까이 가서 직접 해 보세요. 하지 않고 지나가도 됩니다",
+                    "THERE ARE OTHER JOBS TOO. GET CLOSE AND TRY THEM, OR JUST MOVE ON",
                 },
                 {
                     "tutorialShowValve",
-                    "밸브: 다른 층 단말기에 뜬 목표 압력까지 바퀴를 돌린 뒤 확정 버튼을 누르세요",
-                    "VALVE: TURN THE WHEEL TO THE TARGET PRESSURE SHOWN ON A TERMINAL ON ANOTHER FLOOR, THEN CONFIRM",
+                    "밸브: 맞은편 단말기에 뜬 목표 압력까지 바퀴를 돌린 뒤 확정 버튼을 누르세요. 게임에서는 단말기가 다른 층에 있습니다",
+                    "VALVE: TURN THE WHEEL TO THE TARGET PRESSURE ON THE TERMINAL ACROSS, THEN CONFIRM. IN THE GAME THE TERMINAL IS ON ANOTHER FLOOR",
                 },
                 {
                     "tutorialShowKeypad",
-                    "보안 코드: 다른 층 단말기에 뜬 4자리 코드를 입력하세요. 틀리면 경보가 울립니다",
-                    "SECURITY CODE: ENTER THE 4-DIGIT CODE SHOWN ON A TERMINAL ON ANOTHER FLOOR. WRONG CODES SOUND AN ALARM",
+                    "보안 코드: 맞은편 단말기에 뜬 4자리 코드를 입력하세요. 틀리면 경보가 울립니다. 게임에서는 단말기가 다른 층에 있습니다",
+                    "SECURITY CODE: ENTER THE 4-DIGIT CODE ON THE TERMINAL ACROSS. WRONG CODES SOUND AN ALARM. IN THE GAME THE TERMINAL IS ON ANOTHER FLOOR",
                 },
                 {
                     "tutorialShowGenerator",
-                    "발전기: 맵에 흩어진 부품 4개를 모아 끼운 뒤 길게 눌러 시동을 거세요",
-                    "GENERATOR: COLLECT 4 PARTS SCATTERED AROUND, FIT THEM, THEN HOLD TO START IT",
+                    "발전기: 이 구역에 흩어진 부품 4개를 주워 끼운 뒤 길게 눌러 시동을 거세요. 게임에서는 맵 곳곳에 흩어져 있습니다",
+                    "GENERATOR: PICK UP THE 4 PARTS IN THIS AREA, FIT THEM, THEN HOLD TO START IT. IN THE GAME THEY ARE SPREAD ACROSS THE MAP",
                 },
                 {
                     "tutorialShowRepair",
-                    "수리: 혼자서는 절반까지만 고칠 수 있습니다. 팀원과 나눠서 길게 눌러 고치세요",
-                    "REPAIR: ONE PERSON CAN ONLY DO HALF. TAKE TURNS HOLDING WITH A TEAMMATE",
+                    "수리: 길게 눌러 고치세요. 게임에서는 혼자 절반까지만 고칠 수 있어 팀원과 나눠야 합니다",
+                    "REPAIR: HOLD TO FIX IT. IN THE GAME ONE PERSON CAN ONLY DO HALF, SO TAKE TURNS WITH A TEAMMATE",
+                },
+                {
+                    "tutorialBatteries",
+                    "쓰러진 동료가 있습니다. 바닥에 떨어진 배터리 4개를 [{key}]로 주우세요",
+                    "A TEAMMATE IS DOWN. PICK UP THE 4 BATTERIES ON THE FLOOR WITH [{key}]",
+                },
+                {
+                    "tutorialStation",
+                    "재세동기 충전기에 [{key}]로 배터리를 넣으세요. 4개를 넣으면 재세동기가 나옵니다",
+                    "PUT THE BATTERIES INTO THE DEFIBRILLATOR CHARGER WITH [{key}]. 4 BATTERIES MAKE A DEFIBRILLATOR",
+                },
+                {
+                    "tutorialSelectDefibrillator",
+                    "숫자 키나 마우스 휠로 재세동기가 든 칸을 고르세요",
+                    "SELECT THE DEFIBRILLATOR SLOT WITH THE NUMBER KEYS OR MOUSE WHEEL",
+                },
+                {
+                    "tutorialRevive",
+                    "쓰러진 동료에게 다가가 [{key}]를 길게 눌러 살리세요",
+                    "GO TO YOUR TEAMMATE AND HOLD [{key}] TO REVIVE THEM",
+                },
+                {
+                    "tutorialReviveDone",
+                    "동료가 살아났습니다. 살아난 동료는 한 대만 맞아도 쓰러집니다. 앞으로 나아가세요",
+                    "YOUR TEAMMATE IS BACK, BUT ONE MORE HIT WILL TAKE THEM DOWN. MOVE ON",
+                },
+                {
+                    "tutorialCorpseNeedsDefibrillator",
+                    "재세동기가 필요합니다",
+                    "NEEDS A DEFIBRILLATOR",
                 },
                 {
                     "tutorialVent",
@@ -245,12 +302,44 @@ namespace FactoryEscape.Tutorial.Editor
         // 튜토리얼은 한 층이라 쪽지를 같은 층 전화부스에 둔다. 무작위 배치 목록에는 넣지 않는다.
         private static void BuildSwitchboardVariant()
         {
-            var source = AssetDatabase.LoadAssetAtPath<GameObject>(SwitchboardPath);
+            BuildVariant(
+                SwitchboardPath,
+                TutorialSwitchboardPath,
+                instance =>
+                {
+                    var mission = new SerializedObject(instance.GetComponent<SwitchboardMission>());
+                    mission.FindProperty("_phoneOnAnyFloor").boolValue = true;
+                    mission.ApplyModifiedPropertiesWithoutUndo();
+                }
+            );
+        }
+
+        // 체험 구간(20 m) 안에 부품 4개가 다 놓이게 발전기와 부품 사이 거리 조건을 줄인다.
+        private static void BuildGeneratorVariant()
+        {
+            BuildVariant(
+                GeneratorPath,
+                TutorialGeneratorPath,
+                instance =>
+                {
+                    var mission = new SerializedObject(instance.GetComponent<GeneratorMission>());
+                    mission.FindProperty("_minPartDistance").floatValue = 3f;
+                    mission.FindProperty("_minPartSpacing").floatValue = 2.5f;
+                    mission.ApplyModifiedPropertiesWithoutUndo();
+                }
+            );
+        }
+
+        private static void BuildVariant(
+            string sourcePath,
+            string variantPath,
+            System.Action<GameObject> edit
+        )
+        {
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(sourcePath);
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(source);
-            var mission = new SerializedObject(instance.GetComponent<SwitchboardMission>());
-            mission.FindProperty("_phoneOnAnyFloor").boolValue = true;
-            mission.ApplyModifiedPropertiesWithoutUndo();
-            var variant = PrefabUtility.SaveAsPrefabAsset(instance, TutorialSwitchboardPath);
+            edit(instance);
+            var variant = PrefabUtility.SaveAsPrefabAsset(instance, variantPath);
             Object.DestroyImmediate(instance);
 
             var prefabs = AssetDatabase.LoadAssetAtPath<NetworkPrefabsList>(NetworkPrefabsPath);
@@ -290,6 +379,8 @@ namespace FactoryEscape.Tutorial.Editor
                 levels.GetArrayElementAtIndex(i).FindPropertyRelative("EscapeTarget").intValue = 1;
             }
 
+            // 밸브·보안 코드는 혼자 천천히 해 보도록 정보가 바뀌는 주기를 넉넉히(약 3분) 준다.
+            serialized.FindProperty("_infoCallSeconds").floatValue = 60f;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.SaveAssetIfDirty(settings);
         }
@@ -367,7 +458,8 @@ namespace FactoryEscape.Tutorial.Editor
                 .LoadAssetAtPath<GameObject>(ElevatorPath)
                 .GetComponentInChildren<ElevatorAudio>(true);
             var controlsDoor = Door("ControlsDoor", level, 30f, wall, doorAudio);
-            var missionDoor = Door("MissionDoor", level, Shift + 30f, wall, doorAudio);
+            var missionDoor = Door("MissionDoor", level, PracticeStart, wall, doorAudio);
+            var reviveDoor = Door("ReviveDoor", level, Chase + 30f, wall, doorAudio);
             var safeDoor = Door("SafeDoor", level, Chase + 52f, wall, doorAudio);
             var elevatorDoor = Door("ElevatorDoor", level, Chase + 62f, wall, doorAudio);
 
@@ -379,7 +471,11 @@ namespace FactoryEscape.Tutorial.Editor
             Lamp(level, 27.5f, warm, 0.3f);
             Lamp(level, Shift + 18f, warm, 0.2f);
             Lamp(level, Shift + 25f, warm, 0.2f);
-            Lamp(level, Shift + 30f + Showcase * 0.5f, warm, 0.25f);
+            Lamp(level, PracticeStart + 4f, warm, 0.25f);
+            Lamp(level, PracticeStart + 10f, warm, 0.25f);
+            Lamp(level, PracticeStart + 16f, warm, 0.25f);
+            Lamp(level, ReviveStart + 3.5f, warm, 0.35f);
+            Lamp(level, ReviveStart + 8.5f, warm, 0.35f);
             Lamp(level, Chase + 36f, alarm, 0.4f);
             Lamp(level, Chase + 46f, alarm, 0.4f);
             Lamp(level, Chase + 57f, warm, 0.15f);
@@ -449,11 +545,9 @@ namespace FactoryEscape.Tutorial.Editor
 
             var showcase = new List<Transform>();
             var showcaseEntries = new List<string>();
-            foreach (var (path, entry, z, right) in _showcaseMissions)
-            {
-                showcase.Add(ShowcaseMission(level, path, Shift + 30f + z, right));
-                showcaseEntries.Add(entry);
-            }
+            var practice = BuildPractice(showcase, showcaseEntries);
+            BuildReviveRoom(markers);
+            var corpse = BuildCorpse(new Vector3(-1.2f, 0f, ReviveStart + 8.5f));
 
             var vent = Box(
                 "Vent",
@@ -480,6 +574,13 @@ namespace FactoryEscape.Tutorial.Editor
             serialized.FindProperty("_captionPanel").objectReferenceValue = captionPanel;
             serialized.FindProperty("_controlsDoor").objectReferenceValue = controlsDoor;
             serialized.FindProperty("_missionDoor").objectReferenceValue = missionDoor;
+            serialized.FindProperty("_reviveDoor").objectReferenceValue = reviveDoor;
+            serialized.FindProperty("_practice").objectReferenceValue = practice;
+            serialized.FindProperty("_reviveArea").objectReferenceValue = Mark(
+                "ReviveArea",
+                ReviveStart
+            );
+            serialized.FindProperty("_corpse").objectReferenceValue = corpse;
             serialized.FindProperty("_safeDoor").objectReferenceValue = safeDoor;
             serialized.FindProperty("_elevatorDoor").objectReferenceValue = elevatorDoor;
             serialized.FindProperty("_ventTrigger").objectReferenceValue = Mark(
@@ -749,33 +850,146 @@ namespace FactoryEscape.Tutorial.Editor
             return tutorialChaser;
         }
 
-        // 동작 없는 전시용 미션. 조작면이 로컬 -Z이므로 뒷면(로컬 +Z 끝)을 벽에 붙이고 조작면을 복도로 향한다.
-        private static Transform ShowcaseMission(Transform parent, string path, float z, bool right)
+        // 체험 구간의 미션 자리와, 정보 교환형이면 맞은편 벽의 정보 단말기 자리를 만든다. 미션은 플레이 때 TutorialMissionPractice가 놓는다.
+        private static TutorialMissionPractice BuildPractice(
+            List<Transform> spots,
+            List<string> entries
+        )
         {
-            var prop = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path), parent);
-            prop.name = System.IO.Path.GetFileNameWithoutExtension(path) + " (Showcase)";
-            StripBehaviours(
-                prop,
-                component =>
-                    component is Collider
-                    || component is Light
-                    || component is Canvas
-                    || component is CanvasRenderer
-                    || component.GetType().Namespace == "TMPro"
-            );
+            var root = new GameObject("TutorialMissionPractice");
+            var practice = root.AddComponent<TutorialMissionPractice>();
+            var serialized = new SerializedObject(practice);
+            var stations = serialized.FindProperty("_stations");
+            stations.arraySize = _showcaseMissions.Length;
+            for (int i = 0; i < _showcaseMissions.Length; i++)
+            {
+                var (path, entry, z, right) = _showcaseMissions[i];
+                var prefab = AssetDatabase.LoadAssetAtPath<NetworkObject>(path);
+                var spot = WallSpot(root.transform, prefab.gameObject, PracticeStart + z, right);
+                var station = stations.GetArrayElementAtIndex(i);
+                station.FindPropertyRelative("Prefab").objectReferenceValue = prefab;
+                station.FindPropertyRelative("Spot").objectReferenceValue = spot;
 
+                var terminal = prefab.TryGetComponent<InfoExchangeMission>(out var info)
+                    ? (NetworkObject)
+                        new SerializedObject(info)
+                            .FindProperty("_terminalPrefab")
+                            .objectReferenceValue
+                    : null;
+                station.FindPropertyRelative("Terminal").objectReferenceValue =
+                    terminal != null
+                        ? WallSpot(root.transform, terminal.gameObject, PracticeStart + z, !right)
+                        : null;
+
+                spots.Add(spot);
+                entries.Add(entry);
+            }
+
+            // 벽에서 0.5 m씩 띄워 부품이 장치·벽에 묻히지 않게 한다.
+            serialized.FindProperty("_partFloor").boundsValue = new Bounds(
+                new Vector3(0f, 0f, PracticeStart + Practice * 0.5f),
+                new Vector3(Width - 1f, 0f, Practice - 1f)
+            );
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return practice;
+        }
+
+        // 조작면이 로컬 -Z이므로 뒷면(로컬 +Z 끝)을 벽에 붙이고 조작면을 복도로 향하는 자리.
+        private static Transform WallSpot(Transform parent, GameObject prefab, float z, bool right)
+        {
+            var probe = Object.Instantiate(prefab);
             float back = float.MinValue;
-            foreach (var renderer in prop.GetComponentsInChildren<Renderer>())
+            foreach (var renderer in probe.GetComponentsInChildren<Renderer>())
             {
                 back = Mathf.Max(back, renderer.bounds.max.z);
             }
 
+            Object.DestroyImmediate(probe);
             float side = right ? 1f : -1f;
-            prop.transform.SetPositionAndRotation(
+            var spot = new GameObject(prefab.name + "Spot").transform;
+            spot.SetParent(parent, false);
+            spot.SetPositionAndRotation(
                 new Vector3(side * (Width * 0.5f - back), 0f, z),
                 Quaternion.Euler(0f, 90f * side, 0f)
             );
-            return prop.transform;
+            return spot;
+        }
+
+        // 맵 생성기처럼 바닥에 배터리 모델을 SpawnMarkers 아래에 두면 ItemSpawner가 줍기를 붙인다. 충전기도 표시 자리에 스폰된다.
+        private static void BuildReviveRoom(Transform markers)
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<RoomCatalog>(RoomCatalogPath);
+            foreach (var spot in _batterySpots)
+            {
+                var battery = Object.Instantiate(
+                    catalog.BatteryItem,
+                    new Vector3(spot.x, 0f, ReviveStart + spot.y),
+                    Quaternion.identity,
+                    markers
+                );
+                battery.name = ItemPickup.BatteryMarkerName;
+                battery.transform.localScale *= catalog.BatteryScale;
+                foreach (var body in battery.GetComponentsInChildren<Rigidbody>())
+                {
+                    body.isKinematic = true;
+                }
+            }
+
+            Marker(
+                DefibrillatorStationSpawner.SpawnMarkerName,
+                markers,
+                new Pose(
+                    new Vector3(Width * 0.5f - 0.5f, 1f, ReviveStart + 6f),
+                    Quaternion.identity
+                )
+            );
+        }
+
+        // 플레이어 외형만 남긴 쓰러진 동료. 기상 동작의 첫 자세로 누워 있다.
+        private static TutorialCorpse BuildCorpse(Vector3 position)
+        {
+            var body = Object.Instantiate(
+                AssetDatabase.LoadAssetAtPath<GameObject>(CorpseModelPath)
+            );
+            body.name = "TutorialCorpse";
+            body.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 180f, 0f));
+            StripBehaviours(body, component => component is Animator);
+            foreach (var child in body.GetComponentsInChildren<Transform>(true))
+            {
+                // 1인칭 화면에만 보이는 장화는 끈다.
+                if (child.name.StartsWith("FirstPersonBoot"))
+                {
+                    child.gameObject.SetActive(false);
+                }
+            }
+
+            var animator = body.GetComponentInChildren<Animator>();
+            // 기상 동작은 몸을 들어 올리는 높이가 루트 이동에 들어 있다. 끄면 일어선 뒤 하반신이 바닥에 묻힌다.
+            animator.applyRootMotion = true;
+            animator.runtimeAnimatorController = null;
+            // 기상 동작 첫 자세로 누운 몸을 덮는 범위. 머리가 로컬 +Z, 발이 -Z 쪽이다(플레이로 잰 값).
+            var collider = body.AddComponent<BoxCollider>();
+            collider.center = new Vector3(0f, 0.2f, -0.15f);
+            collider.size = new Vector3(1f, 0.4f, 1.9f);
+            var audio = body.AddComponent<AudioSource>();
+            audio.playOnAwake = false;
+            audio.spatialBlend = 1f;
+            audio.minDistance = 1.5f;
+            audio.maxDistance = 12f;
+
+            var corpse = body.AddComponent<TutorialCorpse>();
+            var settings = new SerializedObject(corpse);
+            settings.FindProperty("_animator").objectReferenceValue = animator;
+            settings.FindProperty("_standUp").objectReferenceValue = AssetDatabase
+                .LoadAllAssetsAtPath(StandUpPath)
+                .OfType<AnimationClip>()
+                .First(clip => !clip.name.StartsWith("__preview__"));
+            settings.FindProperty("_body").objectReferenceValue = collider;
+            settings.FindProperty("_sounds").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<PlayerHealthSettings>(HealthSettingsPath);
+            settings.FindProperty("_audio").objectReferenceValue = audio;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            return corpse;
         }
 
         // 외형(Transform·렌더러)과 keep이 고른 컴포넌트만 남기고 동작·네트워크·소리 컴포넌트를 지운다.
@@ -887,12 +1101,20 @@ namespace FactoryEscape.Tutorial.Editor
         }
 
         // 참가 버튼 아래에 튜토리얼 버튼을 넣고 설정·종료 버튼을 한 칸씩 내린다. 이미 있으면 그대로 둔다.
+        // 메뉴 외형 통합(S15P31E107-400) 뒤 버튼이 다른 부모 아래로 옮겨졌으므로 씬 전체에서 찾는다.
         private static void AddMenuButton()
         {
             var scene = EditorSceneManager.OpenScene(MenuPath, OpenSceneMode.Single);
             var menu = Object.FindFirstObjectByType<MainMenuController>();
             var parent = menu.transform;
-            if (parent.Find("TutorialButton") != null)
+            if (
+                Object
+                    .FindObjectsByType<Button>(
+                        FindObjectsInactive.Include,
+                        FindObjectsSortMode.None
+                    )
+                    .Any(button => button.name == "TutorialButton")
+            )
             {
                 return;
             }

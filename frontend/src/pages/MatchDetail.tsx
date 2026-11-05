@@ -6,9 +6,11 @@ import {
   formatDateTime,
   formatDuration,
   formatPlayerStats,
+  formatVersion,
   outcomeLabels,
   siteApi,
   stageResult,
+  titleLabel,
   type StageRecord,
 } from '../lib/site';
 
@@ -52,6 +54,12 @@ export function MatchDetail() {
                 <Fact label="총 플레이 시간" value={formatDuration(state.data.game.seconds)} />
                 <Fact label="인원" value={`${state.data.game.players}인`} />
                 <Fact label="진행 단계" value={`${state.data.game.stages}단계`} />
+                <Fact
+                  label="게임 버전"
+                  value={
+                    state.data.game.version === null ? '-' : formatVersion(state.data.game.version)
+                  }
+                />
               </dl>
             </section>
 
@@ -88,7 +96,7 @@ function StageSection({ stage }: { stage: StageRecord }) {
           {formatDuration(stage.seconds)}
           {stage.missionsTarget !== null &&
             ` · 수리 미션 ${stage.missionsCompleted ?? 0}/${stage.missionsTarget}`}
-          {stage.version !== null && ` · ${stage.version}`}
+          {stage.version !== null && ` · ${formatVersion(stage.version)}`}
         </span>
         <span className="text-fog ml-auto text-xs">
           탈출 {count('escaped')} · 사망 {count('dead')} · 낙오 {count('leftBehind')}
@@ -118,6 +126,18 @@ function StageSection({ stage }: { stage: StageRecord }) {
                 {formatPlayerStats(member.stats) && (
                   <p className="text-fog mt-1 truncate text-xs">
                     {formatPlayerStats(member.stats)}
+                  </p>
+                )}
+                {member.stats && member.stats.titles.length > 0 && (
+                  <p className="mt-1 flex flex-wrap gap-1">
+                    {member.stats.titles.map((kind) => (
+                      <span
+                        key={kind}
+                        className="border-ember/40 text-ember-light rounded border px-1.5 py-0.5 text-[10px]"
+                      >
+                        {titleLabel(kind)}
+                      </span>
+                    ))}
                   </p>
                 )}
               </td>

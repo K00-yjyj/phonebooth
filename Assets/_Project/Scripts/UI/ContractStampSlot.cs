@@ -29,35 +29,44 @@ namespace FactoryEscape.UI
         [SerializeField]
         private float _stampStartScale = 1.8f;
 
-        // 내 칸이 아직 비어 있을 때 깜빡여서 누르도록 유도하는 테두리.
+        // 이전 로컬 도장 테두리는 숨긴다.
         [SerializeField]
         private Image _highlight;
 
         [SerializeField]
-        private float _blinkSpeed = 1.5f;
-
-        [SerializeField]
         private Button _button;
 
+        [SerializeField]
+        private bool _dossierMotion;
+
         private bool _stamped;
+        private bool _local;
+        private float _unreadySince;
 
         public event Action Clicked;
 
         private void Awake()
         {
             _button.onClick.AddListener(() => Clicked?.Invoke());
+            foreach (string name in new[] { "LogoUnderline", "LogoUnderlineTrack" })
+            {
+                var line = _button.transform.Find("ButtonSurface/" + name);
+                if (line != null)
+                {
+                    line.gameObject.SetActive(false);
+                }
+            }
         }
 
         private void Update()
         {
-            if (!_highlight.gameObject.activeInHierarchy)
+            if (_dossierMotion && _local && !_stamped && _content.activeInHierarchy)
             {
-                return;
+                float pulse =
+                    .5f
+                    - .5f * Mathf.Cos((Time.unscaledTime - _unreadySince) * (2f * Mathf.PI / 1.8f));
+                _stampGroup.alpha = Mathf.Lerp(.14f, .62f, pulse);
             }
-
-            var color = _highlight.color;
-            color.a = Mathf.PingPong(Time.unscaledTime * _blinkSpeed, 1f);
-            _highlight.color = color;
         }
 
         // 내 칸만 누를 수 있다. 남의 칸은 눌러도 반응하지 않는다.
@@ -67,7 +76,21 @@ namespace FactoryEscape.UI
             _label.text = label;
             _label.fontStyle = isLocal ? FontStyles.Bold : FontStyles.Normal;
             _button.interactable = isLocal;
-            _highlight.gameObject.SetActive(isLocal && !stamped);
+            _highlight.gameObject.SetActive(false);
+            if (isLocal && !stamped && (!_local || _stamped))
+            {
+                _unreadySince = Time.unscaledTime;
+            }
+            _local = isLocal;
+            if (_dossierMotion)
+            {
+                _stamp.gameObject.SetActive(stamped || isLocal);
+                if (!stamped)
+                {
+                    _stampGroup.alpha = .18f;
+                    _stamp.color = Color.white;
+                }
+            }
             if (stamped == _stamped)
             {
                 return;
@@ -75,7 +98,8 @@ namespace FactoryEscape.UI
 
             _stamped = stamped;
             StopAllCoroutines();
-            _stamp.gameObject.SetActive(stamped);
+            _stamp.gameObject.SetActive(stamped || (_dossierMotion && isLocal));
+            _stamp.color = Color.white;
             _stamp.rectTransform.localScale = Vector3.one;
             if (stamped && isActiveAndEnabled)
             {
@@ -90,6 +114,7 @@ namespace FactoryEscape.UI
             _content.SetActive(false);
             _button.interactable = false;
             _stamped = false;
+            _local = false;
             _stamp.gameObject.SetActive(false);
             _stamp.rectTransform.localScale = Vector3.one;
         }
@@ -101,14 +126,16 @@ namespace FactoryEscape.UI
             for (var time = 0f; time < _stampDuration; time += Time.unscaledDeltaTime)
             {
                 var progress = time / _stampDuration;
-                rect.localScale =
-                    Vector3.one * Mathf.Lerp(_stampStartScale, 1f, progress * progress);
-                _stampGroup.alpha = progress;
+                float eased = _dossierMotion
+                    ? DossierUi.Ease(progress, .2f, .7f, .3f, 1)
+                    : progress * progress;
+                rect.localScale = Vector3.one * Mathf.Lerp(_stampStartScale, 1f, eased);
+                _stampGroup.alpha = _dossierMotion ? Mathf.Lerp(.3f, .92f, eased) : progress;
                 yield return null;
             }
 
             rect.localScale = Vector3.one;
-            _stampGroup.alpha = 1f;
+            _stampGroup.alpha = _dossierMotion ? .92f : 1f;
         }
     }
 }

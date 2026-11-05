@@ -53,6 +53,29 @@ class GameResultEndpointTests {
     }
 
     @Test
+    void rankingsCanBeSortedByColumn() throws Exception {
+        send("match-0001", "playerA", "봉민", true).andExpect(status().isCreated());
+        send("match-0002", "playerA", "봉민", true).andExpect(status().isCreated());
+        send("match-0001", "playerB", "윤지", false).andExpect(status().isCreated());
+        send("match-0002", "playerB", "윤지", true).andExpect(status().isCreated());
+        send("match-0003", "playerB", "윤지", false).andExpect(status().isCreated());
+
+        // 봉민 2탈출/2판(1위), 윤지 1탈출/3판(2위). 플레이 수 내림차순이면 윤지가 먼저지만 순위 숫자는 랭킹 기준 그대로다.
+        mockMvc.perform(get("/rankings").param("sort", "matches").param("order", "desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].nickname").value("윤지"))
+                .andExpect(jsonPath("$.items[0].rank").value(2))
+                .andExpect(jsonPath("$.items[1].nickname").value("봉민"));
+        mockMvc.perform(get("/rankings").param("sort", "escapeRate").param("order", "asc"))
+                .andExpect(jsonPath("$.items[0].nickname").value("윤지"));
+        mockMvc.perform(get("/rankings").param("sort", "rank").param("order", "desc"))
+                .andExpect(jsonPath("$.items[0].nickname").value("윤지"));
+        mockMvc.perform(get("/rankings").param("sort", "nickname"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/rankings").param("order", "up")).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void guestResultIsInMatchHistoryButNotRanked() throws Exception {
         sendRaw(KEY, body("match-0001", "guestpc1", "guest1234", true))
                 .andExpect(status().isCreated());
@@ -127,7 +150,9 @@ class GameResultEndpointTests {
     void playerStatsAreShownInMatchDetailAndProfile() throws Exception {
         String stats =
                 ",\"missionsDone\":2,\"hits\":1,\"survivalSeconds\":250,\"distance\":420,"
-                        + "\"callSeconds\":35}";
+                        + "\"callSeconds\":35,\"mimicked\":3,\"chased\":2,\"diedInCall\":true,"
+                        + "\"revived\":1,\"revives\":0,\"deaths\":1,"
+                        + "\"titles\":[\"WalkingSandbag\",\"Marathoner\"]}";
         String withStats = body("match-0007", "anypc", "봉민", false).replaceFirst("}$", stats);
         mockMvc.perform(
                         post("/game/results")
@@ -144,10 +169,17 @@ class GameResultEndpointTests {
                 .andExpect(jsonPath("$.stages[0].members[0].stats.hits").value(1))
                 .andExpect(jsonPath("$.stages[0].members[0].stats.survivalSeconds").value(250))
                 .andExpect(jsonPath("$.stages[0].members[0].stats.distance").value(420))
-                .andExpect(jsonPath("$.stages[0].members[0].stats.callSeconds").value(35));
+                .andExpect(jsonPath("$.stages[0].members[0].stats.callSeconds").value(35))
+                .andExpect(jsonPath("$.stages[0].members[0].stats.chased").value(2))
+                .andExpect(jsonPath("$.stages[0].members[0].stats.diedInCall").value(true))
+                .andExpect(jsonPath("$.stages[0].members[0].stats.revived").value(1))
+                .andExpect(
+                        jsonPath("$.stages[0].members[0].stats.titles[0]").value("WalkingSandbag"))
+                .andExpect(jsonPath("$.stages[0].members[0].stats.titles[1]").value("Marathoner"));
         mockMvc.perform(get("/matches/match-0008"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.stages[0].members[0].stats.missionsDone").doesNotExist());
+                .andExpect(jsonPath("$.stages[0].members[0].stats.missionsDone").doesNotExist())
+                .andExpect(jsonPath("$.stages[0].members[0].stats.titles").isEmpty());
 
         String playerId =
                 jdbc.queryForObject(
@@ -159,7 +191,21 @@ class GameResultEndpointTests {
                 .andExpect(jsonPath("$.totals.hits").value(1))
                 .andExpect(jsonPath("$.totals.longestSurvival").value(250))
                 .andExpect(jsonPath("$.totals.distance").value(420))
-                .andExpect(jsonPath("$.totals.callSeconds").value(35));
+                .andExpect(jsonPath("$.totals.callSeconds").value(35))
+                .andExpect(jsonPath("$.totals.chased").value(2))
+                .andExpect(jsonPath("$.totals.diedInCall").value(1))
+                .andExpect(jsonPath("$.totals.revived").value(1))
+                .andExpect(jsonPath("$.titles[0].kind").value("Marathoner"))
+                .andExpect(jsonPath("$.titles[0].count").value(1))
+                .andExpect(jsonPath("$.titles[1].kind").value("WalkingSandbag"));
+    }
+
+    @Test
+    void malformedTitlesAreRejected() throws Exception {
+        String bad =
+                body("match-0010", "playerC", "봉민", false)
+                        .replaceFirst("}$", ",\"titles\":[\"bad kind!\"]}");
+        sendRaw(KEY, bad).andExpect(status().isBadRequest());
     }
 
     @Test

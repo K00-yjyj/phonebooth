@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FactoryEscape.Escape;
 using FactoryEscape.Player;
 using FactoryEscape.UI;
 using Unity.Netcode;
@@ -66,6 +67,16 @@ namespace FactoryEscape.Telephone
 
         private void Update()
         {
+            if (EscapeResultScreen.IsShowing)
+            {
+                if (_focused)
+                {
+                    EndFocus();
+                }
+
+                return;
+            }
+
             bool holding = IsHeldByLocalPlayer();
             bool justOpened = holding && !_focused;
             if (justOpened)
@@ -228,7 +239,7 @@ namespace FactoryEscape.Telephone
 
             RestoreCamera();
 
-            if (_pause == null || !_pause.CapturesInput)
+            if (!EscapeResultScreen.IsShowing && (_pause == null || !_pause.CapturesInput))
             {
                 // 판이 끝나 내 캐릭터가 사라진 뒤 닫히면 로비·메뉴 버튼을 눌러야 하므로 잠그지 않는다.
                 bool inGame = _player != null && _player.IsSpawned;
@@ -336,6 +347,8 @@ namespace FactoryEscape.Telephone
                         State = booth.State,
                         RoomId = room.Id,
                         Mine = booth == _booth,
+                        Missed = booth.HasMissedCall,
+                        CalledMe = _booth.MissedFrom == booth,
                     }
                 );
                 _markerBooths.Add(booth);

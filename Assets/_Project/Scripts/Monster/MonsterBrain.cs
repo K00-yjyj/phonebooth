@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using FactoryEscape.Audio;
 using FactoryEscape.Escape;
+using FactoryEscape.Missions;
 using FactoryEscape.Telephone;
 using Unity.Netcode;
 using UnityEngine;
@@ -151,16 +152,24 @@ namespace FactoryEscape.Monster
         // 목소리를 흉내 내는 중. 봇·플레이어 쪽에서 동료 단서로 착각하는 데 쓴다.
         public bool IsMimicking => Time.time < _mimicUntil;
 
+        // 이번 판의 단계. 설정의 단계별 강화가 단계마다 붙는다(5단계가 기획서 기준). 서버가 MissionDirector에서 읽고, 학습 씬은 SetStage로 준다.
+        private int _stage;
+
         public float ChaseStamina => _chaseStamina;
         public bool IsChaseTired => _chaseTired;
         public float AppearedTime => _appearedTime;
+        public int Stage => _stage;
         public MonsterSettings Settings => _settings;
+
+        public void SetStage(int stage)
+        {
+            _stage = Mathf.Max(stage, 1);
+        }
 
         private void Awake()
         {
             _agent = GetComponent<NavMeshAgent>();
             _renderers = GetComponentsInChildren<Renderer>();
-            _chaseStamina = _settings.ChaseStamina;
         }
 
         private void Start()
@@ -173,6 +182,17 @@ namespace FactoryEscape.Monster
                 return;
             }
 
+            if (_stage == 0)
+            {
+                _stage = MissionDirector.Instance != null ? MissionDirector.Instance.Difficulty : 1;
+            }
+
+            _chaseStamina = _settings.ChaseStaminaAt(_stage);
+            Debug.Log(
+                $"[MonsterBrain] 단계 {_stage}: 추격 체력 {_chaseStamina:F0}, 시야 {_settings.ViewDistanceAt(_stage):F0} m, "
+                    + $"시야 끝 알아채기 {_settings.NoticeTimeFarAt(_stage):F1}초, 수색 {_settings.SearchDurationAt(_stage):F0}초, "
+                    + $"탈출구 순찰 {_settings.ExitPatrolChanceAt(_stage):F2}, 흉내 {_settings.MimicChanceAt(_stage):F2}"
+            );
             _appearedTime = Time.time;
             _roomChooser = UsesLearnedRoomChoice ? GetComponent<IPatrolRoomChooser>() : null;
             EnterPatrol();
@@ -495,7 +515,11 @@ namespace FactoryEscape.Monster
                 _exit = FindAnyObjectByType<ElevatorEntrySequence>();
             }
 
-            if (_exit == null || !_exit.CanDepart || Random.value >= _settings.ExitPatrolChance)
+            if (
+                _exit == null
+                || !_exit.CanDepart
+                || Random.value >= _settings.ExitPatrolChanceAt(_stage)
+            )
             {
                 return false;
             }
@@ -651,7 +675,7 @@ namespace FactoryEscape.Monster
             }
 
             _chaseStamina = Mathf.Min(
-                _settings.ChaseStamina,
+                _settings.ChaseStaminaAt(_stage),
                 _chaseStamina + _settings.ChaseStaminaRecoveryPerSecond * Time.deltaTime
             );
             if (_chaseTired && _chaseStamina >= _settings.ChaseStaminaToResume)
@@ -909,7 +933,7 @@ namespace FactoryEscape.Monster
             }
             else
             {
-                _sweepTimeLeft = _settings.SearchDuration;
+                _sweepTimeLeft = _settings.SearchDurationAt(_stage);
                 _ventTravel = VentTravel.None;
                 _agent.SetDestination(_focus);
             }

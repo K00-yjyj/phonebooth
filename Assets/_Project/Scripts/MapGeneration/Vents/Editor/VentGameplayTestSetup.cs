@@ -14,7 +14,10 @@ namespace FactoryEscape.MapGeneration.Vents.Editor
     // 따로 두면 공용 씬과 완전히 분리된다.
     internal static class VentGameplayTestSetup
     {
-        private const string CatalogPath = "Assets/_Project/Data/Rooms/RoomCatalog.asset";
+        // 실제 Gameplay 씬과 같이 두 테마를 시드로 고른다. 기본은 Horror, Office 는 테마 목록에만 넣는다.
+        private const string CatalogPath = "Assets/_Project/Data/Rooms/RoomCatalog_Horror.asset";
+        private const string OfficeCatalogPath =
+            "Assets/_Project/Data/Rooms/RoomCatalog_Office.asset";
         private const string VentPrefabPath =
             "Assets/_Project/Prefabs/Environment/Vents/VentModule.prefab";
         private const string ScenePath = "Assets/_Project/Scenes/Sandbox/VentGameplayTest.unity";
@@ -24,6 +27,7 @@ namespace FactoryEscape.MapGeneration.Vents.Editor
         private static readonly string[] _protectedPaths =
         {
             CatalogPath,
+            OfficeCatalogPath,
             VentPrefabPath,
             "Assets/_Project/Scripts/MapGeneration/TempMapGenerator.cs",
             "Assets/_Project/Scripts/Networking/MapSeedSync.cs",
@@ -177,6 +181,27 @@ namespace FactoryEscape.MapGeneration.Vents.Editor
             {
                 return false;
             }
+
+            var officeCatalog = AssetDatabase.LoadAssetAtPath<RoomCatalog>(OfficeCatalogPath);
+            if (officeCatalog == null)
+            {
+                Debug.LogError(
+                    $"[VentGameplayTest] RoomCatalog 을 읽지 못했습니다: {OfficeCatalogPath}"
+                );
+                return false;
+            }
+
+            SerializedProperty choices = serializedGenerator.FindProperty("_catalogChoices");
+            choices.arraySize = 2;
+            RoomCatalog[] themes = { catalog, officeCatalog };
+            for (int index = 0; index < themes.Length; index++)
+            {
+                SerializedProperty choice = choices.GetArrayElementAtIndex(index);
+                choice.FindPropertyRelative("Catalog").objectReferenceValue = themes[index];
+                choice.FindPropertyRelative("Weight").floatValue = 1f;
+            }
+
+            serializedGenerator.ApplyModifiedPropertiesWithoutUndo();
 
             var placerObject = new GameObject("VentGameplayPlacer");
             var placer = placerObject.AddComponent<VentGameplayPlacer>();
