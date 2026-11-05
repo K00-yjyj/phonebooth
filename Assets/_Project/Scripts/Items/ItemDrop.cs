@@ -89,19 +89,21 @@ namespace FactoryEscape.Items
                 return;
             }
 
-            var generator = kind == ItemKind.GeneratorPart ? FindGenerator() : null;
-            if (
-                (kind == ItemKind.GeneratorPart && generator == null)
-                || !Inventories.Instance.TryTake(OwnerClientId, slot, out _)
-            )
+            if (!Inventories.Instance.TryTake(OwnerClientId, slot, out _))
             {
                 return;
             }
 
             Vector3 floor = FindFloor(player);
-            if (generator != null)
+            if (kind == ItemKind.GeneratorPart)
             {
-                generator.DropPart(floor, player.position + Vector3.up * HandHeight);
+                // 지난 판에서 들고 온 부품은 이번 판에 발전기가 없으면 쓸 데가 없으니 칸만 비운다.
+                var generator = FindGenerator();
+                if (generator != null)
+                {
+                    generator.DropPart(floor, player.position + Vector3.up * HandHeight);
+                }
+
                 return;
             }
 
@@ -137,11 +139,12 @@ namespace FactoryEscape.Items
                 : blocked.position;
         }
 
+        // 수리를 끝낸 발전기도 찾는다. 완료 뒤 남은 여유분 부품도 바닥에 다시 놓을 수 있어야 한다.
         private static GeneratorMission FindGenerator()
         {
             foreach (var mission in Mission.All)
             {
-                if (mission is GeneratorMission generator && !generator.IsCompleted)
+                if (mission is GeneratorMission generator)
                 {
                     return generator;
                 }
