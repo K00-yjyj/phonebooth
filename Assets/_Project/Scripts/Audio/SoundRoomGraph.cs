@@ -183,18 +183,33 @@ namespace FactoryEscape.Audio
             return direct;
         }
 
+        // 경계 여유 때문에 벽 근처에서는 이웃 방 상자에도 들어간다. 먼저 찾은 방을 쓰면 같은 방 두 사람이
+        // 서로 다른 방(벽 너머)으로 잡혀 먹먹해지므로, 가장자리에서 가장 깊이 들어간 방을 고른다.
         private int RoomAt(Vector3 position)
         {
             position.y += FootLift;
+            int best = -1;
+            float bestDepth = float.MinValue;
             for (int i = 0; i < _rooms.Count; i++)
             {
-                if (_rooms[i].Contains(position))
+                var room = _rooms[i];
+                if (!room.Contains(position))
                 {
-                    return i;
+                    continue;
+                }
+
+                float depth = Mathf.Min(
+                    Mathf.Min(position.x - room.min.x, room.max.x - position.x),
+                    Mathf.Min(position.z - room.min.z, room.max.z - position.z)
+                );
+                if (depth > bestDepth)
+                {
+                    bestDepth = depth;
+                    best = i;
                 }
             }
 
-            return -1;
+            return best;
         }
 
         // 통로를 노드로 본 다익스트라. 닫힌 문은 ClosedDoorPenalty만큼 더한다. 방·통로 수가 수십 개라 매번 계산해도 가볍다.

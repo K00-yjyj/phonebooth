@@ -51,6 +51,10 @@ namespace FactoryEscape.Voice
         // 열린 문으로 돌아가는 길이 더 크게 들리면 그쪽을 고르므로 문이 열려 있으면 줄지 않는다.
         private const float MuffledVolume = 0.3f;
 
+        // 바닥을 뚫고 오는 말소리는 층마다 이만큼(-20 dB) 더 줄인다. 바닥 직선은 수평 거리만 재서
+        // 바로 위아래 층이 같은 방 수준으로 크게 들렸다. 계단 등 통로로 오는 길은 줄이지 않는다.
+        private const float ThroughFloorVolume = 0.1f;
+
         private ulong _speakerId;
         private MonsterSettings _monsterSettings;
         private AudioSource _source;
@@ -110,10 +114,10 @@ namespace FactoryEscape.Voice
             int floorGap = Mathf.Abs(
                 monsterSettings.FloorOf(speaker) - monsterSettings.FloorOf(listener)
             );
-            var path = TracePath(speaker, listener, floorGap);
+            var path = TracePath(speaker, listener, floorGap, out float volume);
             apparentMouth = path.ApparentPosition + Vector3.up * MouthHeight;
             muffled = path.Muffled;
-            return PathVolume(path);
+            return volume;
         }
 
         private void LateUpdate()
@@ -212,31 +216,40 @@ namespace FactoryEscape.Voice
         private static SoundRoomGraph.SoundPath TracePath(
             Vector3 speaker,
             Vector3 listener,
-            int floorGap
+            int floorGap,
+            out float volume
         )
         {
             var graph = SoundRoomGraph.Current;
-            if (graph != null)
+            if (graph == null)
             {
-                var direct = graph.Trace(
-                    speaker,
-                    listener,
-                    floorGap,
-                    OtherFloorFactor,
-                    out var route
-                );
-                return route.HasValue && PathVolume(route.Value) > PathVolume(direct)
-                    ? route.Value
-                    : direct;
+                var straight = new SoundRoomGraph.SoundPath
+                {
+                    EffectiveDistance =
+                        Vector3.Distance(speaker, listener) / Mathf.Pow(OtherFloorFactor, floorGap),
+                    Muffled = floorGap > 0,
+                    ApparentPosition = speaker,
+                };
+                volume = DirectVolume(straight, floorGap);
+                return straight;
             }
 
-            return new SoundRoomGraph.SoundPath
+            var direct = graph.Trace(speaker, listener, floorGap, OtherFloorFactor, out var route);
+            volume = DirectVolume(direct, floorGap);
+            if (route.HasValue && PathVolume(route.Value) > volume)
             {
-                EffectiveDistance =
-                    Vector3.Distance(speaker, listener) / Mathf.Pow(OtherFloorFactor, floorGap),
-                Muffled = floorGap > 0,
-                ApparentPosition = speaker,
-            };
+                volume = PathVolume(route.Value);
+                return route.Value;
+            }
+
+            return direct;
+        }
+
+        // 층이 다른데 먹먹하지 않은 직선은 여러 층에 걸친 한 방(계단실 등)이라 바닥을 뚫지 않는다.
+        private static float DirectVolume(SoundRoomGraph.SoundPath direct, int floorGap)
+        {
+            int floorsThrough = direct.Muffled ? floorGap : 0;
+            return PathVolume(direct) * Mathf.Pow(ThroughFloorVolume, floorsThrough);
         }
 
         // 전화와 먹먹함은 같은 저역 통과 필터를 다른 값으로 쓴다.
