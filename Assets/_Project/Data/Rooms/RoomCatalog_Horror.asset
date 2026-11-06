@@ -78,6 +78,8 @@ MonoBehaviour:
     MinLoops: 1
     MaxLoops: 2
     TelephonesPerFloor: 3
+    Ring: 0
+    MinStage: 1
   - Name: LargeSquare
     Weight: 1
     Width: 16
@@ -87,6 +89,8 @@ MonoBehaviour:
     MinLoops: 1
     MaxLoops: 2
     TelephonesPerFloor: 3
+    Ring: 0
+    MinStage: 1
   - Name: Long
     Weight: 1
     Width: 22
@@ -96,6 +100,19 @@ MonoBehaviour:
     MinLoops: 1
     MaxLoops: 2
     TelephonesPerFloor: 3
+    Ring: 0
+    MinStage: 1
+  - Name: Ring
+    Weight: 1
+    Width: 22
+    Depth: 10
+    MinRooms: 10
+    MaxRooms: 14
+    MinLoops: 1
+    MaxLoops: 2
+    TelephonesPerFloor: 3
+    Ring: 1
+    MinStage: 8
   _roomRules:
   - Room: {fileID: 6801270262361958814, guid: da40e3b073cf7f94a80e25874a5b33c1, type: 3}
     Weight: 1
@@ -126,6 +143,7 @@ MonoBehaviour:
     MinPerMap: 1
     MaxPerMap: 1
   _minMissionSpots: 13
+  _lightIntensityScale: 0.9
   _closedDoorWall: {fileID: 8042440897023739962, guid: 76027e48b8ca6ff41873fbb7eb917e27, type: 3}
   _plainWall: {fileID: 3605698273465608939, guid: e033fbe75907c534aa81dbc8abb51eb9, type: 3}
   _markerMaterial: {fileID: 2100000, guid: 1e8f0df0a94a96b43be21e27786f2b68, type: 2}

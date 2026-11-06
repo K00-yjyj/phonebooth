@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using FactoryEscape.Voice;
 using Unity.Netcode;
@@ -19,15 +20,50 @@ namespace FactoryEscape.Networking
         public const string MenuSceneName = "opening";
         public const string GameSceneName = "Gameplay";
 
+        // 공개 방 목록을 나누는 채널. 지금은 채널 1 하나만 쓴다.
+        public const string Channel = "1";
+        private const string ChannelPropertyKey = "channel";
+        private const int RoomListCount = 20;
+
+        // 방 이름은 1~32자(세션 이름 한도 64자 안), 비밀번호는 UGS Lobby 규칙대로 8~64자다. 빈 비밀번호는 공개 방이다.
+        public const int RoomNameMaxLength = 32;
+        public const int PasswordMinLength = 8;
+        public const int PasswordMaxLength = 64;
+
         // 다른 플레이어에게 알려 줄 참가 코드. 방에 들어가기 전에는 null이다.
         public static string JoinCode { get; private set; }
 
         private static ISession _session;
 
-        public static async Task StartHost()
+        public static bool IsValidRoomName(string roomName)
+        {
+            var value = roomName?.Trim() ?? "";
+            return value.Length >= 1 && value.Length <= RoomNameMaxLength;
+        }
+
+        public static bool IsValidPassword(string password)
+        {
+            return string.IsNullOrEmpty(password)
+                || (password.Length >= PasswordMinLength && password.Length <= PasswordMaxLength);
+        }
+
+        // 방 이름·비밀번호는 호출 전에 위 검사를 통과해야 한다. 비밀번호가 비어 있으면 누구나 들어올 수 있다.
+        public static async Task StartHost(string roomName, string password)
         {
             await SignInAsync();
-            var options = new SessionOptions { MaxPlayers = MaxPlayers }.WithRelayNetwork();
+            // 공개 방으로 만들어 채널 목록에 나오게 한다. 참가 코드는 그대로 발급된다.
+            var options = new SessionOptions
+            {
+                MaxPlayers = MaxPlayers,
+                Name = roomName.Trim(),
+                IsPrivate = false,
+                Password = string.IsNullOrEmpty(password) ? null : password,
+            }.WithRelayNetwork();
+            options.SessionProperties[ChannelPropertyKey] = new SessionProperty(
+                Channel,
+                VisibilityPropertyOptions.Public,
+                PropertyIndex.String1
+            );
             var session = await MultiplayerService.Instance.CreateSessionAsync(options);
             _session = session;
             JoinCode = session.Code;
@@ -37,14 +73,76 @@ namespace FactoryEscape.Networking
             NetworkManager.Singleton.SceneManager.LoadScene(LobbySceneName, LoadSceneMode.Single);
         }
 
-        public static async Task JoinGame(string joinCode)
+        // 채널의 공개 방 가운데 빈자리가 있고 게임 중이 아닌 방을 최근 생성 순으로 돌려준다.
+        public static async Task<IList<ISessionInfo>> QueryRooms()
         {
             await SignInAsync();
-            var session = await MultiplayerService.Instance.JoinSessionByCodeAsync(joinCode);
+            var options = new QuerySessionsOptions
+            {
+                Count = RoomListCount,
+                FilterOptions =
+                {
+                    new FilterOption(FilterField.StringIndex1, Channel, FilterOperation.Equal),
+                    new FilterOption(FilterField.AvailableSlots, "0", FilterOperation.Greater),
+                    new FilterOption(FilterField.IsLocked, "false", FilterOperation.Equal),
+                },
+                SortOptions = { new SortOption(SortOrder.Descending, SortField.CreationTime) },
+            };
+            var results = await MultiplayerService.Instance.QuerySessionsAsync(options);
+            return results.Sessions;
+        }
+
+        public static Task JoinGame(string joinCode)
+        {
+            return Join(() => MultiplayerService.Instance.JoinSessionByCodeAsync(joinCode));
+        }
+
+        // 비밀번호 방이면 password를 넘긴다. 틀리면 참가 예외가 난다.
+        public static Task JoinRoom(string sessionId, string password)
+        {
+            var options = new JoinSessionOptions
+            {
+                Password = string.IsNullOrEmpty(password) ? null : password,
+            };
+            return Join(() => MultiplayerService.Instance.JoinSessionByIdAsync(sessionId, options));
+        }
+
+        private static async Task Join(Func<Task<ISession>> join)
+        {
+            await SignInAsync();
+            var session = await join();
             _session = session;
             JoinCode = session.Code;
             // 잘못된 코드로 실패한 시도마다 구독이 쌓이지 않도록 참가 성공 후에 구독한다.
             NetworkManager.Singleton.OnClientDisconnectCallback += ReturnToMenuOnDisconnect;
+        }
+
+        // 게임 중에는 방을 잠가 목록·참가 코드로 새 참가자가 들어오지 못하게 한다. 로비로 돌아오면 다시 연다.
+        // 방장(서버)만 바꿀 수 있고, 세션 없이 여는 튜토리얼·로컬 테스트에서는 아무 일도 하지 않는다.
+        public static async void SetLocked(bool locked)
+        {
+            var session = _session;
+            if (session == null || !session.IsHost)
+            {
+                return;
+            }
+
+            var host = session.AsHost();
+            if (host.IsLocked == locked)
+            {
+                return;
+            }
+
+            host.IsLocked = locked;
+            try
+            {
+                await host.SavePropertiesAsync();
+            }
+            catch (Exception exception)
+            {
+                // 잠금 실패는 게임 진행을 막지 않는다. 난입 가능성만 남으므로 로그로 알린다.
+                Debug.LogException(exception);
+            }
         }
 
         // 방에서 나가 시작화면으로 돌아간다. 방장이 나가면 다른 참가자도 연결이 끊긴다.

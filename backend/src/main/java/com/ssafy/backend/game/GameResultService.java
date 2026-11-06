@@ -152,7 +152,16 @@ public class GameResultService {
         int escapes = request.escaped() ? 1 : 0;
 
         // 단계(difficulty)를 플레이했다면 그 단계에 도달한 것이다. 랭킹은 최고 도달 단계가 우선이다.
+        // 1.0.9 이전 게임은 단계를 3으로 잘라 보내므로 같은 게임의 몇 번째 판인지와 비교해 큰 쪽을 쓴다(MatchStages).
         int stage = request.difficulty() != null ? request.difficulty() : 0;
+        if (request.runId() != null && request.difficulty() != null) {
+            Integer rounds =
+                    jdbc.queryForObject(
+                            "SELECT COUNT(DISTINCT match_id) FROM game_results WHERE run_id = ?",
+                            Integer.class,
+                            request.runId());
+            stage = Math.max(stage, rounds != null ? rounds : 0);
+        }
         int updated =
                 jdbc.update(
                         "UPDATE player_stats SET nickname = ?, matches = matches + 1,"

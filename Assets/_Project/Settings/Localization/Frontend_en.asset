@@ -60,7 +60,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 804982790
-    m_Localized: Brightness calibration and frame rate.
+    m_Localized: Display mode, resolution, brightness and frame rate limit.
     m_Metadata:
       m_Items: []
   - m_Id: 804982791
@@ -1568,6 +1568,282 @@ MonoBehaviour:
     m_Localized: 'CHECK MISSED CALL
 
       AUTO REGISTER / SYNC MAP'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289178255360
+    m_Localized: Display mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719296
+    m_Localized: Borderless window
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719297
+    m_Localized: Fullscreen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719298
+    m_Localized: Windowed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719299
+    m_Localized: Resolution
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719300
+    m_Localized: Monitor default
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542281129984
+    m_Localized: SIGN IN
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456576
+    m_Localized: EMAIL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456577
+    m_Localized: PASSWORD
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456578
+    m_Localized: SIGN IN
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456579
+    m_Localized: PLAY AS GUEST
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456580
+    m_Localized: NO ACCOUNT? SIGN UP ON THE SITE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456581
+    m_Localized: CHECKING...
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456582
+    m_Localized: WRONG EMAIL OR PASSWORD.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456583
+    m_Localized: COULD NOT REACH THE SERVER.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456584
+    m_Localized: NO RESPONSE FROM THE SERVER. TRY AGAIN LATER.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456585
+    m_Localized: SIGN IN
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456586
+    m_Localized: SIGN OUT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7140542482456587
+    m_Localized: GUEST
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719301
+    m_Localized: START WORK
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719302
+    m_Localized: JOIN BY CODE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719303
+    m_Localized: NO OPEN ROOMS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719304
+    m_Localized: REFRESH
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719305
+    m_Localized: JOIN
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719306
+    m_Localized: FAILED TO JOIN
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719307
+    m_Localized: CLOSE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719308
+    m_Localized: ROOM NAME
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719309
+    m_Localized: PASSWORD (OPTIONAL, 8+ CHARS)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719310
+    m_Localized: COULD NOT CREATE ROOM. NAME 1-32 CHARS, PASSWORD 8+ CHARS.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719311
+    m_Localized: ENTER PASSWORD
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719312
+    m_Localized: PASSWORD
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719313
+    m_Localized: WRONG PASSWORD OR FAILED TO JOIN
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6842289425719314
+    m_Localized: LOCKED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7144543476191234
+    m_Localized: false
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7144543476191235
+    m_Localized: OFFLINE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7144543476191236
+    m_Localized: CONNECTING
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7144543476191237
+    m_Localized: HOST
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7144543476191238
+    m_Localized: CLIENT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7153042302111744
+    m_Localized: PERFORMANCE & NETWORK
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7153042415357952
+    m_Localized: Performance display
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7153042415357953
+    m_Localized: BASIC
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7153042415357954
+    m_Localized: DETAILED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997729456128
+    m_Localized: STATISTICS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147904
+    m_Localized: 'Choose the performance and network information
+
+      shown at
+      the top of the screen.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147905
+    m_Localized: CUSTOM
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147906
+    m_Localized: true
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147907
+    m_Localized: Display preset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147908
+    m_Localized: BASIC
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147909
+    m_Localized: DETAILS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147910
+    m_Localized: FPS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147911
+    m_Localized: Ping
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147912
+    m_Localized: Packet loss
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147913
+    m_Localized: Frame time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147914
+    m_Localized: Jitter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147915
+    m_Localized: Connection status
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147916
+    m_Localized: Data rate (RX / TX)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147917
+    m_Localized: Packets per second
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147918
+    m_Localized: Total packets
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7164997809147919
+    m_Localized: "BASIC: FPS / ping / packet loss \xB7 Item changes select CUSTOM
+      \xB7 Unavailable: --"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7170041140940800
+    m_Localized: LOSS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7170041178689536
+    m_Localized: FRAME
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7170041178689537
+    m_Localized: JITTER
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7170041178689538
+    m_Localized: TOTAL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7170041178689539
+    m_Localized: RX/TX
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7170041178689540
+    m_Localized: "HOST \xB7 {0} players"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7208997765189632
+    m_Localized: You
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7208997865852928
+    m_Localized: '{0} joined the lobby.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7208997865852929
+    m_Localized: '{0} left the lobby.'
     m_Metadata:
       m_Items: []
   references:

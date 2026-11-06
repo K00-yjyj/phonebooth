@@ -77,6 +77,26 @@ class PlayerEndpointTests {
     }
 
     @Test
+    void bestStageCountsRoundsOfClampedLegacyGames() throws Exception {
+        // 1.0.9 이전 게임은 4판째도 단계를 3으로 보냈다. 최고 단계·단계별 통계·최근 게임이 모두 4판째를 4단계로 본다.
+        send("legacy-0001", "run-00000002", 1, "playerA", "봉민", "escaped", 300);
+        send("legacy-0002", "run-00000002", 2, "playerA", "봉민", "escaped", 300);
+        send("legacy-0003", "run-00000002", 3, "playerA", "봉민", "escaped", 300);
+        send("legacy-0004", "run-00000002", 3, "playerA", "봉민", "dead", 300);
+
+        mockMvc.perform(get("/players/" + idOf("봉민")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bestStage").value(4))
+                .andExpect(jsonPath("$.stages", hasSize(4)))
+                .andExpect(jsonPath("$.stages[3].stage").value(4))
+                .andExpect(jsonPath("$.stages[3].plays").value(1))
+                .andExpect(jsonPath("$.recentGames[0].stage").value(4))
+                .andExpect(jsonPath("$.recentGames[0].game.stage").value(4));
+
+        mockMvc.perform(get("/rankings")).andExpect(jsonPath("$.items[0].bestStage").value(4));
+    }
+
+    @Test
     void unknownPlayerIsNotFound() throws Exception {
         mockMvc.perform(get("/players/nobody")).andExpect(status().isNotFound());
     }

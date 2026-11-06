@@ -46,6 +46,33 @@ namespace FactoryEscape.MapGeneration.Vents
             bool requireNavAccess = true
         )
         {
+            return TryPlaceVents(
+                mapRoot,
+                ventPrefab,
+                seed,
+                ventsPerFloor,
+                floorHeight,
+                requireNavAccess,
+                null,
+                out report,
+                out _
+            );
+        }
+
+        // picks 가 있으면 서버가 고른 목록대로만 놓는다. placed 는 실제로 놓은 목록이라 서버가 클라이언트에 보낸다.
+        public static bool TryPlaceVents(
+            Transform mapRoot,
+            GameObject ventPrefab,
+            int seed,
+            int ventsPerFloor,
+            float floorHeight,
+            bool requireNavAccess,
+            IReadOnlyList<VentPick> picks,
+            out string report,
+            out List<VentPick> placed
+        )
+        {
+            placed = new List<VentPick>();
             if (mapRoot == null || ventPrefab == null)
             {
                 report = "맵 루트와 환풍구 Prefab이 모두 필요합니다.";
@@ -99,7 +126,9 @@ namespace FactoryEscape.MapGeneration.Vents
                 false,
                 requireNavAccess
             );
-            return generator.TryGenerate(seed, out report);
+            bool generated = generator.TryGenerate(seed, picks, out report);
+            placed.AddRange(generator.LastPicks);
+            return generated;
         }
 
         private static Scan CreateCandidates(

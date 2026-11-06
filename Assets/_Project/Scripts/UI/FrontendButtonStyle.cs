@@ -7,6 +7,11 @@ namespace FactoryEscape.UI
     {
         public static void Apply(UnityEngine.UI.Button button)
         {
+            Apply(button, new Color(174f / 255f, 45f / 255f, 39f / 255f));
+        }
+
+        public static void Apply(UnityEngine.UI.Button button, Color accent)
+        {
             foreach (
                 string name in new[]
                 {
@@ -48,8 +53,8 @@ namespace FactoryEscape.UI
                     decoration.gameObject.SetActive(false);
                 }
             }
-            var track = Line(surface, "LogoUnderlineTrack", 2, .24f);
-            var underline = Line(surface, "LogoUnderline", 4, 0);
+            var track = Line(surface, "LogoUnderlineTrack", 2, .24f, accent);
+            var underline = Line(surface, "LogoUnderline", 4, 0, accent);
             track.transform.SetAsFirstSibling();
             underline.transform.SetSiblingIndex(1);
             var label = button.GetComponentInChildren<TMP_Text>(true);
@@ -82,7 +87,8 @@ namespace FactoryEscape.UI
             Transform parent,
             string name,
             float height,
-            float alpha
+            float alpha,
+            Color accent
         )
         {
             var rect = parent.Find(name) as RectTransform;
@@ -102,7 +108,7 @@ namespace FactoryEscape.UI
             }
             image.sprite = null;
             image.type = UnityEngine.UI.Image.Type.Simple;
-            image.color = new Color(174f / 255f, 45f / 255f, 39f / 255f, alpha);
+            image.color = new Color(accent.r, accent.g, accent.b, alpha);
             image.raycastTarget = false;
             return image;
         }

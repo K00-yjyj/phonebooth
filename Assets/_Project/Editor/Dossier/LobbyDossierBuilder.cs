@@ -399,6 +399,7 @@ namespace FactoryEscape.Editor
                 pageRoots[i].SetActive(false);
             }
             previous.gameObject.SetActive(false);
+            LobbyChatBuilder.Configure(view, roster);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
@@ -507,7 +508,7 @@ namespace FactoryEscape.Editor
                 bare ? _ink : DossierUi.Pale,
                 true
             );
-            FrontendButtonStyle.Apply(button);
+            FrontendButtonStyle.Apply(button, DossierUi.Red);
             return button;
         }
 
@@ -536,7 +537,7 @@ namespace FactoryEscape.Editor
             highlight.color = _red;
             highlight.raycastTarget = false;
             highlight.gameObject.SetActive(false);
-            FrontendButtonStyle.Apply(button);
+            FrontendButtonStyle.Apply(button, DossierUi.Red);
             button.transform.Find("ButtonSurface/LogoUnderline").gameObject.SetActive(false);
             button.transform.Find("ButtonSurface/LogoUnderlineTrack").gameObject.SetActive(false);
             var slot = root.gameObject.AddComponent<ContractStampSlot>();
@@ -731,6 +732,9 @@ namespace FactoryEscape.Editor
                 material = new Material(Shader.Find("UI/DossierIndexTabs"));
                 AssetDatabase.CreateAsset(material, Out + "IndexTabs.mat");
             }
+            material.SetTexture("_IncidentPaper", Texture("paper-incident.png"));
+            material.SetColor("_RedColor", DossierUi.Red);
+            EditorUtility.SetDirty(material);
             return material;
         }
 

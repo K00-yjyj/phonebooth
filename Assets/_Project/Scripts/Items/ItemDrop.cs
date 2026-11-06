@@ -53,6 +53,29 @@ namespace FactoryEscape.Items
             DropRpc(HotbarView.SelectedSlot);
         }
 
+        // 사망한 순간 서버에서 비운다. 발전기 부품은 미션의 기존 사망·접속 종료 드롭이 처리한다.
+        internal void DropOnDeath()
+        {
+            var inventories = Inventories.Instance;
+            if (!IsSpawned || !IsServer || inventories == null || !inventories.IsSpawned)
+            {
+                return;
+            }
+
+            Vector3 floor = FindFloor(NetworkObject.transform);
+            for (int slot = 0; slot < Inventories.SlotCount; slot++)
+            {
+                if (
+                    inventories.TryGetSlot(OwnerClientId, slot, out var kind)
+                    && kind != ItemKind.GeneratorPart
+                    && inventories.TryTake(OwnerClientId, slot, out _)
+                )
+                {
+                    SpawnPickup(kind, floor);
+                }
+            }
+        }
+
         [Rpc(SendTo.Server, RequireOwnership = true)]
         private void DropRpc(int slot)
         {
@@ -66,22 +89,29 @@ namespace FactoryEscape.Items
                 return;
             }
 
-            var generator = kind == ItemKind.GeneratorPart ? FindGenerator() : null;
-            if (
-                (kind == ItemKind.GeneratorPart && generator == null)
-                || !Inventories.Instance.TryTake(OwnerClientId, slot, out _)
-            )
+            if (!Inventories.Instance.TryTake(OwnerClientId, slot, out _))
             {
                 return;
             }
 
             Vector3 floor = FindFloor(player);
-            if (generator != null)
+            if (kind == ItemKind.GeneratorPart)
             {
-                generator.DropPart(floor, player.position + Vector3.up * HandHeight);
+                // 지난 판에서 들고 온 부품은 이번 판에 발전기가 없으면 쓸 데가 없으니 칸만 비운다.
+                var generator = FindGenerator();
+                if (generator != null)
+                {
+                    generator.DropPart(floor, player.position + Vector3.up * HandHeight);
+                }
+
                 return;
             }
 
+            SpawnPickup(kind, floor);
+        }
+
+        private void SpawnPickup(ItemKind kind, Vector3 floor)
+        {
             var pickup = Instantiate(_pickupPrefab, floor, Quaternion.identity);
             pickup.SetDropped(kind);
             pickup.NetworkObject.Spawn(destroyWithScene: true);
@@ -109,11 +139,12 @@ namespace FactoryEscape.Items
                 : blocked.position;
         }
 
+        // 수리를 끝낸 발전기도 찾는다. 완료 뒤 남은 여유분 부품도 바닥에 다시 놓을 수 있어야 한다.
         private static GeneratorMission FindGenerator()
         {
             foreach (var mission in Mission.All)
             {
-                if (mission is GeneratorMission generator && !generator.IsCompleted)
+                if (mission is GeneratorMission generator)
                 {
                     return generator;
                 }

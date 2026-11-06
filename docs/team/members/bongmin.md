@@ -10,6 +10,7 @@
 - 괴물 AI: `Assets/_Project/Scripts/Monster/`, `Data/Monster/`, `Scenes/Sandbox/MonsterSandbox`, `Prefabs/Monsters/Monster.prefab`, `Art/Animations/Monster/`
 - 소음 이벤트: `Assets/_Project/Scripts/Audio/`의 `NoiseEvents`·`NoiseEvent`·`NoiseType`·`NoiseSettings`
 - 피격·사망: `Assets/_Project/Scripts/Player/PlayerHealth`, `Data/Player/PlayerHealthSettings`
+- 사이트 계정 로그인: `Assets/_Project/Scripts/Networking/PlayerAccount.cs`, `Scripts/UI/LoginPanel.cs`와 `opening` 씬의 `LoginPanel`·계정 블록(시작화면 나머지는 유정 님)
 
 ## 할 일
 
@@ -71,6 +72,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-381 학습 판 봇 수 가중치 4명 80%({1, 1, 2, 16}, `MonsterTrainingBootstrap`, `MonsterTraining.unity`)
 - S15P31E107-388 미션 오입력 경보 청각 반경 30 m → 60 m(실효 거리 기준으로 같은 층 방 0~2개에서만 들리던 문제, `NoiseSettings.asset`)
 - S15P31E107-389 탈출 해금 뒤 괴물이 70% 확률로 탈출구 층을 순찰하고 그 층에서는 탈출구 근처를 더 자주 들름(`MonsterBrain`, `MonsterSettings`)
+- S15P31E107-465 설정 Display 페이지에 화면 모드(테두리 없는 창·전체 화면·창)·해상도 드롭다운 추가, 시작·변경 시 `Screen.SetResolution` 적용, 창 크기 조절 허용(`GameSettingsData`·`GameSettingsRuntime`·`SettingsController`·Settings 씬·한영 키 6개; 설정 UI는 유정 님 영역, 사전 공유)
 - S15P31E107-402 학습 설정 3개(`room_v002_stage1`·`room_v004_stage2`·`room_v005_stage1.yaml`), 학습 과정 기록(`notes/monster-ai-journey.md`), 10/23~10/30 TIL 추가
 - S15P31E107-468 랭킹 표를 닉네임 외 컬럼마다 오름차순·내림차순 정렬(백엔드 `/rankings` `sort`·`order`, 사이트 머리글 링크·▲▼; 백엔드·프런트는 성웅 님 영역, 사전 공유)
 - S15P31E107-405 괴물이 순찰 중 확률 0.3·쿨다운 30초로 무작위 플레이어의 최근 발화를 괴물 위치에서 재생(`MonsterVoiceMimic`, `MimicVoiceMemory`, `ProximityVoice` 기록 2줄은 성웅 님 영역), 게임에서는 모델 흉내 가지 끔
@@ -98,12 +100,25 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-438 매치 로그 미션 완료자를 서버 이벤트(`MissionDirector.MissionCompleted`)로 전달, 괴물 시야 기록은 0.3초 이상 이어질 때만
 - S15P31E107-439 사이트 전적 상세·개인 전적에 플레이어별 미션 완료·피격·생존 시간·이동 거리·통화 시간(게임 서버 집계 `RoundStats`·`RoundPlayerResult`, 부활 뒤도 이어서 셈, 백엔드 `game_results` 열 5개, 사이트 화면)
 - S15P31E107-447 사이트 전적 피격 수를 단계 누적으로(회복·부활 뒤에도 셈)
+- S15P31E107-480 사이트 단계를 같은 게임(`run_id`) 안의 판 순서와 보낸 값 중 큰 쪽으로 계산(`MatchStages`, 1.0.9 이전 빌드가 단계를 3으로 잘라 보내던 기록 보정, 전적·개인 전적·랭킹 `best_stage` 시작 시 재계산)
+- S15P31E107-488 게임 안 로그인 창(사이트 계정 이메일·비밀번호 `POST /auth/login`, 게스트로 입장, 사이트 가입 링크)과 메인 메뉴 계정 블록(로그인 상태 표시·로그아웃), `PlayerAccount.Login/Logout`, Frontend 한영 키 13개
 - S15P31E107-442 단계 결과 칭호 데이터·계산(`RoundTitles`, 흉내·추격·통화 중 사망 집계), 화면은 유정 님 영역이라 [사용법](../../development/round-titles.md)만
 - S15P31E107-418 사이트 `index.html`에 `Cache-Control: no-cache`(배포 직후 예전 화면이 남던 문제, `frontend/nginx/default.conf`)
 - S15P31E107-451 매치 로그 schema 5: 위치 샘플에 실제 목소리 크기 `voice`(호스트가 받은 음성 RMS dBFS, `talk`는 VAD라 부풀어 있음), `ProximityVoice`는 성웅 님 영역에 측정·읽기만 추가
 - S15P31E107-407 게임 괴물 순찰 방은 기본 규칙(`MonsterSettings._useLearnedRoomChoice` 끔, 에이전트 비활성), 켜도 학습 안 된 매복·환풍구·흉내 가지는 게임에서 끔, 매치 로그 `monsterMode`가 실제 방식 기록
 - S15P31E107-464 프레임 제한 무제한일 때 VSync를 켜 메인 화면 프레임·리소스 폭증 방지(`GameSettingsRuntime`, 설정은 유정 님 영역, 사전 공유)
 - S15P31E107-408 괴물 시야가 전화부스 유리·문을 비쳐 보게 수정(문 닫은 부스 안이 어디서도 안 보이던 문제, `MonsterVision`)
+- S15P31E107-479 괴물 에이전트를 안 쓸 때(클라이언트·규칙 순찰) `Awake`에서 꺼서 ML-Agents 센서가 없는 상태의 `OnDisable` NullReferenceException 제거(`MonsterAgent`)
+- S15P31E107-486 시작화면 `작업 시작` 창(방 만들기·코드 입장·채널 1 공개 방 목록), 게임 중 세션 잠금 (`NetworkSession.QueryRooms/JoinRoom/SetLocked`, `RoomListRow`)
+- S15P31E107-505 모든 상호작용 대상에 조준점·모서리 테두리 강조(`InteractionAimGraphic`, 배전반 전용이던 효과 공통화)
+- S15P31E107-509 공장 맵 방 조명 10% 낮춤(`RoomCatalog.LightIntensityScale`, 테마별 생성 시 배율)
+- S15P31E107-512 방 프리팹이 참조하는 SciFi 키트 파일 144개를 저장소에 추적(CI 배포 빌드 소품 누락 해결)
+- S15P31E107-491 매치 로그 schema 6: 플레이어 속도·시선 pitch·달리기·괴물 시야(`sees`)·조준 장치(`aim`), 미션 조작 단계 `work` 사건(`Mission.Worked`, 수리·밸브·키패드·발전기·배전반·배터리·유리 미로)
+- S15P31E107-503 유리 미로 경보 중 버튼 잠금, 잘못 밟은 사람은 출발 지점 복귀 뒤에만 누를 수 있게(`GlassMazeMission`, 로그 `fail`·`work alarm/blocked/restart`), 성웅 님 미션 영역이라 MR에서 공유
+- S15P31E107-508 CI `unity-lint` 잡(모든 MR·develop·master, .NET SDK 이미지)과 파이프라인 성공 머지 조건, 훅 없이 들어온 !347 보안실 빌더 lint 2건 정리
+- S15P31E107-511 실제 판 로그 68판에서 이동 구간 2016개를 뽑아 "상황 → 목적지" 결정트리를 학습(`notes/bot_segments.py`·`bot_goal_train.py`), 학습 봇이 `PlayerBotGoals.json`으로 목표·달리기를 고르게(`PlayerBotGoalModel`, 설정으로 끄면 규칙), 봇 vs 사람 수치 비교표 노트
+- S15P31E107-492 매치 로그 입력 샘플: 플레이어가 이동 키·달리기·웅크리기·상호작용·PDA·조준 대상을 서버로 보내 `pos`의 `ix`·`iz`·`keys`·`look`으로 기록(`PlayerInputReporter`)
+- S15P31E107-497 방 만들기 창(방 이름·비밀번호)과 비밀번호 방 참가, 에디터에서도 로그인 선택 창 표시
 
 ## 작업 메모
 

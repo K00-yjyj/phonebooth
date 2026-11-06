@@ -23,6 +23,7 @@ namespace FactoryEscape.MapGeneration.Vents
     {
         private const string MapRootName = "GeneratedMap";
         private const float AuditRadius = 0.3f;
+        private const int MaxStage = 6;
         private const string ReportPath =
             "Assets/_Project/Prefabs/Environment/Vents/VentGameplay.Report.md";
 
@@ -64,6 +65,10 @@ namespace FactoryEscape.MapGeneration.Vents
             public string ClientSignature = string.Empty;
             public string ServerFloors = string.Empty;
             public bool ClientHadNavMesh;
+            public int Stage;
+            public int EmptyFloors;
+            public int ShortFloors;
+            public List<VentPick> Picks = new List<VentPick>();
             public bool AuditRan;
             public bool AuditPassed;
             public string AuditDetail = string.Empty;
@@ -113,7 +118,9 @@ namespace FactoryEscape.MapGeneration.Vents
             for (int i = 0; i < _seedCount; i++)
             {
                 int seed = _firstSeed + (i * _seedStep);
-                var result = new SeedResult { Seed = seed };
+
+                // 단계마다 나오는 맵 종류가 달라 1~6단계를 돌아가며 쓴다(6단계부터 같은 구성).
+                var result = new SeedResult { Seed = seed, Stage = (i % MaxStage) + 1 };
 
                 yield return RunOne(seed, true, result);
                 if (_environmentBroken)
@@ -194,7 +201,7 @@ namespace FactoryEscape.MapGeneration.Vents
                 yield return null;
             }
 
-            TempMapGenerator.Generate(seed, asServer);
+            TempMapGenerator.Generate(seed, asServer, result.Stage);
             yield return null;
 
             bool hasNavMesh = NavMesh.CalculateTriangulation().indices.Length > 0;
@@ -211,7 +218,17 @@ namespace FactoryEscape.MapGeneration.Vents
                 yield break;
             }
 
-            _placer.Place(map.transform, seed, Label(asServer));
+            // 실제 멀티플레이와 같다. 서버는 NavMesh로 고르고, 클라이언트는 서버 목록을 그대로 놓는다.
+            if (asServer)
+            {
+                _placer.PlaceAsHost(map.transform, seed, Label(true));
+                result.Picks = _placer.LastPicks.ToList();
+            }
+            else
+            {
+                _placer.PlaceFromPicks(map.transform, seed, Label(false), result.Picks);
+            }
+
             var modules = CollectModules(map.transform);
 
             if (asServer)
@@ -262,6 +279,15 @@ namespace FactoryEscape.MapGeneration.Vents
             for (int floor = 0; floor < result.FloorsInMap; floor++)
             {
                 counts.TryGetValue(floor, out int placed);
+                if (placed == 0)
+                {
+                    result.EmptyFloors++;
+                }
+                else if (placed < _ventsPerFloor)
+                {
+                    result.ShortFloors++;
+                }
+
                 if (placed != _ventsPerFloor)
                 {
                     result.Failures.Add(
@@ -388,26 +414,42 @@ namespace FactoryEscape.MapGeneration.Vents
             }
             text.AppendLine($"- 서버·클라이언트 배치 일치 {matched}/{_results.Count}");
             text.AppendLine($"- 괴물 진입 지점 감사 통과 {auditPass}/{audited}");
+            text.AppendLine(
+                $"- **환풍구가 없는 층 {_results.Sum(r => r.EmptyFloors)}개** "
+                    + $"(시드 {_results.Count(r => r.EmptyFloors > 0)}개)"
+            );
+            text.AppendLine(
+                $"- {_ventsPerFloor}개보다 적은 층 {_results.Sum(r => r.ShortFloors)}개 "
+                    + $"(시드 {_results.Count(r => r.ShortFloors > 0)}개)"
+            );
+            text.AppendLine(
+                "- 배치 방식: 서버 조건은 NavMesh로 골라 목록을 만들고(PlaceAsHost), "
+                    + "클라이언트 조건은 그 목록을 그대로 놓는다(PlaceFromPicks). 실제 멀티플레이와 같다."
+            );
+            text.AppendLine(
+                "- 방 목록: Horror·Office 를 시드로 고른다. 단계 1~6 을 돌아가며 쓴다."
+            );
             text.AppendLine();
             text.AppendLine("## 시드별 결과");
             text.AppendLine();
             text.AppendLine(
-                "| 시드 | 서버 배치 | 클라 배치 | 서명 일치 | 층별(서버) | 진입 감사 | 결과 |"
+                "| 시드 | 단계 | 서버 배치 | 클라 배치 | 서명 일치 | 층별(서버) | 진입 감사 | 결과 |"
             );
-            text.AppendLine("| --- | --- | --- | --- | --- | --- | --- |");
+            text.AppendLine("| --- | --- | --- | --- | --- | --- | --- | --- |");
             foreach (var r in _results)
             {
                 text.AppendLine(
                     string.Format(
                         culture,
-                        "| {0} | {1}개 | {2}개 | {3} | {4} | {5} | {6} |",
+                        "| {0} | {7} | {1}개 | {2}개 | {3} | {4} | {5} | {6} |",
                         r.Seed,
                         r.ServerCount,
                         r.ClientCount,
                         MatchLabel(r),
                         string.IsNullOrEmpty(r.ServerFloors) ? "-" : r.ServerFloors,
                         AuditLabel(r),
-                        r.IsPass ? "PASS" : "FAIL"
+                        r.IsPass ? "PASS" : "FAIL",
+                        r.Stage
                     )
                 );
             }
@@ -497,9 +539,8 @@ namespace FactoryEscape.MapGeneration.Vents
             text.AppendLine("## NOT TESTED");
             text.AppendLine();
             text.AppendLine(
-                "- **실제 Netcode 멀티플레이 동기화**. 이 도구는 같은 프로세스에서 "
-                    + "NavMesh 유무만 서버/클라이언트와 똑같이 재현한 것이고, "
-                    + "진짜 Host + Client 두 프로세스로 돌린 검증이 아닙니다."
+                "- **실제 Netcode 메시지 전송**. 이 도구는 같은 프로세스에서 서버가 고른 목록을 "
+                    + "클라이언트 조건에 그대로 넘긴 것이고, 메시지 요청·전송은 거치지 않습니다."
             );
             text.AppendLine("- 괴물이 실제로 환풍구를 타고 층을 옮기는 플레이 동작");
             text.AppendLine("- 긁힘 소리 (AudioSource 에 클립 미할당 상태)");
@@ -511,7 +552,10 @@ namespace FactoryEscape.MapGeneration.Vents
 #endif
             Debug.Log(
                 $"[VentGameplayTest] 시드 {_results.Count}개 완료. PASS {pass}/{_results.Count}, "
-                    + $"서명 일치 {matched}/{_results.Count}. 보고서: {ReportPath}"
+                    + $"서명 일치 {matched}/{_results.Count}, 감사 통과 {auditPass}/{audited}, "
+                    + $"빈 층 {_results.Sum(r => r.EmptyFloors)}개, "
+                    + $"{_ventsPerFloor}개 미만 층 {_results.Sum(r => r.ShortFloors)}개. "
+                    + $"보고서: {ReportPath}"
             );
         }
     }

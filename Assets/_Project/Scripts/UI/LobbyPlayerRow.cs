@@ -97,6 +97,7 @@ namespace FactoryEscape.UI
             _muteButton.gameObject.SetActive(!isLocal && _showMuteButton);
             _voiceVolume.gameObject.SetActive(!isLocal);
             var canEditNickname = isLocal && _showNicknameEditor && PlayerAccount.IsGuest;
+            _name.gameObject.SetActive(!canEditNickname);
             _nickname.gameObject.SetActive(canEditNickname);
             _applyNickname.gameObject.SetActive(canEditNickname);
             _nickname.placeholder.GetComponent<TMP_Text>().text = Translate("lobbyNickname");

@@ -2,18 +2,23 @@ using UnityEngine;
 
 namespace FactoryEscape.UI
 {
+    // 조준 중인 상호작용 대상 표시. 화면 중앙의 작은 원 조준점과 대상 충돌체 둘레의 모서리 테두리를 그린다.
+    // 쓸 수 있는 대상은 연두색, 정보 안내만 있는 대상은 회백색이다.
     [RequireComponent(typeof(CanvasRenderer))]
-    public sealed class SwitchboardAimGraphic : UnityEngine.UI.MaskableGraphic
+    public sealed class InteractionAimGraphic : UnityEngine.UI.MaskableGraphic
     {
+        // 문·전화부스처럼 큰 충돌체는 테두리가 화면을 덮으므로 이 비율을 넘으면 조준점만 그린다.
+        private const float MaxBracketFraction = 0.4f;
+
         private Collider _target;
         private Camera _view;
-        private bool _canConnect;
+        private bool _available;
 
-        public void SetTarget(Collider target, Camera view, bool canConnect)
+        public void SetTarget(Collider target, Camera view, bool available)
         {
             _target = target;
             _view = view;
-            _canConnect = canConnect;
+            _available = available;
             SetVerticesDirty();
         }
 
@@ -23,7 +28,7 @@ namespace FactoryEscape.UI
             Vector2 center = rectTransform.rect.center;
             Color32 accent = new Color32(183, 222, 98, 255);
             Ring(vertices, center, 7f, 3f, new Color32(0, 0, 0, 200));
-            Ring(vertices, center, 6f, 4f, _canConnect ? accent : new Color32(224, 224, 224, 255));
+            Ring(vertices, center, 6f, 4f, _available ? accent : new Color32(224, 224, 224, 255));
             if (_target == null || _view == null)
             {
                 return;
@@ -60,6 +65,15 @@ namespace FactoryEscape.UI
                 min = Vector2.Min(min, local);
                 max = Vector2.Max(max, local);
             }
+            Vector2 size = max - min;
+            if (
+                size.x > rectTransform.rect.width * MaxBracketFraction
+                || size.y > rectTransform.rect.height * MaxBracketFraction
+            )
+            {
+                return;
+            }
+
             min -= Vector2.one * 5f;
             max += Vector2.one * 5f;
             for (int corner = 0; corner < 4; corner++)

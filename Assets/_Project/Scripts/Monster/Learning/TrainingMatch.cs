@@ -52,6 +52,8 @@ namespace FactoryEscape.Monster.Learning
         public PlayerBotSettings BotSettings { get; private set; }
         public IReadOnlyList<TrainingMission> Missions => _missions;
         public int Placed => _missions.Count;
+        public int BotCount => _bots.Count;
+        public float StartedAt { get; private set; }
         public int Target { get; private set; }
         public int Difficulty { get; private set; }
         public int CompletedCount { get; private set; }
@@ -126,6 +128,7 @@ namespace FactoryEscape.Monster.Learning
             Current = this;
             _settings = settings;
             Difficulty = difficulty;
+            StartedAt = Time.time;
             _bots.AddRange(bots);
             _boarding.AddRange(boarding);
             BotSettings = bots[0].Settings;

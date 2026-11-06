@@ -1815,6 +1815,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Missions.GeneratorMission
   ShowTopMostFoldoutHeaderGroup: 1
   _partCount: 4
+  _spareParts: 2
   _startSeconds: 3
   _minPartDistance: 15
   _minPartSpacing: 8

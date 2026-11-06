@@ -68,14 +68,17 @@ public class PlayerProfileRepository {
 
         List<StageStat> stages =
                 jdbc.query(
-                        "SELECT difficulty, COUNT(*) AS plays,"
-                                + " SUM(CASE WHEN escaped THEN 1 ELSE 0 END) AS escapes,"
-                                + " MIN(CASE WHEN escaped THEN seconds END) AS fastest"
-                                + " FROM game_results WHERE player_id = ? AND difficulty IS NOT NULL"
-                                + " GROUP BY difficulty ORDER BY difficulty",
+                        "SELECT ms.stage, COUNT(*) AS plays,"
+                                + " SUM(CASE WHEN gr.escaped THEN 1 ELSE 0 END) AS escapes,"
+                                + " MIN(CASE WHEN gr.escaped THEN gr.seconds END) AS fastest"
+                                + " FROM game_results gr JOIN "
+                                + MatchStages.SQL
+                                + " ms ON ms.match_id = gr.match_id"
+                                + " WHERE gr.player_id = ? AND ms.stage IS NOT NULL"
+                                + " GROUP BY ms.stage ORDER BY ms.stage",
                         (row, index) ->
                                 new StageStat(
-                                        row.getInt("difficulty"),
+                                        row.getInt("stage"),
                                         row.getInt("plays"),
                                         row.getInt("escapes"),
                                         (Integer) row.getObject("fastest")),
@@ -139,8 +142,11 @@ public class PlayerProfileRepository {
     private List<PlayerGame> recentGames(String playerId) {
         Map<String, String[]> mine = new LinkedHashMap<>();
         jdbc.query(
-                "SELECT COALESCE(run_id, match_id) AS game_id, difficulty, outcome, escaped"
-                        + " FROM game_results WHERE player_id = ? ORDER BY created_at DESC",
+                "SELECT COALESCE(gr.run_id, gr.match_id) AS game_id, ms.stage, gr.outcome,"
+                        + " gr.escaped FROM game_results gr JOIN "
+                        + MatchStages.SQL
+                        + " ms ON ms.match_id = gr.match_id"
+                        + " WHERE gr.player_id = ? ORDER BY gr.created_at DESC, ms.stage DESC",
                 (row) -> {
                     String id = row.getString("game_id");
                     if (mine.containsKey(id) || mine.size() >= RECENT_GAMES) {
@@ -150,7 +156,7 @@ public class PlayerProfileRepository {
                     mine.put(
                             id,
                             new String[] {
-                                row.getString("difficulty"),
+                                row.getString("stage"),
                                 outcome != null
                                         ? outcome
                                         : row.getBoolean("escaped") ? "escaped" : "dead"

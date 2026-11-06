@@ -53,6 +53,7 @@ namespace FactoryEscape.Missions
         private static readonly Color _unsafeColor = new Color(0.08f, 0.08f, 0.08f);
         private static readonly Color _buttonIdle = new Color(1f, 0.6f, 0.1f);
         private static readonly Color _buttonDone = new Color(0.1f, 1f, 0.2f);
+        private static readonly Color _buttonLocked = new Color(1f, 0.15f, 0.1f);
 
         // 타일 판의 남서쪽 모서리. 로컬 +X가 열, +Z가 줄(입구 → 버튼) 방향이다.
         [SerializeField]
@@ -80,12 +81,21 @@ namespace FactoryEscape.Missions
         private readonly NetworkVariable<ulong> _path = new NetworkVariable<ulong>();
         private readonly NetworkVariable<bool> _alarming = new NetworkVariable<bool>();
 
+        // 잘못된 발판을 밟은 사람(클라이언트 ID 비트). 미로 앞(첫 줄 앞)으로 돌아가야 풀린다.
+        // 경보 중에는 아무도, 경보가 끝나도 이 사람은 버튼을 못 누른다. 뚫고 가서 기다리기를 막는다(S15P31E107-503).
+        private readonly NetworkVariable<ulong> _tainted = new NetworkVariable<ulong>();
+
         private MaterialPropertyBlock _block;
         private AudioListener _listener;
         private float _alarmUntil;
         private float _nextNoise;
 
         public bool IsAlarming => _alarming.Value;
+
+        public bool IsTainted(ulong clientId)
+        {
+            return clientId < 64 && (_tainted.Value & (1UL << (int)clientId)) != 0;
+        }
 
         public override void OnNetworkSpawn()
         {
@@ -113,7 +123,12 @@ namespace FactoryEscape.Missions
 
         public bool CanInteract(FirstPersonPlayerController player)
         {
-            return IsSpawned && !IsCompleted && player != null && !player.IsDead;
+            return IsSpawned
+                && !IsCompleted
+                && !IsAlarming
+                && player != null
+                && !player.IsDead
+                && !IsTainted(player.OwnerClientId);
         }
 
         public void Interact(FirstPersonPlayerController player)
@@ -141,16 +156,20 @@ namespace FactoryEscape.Missions
         [Rpc(SendTo.Server)]
         private void PressButtonRpc(RpcParams rpcParams = default)
         {
-            if (
-                IsCompleted
-                || !IsPlayerInRange(rpcParams.Receive.SenderClientId, UseDistance, UseHeight)
-            )
+            ulong sender = rpcParams.Receive.SenderClientId;
+            if (IsCompleted || !IsPlayerInRange(sender, UseDistance, UseHeight))
             {
                 return;
             }
 
-            _alarming.Value = false;
+            if (_alarming.Value || IsTainted(sender))
+            {
+                ReportWork(sender, "blocked", _alarming.Value ? 1 : 2);
+                return;
+            }
+
             Credit(rpcParams.Receive.SenderClientId);
+            ReportWork(rpcParams.Receive.SenderClientId, "button", 1);
             Complete();
         }
 
@@ -223,12 +242,14 @@ namespace FactoryEscape.Missions
                 return;
             }
 
+            UpdateTaint();
             if (IsAnyoneOnUnsafeTile(out Vector3 tripped))
             {
                 if (!_alarming.Value)
                 {
                     _alarming.Value = true;
                     _nextNoise = Time.time;
+                    ReportFailed();
                 }
 
                 _alarmUntil = Time.time + AlarmSeconds;
@@ -255,6 +276,53 @@ namespace FactoryEscape.Missions
                 _nextNoise = Time.time + AlarmNoiseInterval;
                 NoiseEvents.Emit(NoiseType.Alarm, transform.position, Floor);
             }
+        }
+
+        // 잘못된 발판을 밟은 사람은 표시하고, 미로 앞으로 돌아온 사람은 표시를 지운다. 죽은 사람은 보지 않는다.
+        private void UpdateTaint()
+        {
+            ulong tainted = _tainted.Value;
+            foreach (var client in NetworkManager.ConnectedClientsList)
+            {
+                var player = client.PlayerObject;
+                if (player == null || client.ClientId >= 64)
+                {
+                    continue;
+                }
+
+                var target = player.GetComponent<MonsterTarget>();
+                if (target != null && !target.IsAlive)
+                {
+                    continue;
+                }
+
+                ulong bit = 1UL << (int)client.ClientId;
+                Vector3 local = _tileGrid.InverseTransformPoint(player.transform.position);
+                if (IsUnsafeTile(local))
+                {
+                    if ((tainted & bit) == 0)
+                    {
+                        tainted |= bit;
+                        ReportWork(client.ClientId, "alarm", 1);
+                    }
+                }
+                else if ((tainted & bit) != 0 && IsAtEntrance(local))
+                {
+                    tainted &= ~bit;
+                    ReportWork(client.ClientId, "restart", 1);
+                }
+            }
+
+            if (tainted != _tainted.Value)
+            {
+                _tainted.Value = tainted;
+            }
+        }
+
+        // 첫 줄 앞(출발 쪽) 같은 층. 버튼은 마지막 줄 너머에 있어 반대쪽이다.
+        private static bool IsAtEntrance(Vector3 local)
+        {
+            return local.y >= SameFloorMinY && local.y <= SameFloorMaxY && local.z < 0f;
         }
 
         private bool IsAnyoneOnUnsafeTile(out Vector3 position)
@@ -392,7 +460,23 @@ namespace FactoryEscape.Missions
                 }
             }
 
-            SetColor(_buttonLamp, IsCompleted ? _buttonDone : _buttonIdle);
+            // 경보 중이거나 내가 다시 걸어야 하면 버튼 램프를 붉게 둔다(피어마다 자기 기준).
+            bool locked =
+                !IsCompleted
+                && (
+                    alarming || (NetworkManager != null && IsTainted(NetworkManager.LocalClientId))
+                );
+            Color lamp = _buttonIdle;
+            if (IsCompleted)
+            {
+                lamp = _buttonDone;
+            }
+            else if (locked)
+            {
+                lamp = _buttonLocked;
+            }
+
+            SetColor(_buttonLamp, lamp);
         }
 
         private float GetSirenVolume()

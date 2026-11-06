@@ -70,16 +70,36 @@ namespace FactoryEscape.UI
         private Button _previousArea;
         private Button _nextArea;
         private Material _indexInstance;
+        private Material _paperBackInstance;
         public int CurrentPage => _page;
         public bool IsMoving => _moving;
 
         private void Awake()
         {
             _group = _binder.GetComponent<CanvasGroup>();
+            var binderImage = _binder.Find("Binder").GetComponent<RawImage>();
+            binderImage.color = DossierUi.PaperTint;
+            _canvas.transform.Find("DossierElevator").GetComponent<RawImage>().color =
+                DossierUi.BackdropTint;
             if (_indexFaces != null)
             {
                 _indexInstance = new Material(_indexFaces);
-                _binder.Find("Binder").GetComponent<RawImage>().material = _indexInstance;
+                var paperUv = DossierUi.PaperUv;
+                _indexInstance.SetVector(
+                    "_PaperUvRect",
+                    new Vector4(paperUv.x, paperUv.y, paperUv.width, paperUv.height)
+                );
+                _paper = (Texture2D)_indexInstance.GetTexture("_IncidentPaper");
+                binderImage.material = _indexInstance;
+                _paperBackInstance = new Material(_indexInstance);
+                _paperBackInstance.SetFloat("_PaperOnly", 1);
+            }
+            // The paper texture already contains these marks.
+            foreach (
+                string name in new[] { "OldBloodDrops", "OldDraggedBlood", "OldTallyScratches" }
+            )
+            {
+                _pages[0].transform.Find(name).gameObject.SetActive(false);
             }
             foreach (var tab in _tabs)
             {
@@ -351,6 +371,10 @@ namespace FactoryEscape.UI
             rect.offsetMin = rect.offsetMax = Vector2.zero;
             var leaf = obj.AddComponent<DossierPaperLeaf>();
             leaf.Configure(_snapshot, _paper, reverse, back);
+            if (back)
+            {
+                leaf.material = _paperBackInstance;
+            }
             return leaf;
         }
 
@@ -450,6 +474,10 @@ namespace FactoryEscape.UI
             if (_indexInstance != null)
             {
                 Destroy(_indexInstance);
+            }
+            if (_paperBackInstance != null)
+            {
+                Destroy(_paperBackInstance);
             }
             if (_snapshot != null)
             {
