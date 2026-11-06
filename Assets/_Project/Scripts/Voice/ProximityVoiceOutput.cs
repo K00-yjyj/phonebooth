@@ -27,13 +27,14 @@ namespace FactoryEscape.Voice
 
         private const float MouthHeight = 1.6f;
 
-        // 받은 소리를 모아 뒀다가 트는 시간(재생 버퍼, UniMic 기본값). 짧으면 게임 중 프레임이 떨어질 때 버퍼가 자주 빈다.
+        // 받은 소리를 모아 뒀다가 트는 시간(재생 버퍼). 짧으면 게임 중 프레임이 떨어질 때 버퍼가 자주 빈다.
+        // Relay 2인 실측(S15P31E107-469)에서 도착 시간 흔들림이 상위 1%까지 약 60 ms라 기본값 0.25초에서 줄였다.
         // 값을 바꾸면 UniMic이 버퍼를 새로 만들며 재생을 끊으므로 고정한다.
-        private const float PlayoutLatencySeconds = 0.25f;
+        private const float PlayoutLatencySeconds = 0.15f;
 
         // 새 소리가 이만큼 안 오면 재생을 멈춘다. 버퍼보다 짧아야 한다. 길면 버퍼가 빈 뒤에도 링 버퍼에 남은
         // 예전 말소리를 빨리 감듯 다시 튼다. 여유분은 Update 한 번(30 fps 기준 약 33 ms)을 넘게 잡았다.
-        private const float FrameLifetimeSeconds = 0.2f;
+        private const float FrameLifetimeSeconds = 0.1f;
 
         // 버퍼가 목표보다 길어지면 UniMic이 빨리 틀어 따라잡는다. 기본(최대 20%)은 목소리가 높고 빨라져 어색하다.
         // 끊김 없이 따라잡는 범위에서 최대 5%만, 50 ms 넘게 벗어날 때만 바꾼다.

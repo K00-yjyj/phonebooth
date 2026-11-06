@@ -93,6 +93,7 @@ namespace FactoryEscape.Voice
             _session.InputFilters.Add(new LocalSpeechMarker(this));
             _session.InputFilters.Add(new ConcentusEncodeFilter());
             _session.AddOutputFilter<ConcentusDecodeFilter>(() => new ConcentusDecodeFilter());
+            _session.AddOutputFilter<LateFrameDropper>(() => new LateFrameDropper());
             _session.AddOutputFilter<PlaybackBoost>(() => _newBoost = new PlaybackBoost(this));
 
             // 세션이 피어 출력을 먼저 만든 뒤에 붙도록 세션 생성 뒤에 구독한다.
@@ -514,6 +515,12 @@ namespace FactoryEscape.Voice
 
             public AudioFrame Run(AudioFrame input)
             {
+                // LateFrameDropper가 버린 프레임. 음량 기록·흉내 기록에도 넣지 않는다.
+                if (input.samples.Length == 0)
+                {
+                    return input;
+                }
+
                 float phoneGain = 1f;
                 var channels = VoiceChannelState.Instance;
                 var network = NetworkManager.Singleton;
@@ -549,6 +556,41 @@ namespace FactoryEscape.Voice
                 _owner.RecordVoiceLevel(SpeakerId, samples);
                 BoostReceivedVoice(samples, SpeakerId, phoneGain);
                 input.samples = Utils.Bytes.FloatsToBytes(samples);
+                return input;
+            }
+        }
+
+        // 끊겼던 네트워크가 돌아오거나 씬을 불러오는 동안 밀린 말소리는 한꺼번에 도착한다. 그대로 틀면 재생 버퍼가
+        // 부풀어 몇 초 전 말이 뒤늦게 들리고 한동안 늦게 들린다. 평소보다 MaxLateTicks 넘게 늦은 프레임은 버린다.
+        // 보낸 시각은 말한 사람 PC 시계라 직접 비교할 수 없으므로, 최근 가장 빨리 도착한 지연을 기준으로 삼는다.
+        // 기준은 Window마다 그동안의 최솟값으로 바꿔 경로가 계속 느려진 경우에도 몇 초 안에 다시 들리게 한다.
+        // 디코더는 모든 프레임을 이어서 받아야 하므로 디코딩 뒤에 둔다. 빈 샘플을 돌려주면 세션이 재생에 넣지 않는다.
+        private sealed class LateFrameDropper : IAudioFilter
+        {
+            private const long MaxLateTicks = 200 * System.TimeSpan.TicksPerMillisecond;
+            private const long WindowTicks = 5 * System.TimeSpan.TicksPerSecond;
+
+            private long _baseline = long.MaxValue;
+            private long _windowMin = long.MaxValue;
+            private long _windowEnd;
+
+            public AudioFrame Run(AudioFrame input)
+            {
+                long now = System.DateTime.UtcNow.Ticks;
+                long delay = now - input.timestamp;
+                _windowMin = System.Math.Min(_windowMin, delay);
+                if (now >= _windowEnd)
+                {
+                    _baseline = _windowMin;
+                    _windowMin = long.MaxValue;
+                    _windowEnd = now + WindowTicks;
+                }
+
+                if (delay - System.Math.Min(_baseline, _windowMin) > MaxLateTicks)
+                {
+                    input.samples = System.Array.Empty<byte>();
+                }
+
                 return input;
             }
         }
