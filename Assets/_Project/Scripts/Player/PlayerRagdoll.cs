@@ -15,6 +15,9 @@ namespace FactoryEscape.Player
         private const float JointProjectionDistance = 0.02f;
         private const float JointProjectionAngle = 10f;
 
+        // 걷거나 뛰며 한 물리 프레임에 벌어질 수 없는 거리. 이보다 멀면 운반자가 순간 이동한 것으로 본다.
+        private const float CarrierTeleportDistance = 3f;
+
         private static readonly (HumanBodyBones Bone, HumanBodyBones Child)[] _segments =
         {
             (HumanBodyBones.Hips, HumanBodyBones.Spine),
@@ -69,6 +72,14 @@ namespace FactoryEscape.Player
             }
 
             GetCarryPoints(out Vector3 chestPoint, out Vector3 hipsPoint);
+            // 운반자가 엘리베이터로 순간 이동하면 몸 전체를 한 번에 따라 옮긴다.
+            // 가슴·골반만 끌려가면 팔다리가 관절에 매달려 층 사이 바닥을 뚫고 늘어난다.
+            Vector3 carrierJump = chestPoint - chest.position;
+            if (carrierJump.sqrMagnitude > CarrierTeleportDistance * CarrierTeleportDistance)
+            {
+                MoveAllBodies(carrierJump);
+            }
+
             chest.MovePosition(chestPoint);
             hips.MovePosition(hipsPoint);
             // 위치만 옮기면 운반자가 돌 때 가슴·골반 방향이 잡은 순간에 멈춰 척추 관절이 늘어난다.
@@ -168,6 +179,30 @@ namespace FactoryEscape.Player
             if (_obstacle != null)
             {
                 _obstacle.enabled = false;
+            }
+        }
+
+        // 엘리베이터가 칸 안의 시체를 다른 층 칸으로 옮길 때 부른다. 각 피어가 자기 래그돌에 직접 한다.
+        // 루트는 끌기 때처럼 쓰러진 자리에 두고 뼈만 옮긴다. 운반 중이면 운반자를 따라가므로 건드리지 않는다.
+        public void Shift(Vector3 offset)
+        {
+            if (!_active || IsCarried || offset == Vector3.zero)
+            {
+                return;
+            }
+
+            MoveAllBodies(offset);
+        }
+
+        // 보간·관절이 두 자리 사이를 잇지 않게 Rigidbody 위치로 순간 이동하고 속도를 지운다.
+        private void MoveAllBodies(Vector3 offset)
+        {
+            foreach (Rigidbody body in _bodies.Values)
+            {
+                body.position += offset;
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+                body.WakeUp();
             }
         }
 
