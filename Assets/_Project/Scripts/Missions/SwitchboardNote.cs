@@ -30,6 +30,15 @@ namespace FactoryEscape.Missions
         public bool BelongsTo(TelephoneBooth phone) =>
             phone != null && _phone.Value.TryGet(out var value) && value == phone.NetworkObject;
 
+        public bool IsAvailableAt(TelephoneBooth phone) =>
+            phone != null
+            && (
+                BelongsTo(phone)
+                || Collected
+                    && _mission.Value.TryGet(out SwitchboardMission mission)
+                    && phone.Floor != mission.Floor
+            );
+
         internal void Bind(SwitchboardMission mission, TelephoneBooth phone, int side)
         {
             _mission.Value = mission;
@@ -98,19 +107,23 @@ namespace FactoryEscape.Missions
             }
         }
 
-        public void RequestRead()
+        public void RequestRead(TelephoneBooth phone)
         {
-            ReadRpc();
+            if (IsAvailableAt(phone))
+            {
+                ReadRpc(phone.NetworkObject);
+            }
         }
 
         [Rpc(SendTo.Server)]
-        private void ReadRpc(RpcParams rpcParams = default)
+        private void ReadRpc(NetworkObjectReference phoneReference, RpcParams rpcParams = default)
         {
             ulong sender = rpcParams.Receive.SenderClientId;
             if (
                 !Collected
-                || !_phone.Value.TryGet(out var phoneObject)
+                || !phoneReference.TryGet(out var phoneObject)
                 || !phoneObject.TryGetComponent(out TelephoneBooth phone)
+                || !IsAvailableAt(phone)
                 || phone.Holder != sender
                 || !phone.CanAccessMap(sender)
                 || !_mission.Value.TryGet(out SwitchboardMission mission)
@@ -119,6 +132,7 @@ namespace FactoryEscape.Missions
                 return;
             }
             ReceiveNoteRpc(
+                phoneReference,
                 mission.NoteCode(),
                 _side,
                 mission.PanelFloor(),
@@ -127,11 +141,18 @@ namespace FactoryEscape.Missions
         }
 
         [Rpc(SendTo.SpecifiedInParams)]
-        private void ReceiveNoteRpc(int code, int side, int floor, RpcParams rpcParams = default)
+        private void ReceiveNoteRpc(
+            NetworkObjectReference phoneReference,
+            int code,
+            int side,
+            int floor,
+            RpcParams rpcParams = default
+        )
         {
             if (
-                !_phone.Value.TryGet(out var phoneObject)
+                !phoneReference.TryGet(out var phoneObject)
                 || !phoneObject.TryGetComponent(out TelephoneBooth phone)
+                || !IsAvailableAt(phone)
                 || phone.Holder != NetworkManager.LocalClientId
             )
             {

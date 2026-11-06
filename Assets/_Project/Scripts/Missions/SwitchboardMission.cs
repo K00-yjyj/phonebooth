@@ -17,7 +17,7 @@ namespace FactoryEscape.Missions
         private SwitchboardPanel _panel;
         private Transform _phoneMarker;
 
-        // Answers never enter replicated state. Only the holder of the bound phone can request them.
+        // Answers never enter replicated state. Only a holder of an eligible phone can request them.
         private readonly int[] _answers = new int[4];
 
         // 정답 쪽지는 다른 층 전화부스에 둔다. 배전반 하나가 미션 하나다.
