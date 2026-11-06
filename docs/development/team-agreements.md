@@ -1,5 +1,12 @@
 # 팀 합의 기록
 
+## 엘리베이터 칸 안 아이템·시체 이동 (S15P31E107-516)
+
+- `ElevatorShaft`는 층 이동 끝에 서버가 탑승 범위(`BoardingArea`) 안의 `IElevatorCargo`를 함께 옮긴다. 산 플레이어는 기존대로 소유자가 옮긴다. 바닥 아이템(`ItemPickup`)·발전기 부품(`GeneratorPart`)은 `MoveToRpc`로 모든 피어에 도착 자리를 보낸다.
+- 시체(`PlayerHealth`)는 서버가 `_corpseShift`(누적 이동 거리)를 늘리고 각 피어가 늘어난 만큼 `PlayerRagdoll.Shift`로 자기 래그돌 뼈를 옮긴다. 루트는 끌기처럼 쓰러진 자리에 둔다. 늦게 들어온 피어는 `_corpseShift - _corpseShiftAtRevive`만큼 한 번에 옮긴다. 운반 중인 시체는 운반자를 따라간다.
+- 서버가 아이템을 버릴 자리는 `ElevatorShaft.FollowCar`를 거친다. 도착 직후 서버에 버린 사람이 아직 떠난 칸에 있는 것으로 보이면 지금 칸이 있는 층에 놓는다.
+- 바닥에 놓이는 새 네트워크 물건을 만들면 `IElevatorCargo`를 구현한다. 칸 안 여부는 충돌체가 아니라 `Position`(놓인 자리)으로 본다.
+
 ## 로비 교신 기록 (S15P31E107-507)
 
 - 사용자 승인으로 로비 왼쪽 명단을 한 줄씩 압축하고 하단에 둥근 `교신 기록` 창을 배치한다. 별도 `로비` 라벨은 표시하지 않으며 입력창은 사각형, 음성 볼륨은 기존 `SliderCompactKnob` 사각 손잡이를 유지한다. 계약서·READY·시작 판정은 기존 `LobbyRoster` 경로를 유지한다.
