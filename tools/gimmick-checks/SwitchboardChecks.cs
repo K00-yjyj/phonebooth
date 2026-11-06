@@ -104,7 +104,7 @@ public static class SwitchboardChecks
         var memo = (TelephoneMemoView)Field(screen,"_memo");
         ((GameObject)Field(memo,"_content")).SetActive(true);
         ((TMP_Text)Field(memo,"_text")).text = "EMPTY";
-        SwitchboardNote.All[0].RequestRead();
+        SwitchboardNote.All[0].RequestRead(held);
         return new { text = ((TMP_Text)Field(memo,"_text")).text, assigned=SwitchboardNote.All[0].BelongsTo(held) };
     }
 }
