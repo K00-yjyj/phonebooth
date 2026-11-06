@@ -58,6 +58,16 @@ namespace FactoryEscape.UI
             }
         }
 
+        private void OnEnable()
+        {
+            if (_stamped)
+            {
+                // 페이지를 숨기면 도장 코루틴이 중단되므로 완료된 표시로 복원한다.
+                _stamp.rectTransform.localScale = Vector3.one;
+                _stampGroup.alpha = _dossierMotion ? .92f : 1f;
+            }
+        }
+
         private void Update()
         {
             if (_dossierMotion && _local && !_stamped && _content.activeInHierarchy)
