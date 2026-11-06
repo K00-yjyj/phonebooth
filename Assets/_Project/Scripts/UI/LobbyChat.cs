@@ -147,6 +147,23 @@ namespace FactoryEscape.UI
                 _lastSent.Remove(change.Value.ClientId);
                 Append(change.Value, LobbyChatKind.Left);
             }
+            else if (
+                change.Type == NetworkListEvent<LobbyMember>.EventType.Value
+                && !change.Value.Nickname.Equals(change.PreviousValue.Nickname)
+            )
+            {
+                // 입장 직후 도착한 계정 이름과 게스트 이름 변경을 기존 이력에도 반영한다.
+                for (var i = 0; i < _messages.Count; i++)
+                {
+                    var message = _messages[i];
+                    if (message.Member.ClientId != change.Value.ClientId)
+                    {
+                        continue;
+                    }
+                    message.Member.Nickname = change.Value.Nickname;
+                    _messages[i] = message;
+                }
+            }
         }
 
         private void Append(
