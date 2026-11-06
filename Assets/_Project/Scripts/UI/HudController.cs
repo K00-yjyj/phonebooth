@@ -91,6 +91,7 @@ namespace FactoryEscape.UI
         private readonly StringVariable _toggleKey = new StringVariable();
         private readonly StringVariable _reloadKey = new StringVariable();
         private readonly StringVariable _pdaKey = new StringVariable();
+        private readonly StringVariable _emoteKey = new StringVariable();
         private readonly System.Collections.Generic.List<TMPro.TMP_Text> _actionPrompts = new();
         private readonly System.Collections.Generic.Dictionary<
             TMPro.TMP_Text,
@@ -563,6 +564,7 @@ namespace FactoryEscape.UI
                 _equipmentLocalization.StringReference.Add("toggleKey", _toggleKey);
                 _equipmentLocalization.StringReference.Add("reloadKey", _reloadKey);
                 _equipmentLocalization.StringReference.Add("pdaKey", _pdaKey);
+                _equipmentLocalization.StringReference.Add("emoteKey", _emoteKey);
             }
 
             _toggleKey.Value = GameSettings.FormatKey(
@@ -572,6 +574,7 @@ namespace FactoryEscape.UI
                 GameSettings.GetKey(GameKeyAction.FlashlightReload)
             );
             _pdaKey.Value = GameSettings.FormatKey(GameSettings.GetKey(GameKeyAction.PdaToggle));
+            _emoteKey.Value = GameSettings.FormatKey(GameSettings.GetKey(PlayerEmotes.WheelAction));
             if (_equipmentPrompt != null)
             {
                 _equipmentPrompt.GetComponent<KeyBindingHint>().SetAction(action);
