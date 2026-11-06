@@ -612,13 +612,14 @@ MonoBehaviour:
       m_Items:
       - rid: 313224911569813584
   - m_Id: 2262894649217024
-    m_Localized: "[{toggleKey}] \uC190\uC804\uB4F1 ON/OFF\n[{pdaKey}] PDA \uC5F4\uAE30/\uB2EB\uAE30"
+    m_Localized: "[{toggleKey}] \uC190\uC804\uB4F1 ON/OFF\n[{pdaKey}] PDA \uC5F4\uAE30/\uB2EB\uAE30\n[{emoteKey}]
+      \uAC10\uC815\uD45C\uD604"
     m_Metadata:
       m_Items:
       - rid: 313224911569813584
   - m_Id: 2262894733103104
-    m_Localized: "[{toggleKey}] \uC190\uC804\uB4F1 ON/OFF\n[{pdaKey}] PDA \uC5F4\uAE30/\uB2EB\uAE30\n[{reloadKey}]
-      \uBC30\uD130\uB9AC \uAD50\uCCB4"
+    m_Localized: "[{toggleKey}] \uC190\uC804\uB4F1 ON/OFF\n[{pdaKey}] PDA \uC5F4\uAE30/\uB2EB\uAE30\n[{emoteKey}]
+      \uAC10\uC815\uD45C\uD604\n[{reloadKey}] \uBC30\uD130\uB9AC \uAD50\uCCB4"
     m_Metadata:
       m_Items:
       - rid: 313224911569813584

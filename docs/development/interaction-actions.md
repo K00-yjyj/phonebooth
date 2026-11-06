@@ -71,7 +71,9 @@ public InteractionInstruction Instruction =>
 
 예를 들어 F→G, R→H로 바꾸면 실제 장비 입력도 G/H를 읽고 안내도 `[G] 손전등 ON/OFF`, `[H] 배터리 교체`가 된다. 손전등 시작 엘베 안내·배터리 교체 안내의 표시 조건은 그대로 적용한다.
 
-시작 엘베에서는 손전등 안내 바로 아래에 PDA 열기/닫기(기본 Tab)를 표시한다. 두 줄은 같은 문 열림·탑승 영역 조건을 사용하고 엘베 밖에서는 함께 숨긴다. `hudStartEquipment`와 배터리 교체를 포함하는 `hudStartEquipmentControls`는 `toggleKey`·`pdaKey`·`reloadKey`로 실제 설정 키를 읽는다. PDA 안내는 `pda.toggle`을 사용하며 전화부스 안내에는 붙이지 않는다.
+시작 엘베에서는 손전등 안내 아래에 PDA 열기/닫기(기본 Tab)와 감정표현(기본 T)을 표시한다. 세 줄은 같은 문 열림·탑승 영역 조건을 사용하고 엘베 밖에서는 함께 숨긴다. `hudStartEquipment`와 배터리 교체를 포함하는 `hudStartEquipmentControls`는 `toggleKey`·`pdaKey`·`emoteKey`·`reloadKey`로 실제 설정 키를 읽는다. PDA 안내는 `pda.toggle`, 감정표현 안내는 `PlayerEmotes.WheelAction`(`emote.wheel`)을 사용하며 전화부스 안내에는 붙이지 않는다.
+
+시작 엘베의 장비 안내는 뷰포트 `(0.31, 0.45)`의 화면 왼쪽 중간에 배치해 하단 중앙의 입장 방송 자막과 분리한다. 배터리 교체만 표시할 때는 기존 손전등 옆 위치를 사용한다.
 
 공통 안내는 38 크기와 얇은 외곽선을 사용한다. 검은 배경은 실제 글자 영역에 좌우 각 12·상하 각 6의 여백을 더해 자동으로 맞춘다. 새 문구·변경 키·언어·줄 수마다 HUD가 같은 방식으로 처리하므로 물체별 배경 크기를 따로 지정하지 않는다.
 

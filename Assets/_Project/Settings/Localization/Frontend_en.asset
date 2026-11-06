@@ -604,7 +604,10 @@ MonoBehaviour:
   - m_Id: 2262894649217024
     m_Localized: '[{toggleKey}] FLASHLIGHT ON/OFF
 
-      [{pdaKey}] OPEN/CLOSE PDA'
+      [{pdaKey}] OPEN/CLOSE PDA
+
+      [{emoteKey}]
+      EMOTES'
     m_Metadata:
       m_Items:
       - rid: 313224911569813585
@@ -613,8 +616,10 @@ MonoBehaviour:
 
       [{pdaKey}] OPEN/CLOSE PDA
 
-      [{reloadKey}]
-      RELOAD BATTERY'
+      [{emoteKey}]
+      EMOTES
+
+      [{reloadKey}] RELOAD BATTERY'
     m_Metadata:
       m_Items:
       - rid: 313224911569813585
