@@ -145,9 +145,9 @@ namespace FactoryEscape.Telephone
             RefreshText();
             foreach (var note in SwitchboardNote.All)
             {
-                if (note.Collected && note.BelongsTo(_phone))
+                if (note.Collected && note.IsAvailableAt(_phone))
                 {
-                    note.RequestRead();
+                    note.RequestRead(_phone);
                 }
             }
         }
@@ -189,7 +189,7 @@ namespace FactoryEscape.Telephone
             bool available = false;
             foreach (var note in SwitchboardNote.All)
             {
-                if (note != null && note.IsSpawned && note.BelongsTo(_phone))
+                if (note != null && note.IsSpawned && note.IsAvailableAt(_phone))
                 {
                     available = true;
                     break;

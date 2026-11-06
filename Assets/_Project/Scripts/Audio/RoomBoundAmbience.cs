@@ -27,8 +27,11 @@ namespace FactoryEscape.Audio
         [SerializeField]
         private float _fadeSpeed = 6f;
 
+        private const float ListenerSearchSeconds = 0.5f;
+
         private AudioVolumeBinding _binding;
         private AudioListener _listener;
+        private float _nextListenerSearch;
         private float _current;
 
         private void Awake()
@@ -40,10 +43,17 @@ namespace FactoryEscape.Audio
 
         private void Update()
         {
-            if (_listener == null)
+            // 플레이어가 늦게 스폰되고, 죽으면 관전 카메라로 듣는 쪽이 바뀌므로 꺼지면 다시 찾는다.
+            // 방마다 붙어 있어 매 프레임 전체 검색은 하지 않는다.
+            if (_listener == null || !_listener.isActiveAndEnabled)
             {
-                // 플레이어가 늦게 스폰되므로 찾을 때까지 매 프레임 다시 본다.
-                _listener = FindAnyObjectByType<AudioListener>();
+                if (Time.unscaledTime < _nextListenerSearch)
+                {
+                    return;
+                }
+
+                _nextListenerSearch = Time.unscaledTime + ListenerSearchSeconds;
+                _listener = ActiveAudioListener.Find();
                 if (_listener == null)
                 {
                     return;

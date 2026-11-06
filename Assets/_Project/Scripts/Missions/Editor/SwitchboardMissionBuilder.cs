@@ -647,8 +647,8 @@ namespace FactoryEscape.Missions.Editor
                 { "serviceNoteTitle", "배전반", "SWITCHBOARD" },
                 {
                     "serviceNoteOnlyHere",
-                    "이 전화기에서만 확인 가능 · 통화로 전달하세요",
-                    "THIS PHONE ONLY / READ IT TO YOUR PARTNER",
+                    "전화부스에서 확인 가능 · 통화로 전달하세요",
+                    "PHONE BOOTHS ONLY / READ IT TO YOUR PARTNER",
                 },
             };
             for (int locale = 0; locale < 2; locale++)

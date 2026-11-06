@@ -25,8 +25,27 @@ namespace FactoryEscape.Audio
         [SerializeField]
         private float _machineRadius = 15f;
 
+        // 보통 크기(_voiceNormalDb) 목소리의 반경이다. 크기를 모르는 음성 소음도 이 값을 쓴다.
         [SerializeField]
         private float _voiceRadius = 15f;
+
+        // 목소리 크기(dBFS, 0이 최대)에 따라 반경을 바꾼다. 사이 값은 dB에 비례해 잇고, 양 끝 밖은 끝 반경으로 고정한다.
+        // 마이크 감도에 따라 같은 말투도 dB가 다르므로 매치 로그 pos.voice 분포를 보고 조정한다.
+        // 기본값은 2026-11-04까지 실제 판 발화 샘플(4.6만 개)의 중앙값 -54 dB를 보통으로 잡아, 평균 반경이 이전 고정값 15 m와 같다.
+        [SerializeField]
+        private float _voiceQuietDb = -75f;
+
+        [SerializeField]
+        private float _voiceQuietRadius = 6f;
+
+        [SerializeField]
+        private float _voiceNormalDb = -55f;
+
+        [SerializeField]
+        private float _voiceLoudDb = -35f;
+
+        [SerializeField]
+        private float _voiceLoudRadius = 25f;
 
         [SerializeField]
         private float _alarmRadius = 60f;
@@ -59,10 +78,34 @@ namespace FactoryEscape.Audio
             }
         }
 
+        public float Radius(NoiseEvent noise)
+        {
+            if (noise.Type != NoiseType.Voice || noise.VoiceLevelDb == null)
+            {
+                return BaseRadius(noise.Type);
+            }
+
+            float db = noise.VoiceLevelDb.Value;
+            if (db <= _voiceNormalDb)
+            {
+                return Mathf.Lerp(
+                    _voiceQuietRadius,
+                    _voiceRadius,
+                    Mathf.InverseLerp(_voiceQuietDb, _voiceNormalDb, db)
+                );
+            }
+
+            return Mathf.Lerp(
+                _voiceRadius,
+                _voiceLoudRadius,
+                Mathf.InverseLerp(_voiceNormalDb, _voiceLoudDb, db)
+            );
+        }
+
         public float AudibleRadius(NoiseEvent noise, int listenerFloor)
         {
             int floorDifference = Mathf.Abs(listenerFloor - noise.Floor);
-            return BaseRadius(noise.Type) * Mathf.Pow(_floorAttenuation, floorDifference);
+            return Radius(noise) * Mathf.Pow(_floorAttenuation, floorDifference);
         }
 
         // 생성된 맵이 있으면 방·통로를 따라 잰다(SoundRoomGraph). 벽·닫힌 문 너머는 덜 들린다.
@@ -78,7 +121,7 @@ namespace FactoryEscape.Audio
                     Mathf.Abs(listenerFloor - noise.Floor),
                     _floorAttenuation
                 );
-                return path.EffectiveDistance <= BaseRadius(noise.Type);
+                return path.EffectiveDistance <= Radius(noise);
             }
 
             Vector2 offset = new Vector2(
