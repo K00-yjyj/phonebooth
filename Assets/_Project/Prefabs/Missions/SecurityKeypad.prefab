@@ -1913,6 +1913,7 @@ GameObject:
   - component: {fileID: 9145617600323862506}
   - component: {fileID: 8471569476514211052}
   - component: {fileID: 8818347740636040303}
+  - component: {fileID: 7853817341661765791}
   m_Layer: 0
   m_Name: SecurityKeypad
   m_TagString: Untagged
@@ -2136,6 +2137,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Missions.PairedDeviceFloorLabel
   ShowTopMostFoldoutHeaderGroup: 1
   _floorText: {fileID: 8265936684034284045}
+--- !u!114 &7853817341661765791
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2937208914586552702}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4175e476a2ba8354eb81ec86d2b9ab2f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Audio.AudioVolumeBinding
+  _channel: 1
 --- !u!1 &3012951247304337187
 GameObject:
   m_ObjectHideFlags: 0

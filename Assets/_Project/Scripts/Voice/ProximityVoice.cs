@@ -52,6 +52,11 @@ namespace FactoryEscape.Voice
 
         // 매치 로그용. 직전 TakeVoiceLevelDb 이후 사람별 가장 큰 프레임 RMS(0~1)다.
         private readonly Dictionary<ulong, float> _peakVoiceRms = new Dictionary<ulong, float>();
+
+        // 괴물 청각용 최근 음량. 음성 소음 간격(0.5초)과 맞춰 그동안의 가장 큰 프레임을 본다.
+        private const float RecentVoiceLevelSeconds = 0.5f;
+        private readonly Dictionary<ulong, (float Rms, float Time)> _recentVoiceRms =
+            new Dictionary<ulong, (float Rms, float Time)>();
         private NGOClient _client;
         private NGOServer _server;
         private ClientSession<int> _session;
@@ -72,7 +77,9 @@ namespace FactoryEscape.Voice
             _micInput = new UniMicInput(null);
             _session = new ClientSession<int>(_client, _micInput, StreamedAudioSourceOutput.New);
 
-            // 울림 제거는 스피커 소리와 그대로 비교해야 하므로 다른 처리보다 먼저 한다.
+            _session.InputFilters.Add(new MicFormatConverter());
+
+            // 울림 제거는 스피커 소리와 그대로 비교해야 하므로 형식 변환 다음, 다른 처리보다 먼저 한다.
 #if VOICE_ECHO_CANCEL
             _echoCanceller = new EchoCanceller();
             _session.InputFilters.Add(_echoCanceller);
@@ -80,12 +87,13 @@ namespace FactoryEscape.Voice
 
             // 잡음을 먼저 지워야 VAD가 타건·선풍기 소리를 말소리로 보지 않고, 괴물도 부르지 않는다.
 #if VOICE_DENOISE
-            _session.InputFilters.Add(new SpeechDenoiser());
+            _session.InputFilters.Add(new RNNoiseFilter());
 #endif
             _session.InputFilters.Add(new SimpleVadFilter(new SimpleVad()));
             _session.InputFilters.Add(new LocalSpeechMarker(this));
             _session.InputFilters.Add(new ConcentusEncodeFilter());
             _session.AddOutputFilter<ConcentusDecodeFilter>(() => new ConcentusDecodeFilter());
+            _session.AddOutputFilter<LateFrameDropper>(() => new LateFrameDropper());
             _session.AddOutputFilter<PlaybackBoost>(() => _newBoost = new PlaybackBoost(this));
 
             // 세션이 피어 출력을 먼저 만든 뒤에 붙도록 세션 생성 뒤에 구독한다.
@@ -94,6 +102,7 @@ namespace FactoryEscape.Voice
             {
                 _lastVoiceTimes.Remove((ulong)peerId);
                 _peakVoiceRms.Remove((ulong)peerId);
+                _recentVoiceRms.Remove((ulong)peerId);
             };
             _client.OnReceivedPeerAudioFrame += OnPeerFrame;
 
@@ -157,6 +166,7 @@ namespace FactoryEscape.Voice
                 if (emitter != null)
                 {
                     emitter.IsSpeaking = IsSpeaking(client.ClientId);
+                    emitter.VoiceLevelDb = RecentVoiceLevelDb(client.ClientId);
                 }
             }
         }
@@ -256,6 +266,22 @@ namespace FactoryEscape.Voice
             return Mathf.Max(SilentDb, 20f * Mathf.Log10(peak));
         }
 
+        // 괴물 청각용으로 최근 목소리 크기를 읽기만 한다. 매치 로그의 TakeVoiceLevelDb 값은 건드리지 않는다.
+        // 최근 RecentVoiceLevelSeconds 안의 가장 큰 프레임 음량이고, 그 사이 소리가 없었으면 SilentDb다.
+        public float RecentVoiceLevelDb(ulong clientId)
+        {
+            if (
+                !_recentVoiceRms.TryGetValue(clientId, out var recent)
+                || recent.Rms <= 0f
+                || Time.time - recent.Time > RecentVoiceLevelSeconds
+            )
+            {
+                return SilentDb;
+            }
+
+            return Mathf.Max(SilentDb, 20f * Mathf.Log10(recent.Rms));
+        }
+
         private void RecordVoiceLevel(ulong clientId, float[] samples)
         {
             if (samples.Length == 0)
@@ -273,6 +299,15 @@ namespace FactoryEscape.Voice
             if (!_peakVoiceRms.TryGetValue(clientId, out var peak) || rms > peak)
             {
                 _peakVoiceRms[clientId] = rms;
+            }
+
+            if (
+                !_recentVoiceRms.TryGetValue(clientId, out var recent)
+                || rms > recent.Rms
+                || Time.time - recent.Time > RecentVoiceLevelSeconds
+            )
+            {
+                _recentVoiceRms[clientId] = (rms, Time.time);
             }
         }
 
@@ -311,6 +346,7 @@ namespace FactoryEscape.Voice
 
             _lastVoiceTimes.Clear();
             _peakVoiceRms.Clear();
+            _recentVoiceRms.Clear();
             MimicVoiceMemory.Clear();
         }
 
@@ -360,43 +396,110 @@ namespace FactoryEscape.Voice
             return Mic.AvailableDevices.FirstOrDefault(device => device.Name == name);
         }
 
-#if VOICE_DENOISE
-        // RNNoise는 48 kHz 모노 기준으로 학습돼 다른 형식에 걸면 목소리가 뭉개진다. 그런 마이크는 그대로 보낸다.
-        private sealed class SpeechDenoiser : IAudioFilter
+        // 울림 제거와 RNNoise는 48 kHz 모노만 처리한다. 다른 형식의 마이크도 두 기능을 쓰도록 맨 앞에서 바꾼다.
+        // 그대로 두면 스피커로 듣는 사람의 마이크에 남의 목소리가 다시 들어가 VAD를 통과하고 괴물을 부른다.
+        // 음질 손실은 없다. Opus가 어차피 16 kHz로 줄여 보낸다.
+        private sealed class MicFormatConverter : IAudioFilter
         {
-            private const int RNNoiseFrequency = 48000;
+            private const int TargetFrequency = 48000;
 
-            private readonly RNNoiseFilter _rnnoise = new RNNoiseFilter();
-            private bool _warnedFormat;
+            // 프레임마다 따로 바꾸면 경계에서 틱 소리가 나므로 직전 프레임의 마지막 샘플에서 이어 보간한다.
+            private float _previousSample;
+            private int _loggedFrequency;
+            private int _loggedChannels;
 
             public AudioFrame Run(AudioFrame input)
             {
-                if (input.frequency == RNNoiseFrequency && input.channelCount == 1)
+                if (input.frequency == TargetFrequency && input.channelCount == 1)
                 {
-                    return _rnnoise.Run(input);
+                    return input;
                 }
 
-                if (!_warnedFormat)
+                if (input.frequency <= 0 || input.channelCount <= 0)
                 {
-                    _warnedFormat = true;
-                    Debug.LogWarning(
-                        $"[ProximityVoice] 마이크가 {input.frequency} Hz·{input.channelCount}채널이라 잡음·울림 제거를 건너뜁니다."
+                    return input;
+                }
+
+                if (input.frequency != _loggedFrequency || input.channelCount != _loggedChannels)
+                {
+                    _loggedFrequency = input.frequency;
+                    _loggedChannels = input.channelCount;
+                    Debug.Log(
+                        $"[ProximityVoice] 마이크가 {input.frequency} Hz·{input.channelCount}채널이라 48 kHz 모노로 바꿔 보냅니다."
                     );
                 }
 
+                var samples = Utils.Bytes.BytesToFloats(input.samples);
+                int channels = input.channelCount;
+                int monoLength = samples.Length / channels;
+                int outputLength = (int)((long)monoLength * TargetFrequency / input.frequency);
+                if (monoLength == 0 || outputLength == 0)
+                {
+                    return input;
+                }
+
+                var mono = new float[monoLength];
+                for (int i = 0; i < monoLength; i++)
+                {
+                    float sum = 0f;
+                    for (int c = 0; c < channels; c++)
+                    {
+                        sum += samples[i * channels + c];
+                    }
+
+                    mono[i] = sum / channels;
+                }
+
+                // 출력 마지막 샘플이 입력 마지막 샘플에 닿도록 맞춘다. 위치 -1은 직전 프레임의 마지막 샘플이다.
+                var output = new float[outputLength];
+                float step = (float)monoLength / outputLength;
+                for (int i = 0; i < outputLength; i++)
+                {
+                    float position = (i + 1) * step - 1f;
+                    int left = Mathf.FloorToInt(position);
+                    float t = position - left;
+                    float a = left < 0 ? _previousSample : mono[left];
+                    float b = mono[Mathf.Min(left + 1, monoLength - 1)];
+                    output[i] = a + (b - a) * t;
+                }
+
+                _previousSample = mono[monoLength - 1];
+                input.samples = Utils.Bytes.FloatsToBytes(output);
+                input.frequency = TargetFrequency;
+                input.channelCount = 1;
                 return input;
             }
         }
-#endif
 
         // 마이크 목소리는 효과음보다 훨씬 작게 녹음되는데 AudioSource 음량은 1이 최대라, 받은 소리 자체를 키운다.
         // 플레이어별 볼륨(기본 0.5)을 여기서 곱해 기본은 5배, 최대 10배다(통화 상대는 PhoneGain배 더). 키운 뒤에 곱하면 눌린 소리가 작아지기만 하므로 먼저 곱한다.
-        // 키운 뒤 Threshold를 넘는 부분만 부드럽게 눌러 1을 넘지 않게 한다.
+        // 키운 뒤 BoostThreshold를 넘는 부분만 부드럽게 눌러 1을 넘지 않게 한다. 괴물 흉내도 같은 크기로 들리게 이 함수를 쓴다.
+        public static void BoostReceivedVoice(
+            float[] samples,
+            ulong speakerId,
+            float extraGain = 1f
+        )
+        {
+            float gain = BoostMaxGain * PlayerVoiceVolumes.Get(speakerId) * extraGain;
+            for (int i = 0; i < samples.Length; i++)
+            {
+                float boosted = samples[i] * gain;
+                float size = Mathf.Abs(boosted);
+                if (size > BoostThreshold)
+                {
+                    float over = (size - BoostThreshold) / (1f - BoostThreshold);
+                    size = BoostThreshold + (1f - BoostThreshold) * (float)System.Math.Tanh(over);
+                }
+
+                samples[i] = Mathf.Sign(boosted) * size;
+            }
+        }
+
+        private const float BoostMaxGain = 10f;
+        private const float BoostThreshold = 0.6f;
+
         private sealed class PlaybackBoost : IAudioFilter
         {
-            private const float MaxGain = 10f;
-            private const float Threshold = 0.6f;
-
             // 전화 음질 필터(300~3400 Hz)가 목소리 저음을 깎아 같은 배율이면 로비보다 작게 들린다. 통화 상대만 더 키운다.
             private const float PhoneGain = 2f;
 
@@ -412,7 +515,13 @@ namespace FactoryEscape.Voice
 
             public AudioFrame Run(AudioFrame input)
             {
-                float gain = MaxGain * PlayerVoiceVolumes.Get(SpeakerId);
+                // LateFrameDropper가 버린 프레임. 음량 기록·흉내 기록에도 넣지 않는다.
+                if (input.samples.Length == 0)
+                {
+                    return input;
+                }
+
+                float phoneGain = 1f;
                 var channels = VoiceChannelState.Instance;
                 var network = NetworkManager.Singleton;
                 if (
@@ -422,28 +531,66 @@ namespace FactoryEscape.Voice
                     && channels.AreInCall(network.LocalClientId, SpeakerId)
                 )
                 {
-                    gain *= PhoneGain;
+                    phoneGain = PhoneGain;
                 }
 
                 var samples = Utils.Bytes.BytesToFloats(input.samples);
 
                 // 괴물 목소리 흉내용. 듣는 사람별 볼륨·통화 처리 전의 원래 목소리를 남긴다.
-                MimicVoiceMemory.Record(SpeakerId, samples, input.frequency, input.channelCount);
-                _owner.RecordVoiceLevel(SpeakerId, samples);
-                for (int i = 0; i < samples.Length; i++)
+                // 산 사람이 산 사람에게서 받은 목소리만 남긴다. 호스트는 사망자 채널도 받고 사망자는 사망자 채널만 받으므로,
+                // 그대로 남기면 사망자끼리 한 말이 흉내로 산 사람에게 들린다(부활한 뒤 포함).
+                bool aliveChannel =
+                    channels == null
+                    || network == null
+                    || (!channels.IsDead(SpeakerId) && !channels.IsDead(network.LocalClientId));
+                if (aliveChannel)
                 {
-                    float boosted = samples[i] * gain;
-                    float size = Mathf.Abs(boosted);
-                    if (size > Threshold)
-                    {
-                        float over = (size - Threshold) / (1f - Threshold);
-                        size = Threshold + (1f - Threshold) * (float)System.Math.Tanh(over);
-                    }
-
-                    samples[i] = Mathf.Sign(boosted) * size;
+                    MimicVoiceMemory.Record(
+                        SpeakerId,
+                        samples,
+                        input.frequency,
+                        input.channelCount
+                    );
                 }
 
+                _owner.RecordVoiceLevel(SpeakerId, samples);
+                BoostReceivedVoice(samples, SpeakerId, phoneGain);
                 input.samples = Utils.Bytes.FloatsToBytes(samples);
+                return input;
+            }
+        }
+
+        // 끊겼던 네트워크가 돌아오거나 씬을 불러오는 동안 밀린 말소리는 한꺼번에 도착한다. 그대로 틀면 재생 버퍼가
+        // 부풀어 몇 초 전 말이 뒤늦게 들리고 한동안 늦게 들린다. 평소보다 MaxLateTicks 넘게 늦은 프레임은 버린다.
+        // 보낸 시각은 말한 사람 PC 시계라 직접 비교할 수 없으므로, 최근 가장 빨리 도착한 지연을 기준으로 삼는다.
+        // 기준은 Window마다 그동안의 최솟값으로 바꿔 경로가 계속 느려진 경우에도 몇 초 안에 다시 들리게 한다.
+        // 디코더는 모든 프레임을 이어서 받아야 하므로 디코딩 뒤에 둔다. 빈 샘플을 돌려주면 세션이 재생에 넣지 않는다.
+        private sealed class LateFrameDropper : IAudioFilter
+        {
+            private const long MaxLateTicks = 200 * System.TimeSpan.TicksPerMillisecond;
+            private const long WindowTicks = 5 * System.TimeSpan.TicksPerSecond;
+
+            private long _baseline = long.MaxValue;
+            private long _windowMin = long.MaxValue;
+            private long _windowEnd;
+
+            public AudioFrame Run(AudioFrame input)
+            {
+                long now = System.DateTime.UtcNow.Ticks;
+                long delay = now - input.timestamp;
+                _windowMin = System.Math.Min(_windowMin, delay);
+                if (now >= _windowEnd)
+                {
+                    _baseline = _windowMin;
+                    _windowMin = long.MaxValue;
+                    _windowEnd = now + WindowTicks;
+                }
+
+                if (delay - System.Math.Min(_baseline, _windowMin) > MaxLateTicks)
+                {
+                    input.samples = System.Array.Empty<byte>();
+                }
+
                 return input;
             }
         }

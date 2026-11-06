@@ -689,6 +689,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Player.PlayerHealth
   ShowTopMostFoldoutHeaderGroup: 1
   _settings: {fileID: 11400000, guid: dbd432844753ebd47924d6f126a7112a, type: 2}
+  _monsterSettings: {fileID: 11400000, guid: be475c2ae917fa24c8259fd2468acea7, type: 2}
 --- !u!114 &5262651659556087142
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -733,6 +734,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7197efb4b92e49f89a50e51297b09342, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Audio.PlayerSfx
+  _monsterSettings: {fileID: 11400000, guid: be475c2ae917fa24c8259fd2468acea7, type: 2}
   _deathClip: {fileID: 8300000, guid: 56b03179ed1c44989c8376950d59703d, type: 3}
   _monsterEncounterClip: {fileID: 8300000, guid: 92debd05662443faa727a758d9742b2a, type: 3}
   _exhaustedBreathClip: {fileID: 8300000, guid: 4ea003eaedfa4dbc924a7a2635064250, type: 3}
