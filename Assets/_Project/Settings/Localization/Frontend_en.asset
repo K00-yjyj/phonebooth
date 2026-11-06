@@ -1846,6 +1846,10 @@ MonoBehaviour:
     m_Localized: '{0} left the lobby.'
     m_Metadata:
       m_Items: []
+  - m_Id: 7508200524144640
+    m_Localized: NO SIGNAL. MAP UNAVAILABLE
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

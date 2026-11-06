@@ -83,6 +83,19 @@ namespace FactoryEscape.Missions
             return _monsterSettings.FloorOf(position);
         }
 
+        // 정보 단말기·정답 쪽지처럼 본체와 떨어진 곳에 둘 자리인지. 보통은 다른 층이다.
+        // 1층뿐인 백룸 모드는 가장자리 너머로 잰 거리가 BackroomsMap.SeparatedDistance 이상이면 떨어진 것으로 본다.
+        public bool IsSeparated(Vector3 a, Vector3 b)
+        {
+            var backrooms = MapGeneration.BackroomsMap.Current;
+            if (backrooms != null)
+            {
+                return backrooms.Distance(a, b) >= MapGeneration.BackroomsMap.SeparatedDistance;
+            }
+
+            return FloorOf(a) != FloorOf(b);
+        }
+
         public override void OnNetworkSpawn()
         {
             Instance = this;

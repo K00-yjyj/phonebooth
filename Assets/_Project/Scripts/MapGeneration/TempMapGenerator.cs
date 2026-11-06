@@ -74,6 +74,9 @@ public sealed class TempMapGenerator : MonoBehaviour
     // 미션·전화부스·아이템·괴물 자리 둘레에 비워 둘 거리. 미션 장치와 부스가 들어설 만큼 둔다.
     private const float ClutterSpawnClearance = 2f;
 
+    // 시작 엘리베이터(탈출구) 문에서 이 거리 안의 스폰 자리는 쓰지 않는다. 밸브 같은 장치가 문을 막으면 탈출을 못 한다.
+    private const float ExitClearRadius = 4.5f;
+
     // 벽에서 띄울 거리. 벽 두께와 옆 방 벽이 조금 넘어오는 것을 피한다.
     private const float ClutterWallMargin = 0.6f;
     private const int ClutterTries = 10; // 잡동사니 하나당 자리 찾기 시도 수
@@ -100,6 +103,18 @@ public sealed class TempMapGenerator : MonoBehaviour
     private const float StackedWallNudge = 0.02f;
     private static readonly float[] _loopTimings = { 0.5f, 0.8f }; // 층이 이만큼 찼을 때 고리를 만든다
     private const int MaxAttempts = 50; // 방이 목표 개수만큼 안 붙으면 다음 시드로 다시 시도
+
+    // 백룸 모드에서 빼는 방. 안 구조·장치가 벽과 맞물려 있어(미로·밸브·CCTV) 벽을 걷으면 망가진다.
+    private static readonly string[] _backroomsExcludedRooms =
+    {
+        "GlassMazeRoom_A",
+        "ValveRoom_A",
+        "ValveRoom_Mission",
+        "SecurityControlRoom_A",
+    };
+
+    // 백룸 모드에서 칸 경계 중 벽을 세울 비율. 낮을수록 탁 트인다.
+    private const float BackroomsWallShare = 0.12f;
 
     // 방 프리팹 안의 문 하나. 위치·방향은 방 기준(로컬) 좌표다.
     private sealed class Door
@@ -233,17 +248,13 @@ public sealed class TempMapGenerator : MonoBehaviour
             for (int attempt = 0; attempt < MaxAttempts; attempt++)
             {
                 var random = new System.Random(seed + attempt);
-                bool laidOut = layout.Ring
-                    ? TryRingLayout(
-                        templates,
-                        layout,
-                        catalog.MinMissionSpots,
-                        random,
-                        out var rooms,
-                        out var doors,
-                        out var report
-                    )
-                    : TryLayout(
+                List<Placement> rooms;
+                List<OpenDoor> doors;
+                string report;
+                bool laidOut;
+                if (layout.Backrooms)
+                {
+                    laidOut = TryBackroomsLayout(
                         templates,
                         layout,
                         catalog.MinMissionSpots,
@@ -252,6 +263,30 @@ public sealed class TempMapGenerator : MonoBehaviour
                         out doors,
                         out report
                     );
+                }
+                else
+                {
+                    laidOut = layout.Ring
+                        ? TryRingLayout(
+                            templates,
+                            layout,
+                            catalog.MinMissionSpots,
+                            random,
+                            out rooms,
+                            out doors,
+                            out report
+                        )
+                        : TryLayout(
+                            templates,
+                            layout,
+                            catalog.MinMissionSpots,
+                            random,
+                            out rooms,
+                            out doors,
+                            out report
+                        );
+                }
+
                 if (laidOut)
                 {
                     Build(catalog, layout, rooms, doors, random, bakeNavMesh, out var spawnReport);
@@ -607,6 +642,105 @@ public sealed class TempMapGenerator : MonoBehaviour
         log.AppendLine($"층 이동 엘리베이터: {(placedShaft != null ? "있음" : "없음")}");
         report = FinishReport(log, rooms, doors);
         return true;
+    }
+
+    // 백룸 모드(MapLayout.Backrooms) 배치. 1층 격자를 방으로 빈틈없이 채운다.
+    // 방 벽은 Build에서 모두 걷어 한 홀로 만들므로 문을 맞물리지 않는다. 남는 칸은 1칸 통로 조각으로 메운다.
+    // 시작 엘리베이터만 벽이 남으므로 가장자리(반대편으로 넘어가는 이음새)에서 떨어뜨려 놓는다.
+    private static bool TryBackroomsLayout(
+        List<Template> templates,
+        RoomCatalog.MapLayout layout,
+        int minMissionSpots,
+        System.Random random,
+        out List<Placement> rooms,
+        out List<OpenDoor> doors,
+        out string report
+    )
+    {
+        var placed = new List<Placement>();
+        rooms = placed;
+        doors = new List<OpenDoor>();
+        report = null;
+        var occupied = new HashSet<(int, int, int)>();
+        var start = templates.First(t => t.Prefab.name == StartRoomName);
+        var passage = templates.First(t => t.Prefab.name == PassageRoomName);
+        var pool = templates
+            .Where(t =>
+                t.Levels == 1
+                && t != start
+                && t != passage
+                && t.Prefab.name != ShaftRoomName
+                && !_backroomsExcludedRooms.Contains(t.Prefab.name)
+            )
+            .ToList();
+
+        void Place(Placement room)
+        {
+            placed.Add(room);
+            occupied.UnionWith(Cells(room));
+        }
+
+        Place(
+            PlaceAt(
+                start,
+                random.Next(2, layout.Width - 2),
+                random.Next(2, layout.Depth - 2),
+                random.Next(4) * 90f
+            )
+        );
+
+        // 칸을 섞은 순서대로 돌며 빈 칸을 남서쪽 모서리로 하는 방을 가중치 순으로 넣어 본다.
+        var cells = Shuffle(
+            Enumerable
+                .Range(0, layout.Width * layout.Depth)
+                .Select(i => (X: i % layout.Width, Z: i / layout.Width))
+                .ToList(),
+            random
+        );
+        foreach (var (x, z) in cells)
+        {
+            if (occupied.Contains((0, x, z)))
+            {
+                continue;
+            }
+
+            var fit = WeightedShuffle(
+                    pool.Where(t => t.MaxPerMap == 0 || PlacedCount(placed, t) < t.MaxPerMap),
+                    random
+                )
+                .SelectMany(t =>
+                    Shuffle(new List<int> { 0, 1, 2, 3 }, random)
+                        .Select(turn => PlaceAt(t, x, z, turn * 90f))
+                )
+                .FirstOrDefault(p =>
+                    Cells(p).All(c => InBounds(c, layout) && !occupied.Contains(c))
+                );
+            Place(fit ?? PlaceAt(passage, x, z, 0f));
+        }
+
+        int missionSpots = rooms.Sum(r => r.Room.Spawns.Count(s => s.Kind == MissionSpotKind));
+        int telephones = TelephoneSpots(0, rooms);
+        var log = new System.Text.StringBuilder();
+        log.AppendLine(
+            $"백룸 모드: 방 {rooms.Count}개, 미션 자리 {missionSpots}개, 전화부스 자리 {telephones}개"
+        );
+        report = FinishReport(log, rooms, doors);
+        return missionSpots >= minMissionSpots && telephones >= layout.TelephonesPerFloor;
+    }
+
+    // 회전한 방이 (x, z) 칸을 남서쪽 모서리로 차지하도록 기준점을 옮겨 놓는다.
+    private static Placement PlaceAt(Template room, int x, int z, float yaw)
+    {
+        var size =
+            Quaternion.Euler(0f, yaw, 0f) * new Vector3(room.Width * Tile, 0f, room.Depth * Tile);
+        return new Placement
+        {
+            Room = room,
+            Origin = Snap(
+                new Vector3(x * Tile - Mathf.Min(0f, size.x), 0f, z * Tile - Mathf.Min(0f, size.z))
+            ),
+            Yaw = yaw,
+        };
     }
 
     // 순환형 맵(MapLayout.Ring) 배치. 구역을 잇는 계단실 6개를 먼저 박고, 구역마다 방을 채워 하나로 잇는다.
@@ -1872,7 +2006,11 @@ public sealed class TempMapGenerator : MonoBehaviour
             }
         }
 
-        AddSoundGraph(root, rooms, doors);
+        // 백룸 모드는 벽을 걷어 방·문 구분이 없으므로 소리 길을 만들지 않는다. 없으면 직선 거리로 잰다.
+        if (!layout.Backrooms)
+        {
+            AddSoundGraph(root, rooms, doors);
+        }
 
         // 연결되지 않은 문은 그 자리의 "Wall Door"를 끄고 같은 크기의 닫힌 문 벽으로 바꾼다.
         // 문 벽의 중앙(벽 기준점에서 3m)이 DoorPoint 위치와 같은 벽을 찾는다.
@@ -1922,7 +2060,22 @@ public sealed class TempMapGenerator : MonoBehaviour
         }
 
         ResolveOverlappingWalls(instances.Values);
-        ScatterClutter(catalog, rooms, instances, root, random);
+        int floors = Floors;
+        if (layout.Backrooms)
+        {
+            floors = 1;
+            var walls = OpenBackrooms(catalog, layout, rooms, instances, root, random);
+            // 가장자리 너머 복사본은 방과 벽 모양만 쓴다. 스폰 표시·순찰 지점은 복사하지 않는다.
+            root.gameObject.AddComponent<FactoryEscape.MapGeneration.BackroomsMap>()
+                .Init(
+                    new Vector2(layout.Width * Tile, layout.Depth * Tile),
+                    instances.Values.Select(i => i.transform).Append(walls)
+                );
+        }
+        else
+        {
+            ScatterClutter(catalog, rooms, instances, root, random);
+        }
 
         // 스폰 지점 고르기. 지금은 규칙이 단순하다:
         // 모든 후보를 한 번 섞은 뒤 종류별로 정해진 개수만큼 앞에서부터 가져온다.
@@ -1940,12 +2093,16 @@ public sealed class TempMapGenerator : MonoBehaviour
             )
             .OrderBy(_ => random.Next())
             .ToList();
+        var exitDoors = rooms[0].Room.Doors.Select(d => rooms[0].ToWorld(d.Position)).ToList();
+        spawns.RemoveAll(s =>
+            exitDoors.Any(d => Vector3.Distance(s.Position, d) < ExitClearRadius)
+        );
         var chosen = new List<(string Kind, Vector3 Position)>();
         // 전화부스: 층마다 맵 종류가 정한 수만큼 (TryLayout에서 후보 수를 이미 확인했다).
         // 첫 부스는 섞인 순서대로, 다음 부스부터는 이미 고른 부스들과 가장 먼 후보를 골라 층 안에 퍼뜨린다.
         // 부스 자리나 문 앞이 막힌 후보는 뒤로 미뤄, 막히지 않은 후보가 모자랄 때만 쓴다.
         Physics.SyncTransforms();
-        for (int level = 0; level < Floors; level++)
+        for (int level = 0; level < floors; level++)
         {
             var all = spawns
                 .Where(s => s.Kind == "TelephoneSpawnPoint" && s.Level == level)
@@ -2010,7 +2167,7 @@ public sealed class TempMapGenerator : MonoBehaviour
         var itemSpots = spawns
             .Where(s => s.Kind == "ItemSpawnPoint" && !stationSpots.Contains(s.Position))
             .ToList();
-        for (int level = 0; level < Floors; level++)
+        for (int level = 0; level < floors; level++)
         {
             for (int i = 0; i < RecoveryItemsPerFloor; i++)
             {
@@ -2216,6 +2373,126 @@ public sealed class TempMapGenerator : MonoBehaviour
         }
 
         return 1;
+    }
+
+    // 백룸 모드: 시작 엘리베이터 외 모든 방의 벽을 걷어 한 홀로 만들고, 칸 경계 일부에만 벽을 세운다.
+    // 벽은 모든 칸이 서로 이어진 상태를 지키며 세운다. 맵 가장자리는 반대편 칸과의 경계로 본다(BackroomsMap이 잇는다).
+    // 방 조명은 끈다. BackroomsMap이 그림자 없는 밝은 환경광으로 대신해, 가장자리 너머 복사본과 밝기가 같아진다.
+    private static Transform OpenBackrooms(
+        RoomCatalog catalog,
+        RoomCatalog.MapLayout layout,
+        List<Placement> rooms,
+        Dictionary<Placement, GameObject> instances,
+        Transform root,
+        System.Random random
+    )
+    {
+        // ResolveOverlappingWalls가 옆 방 벽을 남기고 끈 시작 엘리베이터 벽도 다시 켠다. 옆 방 벽은 여기서 모두 꺼진다.
+        float wallY = 0f;
+        foreach (var room in rooms)
+        {
+            bool isStart = room == rooms[0];
+            foreach (Transform piece in instances[room].transform.Find("Structure"))
+            {
+                if (piece.name.StartsWith("Wall"))
+                {
+                    wallY = piece.localPosition.y;
+                    piece.gameObject.SetActive(isStart);
+                }
+            }
+        }
+
+        foreach (var light in root.GetComponentsInChildren<Light>())
+        {
+            light.enabled = false;
+        }
+
+        int width = layout.Width;
+        int depth = layout.Depth;
+        // 칸 경계 (x, z, 세로?) : 세로면 (x, z)와 오른쪽 칸, 아니면 (x, z)와 위쪽 칸 사이. 끝 칸은 반대편 첫 칸과 맞닿는다.
+        var blocked = new HashSet<(int X, int Z, bool AlongZ)>();
+        (int X, int Z, bool AlongZ) EdgeToward(int x, int z, int dx, int dz)
+        {
+            if (dx != 0)
+            {
+                return (dx > 0 ? x : (x - 1 + width) % width, z, true);
+            }
+
+            return (x, dz > 0 ? z : (z - 1 + depth) % depth, false);
+        }
+
+        // 시작 엘리베이터 칸은 자기 벽이 남아 문 쪽으로만 드나든다.
+        var start = rooms[0];
+        var startCell = Cells(start).First();
+        var doorFacing = start.Rotation * start.Room.Doors[0].Facing;
+        var doorStep = (X: Mathf.RoundToInt(doorFacing.x), Z: Mathf.RoundToInt(doorFacing.z));
+        foreach (var (dx, dz) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+        {
+            if ((dx, dz) != doorStep)
+            {
+                blocked.Add(EdgeToward(startCell.Item2, startCell.Item3, dx, dz));
+            }
+        }
+
+        bool AllConnected()
+        {
+            var seen = new HashSet<(int, int)> { (0, 0) };
+            var queue = new Queue<(int X, int Z)>(seen);
+            while (queue.Count > 0)
+            {
+                var (x, z) = queue.Dequeue();
+                foreach (var (dx, dz) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                {
+                    var next = ((x + dx + width) % width, (z + dz + depth) % depth);
+                    if (!blocked.Contains(EdgeToward(x, z, dx, dz)) && seen.Add(next))
+                    {
+                        queue.Enqueue(next);
+                    }
+                }
+            }
+
+            return seen.Count == width * depth;
+        }
+
+        var walls = new GameObject("BackroomsWalls").transform;
+        walls.SetParent(root);
+        var edges = Enumerable
+            .Range(0, width * depth * 2)
+            .Select(i => (X: i / 2 % width, Z: i / 2 / width, AlongZ: i % 2 == 0))
+            .ToList();
+        int target = Mathf.RoundToInt(edges.Count * BackroomsWallShare);
+        foreach (var edge in Shuffle(edges, random))
+        {
+            if (target <= 0)
+            {
+                break;
+            }
+
+            if (!blocked.Add(edge))
+            {
+                continue;
+            }
+
+            if (!AllConnected())
+            {
+                blocked.Remove(edge);
+                continue;
+            }
+
+            // 벽 기준점은 한쪽 끝이고 로컬 +Z로 6m 뻗는다.
+            var position = edge.AlongZ
+                ? new Vector3((edge.X + 1) * Tile, wallY, edge.Z * Tile)
+                : new Vector3(edge.X * Tile, wallY, (edge.Z + 1) * Tile);
+            Object.Instantiate(
+                catalog.PlainWall,
+                position,
+                Quaternion.Euler(0f, edge.AlongZ ? 0f : 90f, 0f),
+                walls
+            );
+            target--;
+        }
+
+        return walls;
     }
 
     // 방 바닥에 잡동사니를 흩어 놓는다. 벽가뿐 아니라 가운데에도 두되, 문과 문을 잇는 길과 문·스폰 자리
@@ -2642,15 +2919,37 @@ public sealed class TempMapGenerator : MonoBehaviour
             new List<UnityEngine.AI.NavMeshBuildMarkup>(),
             sources
         );
+
+        // 백룸 모드는 가장자리 너머 복사본에도 NavMesh를 깔아, 괴물이 이음새를 넘어 쫓아갈 길을 찾게 한다.
+        float margin = 2f;
+        var backrooms = root.GetComponent<FactoryEscape.MapGeneration.BackroomsMap>();
+        if (backrooms != null)
+        {
+            var mirrorSources = new List<UnityEngine.AI.NavMeshBuildSource>();
+            UnityEngine.AI.NavMeshBuilder.CollectSources(
+                backrooms.Mirror,
+                ~0,
+                UnityEngine.AI.NavMeshCollectGeometry.PhysicsColliders,
+                0,
+                new List<UnityEngine.AI.NavMeshBuildMarkup>(),
+                mirrorSources
+            );
+            sources.AddRange(mirrorSources);
+            margin = FactoryEscape.MapGeneration.BackroomsMap.MirrorCells * Tile;
+        }
+
         var size = new Vector3(
-            layout.Width * Tile + 4f,
+            layout.Width * Tile + margin * 2f,
             Floors * FloorHeight + 2f,
-            layout.Depth * Tile + 4f
+            layout.Depth * Tile + margin * 2f
         );
         var data = UnityEngine.AI.NavMeshBuilder.BuildNavMeshData(
             UnityEngine.AI.NavMesh.GetSettingsByID(0),
             sources,
-            new Bounds(new Vector3(size.x / 2f - 2f, size.y / 2f - 1f, size.z / 2f - 2f), size),
+            new Bounds(
+                new Vector3(size.x / 2f - margin, size.y / 2f - 1f, size.z / 2f - margin),
+                size
+            ),
             Vector3.zero,
             Quaternion.identity
         );
