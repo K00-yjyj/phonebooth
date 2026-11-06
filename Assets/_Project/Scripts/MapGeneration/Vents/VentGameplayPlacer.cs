@@ -160,6 +160,14 @@ namespace FactoryEscape.MapGeneration.Vents
                 return;
             }
 
+            // 백룸 모드는 1층뿐이라 괴물이 옮겨 갈 층이 없다. 모든 피어가 같은 맵을 만들므로 각자 건너뛴다.
+            if (root.GetComponent<BackroomsMap>() != null)
+            {
+                _placedInto = root;
+                _placedOnce = true;
+                return;
+            }
+
             if (!TryGetSeed(root, out int seed, out string source))
             {
                 CheckTimeout("시드를 구하지 못했습니다.");

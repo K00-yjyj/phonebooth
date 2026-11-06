@@ -163,8 +163,9 @@ namespace FactoryEscape.UI
             _pdaKey.Value = GameSettings.FormatKey(GameSettings.GetKey(GameKeyAction.PdaToggle));
             SetText(_hint, holding ? "pdaReceiverHint" : "pdaCloseHint");
             ReadMissions(source);
-            _map.gameObject.SetActive(!missionPage);
-            if (!missionPage)
+            bool showMap = !missionPage && !source.Unavailable;
+            _map.gameObject.SetActive(showMap);
+            if (showMap)
             {
                 _map.Show(
                     source,
@@ -197,7 +198,8 @@ namespace FactoryEscape.UI
             }
 
             _playerLabel.gameObject.SetActive(false);
-            _emptyMap.gameObject.SetActive(!missionPage && !hasRooms);
+            SetText(_emptyMap, source.Unavailable ? "pdaSignalLost" : "pdaEmptyMap");
+            _emptyMap.gameObject.SetActive(!missionPage && (source.Unavailable || !hasRooms));
             _syncStatus.gameObject.SetActive(!missionPage && Time.unscaledTime < _syncUntil);
         }
 

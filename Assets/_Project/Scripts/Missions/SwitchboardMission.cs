@@ -20,7 +20,7 @@ namespace FactoryEscape.Missions
         // Answers never enter replicated state. Only a holder of an eligible phone can request them.
         private readonly int[] _answers = new int[4];
 
-        // 정답 쪽지는 다른 층 전화부스에 둔다. 배전반 하나가 미션 하나다.
+        // 정답 쪽지는 떨어진 곳(보통 다른 층, MissionDirector.IsSeparated)의 전화부스에 둔다. 배전반 하나가 미션 하나다.
         public override bool CanPlace(Vector3 position)
         {
             return PickPhoneMarker(position) != null;
@@ -33,12 +33,13 @@ namespace FactoryEscape.Missions
 
         private Transform PickPhoneMarker(Vector3 panel)
         {
-            int floor = MissionDirector.Instance.FloorOf(panel);
             var candidates = SpawnMarkers
                 .Find("TelephoneSpawnPoint")
                 .Where(marker =>
-                    (_phoneOnAnyFloor || MissionDirector.Instance.FloorOf(marker.position) != floor)
-                    && MissionPhonePlacement.IsAvailable(marker)
+                    (
+                        _phoneOnAnyFloor
+                        || MissionDirector.Instance.IsSeparated(marker.position, panel)
+                    ) && MissionPhonePlacement.IsAvailable(marker)
                 )
                 .ToList();
             return candidates.Count > 0 ? candidates[Random.Range(0, candidates.Count)] : null;

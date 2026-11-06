@@ -67,6 +67,10 @@ namespace FactoryEscape.MapGeneration
             // 가로 17칸 이상이어야 구역이 겹치지 않는다(TempMapGenerator.RingZoneOf).
             public bool Ring;
 
+            // 백룸 모드. 1층 하나를 방으로 빈틈없이 채우고 방 벽을 모두 걷어 탁 트인 홀로 만든다.
+            // 가장자리를 넘으면 반대편으로 이어지고(BackroomsMap), 조명은 그림자 없이 이상할 만큼 밝다. PDA 지도는 안 나온다.
+            public bool Backrooms;
+
             // 이 단계(완료한 판 수 + 1)부터 나온다. 어려운 맵을 뒤 단계에만 내보낼 때 올린다.
             [Min(1)]
             public int MinStage = 1;
