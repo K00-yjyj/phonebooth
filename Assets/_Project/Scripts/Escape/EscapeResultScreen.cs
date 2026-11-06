@@ -61,6 +61,7 @@ namespace FactoryEscape.Escape
         private TMP_Text _warningText;
 
         private readonly List<RoundResultPlayerRow> _rows = new List<RoundResultPlayerRow>();
+        private FrontendButtonFeedback _nextRoundFeedback;
         private ElevatorSync _elevator;
         private ElevatorEntrySequence _entry;
         private PdaController _pda;
@@ -83,6 +84,7 @@ namespace FactoryEscape.Escape
         {
             _result.gameObject.SetActive(false);
             _warning.SetActive(false);
+            _nextRoundFeedback = _nextRound.GetComponent<FrontendButtonFeedback>();
             _nextRound.onClick.AddListener(ContinueToNextRound);
             LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
         }
@@ -152,6 +154,7 @@ namespace FactoryEscape.Escape
                 _elapsedSeconds % 60
             );
             _nextRound.gameObject.SetActive(canContinue);
+            _nextRoundFeedback?.SetPrompt(canContinue);
             if (canContinue)
             {
                 _nextRound.Select();
