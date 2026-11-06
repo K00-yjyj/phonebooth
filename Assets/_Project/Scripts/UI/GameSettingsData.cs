@@ -55,7 +55,7 @@ namespace FactoryEscape.UI
         public float MicrophoneVolume = 1f;
         public float Brightness = 0.5f;
         public int FrameRate = 60;
-        public int DiagnosticsDisplay;
+        public int DiagnosticsDisplay = 1;
         public DiagnosticMetric DiagnosticsMetrics = DiagnosticMetric.Basic;
 
         public DiagnosticMetric VisibleDiagnostics =>
