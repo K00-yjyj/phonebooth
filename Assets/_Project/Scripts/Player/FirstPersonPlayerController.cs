@@ -278,6 +278,9 @@ namespace FactoryEscape.Player
 
         public bool IsDead => _monsterTarget != null && !_monsterTarget.IsAlive;
 
+        // 본인 화면에서는 몸이 숨겨져 있다. 다른 카메라(보안실 CCTV)로 비출 때 잠깐 보이게 하는 데 쓴다.
+        public bool IsFirstPersonBodyShown => _firstPersonBodyShown;
+
         public bool IsMoving { get; private set; }
 
         public bool IsSprinting { get; private set; }
