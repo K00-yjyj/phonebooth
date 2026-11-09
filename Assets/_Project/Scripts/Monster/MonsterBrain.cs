@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using FactoryEscape.Audio;
 using FactoryEscape.Escape;
+using FactoryEscape.Hiding;
 using FactoryEscape.Missions;
 using FactoryEscape.Telephone;
 using Unity.Netcode;
@@ -88,10 +89,10 @@ namespace FactoryEscape.Monster
         private float _attackWindupLeft;
         private float _attackPauseLeft;
 
-        // 쫓던 플레이어가 숨은 전화부스. 이번 추격에서 한 번 기다린 부스는 다시 닫혀도 바로 연다.
-        private TelephoneBooth _siegeBooth;
-        private TelephoneBoothDoor _siegeDoor;
-        private TelephoneBooth _waitedBooth;
+        // 쫓던 플레이어가 숨은 전화부스나 캐비닛. 이번 추격에서 한 번 기다린 곳은 다시 닫혀도 바로 연다.
+        private Transform _siegeBooth;
+        private System.Action _siegeOpen;
+        private Transform _waitedBooth;
         private Vector3 _siegeStand;
         private float _boothStareLeft;
         private float _boothDoorLeft;
@@ -706,6 +707,7 @@ namespace FactoryEscape.Monster
                     _chased != null
                     && _chased.IsAlive
                     && IsWithin(_chased, _settings.AttackHitRange)
+                    && !IsShutIn(_chased)
                 )
                 {
                     _chased.ReceiveAttack();
@@ -747,7 +749,7 @@ namespace FactoryEscape.Monster
                 return;
             }
 
-            if (IsWithin(_chased, _settings.AttackRange))
+            if (IsWithin(_chased, _settings.AttackRange) && !IsShutIn(_chased))
             {
                 AttackStarted?.Invoke();
                 _attackWindupLeft = _settings.AttackWindup;
@@ -773,7 +775,7 @@ namespace FactoryEscape.Monster
                 )
                 {
                     _boothDoorOpened = true;
-                    _siegeDoor.OpenByMonster();
+                    _siegeOpen();
                     _waitedBooth = _siegeBooth;
                 }
 
@@ -786,7 +788,7 @@ namespace FactoryEscape.Monster
                 return false;
             }
 
-            TelephoneBooth booth = ClosedBoothHolding(_chased);
+            Transform booth = ClosedBoothHolding(_chased, out System.Action open);
             if (booth == null)
             {
                 EndBoothSiege();
@@ -796,7 +798,7 @@ namespace FactoryEscape.Monster
             if (booth != _siegeBooth)
             {
                 _siegeBooth = booth;
-                _siegeDoor = booth.GetComponentInChildren<TelephoneBoothDoor>();
+                _siegeOpen = open;
                 _siegeStand = BoothStandPoint(booth);
                 _boothStareLeft = booth == _waitedBooth ? 0f : _settings.BoothStareSeconds;
             }
@@ -813,7 +815,7 @@ namespace FactoryEscape.Monster
             }
 
             _agent.isStopped = true;
-            FaceTowards(booth.transform.position);
+            FaceTowards(booth.position);
             if (_boothStareLeft > 0f)
             {
                 _boothStareLeft -= Time.deltaTime;
@@ -834,17 +836,35 @@ namespace FactoryEscape.Monster
             }
 
             _siegeBooth = null;
-            _siegeDoor = null;
+            _siegeOpen = null;
             _boothDoorLeft = 0f;
             _agent.isStopped = false;
         }
 
-        // 마지막으로 보거나 들은 지점이 부스 근처일 때만 숨은 것을 안다. 멀리서 들어간 부스까지 꿰뚫어 보지 않는다.
-        private TelephoneBooth ClosedBoothHolding(MonsterTarget target)
+        // 마지막으로 보거나 들은 지점이 부스·캐비닛 근처일 때만 숨은 것을 안다. 멀리서 들어간 곳까지 꿰뚫어 보지 않는다.
+        // 찾으면 그 곳의 Transform(앞이 문 쪽)과 문 여는 동작을 돌려준다.
+        private Transform ClosedBoothHolding(MonsterTarget target, out System.Action open)
         {
+            open = null;
             if (target == null || !target.IsAlive)
             {
                 return null;
+            }
+
+            foreach (HidingCabinet cabinet in HidingCabinet.All)
+            {
+                if (!cabinet.IsInside(target.Position))
+                {
+                    continue;
+                }
+
+                if (cabinet.IsOpen || !Remembers(cabinet.transform.position))
+                {
+                    return null;
+                }
+
+                open = cabinet.OpenByMonster;
+                return cabinet.transform;
             }
 
             foreach (TelephoneBooth booth in TelephoneBooth.All)
@@ -855,19 +875,49 @@ namespace FactoryEscape.Monster
                 }
 
                 TelephoneBoothDoor door = booth.GetComponentInChildren<TelephoneBoothDoor>();
-                bool known =
-                    (_focus - booth.transform.position).sqrMagnitude
-                    <= BoothMemoryDistance * BoothMemoryDistance;
-                return door != null && !door.IsOpen && known ? booth : null;
+                if (door == null || door.IsOpen || !Remembers(booth.transform.position))
+                {
+                    return null;
+                }
+
+                open = door.OpenByMonster;
+                return booth.transform;
             }
 
             return null;
         }
 
-        private Vector3 BoothStandPoint(TelephoneBooth booth)
+        // 닫힌 캐비닛·부스 안은 문을 열기 전에는 닿지 않는다. 문 앞에 선 채 관심이 다른 소리로 옮겨 가도 문 너머로 때리지 않게 한다.
+        private static bool IsShutIn(MonsterTarget target)
         {
-            Vector3 front =
-                booth.transform.position + booth.transform.forward * _settings.BoothStandDistance;
+            foreach (HidingCabinet cabinet in HidingCabinet.All)
+            {
+                if (cabinet.IsInside(target.Position))
+                {
+                    return !cabinet.IsOpen;
+                }
+            }
+
+            foreach (TelephoneBooth booth in TelephoneBooth.All)
+            {
+                if (booth.IsInside(target.Position))
+                {
+                    TelephoneBoothDoor door = booth.GetComponentInChildren<TelephoneBoothDoor>();
+                    return door != null && !door.IsOpen;
+                }
+            }
+
+            return false;
+        }
+
+        private bool Remembers(Vector3 hideout)
+        {
+            return (_focus - hideout).sqrMagnitude <= BoothMemoryDistance * BoothMemoryDistance;
+        }
+
+        private Vector3 BoothStandPoint(Transform booth)
+        {
+            Vector3 front = booth.position + booth.forward * _settings.BoothStandDistance;
             return NavMesh.SamplePosition(
                 front,
                 out NavMeshHit hit,

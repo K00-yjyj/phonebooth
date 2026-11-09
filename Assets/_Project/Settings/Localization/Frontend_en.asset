@@ -1927,6 +1927,14 @@ MonoBehaviour:
     m_Localized: The send result could not be confirmed.
     m_Metadata:
       m_Items: []
+  - m_Id: 8666505145540608
+    m_Localized: OPEN CABINET
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8666505262981120
+    m_Localized: CLOSE CABINET
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

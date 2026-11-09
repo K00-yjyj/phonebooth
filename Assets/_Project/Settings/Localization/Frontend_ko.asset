@@ -1964,6 +1964,14 @@ MonoBehaviour:
     m_Localized: "\uC804\uC1A1 \uACB0\uACFC\uB97C \uD655\uC778\uD558\uC9C0 \uBABB\uD588\uC5B4\uC694."
     m_Metadata:
       m_Items: []
+  - m_Id: 8666505145540608
+    m_Localized: "\uCE90\uBE44\uB2DB \uBB38 \uC5F4\uAE30"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8666505262981120
+    m_Localized: "\uCE90\uBE44\uB2DB \uBB38 \uB2EB\uAE30"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
