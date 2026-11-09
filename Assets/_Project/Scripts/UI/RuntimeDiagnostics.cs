@@ -46,6 +46,7 @@ namespace FactoryEscape.UI
         private long _windowLost;
         private bool _hasLossSample;
         private int _displayRows;
+        private string _activeSceneName;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void CreateRuntime()
@@ -69,6 +70,8 @@ namespace FactoryEscape.UI
             _details = CreateLabel("Details", 13f, -42f);
             Canvas.preWillRenderCanvases += RefreshFontMaterials;
             GameSettings.Changed += RefreshSettings;
+            SceneManager.activeSceneChanged += OnActiveSceneChanged;
+            _activeSceneName = SceneManager.GetActiveScene().name;
             RefreshSettings();
         }
 
@@ -76,6 +79,7 @@ namespace FactoryEscape.UI
         {
             GameSettings.Changed -= RefreshSettings;
             Canvas.preWillRenderCanvases -= RefreshFontMaterials;
+            SceneManager.activeSceneChanged -= OnActiveSceneChanged;
             if (_summaryMaterial != null)
             {
                 Destroy(_summaryMaterial);
@@ -140,14 +144,19 @@ namespace FactoryEscape.UI
             _frames = 0;
         }
 
+        private void OnActiveSceneChanged(Scene previous, Scene current)
+        {
+            _activeSceneName = current.name;
+            RefreshVisibility();
+        }
+
         private void RefreshVisibility()
         {
-            string scene = SceneManager.GetActiveScene().name;
             bool intro =
-                string.IsNullOrEmpty(scene)
-                || scene == "Bootstrap"
+                string.IsNullOrEmpty(_activeSceneName)
+                || _activeSceneName == "Bootstrap"
                 || (
-                    scene == "opening"
+                    _activeSceneName == "opening"
                     && (!FrontendWarning.Acknowledged || !FrontendBrandIntro.IsComplete)
                 );
             _canvas.enabled =
