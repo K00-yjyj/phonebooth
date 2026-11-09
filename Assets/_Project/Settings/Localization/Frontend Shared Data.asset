@@ -15,6 +15,62 @@ MonoBehaviour:
   m_TableCollectionName: Frontend
   m_TableCollectionNameGuidString: 2eae6abdaa9667347bcadfba0b5a015a
   m_Entries:
+  - m_Id: 8577000000000000
+    m_Key: phonePaTab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000001
+    m_Key: phonePaTarget
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000002
+    m_Key: phonePaFloor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000003
+    m_Key: phonePaReady
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000004
+    m_Key: phonePaLive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000005
+    m_Key: phonePaSpeak
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000006
+    m_Key: phonePaPickFloor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000007
+    m_Key: phonePaAudience
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000008
+    m_Key: phonePaStart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000009
+    m_Key: phonePaStop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000010
+    m_Key: phonePaSendingTo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000011
+    m_Key: phonePaLimit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000012
+    m_Key: phonePaSelected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000013
+    m_Key: phonePaCallBusy
+    m_Metadata:
+      m_Items: []
   - m_Id: 758845440
     m_Key: createRoom
     m_Metadata:

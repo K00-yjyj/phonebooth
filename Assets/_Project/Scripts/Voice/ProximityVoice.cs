@@ -16,8 +16,10 @@ using Adrenak.UniVoice.Filters;
 using Adrenak.UniVoice.Inputs;
 using Adrenak.UniVoice.Networks;
 using Adrenak.UniVoice.Outputs;
+using Concentus.Enums;
 using FactoryEscape.Escape;
 using FactoryEscape.Monster;
+using FactoryEscape.Telephone;
 using FactoryEscape.UI;
 using Unity.Netcode;
 using UnityEngine;
@@ -34,6 +36,7 @@ namespace FactoryEscape.Voice
 
         // Opus가 받는 프레임 길이(2.5~60 ms) 중 하나다. 짧을수록 첫 소리가 빨리 나가고 패킷은 많아진다(20 ms = 초당 50개).
         internal const int FrameDurationMs = 20;
+        internal const ConcentusFrequencies EncodedFrequency = ConcentusFrequencies.Frequency_16000;
 
         // 장치가 잠깐 빠졌다 다시 잡히면 Unity 녹음이 멈춘 채로 남는다. 방에 있는 동안 이 간격으로 확인해 다시 켠다.
         private const float MicCheckSeconds = 1f;
@@ -74,6 +77,7 @@ namespace FactoryEscape.Voice
             _client = new NGOClient();
             _server = new NGOServer(_client);
             _server.OnClientVoiceSettingsUpdated += ApplyChannels;
+            TelephoneBooth.BroadcastRoutingChanged += ApplyChannels;
             _micInput = new UniMicInput(null);
             _session = new ClientSession<int>(_client, _micInput, StreamedAudioSourceOutput.New);
 
@@ -91,7 +95,8 @@ namespace FactoryEscape.Voice
 #endif
             _session.InputFilters.Add(new SimpleVadFilter(new SimpleVad()));
             _session.InputFilters.Add(new LocalSpeechMarker(this));
-            _session.InputFilters.Add(new ConcentusEncodeFilter());
+            _session.InputFilters.Add(new ConcentusEncodeFilter(EncodedFrequency));
+            _session.InputFilters.Add(new BroadcastInput());
             _session.AddOutputFilter<ConcentusDecodeFilter>(() => new ConcentusDecodeFilter());
             _session.AddOutputFilter<LateFrameDropper>(() => new LateFrameDropper());
             _session.AddOutputFilter<PlaybackBoost>(() => _newBoost = new PlaybackBoost(this));
@@ -117,6 +122,7 @@ namespace FactoryEscape.Voice
         {
             GameSettings.Changed -= RestartMicIfDeviceChanged;
             GameSettings.Changed -= ApplyMicVolume;
+            TelephoneBooth.BroadcastRoutingChanged -= ApplyChannels;
             var network = NetworkManager.Singleton;
             if (network != null)
             {
@@ -188,6 +194,7 @@ namespace FactoryEscape.Voice
             bool resultVoice = EscapeResultScreen.IsSuccessfulResultShowing;
             bool dead = !resultVoice && state != null && state.IsDead(clientId);
             bool receivesAll = resultVoice || clientId == NetworkManager.ServerClientId;
+            bool broadcasting = TelephoneBooth.BroadcastBy(clientId) != null;
             int id = (int)clientId;
             if (
                 _server.ClientVoiceSettings.TryGetValue(id, out var current)
@@ -195,12 +202,13 @@ namespace FactoryEscape.Voice
                 && current.myTags.Contains(AliveTag) != dead
                 && current.mutedTags.Contains(DeadTag) == (!dead && !receivesAll)
                 && current.mutedTags.Contains(AliveTag) == (dead && !receivesAll)
+                && current.deafenAll == broadcasting
             )
             {
                 return;
             }
 
-            var settings = new VoiceSettings();
+            var settings = new VoiceSettings { deafenAll = broadcasting };
             settings.myTags.Add(dead ? DeadTag : AliveTag);
             if (!receivesAll)
             {
@@ -596,6 +604,27 @@ namespace FactoryEscape.Voice
         }
 
         // VAD 뒤에 두어 실제로 말소리가 나간 프레임만 표시한다.
+        private sealed class BroadcastInput : IAudioFilter
+        {
+            public AudioFrame Run(AudioFrame input)
+            {
+                var network = NetworkManager.Singleton;
+                if (network == null || input.samples.Length == 0)
+                {
+                    return input;
+                }
+
+                var booth = TelephoneBooth.BroadcastBy(network.LocalClientId);
+                if (booth == null)
+                {
+                    return input;
+                }
+
+                booth.SendBroadcastFrame(input.samples, input.timestamp);
+                return default;
+            }
+        }
+
         private sealed class LocalSpeechMarker : IAudioFilter
         {
             private readonly ProximityVoice _owner;
