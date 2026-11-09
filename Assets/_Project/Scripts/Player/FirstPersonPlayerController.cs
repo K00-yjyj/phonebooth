@@ -27,6 +27,7 @@ namespace FactoryEscape.Player
         private const float NearbyCorpseInteractionRadius = 2.75f;
         private const float CorpseCarrySpeedMultiplier = 0.7f;
         private const float CorpseKickRadius = 0.65f;
+        private const float CorpseNudgeInterval = 0.05f;
         private const float WalkNoiseDistance = 1.6f;
         private const float RunNoiseDistance = 2.2f;
 
@@ -176,6 +177,7 @@ namespace FactoryEscape.Player
         private CharacterController _characterController;
         private readonly Collider[] _obstructionBuffer = new Collider[ObstructionBufferSize];
         private readonly Collider[] _nearbyCorpseBuffer = new Collider[NearbyCorpseBufferSize];
+        private readonly InteractionTargeting _interactionTargeting = new();
         private readonly NetworkVariable<bool> _networkCrouching = new(
             false,
             NetworkVariableReadPermission.Everyone,
@@ -223,6 +225,7 @@ namespace FactoryEscape.Player
         private float _lastAimPitchSent;
         private float _lastServerAimPitchUpdateTime = float.NegativeInfinity;
         private float _nextAimPitchSendTime;
+        private float _nextCorpseNudgeTime;
         private bool _crouchRequested;
         private bool _localCrouching;
         private byte _localAnimation;
@@ -1296,7 +1299,7 @@ namespace FactoryEscape.Player
                 return null;
             }
 
-            return InteractionTargeting.FindTarget(this, _playerCamera);
+            return _interactionTargeting.FindTarget(this, _playerCamera);
         }
 
         private void UpdateMovement()
@@ -1354,8 +1357,11 @@ namespace FactoryEscape.Player
             Vector3 velocity = horizontalVelocity + Vector3.up * _verticalVelocity;
             Vector3 beforeMove = transform.position;
             _characterController.Move(velocity * Time.deltaTime);
-            NudgeNearbyCorpses();
             Vector3 displacement = transform.position - beforeMove;
+            if (IsMoving || displacement.sqrMagnitude > MinimumHorizontalDisplacementSqr)
+            {
+                NudgeNearbyCorpses();
+            }
             Vector3 horizontalDisplacement = Vector3.ProjectOnPlane(displacement, Vector3.up);
             if (
                 IsSprinting
@@ -1371,6 +1377,12 @@ namespace FactoryEscape.Player
 
         private void NudgeNearbyCorpses()
         {
+            if (Time.time < _nextCorpseNudgeTime)
+            {
+                return;
+            }
+
+            _nextCorpseNudgeTime = Time.time + CorpseNudgeInterval;
             int count = Physics.OverlapSphereNonAlloc(
                 transform.position + Vector3.up * 0.2f,
                 CorpseKickRadius,
@@ -1560,22 +1572,32 @@ namespace FactoryEscape.Player
             float targetCameraHeight = crouching ? _crouchingCameraHeight : _standingCameraHeight;
             float transition = _crouchTransitionSpeed * Time.deltaTime;
 
-            _characterController.height = Mathf.MoveTowards(
-                _characterController.height,
-                targetHeight,
-                transition
-            );
-            _characterController.center = Vector3.up * (_characterController.height * 0.5f);
+            float height = _characterController.height;
+            float nextHeight = Mathf.MoveTowards(height, targetHeight, transition);
+            if (height != nextHeight)
+            {
+                _characterController.height = nextHeight;
+                height = _characterController.height;
+            }
+            Vector3 center = Vector3.up * (height * 0.5f);
+            if (_characterController.center != center)
+            {
+                _characterController.center = center;
+            }
 
             if (_cameraPivot != null)
             {
                 Vector3 cameraPosition = _cameraPivot.localPosition;
-                cameraPosition.y = Mathf.MoveTowards(
+                float nextCameraHeight = Mathf.MoveTowards(
                     cameraPosition.y,
                     targetCameraHeight,
                     transition
                 );
-                _cameraPivot.localPosition = cameraPosition;
+                if (cameraPosition.y != nextCameraHeight)
+                {
+                    cameraPosition.y = nextCameraHeight;
+                    _cameraPivot.localPosition = cameraPosition;
+                }
             }
         }
 
