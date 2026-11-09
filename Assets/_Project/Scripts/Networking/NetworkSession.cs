@@ -34,6 +34,7 @@ namespace FactoryEscape.Networking
         public static string JoinCode { get; private set; }
 
         private static ISession _session;
+        private static Task _signIn;
 
         public static bool IsValidRoomName(string roomName)
         {
@@ -64,11 +65,17 @@ namespace FactoryEscape.Networking
                 VisibilityPropertyOptions.Public,
                 PropertyIndex.String1
             );
-            var session = await MultiplayerService.Instance.CreateSessionAsync(options);
+            var session = await RelayProtocolFallback.Host(
+                options,
+                async sessionOptions =>
+                    await MultiplayerService.Instance.CreateSessionAsync(sessionOptions)
+            );
             _session = session;
             JoinCode = session.Code;
 
             PlayerSpawner.ClearRememberedMembers();
+            // Relay 연결이 끊기면 방장도 멈춘 화면에 남지 않고 시작화면으로 돌아간다.
+            NetworkManager.Singleton.OnClientDisconnectCallback += ReturnToMenuOnDisconnect;
 
             NetworkManager.Singleton.SceneManager.LoadScene(LobbySceneName, LoadSceneMode.Single);
         }
@@ -94,7 +101,10 @@ namespace FactoryEscape.Networking
 
         public static Task JoinGame(string joinCode)
         {
-            return Join(() => MultiplayerService.Instance.JoinSessionByCodeAsync(joinCode));
+            return Join(
+                new JoinSessionOptions(),
+                options => MultiplayerService.Instance.JoinSessionByCodeAsync(joinCode, options)
+            );
         }
 
         // 비밀번호 방이면 password를 넘긴다. 틀리면 참가 예외가 난다.
@@ -104,13 +114,20 @@ namespace FactoryEscape.Networking
             {
                 Password = string.IsNullOrEmpty(password) ? null : password,
             };
-            return Join(() => MultiplayerService.Instance.JoinSessionByIdAsync(sessionId, options));
+            return Join(
+                options,
+                sessionOptions =>
+                    MultiplayerService.Instance.JoinSessionByIdAsync(sessionId, sessionOptions)
+            );
         }
 
-        private static async Task Join(Func<Task<ISession>> join)
+        private static async Task Join(
+            JoinSessionOptions options,
+            Func<JoinSessionOptions, Task<ISession>> join
+        )
         {
             await SignInAsync();
-            var session = await join();
+            var session = await RelayProtocolFallback.Join(options, join);
             _session = session;
             JoinCode = session.Code;
             // 잘못된 코드로 실패한 시도마다 구독이 쌓이지 않도록 참가 성공 후에 구독한다.
@@ -169,12 +186,46 @@ namespace FactoryEscape.Networking
                     manager.Shutdown();
                 }
 
+                RelayProtocolFallback.RestoreTransport();
                 PlayerVoiceVolumes.Clear();
                 SceneManager.LoadScene(MenuSceneName);
             }
         }
 
-        private static async Task SignInAsync()
+        // 게임을 켤 때 Bootstrap이 부른다. 시작화면에 있는 동안 이 망에서 Relay DTLS가 되는지 미리 확인해 둔다.
+        // 로그인에 실패하면 방에 들어갈 때 다시 확인하므로 로그만 남긴다.
+        public static async void CheckRelayProtocolInBackground()
+        {
+            try
+            {
+                await SignInAsync();
+                await RelayProtocolFallback.CheckThisLaunch();
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning(
+                    $"[NetworkSession] 시작 시 Relay 확인을 하지 못했습니다. 방에 들어갈 때 다시 확인합니다: {exception.Message}"
+                );
+            }
+        }
+
+        // 시작 시 Relay 확인과 방 목록 조회가 동시에 불러도 초기화·로그인은 한 번만 한다. 실패하면 다음 호출에서 다시 한다.
+        private static Task SignInAsync()
+        {
+            if (
+                _signIn == null
+                || _signIn.IsFaulted
+                || _signIn.IsCanceled
+                || (_signIn.IsCompleted && !AuthenticationService.Instance.IsSignedIn)
+            )
+            {
+                _signIn = SignIn();
+            }
+
+            return _signIn;
+        }
+
+        private static async Task SignIn()
         {
             if (UnityServices.State == ServicesInitializationState.Uninitialized)
             {
