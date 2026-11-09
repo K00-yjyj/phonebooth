@@ -201,6 +201,10 @@
 - 서버의 `MissionDirector.SpawnMissions`가 미션 배치 끝에 `TimedMissionBooths.MoveNear`를 불러 정보 교환형(밸브·보안 코드) 미션 옆 빈 벽으로 같은 층 부스를 옮기고 `MissionsPlacedOnServer`를 낸다. `TelephoneSpawner`는 같은 로드 이벤트에서 먼저 불려도 이 이벤트 뒤에 스폰한다(성웅 님 영역 `MissionDirector`, 전화부스 스폰 코드 공유). 빈 벽 판정은 `TempMapGenerator.TelephoneFits(위치, null)`로 미션 장치까지 포함해 본다.
 - `MissionSettings.asset`의 정보 교환 인원 계수를 2·3·4명 1.2/1.0/0.9 → 1.5/1.3/1.2로 올렸다. 부스가 장치 옆으로 오며 줄어든 주기를 메우기 위해서다. 1명 3, 막바지 배율 0.6은 그대로다.
 
+## 플레이어 상호작용 탐색 (S15P31E107-540)
+
+- 기본 상호작용의 주변 후보는 같은 시점에서 0.05초 간격으로 모은다. 정확히 조준한 대상, 거리, 시야, 벽 가림과 사용 가능 여부는 입력과 안내가 요청할 때 공통 경로에서 확인한다. 임시 검증 소스와 로그는 저장소 밖 `outputs/yunji-player-performance-checks/`에 둔다.
+
 ## 기능 간 약속
 
 - 게임 실행 아이콘은 `Assets/_Project/UI/Branding/PhoneBoothIcon.png`의 P 로고(180×180, 검은 바탕·투명 모서리)를 기본·Standalone 전체 크기 슬롯에서 사용하며 NPOT 축소 없이 가져온다. Unity 기본 스플래시는 꺼 둔다. 새 빌드를 배포한 뒤 Velopack 최초 실행·업데이트 재실행 콜백에서 실행 파일과 기본 바탕화면·시작 메뉴 `PHONE BOOTH.lnk`의 변경을 Windows에 알린다. 알림 실패는 게임 시작을 막지 않는다. 임의로 옮기거나 이름을 바꾼 바로가기·작업 표시줄 고정 아이콘의 갱신은 보장하지 않는다(S15P31E107-428, S15P31E107-452).
