@@ -201,7 +201,7 @@ namespace FactoryEscape.Player
         private readonly NetworkVariable<float> _networkAimPitch = new(
             0f,
             NetworkVariableReadPermission.Everyone,
-            NetworkVariableWritePermission.Server
+            NetworkVariableWritePermission.Owner
         );
         private readonly NetworkVariable<byte> _networkEmote = new(
             PlayerEmotes.None,
@@ -222,8 +222,6 @@ namespace FactoryEscape.Player
         private float _lastMovementNoiseTime = float.NegativeInfinity;
         private bool _lastNoiseWasSprint;
         private float _pitch;
-        private float _lastAimPitchSent;
-        private float _lastServerAimPitchUpdateTime = float.NegativeInfinity;
         private float _nextAimPitchSendTime;
         private float _nextCorpseNudgeTime;
         private bool _crouchRequested;
@@ -290,11 +288,11 @@ namespace FactoryEscape.Player
 
         public bool IsCrouching => IsSpawned ? _networkCrouching.Value : _localCrouching;
 
-        // 매치 로그용. 서버가 검증해 동기화한 시선 pitch(도)와 달리기 애니메이션 여부.
-        public float AimPitch => _networkAimPitch.Value;
+        // 매치 로그용. 소유자가 보낸 시선 pitch(도)는 읽을 때 검증한다.
+        public float AimPitch => ClampAimPitch(_networkAimPitch.Value);
         public bool IsRunningSynced => _networkAnimation.Value == RunAnimation;
 
-        public float CurrentStamina => IsSpawned ? _networkStamina.Value : _localStamina;
+        public float CurrentStamina => HasInputAuthority ? _localStamina : _networkStamina.Value;
 
         // 탈진 페널티가 반영된 현재 최대치. 막대 비율은 원래 최대치 기준이라 깎인 만큼 끝까지 차지 않는다.
         public float MaximumStamina => _maximumStamina * _staminaCap;
@@ -425,7 +423,7 @@ namespace FactoryEscape.Player
                 return;
             }
 
-            _networkStamina.Value = _maximumStamina;
+            SetCurrentStamina(_maximumStamina);
 
             ConfigureLocalPlayer();
             // 게임 씬에서는 서버(PlayerSpawner)가 정한 자리에 스폰되므로 스스로 시작 위치를 찾지 않는다.
@@ -436,6 +434,14 @@ namespace FactoryEscape.Player
 
             SceneManager.activeSceneChanged += OnActiveSceneChanged;
             RestartPlayerStartSearch();
+        }
+
+        public override void OnGainedOwnership()
+        {
+            if (IsOwner && IsSpawned)
+            {
+                _localStamina = _networkStamina.Value;
+            }
         }
 
         public override void OnNetworkDespawn()
@@ -1037,49 +1043,33 @@ namespace FactoryEscape.Player
             if (
                 !IsSpawned
                 || !IsOwner
-                || NetworkManager.Singleton == null
-                || !NetworkManager.Singleton.IsListening
+                || IsDead
+                || NetworkManager == null
+                || !NetworkManager.IsListening
                 || Time.unscaledTime < _nextAimPitchSendTime
             )
             {
                 return;
             }
 
+            float pitch = ClampAimPitch(_pitch);
             float threshold = Mathf.Max(0f, _aimSyncThreshold);
-            if (Mathf.Abs(_pitch - _lastAimPitchSent) < threshold)
+            if (
+                pitch == _networkAimPitch.Value
+                || Mathf.Abs(pitch - _networkAimPitch.Value) < threshold
+            )
             {
                 return;
             }
 
-            _lastAimPitchSent = _pitch;
             _nextAimPitchSendTime = Time.unscaledTime + Mathf.Max(0.01f, _aimSyncInterval);
-            SubmitAimPitchServerRpc(_pitch);
+            _networkAimPitch.Value = pitch;
         }
 
-        [ServerRpc]
-        private void SubmitAimPitchServerRpc(float requestedPitch)
+        private float ClampAimPitch(float pitch)
         {
-            if (IsDead || float.IsNaN(requestedPitch) || float.IsInfinity(requestedPitch))
-            {
-                return;
-            }
-
-            float now = Time.unscaledTime;
-            float minimumInterval = Mathf.Max(0.01f, _aimSyncInterval) * 0.8f;
-            if (now - _lastServerAimPitchUpdateTime < minimumInterval)
-            {
-                return;
-            }
-
-            float validatedPitch = Mathf.Clamp(requestedPitch, _minimumPitch, _maximumPitch);
-            float threshold = Mathf.Max(0f, _aimSyncThreshold);
-            if (Mathf.Abs(validatedPitch - _networkAimPitch.Value) < threshold)
-            {
-                return;
-            }
-
-            _lastServerAimPitchUpdateTime = now;
-            _networkAimPitch.Value = validatedPitch;
+            float finitePitch = float.IsNaN(pitch) || float.IsInfinity(pitch) ? 0f : pitch;
+            return Mathf.Clamp(finitePitch, _minimumPitch, _maximumPitch);
         }
 
         private void OnAimPitchChanged(float previousPitch, float currentPitch)
@@ -1097,7 +1087,7 @@ namespace FactoryEscape.Player
                 return;
             }
 
-            _pitch = Mathf.Clamp(pitch, _minimumPitch, _maximumPitch);
+            _pitch = ClampAimPitch(pitch);
             _cameraPivot.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
         }
 
@@ -1452,9 +1442,21 @@ namespace FactoryEscape.Player
         private void SetCurrentStamina(float stamina)
         {
             _localStamina = stamina;
-            if (IsSpawned)
+            if (!IsSpawned || !IsOwner)
             {
-                _networkStamina.Value = stamina;
+                return;
+            }
+
+            // 로컬 HUD와 달리기는 정확한 값을 쓰고, 원격에는 1% 단위 변화만 보낸다.
+            float syncedStamina = stamina;
+            if (stamina > 0f && stamina < _maximumStamina)
+            {
+                float percent = Mathf.Round(stamina / _maximumStamina * 100f);
+                syncedStamina = Mathf.Clamp(percent, 1f, 99f) / 100f * _maximumStamina;
+            }
+            if (_networkStamina.Value != syncedStamina)
+            {
+                _networkStamina.Value = syncedStamina;
             }
         }
 
