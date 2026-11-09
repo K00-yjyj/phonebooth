@@ -1743,6 +1743,26 @@ MonoBehaviour:
     m_Key: interactionCabinetClose
     m_Metadata:
       m_Items: []
+  - m_Id: 8676482611875840
+    m_Key: graphicsQuality
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8676482653818880
+    m_Key: graphicsLow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8676482653818881
+    m_Key: graphicsMedium
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8676482653818882
+    m_Key: graphicsHigh
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8676482658013184
+    m_Key: graphicsUnavailable
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
