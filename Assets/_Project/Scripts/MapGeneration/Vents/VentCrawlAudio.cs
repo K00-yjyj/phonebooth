@@ -5,13 +5,14 @@ using UnityEngine;
 namespace FactoryEscape.MapGeneration.Vents
 {
     // 환풍구 소리 두 가지를 때에 맞춰 울린다.
-    //   타는 소리 : 괴물이 들어간 환풍구에서, 진입부터 탈출까지 계속 (루프)
+    //   타는 소리 : 괴물이 들어간 환풍구에서 시작해 나올 환풍구 쪽으로 관 안 이동 시간 동안
+    //               직선으로 옮겨 가며 점점 커진다. 진입부터 탈출까지 계속 (루프)
     //   여는 소리 : 괴물이 빠져나온 환풍구에서 한 번
     // 진입할 때는 여는 소리를 내지 않는다. 그래서 MonsterVent._scrapeSound 쪽 클립은
     // 비워 두고(진입·탈출 양쪽에서 울려서 쓸 수 없다) 여기서 직접 재생한다.
     //
-    // 괴물 AI 코드는 건드리지 않는다. MonsterBrain 이 이미 공개해 둔 VentEntered /
-    // VentExited 와 MonsterVentSync 가 공개해 둔 IsInVent 만 읽는다.
+    // 괴물 AI 코드는 읽기만 한다. MonsterBrain 의 VentEntered / VentExited / ExitVent 와
+    // MonsterVentSync 의 IsInVent / ExitPosition 을 쓴다.
     //   서버·샌드박스 : 브레인 이벤트가 어느 환풍구인지까지 정확히 알려준다.
     //   클라이언트    : 이벤트가 오지 않으므로, 덮개가 흔들린 뒤 괴물이 안에 있으면
     //                   진입, 없으면 탈출로 본다.
@@ -58,12 +59,22 @@ namespace FactoryEscape.MapGeneration.Vents
         [SerializeField]
         private float _maxSeconds = 15f;
 
+        // 들어간 환풍구에서의 크기. 나올 환풍구에 닿을 때 1이 된다. 다른 층·먼 곳에서도 들리는
+        // 최소 크기는 AudioSource 의 거리 곡선(가장 멀어도 25%)이 정한다.
+        [SerializeField, Range(0f, 1f)]
+        private float _startLoudness = 0.6f;
+
         private bool _subscribed;
         private bool _travelling;
         private bool _wasShaking;
         private float _travellingFor;
         private float _decideIn;
         private float _current;
+        private float _progress;
+        private float _travelSeconds;
+        private Vector3 _routeFrom;
+        private Vector3 _routeTo;
+        private Vector3 _homeLocalPosition;
 
         // 넷코드가 실제로 돌 때만 IsInVent 가 의미 있다. 샌드박스처럼 스폰되지 않은
         // 씬에서는 항상 false 라서, 믿으면 전부 탈출로 읽힌다.
@@ -83,6 +94,7 @@ namespace FactoryEscape.MapGeneration.Vents
 
             _crawl.loop = true;
             _crawl.playOnAwake = false;
+            _homeLocalPosition = _crawl.transform.localPosition;
             if (_open != null)
             {
                 _open.loop = false;
@@ -105,6 +117,11 @@ namespace FactoryEscape.MapGeneration.Vents
             if (_crawl != null && _crawl.isPlaying)
             {
                 _crawl.Stop();
+            }
+
+            if (_crawl != null)
+            {
+                _crawl.transform.localPosition = _homeLocalPosition;
             }
         }
 
@@ -175,7 +192,8 @@ namespace FactoryEscape.MapGeneration.Vents
 
             if (_sync.IsInVent)
             {
-                StartCrawl();
+                // 덮개가 흔들린 뒤 DecideDelay 만큼 늦게 알았으니 그만큼 이미 이동한 것으로 친다.
+                StartCrawl(DecideDelay);
             }
             else
             {
@@ -196,22 +214,30 @@ namespace FactoryEscape.MapGeneration.Vents
                 {
                     StopCrawl();
                 }
+                else
+                {
+                    _progress =
+                        _travelSeconds > 0f ? Mathf.Clamp01(_travellingFor / _travelSeconds) : 1f;
+                    _crawl.transform.position = Vector3.Lerp(_routeFrom, _routeTo, _progress);
+                }
             }
 
-            // 들어갈 때는 서서히 차오르고, 나오면 서서히 빠진다.
+            // 들어갈 때는 서서히 차오르고, 나오면 서서히 빠진다. 이동하면서 점점 커진다.
             float target = _travelling ? 1f : 0f;
             float seconds = _travelling ? _fadeInSeconds : _fadeOutSeconds;
             float step = seconds > 0f ? Time.deltaTime / seconds : 1f;
             _current = Mathf.MoveTowards(_current, target, step);
-            _binding.ExternalMultiplier = _current;
+            _binding.ExternalMultiplier = _current * Mathf.Lerp(_startLoudness, 1f, _progress);
 
+            // 다 빠지면 다음 이동을 위해 소리 자리를 들어간 환풍구로 되돌린다.
             if (!_travelling && _current <= 0f && _crawl.isPlaying)
             {
                 _crawl.Stop();
+                _crawl.transform.localPosition = _homeLocalPosition;
             }
         }
 
-        private void StartCrawl()
+        private void StartCrawl(float alreadyTravelled)
         {
             if (_travelling)
             {
@@ -219,12 +245,45 @@ namespace FactoryEscape.MapGeneration.Vents
             }
 
             _travelling = true;
-            _travellingFor = 0f;
+            _travellingFor = alreadyTravelled;
+            _progress = 0f;
+            BeginRoute();
             _current = 0f;
             _binding.ExternalMultiplier = 0f;
             _crawl.pitch = Random.Range(_pitchRange.x, _pitchRange.y);
             _crawl.time = 0f;
             _crawl.Play();
+        }
+
+        // 소리 자리는 환풍구 위치에서 같은 높이만큼 떨어져 있다. 나올 환풍구에서도 같은 높이로 맞춘다.
+        // 클라이언트는 MonsterVentSync 가 받은 위치, 서버·샌드박스는 브레인이 정한 환풍구를 쓴다.
+        private void BeginRoute()
+        {
+            _crawl.transform.localPosition = _homeLocalPosition;
+            _routeFrom = _crawl.transform.position;
+            _routeTo = _routeFrom;
+            _travelSeconds =
+                _brain != null && _brain.Settings != null ? _brain.Settings.VentTravelTime : 0f;
+            if (_vent == null)
+            {
+                return;
+            }
+
+            Vector3 offset = _routeFrom - _vent.Position;
+            if (TrustSync)
+            {
+                _routeTo = _sync.ExitPosition + offset;
+            }
+            else if (_brain != null && _brain.ExitVent != null)
+            {
+                _routeTo = _brain.ExitVent.Position + offset;
+            }
+
+            Debug.Log(
+                $"[VentCrawlAudio] 기어가는 소리 이동 {_routeFrom:F0} → {_routeTo:F0}, "
+                    + $"{Vector3.Distance(_routeFrom, _routeTo):0}m, {_travelSeconds:0.#}초",
+                this
+            );
         }
 
         private void StopCrawl()
@@ -275,7 +334,7 @@ namespace FactoryEscape.MapGeneration.Vents
                 return;
             }
 
-            StartCrawl();
+            StartCrawl(0f);
         }
 
         // 나오는 환풍구는 들어간 환풍구와 다르다. 어디로 나오든 이동은 끝났으므로

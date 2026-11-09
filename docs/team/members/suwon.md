@@ -37,3 +37,4 @@
 - S15P31E107-502 오피스 맵용 보안 통제실(CCTV) 추가: `SecurityControlRoomBuilder` 오피스 메뉴로 `OfficeKit/ControlRoom_A` 바탕 밝은 사무실 테마 방 생성(천장 4 m에 맞춰 모니터 벽 72%), `RoomCatalog_Office`에 맵당 1개(준성 님 영역), 에셋 경로를 `Assets/ThirdParty/`로 수정
 - S15P31E107-506 보안실 생성기(`SecurityControlRoomBuilder`) 공용 lint 오류 수정(지역 상수 이름·100열 포맷, 동작 변경 없음)
 - S15P31E107-525 보안실 모니터를 2×2 4대로 줄이고 가까운 방 CCTV에서 팀원 1명씩 실시간 화면으로 변경(팀원 있는 방 천장 아래에서 추적, 사망 시 시체, 빈 화면 잡음, 카메라 모델 제거)
+- S15P31E107-528 환풍구 기어가는 소리를 들어간 환풍구에서 나올 환풍구 쪽으로 이동 시간 동안 옮기며 0.6→1로 키움(나올 환풍구 위치 동기화, 괴물 AI 영역 조회 속성·NetworkVariable 추가)
