@@ -1,7 +1,14 @@
 fileFormatVersion: 2
 guid: 1f9e82c4f7b5530459c9df85ac7edc7b
+AssetOrigin:
+  serializedVersion: 1
+  productId: 342062
+  packageName: 'Modular Horror Kit: Industrial Edition'
+  packageVersion: 1.0
+  assetPath: Assets/MODULAR_HORROR_ASSET/Models/FBX/Stool.fbx
+  uploadId: 811366
 ModelImporter:
-  serializedVersion: 24200
+  serializedVersion: 24300
   internalIDToNameTable: []
   externalObjects: {}
   materials:
@@ -9,6 +16,7 @@ ModelImporter:
     materialName: 0
     materialSearch: 1
     materialLocation: 1
+    searchTexturesGlobally: 1
   animations:
     legacyGenerateAnimations: 4
     bakeSimulation: 0
@@ -40,7 +48,7 @@ ModelImporter:
     sortHierarchyByName: 1
     importPhysicalCameras: 1
     importVisibility: 1
-    importBlendShapes: 1
+    importBlendShapes: 0
     importCameras: 1
     importLights: 1
     nodeNameCollisionStrategy: 1
@@ -79,7 +87,7 @@ ModelImporter:
     blendShapeNormalImportMode: 1
     normalSmoothingSource: 0
   referencedClips: []
-  importAnimation: 1
+  importAnimation: 0
   humanDescription:
     serializedVersion: 3
     human: []
@@ -108,10 +116,3 @@ ModelImporter:
   userData: 
   assetBundleName: 
   assetBundleVariant: 
-AssetOrigin:
-  serializedVersion: 1
-  productId: 342062
-  packageName: 'Modular Horror Kit: Industrial Edition'
-  packageVersion: 1.0
-  assetPath: Assets/MODULAR_HORROR_ASSET/Models/FBX/Stool.fbx
-  uploadId: 811366
