@@ -2,6 +2,7 @@ using Adrenak.UniMic;
 using FactoryEscape.Audio;
 using FactoryEscape.Escape;
 using FactoryEscape.Monster;
+using FactoryEscape.Telephone;
 using FactoryEscape.UI;
 using Unity.Netcode;
 using UnityEngine;
@@ -149,7 +150,7 @@ namespace FactoryEscape.Voice
             ulong localId = network.LocalClientId;
             bool speakerDead = channels != null && channels.IsDead(_speakerId);
             bool listenerDead = channels != null && channels.IsDead(localId);
-            if (speakerDead != listenerDead)
+            if (speakerDead != listenerDead || TelephoneBooth.BroadcastBy(_speakerId) != null)
             {
                 SetFilters(false, false);
                 _source.volume = 0f;

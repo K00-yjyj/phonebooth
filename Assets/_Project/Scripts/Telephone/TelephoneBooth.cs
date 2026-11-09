@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using FactoryEscape.Audio;
 using FactoryEscape.Exploration;
@@ -25,6 +26,7 @@ namespace FactoryEscape.Telephone
     public class TelephoneBooth : NetworkBehaviour, IInteractable
     {
         public const ulong NoClient = ulong.MaxValue;
+        public const int BroadcastDuration = 15;
 
         private const float RingSeconds = 30f;
         private const float RingNoiseInterval = 2f;
@@ -103,6 +105,11 @@ namespace FactoryEscape.Telephone
         private readonly NetworkVariable<ulong> _holder = new NetworkVariable<ulong>(NoClient);
         private readonly NetworkVariable<NetworkObjectReference> _peer =
             new NetworkVariable<NetworkObjectReference>();
+        private readonly NetworkVariable<int> _broadcastFloor = new NetworkVariable<int>(-1);
+        private readonly NetworkVariable<double> _broadcastDeadline = new NetworkVariable<double>();
+        private TelephoneBroadcastAudio _broadcastAudio;
+
+        internal static event Action BroadcastRoutingChanged;
 
         // 받지 못한 마지막 전화를 건 부스. 이 부스에서 걸거나 통화가 연결되거나 새 벨이 오면 지운다.
         // 수화기만 드는 건 지우지 않아서 지도에서 걸어온 부스를 보고 바로 다시 걸 수 있다.
@@ -125,6 +132,13 @@ namespace FactoryEscape.Telephone
         public ulong Holder => _holder.Value;
         public bool NeedsBattery => Missions.TelephoneBatteryMission.ForBooth(this) != null;
         public int Floor => _monsterSettings.FloorOf(transform.position);
+        public float BroadcastSecondsRemaining =>
+            IsSpawned
+                ? (float)Math.Max(0d, _broadcastDeadline.Value - NetworkManager.ServerTime.Time)
+                : 0f;
+        public bool IsBroadcasting =>
+            Holder != NoClient && State == BoothState.OffHook && BroadcastSecondsRemaining > 0f;
+        public int BroadcastFloor => _broadcastFloor.Value;
 
         public TelephoneBooth Peer =>
             _peer.Value.TryGet(out var peer) ? peer.GetComponent<TelephoneBooth>() : null;
@@ -155,6 +169,11 @@ namespace FactoryEscape.Telephone
         public override void OnNetworkDespawn()
         {
             _all.Remove(this);
+            StopBroadcastAudio();
+            if (IsServer && _broadcastDeadline.Value != 0d)
+            {
+                BroadcastRoutingChanged?.Invoke();
+            }
             if (IsServer && _all.Count == 0)
             {
                 _registeredMap.Clear();
@@ -164,6 +183,176 @@ namespace FactoryEscape.Telephone
         public bool CanAccessMap(ulong clientId)
         {
             return IsSpawned && CanUse(clientId);
+        }
+
+        internal static TelephoneBooth BroadcastBy(ulong clientId)
+        {
+            foreach (var booth in _all)
+            {
+                if (booth.Holder == clientId && booth.IsBroadcasting)
+                {
+                    return booth;
+                }
+            }
+            return null;
+        }
+
+        public static bool HasBroadcastFloor(int floor)
+        {
+            foreach (var booth in _all)
+            {
+                if (booth.Floor == floor)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public void RequestBroadcast(int floor)
+        {
+            if (IsSpawned && Holder == NetworkManager.LocalClientId && State == BoothState.OffHook)
+            {
+                StartBroadcastRpc(floor);
+            }
+        }
+
+        public void RequestStopBroadcast()
+        {
+            if (IsBroadcasting && Holder == NetworkManager.LocalClientId)
+            {
+                StopBroadcastRpc(_broadcastDeadline.Value);
+            }
+        }
+
+        [Rpc(SendTo.Server)]
+        private void StartBroadcastRpc(int floor, RpcParams rpcParams = default)
+        {
+            ulong sender = rpcParams.Receive.SenderClientId;
+            if (
+                sender != Holder
+                || State != BoothState.OffHook
+                || IsBroadcasting
+                || NeedsBattery
+                || !CanUse(sender)
+                || !HasBroadcastFloor(floor)
+            )
+            {
+                return;
+            }
+
+            _broadcastFloor.Value = floor;
+            _broadcastDeadline.Value = NetworkManager.ServerTime.Time + BroadcastDuration;
+            BroadcastRoutingChanged?.Invoke();
+        }
+
+        [Rpc(SendTo.Server)]
+        private void StopBroadcastRpc(double deadline, RpcParams rpcParams = default)
+        {
+            if (rpcParams.Receive.SenderClientId == Holder && deadline == _broadcastDeadline.Value)
+            {
+                StopBroadcast();
+            }
+        }
+
+        private void StopBroadcast()
+        {
+            if (_broadcastDeadline.Value == 0d)
+            {
+                return;
+            }
+
+            _broadcastDeadline.Value = 0d;
+            _broadcastFloor.Value = -1;
+            BroadcastRoutingChanged?.Invoke();
+        }
+
+        internal void SendBroadcastFrame(byte[] samples, long timestamp)
+        {
+            RelayBroadcastFrameRpc(_broadcastDeadline.Value, samples, timestamp);
+        }
+
+        [Rpc(SendTo.Server, Delivery = RpcDelivery.Unreliable)]
+        private void RelayBroadcastFrameRpc(
+            double deadline,
+            byte[] samples,
+            long timestamp,
+            RpcParams rpcParams = default
+        )
+        {
+            ulong sender = rpcParams.Receive.SenderClientId;
+            if (
+                sender != Holder
+                || deadline != _broadcastDeadline.Value
+                || !IsBroadcasting
+                || NeedsBattery
+                || !CanUse(sender)
+                || samples == null
+                || samples.Length == 0
+                || samples.Length > TelephoneBroadcastAudio.MaxPacketSize
+            )
+            {
+                return;
+            }
+
+            foreach (var client in NetworkManager.ConnectedClientsList)
+            {
+                if (client.ClientId != sender && IsBroadcastListener(client.PlayerObject))
+                {
+                    ReceiveBroadcastFrameRpc(
+                        deadline,
+                        samples,
+                        timestamp,
+                        RpcTarget.Single(client.ClientId, RpcTargetUse.Temp)
+                    );
+                }
+            }
+        }
+
+        [Rpc(SendTo.SpecifiedInParams, Delivery = RpcDelivery.Unreliable, RequireOwnership = true)]
+        private void ReceiveBroadcastFrameRpc(
+            double deadline,
+            byte[] samples,
+            long timestamp,
+            RpcParams rpcParams = default
+        )
+        {
+            if (
+                rpcParams.Receive.SenderClientId != Unity.Netcode.NetworkManager.ServerClientId
+                || deadline != _broadcastDeadline.Value
+                || !CanHearBroadcast()
+            )
+            {
+                return;
+            }
+
+            if (_broadcastAudio != null && _broadcastAudio.Deadline != deadline)
+            {
+                StopBroadcastAudio();
+            }
+            _broadcastAudio ??= new TelephoneBroadcastAudio(transform, deadline);
+            _broadcastAudio.Feed(Holder, samples, timestamp);
+        }
+
+        private bool IsBroadcastListener(NetworkObject player)
+        {
+            return player != null
+                && _monsterSettings.FloorOf(player.transform.position) == BroadcastFloor
+                && player.TryGetComponent(out MonsterTarget target)
+                && target.IsAlive;
+        }
+
+        private bool CanHearBroadcast()
+        {
+            return IsBroadcasting
+                && Holder != NetworkManager.LocalClientId
+                && IsBroadcastListener(NetworkManager.LocalClient?.PlayerObject);
+        }
+
+        private void StopBroadcastAudio()
+        {
+            _broadcastAudio?.Dispose();
+            _broadcastAudio = null;
         }
 
         internal static void RegisterMap(NetworkList<int> rooms)
@@ -249,6 +438,7 @@ namespace FactoryEscape.Telephone
                 || target == this
                 || _holder.Value != NetworkManager.LocalClientId
                 || _state.Value != BoothState.OffHook
+                || IsBroadcasting
                 || !CanUse(NetworkManager.LocalClientId)
             )
             {
@@ -303,6 +493,7 @@ namespace FactoryEscape.Telephone
                 || rpcParams.Receive.SenderClientId != _holder.Value
                 || !CanUse(rpcParams.Receive.SenderClientId)
                 || _state.Value != BoothState.OffHook
+                || IsBroadcasting
                 || !targetReference.TryGet(out var targetObject)
                 || !targetObject.TryGetComponent(out TelephoneBooth target)
                 || target == this
@@ -344,14 +535,29 @@ namespace FactoryEscape.Telephone
                 UpdateServer();
             }
 
+            if (_broadcastAudio != null)
+            {
+                if (!CanHearBroadcast() || _broadcastAudio.Deadline != _broadcastDeadline.Value)
+                {
+                    StopBroadcastAudio();
+                }
+                else
+                {
+                    _broadcastAudio.UpdateVolume();
+                }
+            }
             UpdatePresentation();
         }
 
         private void UpdateServer()
         {
-            if (_holder.Value != NoClient && !CanUse(_holder.Value))
+            if (_holder.Value != NoClient && (NeedsBattery || !CanUse(_holder.Value)))
             {
                 HangUp();
+            }
+            else if (!IsBroadcasting)
+            {
+                StopBroadcast();
             }
 
             if (_state.Value == BoothState.Busy && Time.time >= _busyUntil)
@@ -396,6 +602,7 @@ namespace FactoryEscape.Telephone
         // 어느 쪽이든 수화기를 내려놓거나 부스를 벗어나면 통화가 끝난다.
         private void HangUp()
         {
+            StopBroadcast();
             var peer = Peer;
             if (_state.Value == BoothState.InCall)
             {
@@ -532,7 +739,7 @@ namespace FactoryEscape.Telephone
             }
 
             AudioClip earpiece = null;
-            if (holdingHere && state == BoothState.OffHook)
+            if (holdingHere && state == BoothState.OffHook && !IsBroadcasting)
             {
                 earpiece = _outgoingHumClip;
             }
