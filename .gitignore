@@ -78,6 +78,8 @@ __pycache__/
 
 # C extensions
 *.so
+# Steam Audio 리눅스 라이브러리는 CI(리눅스 에디터) 빌드에 필요하다. LFS로 올린다.
+!Assets/ThirdParty/SteamAudio/Binaries/**/*.so
 
 # Distribution / packaging
 .Python

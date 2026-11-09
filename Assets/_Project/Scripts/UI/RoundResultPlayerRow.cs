@@ -83,11 +83,12 @@ namespace FactoryEscape.UI
                     }
 
                     _titles.text =
-                        LocalizationSettings.StringDatabase.GetLocalizedString(
+                        "<size=80%><color=#A66A52>*</color></size> "
+                        + LocalizationSettings.StringDatabase.GetLocalizedString(
                             "Frontend",
                             title.NameKey
                         )
-                        + "\n<size=78%><color=#A49B8D>"
+                        + "\n<size=64%><color=#A49B8D>"
                         + LocalizationSettings.StringDatabase.GetLocalizedString(
                             "Frontend",
                             title.RuleKey

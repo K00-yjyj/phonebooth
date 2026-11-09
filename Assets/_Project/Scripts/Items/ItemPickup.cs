@@ -1,4 +1,5 @@
 using System;
+using FactoryEscape.Escape;
 using FactoryEscape.Player;
 using Unity.Netcode;
 using UnityEngine;
@@ -20,7 +21,7 @@ namespace FactoryEscape.Items
     // 맵에 놓인 아이템 하나를 E키로 줍게 하는 네트워크 오브젝트. ItemSpawner가 서버에서 아이템 자리마다 스폰한다.
     // 모델은 맵 생성기가 각 피어에 시드로 똑같이 만든 것을 그대로 쓰고, 여기서는 같은 자리의 모델과 짝지어 숨기기만 한다.
     // 줍기는 서버가 거리·중복과 주운 사람의 빈 칸(Inventories)을 확인해 처리하고, 오브젝트를 지워 모든 화면에서 모델이 사라지게 한다.
-    public sealed class ItemPickup : NetworkBehaviour, IInteractable
+    public sealed class ItemPickup : NetworkBehaviour, IInteractable, IElevatorCargo
     {
         // 맵 생성기가 아이템 모델에 붙이는 이름(TempMapGenerator).
         public const string RecoveryMarkerName = "RecoveryItemSpawnPoint";
@@ -162,6 +163,29 @@ namespace FactoryEscape.Items
         private void RejectRpc(RpcParams rpcParams)
         {
             _taken = false;
+        }
+
+        public Vector3 Position => transform.position;
+
+        public void MoveBy(Vector3 offset)
+        {
+            if (IsServer && IsSpawned)
+            {
+                MoveToRpc(transform.position + offset);
+            }
+        }
+
+        // 더하기가 아니라 도착 자리를 보내 같은 이동을 두 번 받아도 한 번만 옮겨진다.
+        // 늦게 들어온 피어는 스폰 때 서버의 현재 자리를 받고, 버린 아이템 모델도 그 자리에 만든다.
+        [Rpc(SendTo.Everyone)]
+        private void MoveToRpc(Vector3 position)
+        {
+            Vector3 offset = position - transform.position;
+            transform.position = position;
+            if (_visual != null)
+            {
+                _visual.transform.position += offset;
+            }
         }
 
         private GameObject FindVisual()

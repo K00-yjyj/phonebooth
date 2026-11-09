@@ -46,6 +46,9 @@ namespace FactoryEscape.UI
         public int Revision { get; private set; }
         public bool Preview { get; private set; }
 
+        // 백룸 모드 맵은 PDA가 신호를 잃은 것처럼 지도를 보여 주지 않는다. 방 목록은 다른 기능을 위해 그대로 읽는다.
+        public bool Unavailable { get; private set; }
+
         public void UsePreview(PdaRoom[] rooms, PdaDoor[] doors)
         {
             Preview = true;
@@ -127,6 +130,7 @@ namespace FactoryEscape.UI
         private void ReadMap(Transform root)
         {
             _generatedMap = root;
+            Unavailable = root.GetComponent<MapGeneration.BackroomsMap>() != null;
             _rooms.Clear();
             _doors.Clear();
             var entrances = new List<(PdaRoom Room, Vector3 Position, Vector3 Facing)>();

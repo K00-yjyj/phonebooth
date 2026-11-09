@@ -1,4 +1,6 @@
 using System;
+using FactoryEscape.Audio;
+using FactoryEscape.Escape;
 using FactoryEscape.Items;
 using FactoryEscape.Monster;
 using FactoryEscape.UI;
@@ -10,7 +12,7 @@ namespace FactoryEscape.Player
 {
     // 괴물에게 맞은 횟수와 사망. 판정은 서버 쪽 플레이어 오브젝트에서 하고, 값은 모든 피어에 동기화한다.
     [RequireComponent(typeof(MonsterTarget))]
-    public sealed class PlayerHealth : NetworkBehaviour, IInteractable
+    public sealed class PlayerHealth : NetworkBehaviour, IInteractable, IElevatorCargo
     {
         private const float DragDistance = 1.375f;
         private const ulong NoDragger = ulong.MaxValue;
@@ -22,11 +24,22 @@ namespace FactoryEscape.Player
         [SerializeField]
         private PlayerHealthSettings _settings;
 
+        // 맞는 소리·부활 소리를 다른 층에서 줄이기 위한 층 계산. 없으면 층과 상관없이 거리로만 줄인다.
+        [SerializeField]
+        private MonsterSettings _monsterSettings;
+
         private readonly NetworkVariable<int> _hits = new NetworkVariable<int>();
         private readonly NetworkVariable<bool> _isDead = new NetworkVariable<bool>();
         private readonly NetworkVariable<ulong> _draggerClientId = new NetworkVariable<ulong>(
             NoDragger
         );
+
+        // 엘리베이터가 이 시체를 옮긴 누적 거리와, 마지막으로 되살아난 순간의 그 값. 서버만 쓴다.
+        // 래그돌은 피어마다 따로 계산되므로 누적 값이 늘어난 만큼 각자 뼈를 옮기고, 루트는 쓰러진 자리에 둔다.
+        // 늦게 들어온 피어는 두 값의 차이만큼 한 번에 옮긴다. 값이 도착하는 순서와 관계없이 맞도록 사망 순간에도 차이를 적용한다.
+        private readonly NetworkVariable<Vector3> _corpseShift = new NetworkVariable<Vector3>();
+        private readonly NetworkVariable<Vector3> _corpseShiftAtRevive =
+            new NetworkVariable<Vector3>();
 
         private MonsterTarget _target;
         private FirstPersonPlayerController _controller;
@@ -39,6 +52,7 @@ namespace FactoryEscape.Player
         private float? _reviveHeldSince;
         private FirstPersonPlayerController _reviver;
         private AudioSource _reviveAudio;
+        private AudioSource _worldAudio;
 
         public event Action Changed;
         public event Action Recovered;
@@ -106,6 +120,7 @@ namespace FactoryEscape.Player
                 _target.IsAlive = false;
                 _ragdoll.SetActive(true);
                 BecomeCorpse();
+                _ragdoll.Shift(_corpseShift.Value - _corpseShiftAtRevive.Value);
             }
 
             ApplyDragState(_draggerClientId.Value);
@@ -123,6 +138,7 @@ namespace FactoryEscape.Player
             _target.Attacked += TakeHit;
             _hits.OnValueChanged += OnHitsChanged;
             _isDead.OnValueChanged += OnDeadChanged;
+            _corpseShift.OnValueChanged += OnCorpseShifted;
         }
 
         private void OnDisable()
@@ -130,6 +146,7 @@ namespace FactoryEscape.Player
             _target.Attacked -= TakeHit;
             _hits.OnValueChanged -= OnHitsChanged;
             _isDead.OnValueChanged -= OnDeadChanged;
+            _corpseShift.OnValueChanged -= OnCorpseShifted;
         }
 
         // 서버에서 스폰 직후 부른다. 게임이 시작된 뒤 들어온 사람은 시작 엘리베이터에 시체로 두고 바로 관전하게 한다.
@@ -194,11 +211,7 @@ namespace FactoryEscape.Player
 
             if (current > previous && _settings.HitSound != null)
             {
-                AudioSource.PlayClipAtPoint(
-                    _settings.HitSound,
-                    transform.position + Vector3.up,
-                    GameSettings.Current.EffectsVolume
-                );
+                PlayWorldSound(_settings.HitSound, transform.position + Vector3.up);
             }
 
             Changed?.Invoke();
@@ -216,6 +229,8 @@ namespace FactoryEscape.Player
                 _target.IsAlive = false;
                 _ragdoll.SetActive(true);
                 BecomeCorpse();
+                // 보통은 0이다. 사망과 엘리베이터 도착이 같은 순간이라 이동 값이 먼저 도착해 건너뛴 경우만 여기서 맞춘다.
+                _ragdoll.Shift(_corpseShift.Value - _corpseShiftAtRevive.Value);
                 if (IsServer)
                 {
                     _draggerClientId.Value = NoDragger;
@@ -236,11 +251,7 @@ namespace FactoryEscape.Player
         {
             if (_settings.ReviveSound != null)
             {
-                AudioSource.PlayClipAtPoint(
-                    _settings.ReviveSound,
-                    CorpsePosition + Vector3.up,
-                    GameSettings.Current.EffectsVolume
-                );
+                PlayWorldSound(_settings.ReviveSound, CorpsePosition + Vector3.up);
             }
 
             Vector3? standAt = null;
@@ -274,6 +285,26 @@ namespace FactoryEscape.Player
             _draggerClientId.Value = NoDragger;
             _hits.Value = _settings.HitsToDie - 1;
             _isDead.Value = false;
+            _corpseShiftAtRevive.Value = _corpseShift.Value;
+        }
+
+        public Vector3 Position => CorpsePosition;
+
+        // 산 사람은 소유자가 직접 옮기므로 시체일 때만 받는다.
+        public void MoveBy(Vector3 offset)
+        {
+            if (IsServer && IsDead)
+            {
+                _corpseShift.Value += offset;
+            }
+        }
+
+        private void OnCorpseShifted(Vector3 previous, Vector3 current)
+        {
+            if (IsDead)
+            {
+                _ragdoll.Shift(current - previous);
+            }
         }
 
         // 괴물은 NavMesh로 움직여 콜라이더를 무시하므로, 시체 자리에 NavMesh 구멍을 내 통과하지 않고 돌아가게 한다.
@@ -353,6 +384,27 @@ namespace FactoryEscape.Player
             RequestToggleDragRpc();
         }
 
+        // AudioSource.PlayClipAtPoint는 Unity 기본(로그 감쇠, 500 m)이라 층 너머·맵 끝까지 들린다.
+        // 다른 플레이어 소리(PlayerSfx)처럼 18 m 선형 감쇠로 내고, 다른 층이면 OtherFloorMuffle로 줄이고 먹먹하게 한다.
+        private void PlayWorldSound(AudioClip clip, Vector3 position)
+        {
+            if (_worldAudio == null)
+            {
+                _worldAudio = new GameObject("PlayerHealthAudio").AddComponent<AudioSource>();
+                _worldAudio.transform.SetParent(transform, false);
+                _worldAudio.playOnAwake = false;
+                _worldAudio.spatialBlend = 1f;
+                _worldAudio.spatialize = true;
+                _worldAudio.rolloffMode = AudioRolloffMode.Linear;
+                _worldAudio.minDistance = 1f;
+                _worldAudio.maxDistance = 18f;
+                _worldAudio.gameObject.AddComponent<OtherFloorMuffle>().Setup(_monsterSettings);
+            }
+
+            _worldAudio.transform.position = position;
+            _worldAudio.PlayOneShot(clip, GameSettings.Current.EffectsVolume);
+        }
+
         // 누르는 사람 화면에서만 시체 자리에서 재생한다. 중간에 손을 떼면 멈춘다.
         private void PlayDefibrillatorSound()
         {
@@ -367,6 +419,7 @@ namespace FactoryEscape.Player
                 _reviveAudio.transform.SetParent(transform, false);
                 _reviveAudio.playOnAwake = false;
                 _reviveAudio.spatialBlend = 1f;
+                _reviveAudio.rolloffMode = AudioRolloffMode.Linear;
                 _reviveAudio.minDistance = 1.5f;
                 _reviveAudio.maxDistance = 12f;
             }

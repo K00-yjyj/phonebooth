@@ -1,3 +1,4 @@
+using FactoryEscape.Escape;
 using FactoryEscape.Missions;
 using FactoryEscape.Player;
 using FactoryEscape.UI;
@@ -101,7 +102,10 @@ namespace FactoryEscape.Items
                 var generator = FindGenerator();
                 if (generator != null)
                 {
-                    generator.DropPart(floor, player.position + Vector3.up * HandHeight);
+                    generator.DropPart(
+                        floor,
+                        ElevatorShaft.FollowCar(player.position) + Vector3.up * HandHeight
+                    );
                 }
 
                 return;
@@ -119,6 +123,7 @@ namespace FactoryEscape.Items
 
         // 발 앞까지 바닥으로 걸어갈 수 있으면 그곳, 벽 등에 막히면 발밑에 놓는다.
         // 물리 검사 대신 NavMesh로 보아 앞서 버린 아이템 충돌체에 걸리지 않는다.
+        // 엘리베이터 도착 직후 서버에 아직 떠난 칸에 있는 것으로 보이면 지금 칸이 있는 층에 놓는다.
         private static Vector3 FindFloor(Transform player)
         {
             if (
@@ -130,13 +135,15 @@ namespace FactoryEscape.Items
                 )
             )
             {
-                return player.position;
+                return ElevatorShaft.FollowCar(player.position);
             }
 
             Vector3 front = feet.position + player.forward * ForwardDistance;
-            return NavMesh.Raycast(feet.position, front, out var blocked, NavMesh.AllAreas)
-                ? feet.position
-                : blocked.position;
+            return ElevatorShaft.FollowCar(
+                NavMesh.Raycast(feet.position, front, out var blocked, NavMesh.AllAreas)
+                    ? feet.position
+                    : blocked.position
+            );
         }
 
         // 수리를 끝낸 발전기도 찾는다. 완료 뒤 남은 여유분 부품도 바닥에 다시 놓을 수 있어야 한다.

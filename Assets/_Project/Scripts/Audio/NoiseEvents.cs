@@ -14,9 +14,14 @@ namespace FactoryEscape.Audio
             Emitted = null;
         }
 
-        public static void Emit(NoiseType type, Vector3 position, int floor)
+        public static void Emit(
+            NoiseType type,
+            Vector3 position,
+            int floor,
+            float? voiceLevelDb = null
+        )
         {
-            Emitted?.Invoke(new NoiseEvent(type, position, floor));
+            Emitted?.Invoke(new NoiseEvent(type, position, floor, voiceLevelDb));
         }
     }
 }

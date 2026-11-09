@@ -51,11 +51,10 @@ namespace FactoryEscape.Missions
 
         protected double ServerNow => NetworkManager.ServerTime.Time;
 
-        // 정보 단말기는 다른 층에만 둔다.
+        // 정보 단말기는 떨어진 곳(보통 다른 층, 백룸 모드는 먼 곳)에만 둔다.
         public override bool AcceptsExtraSpot(Vector3 main, Vector3 candidate)
         {
-            var director = MissionDirector.Instance;
-            return director.FloorOf(main) != director.FloorOf(candidate);
+            return MissionDirector.Instance.IsSeparated(main, candidate);
         }
 
         public override void OnNetworkSpawn()

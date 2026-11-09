@@ -20,6 +20,9 @@ namespace FactoryEscape.Monster
         // 음성 기능이 말하기 시작·끝을 알려 준다.
         public bool IsSpeaking { get; set; }
 
+        // 최근 목소리 크기(dBFS). NoiseSettings가 이 값으로 반경을 정한다.
+        public float VoiceLevelDb { get; set; }
+
         private void Awake()
         {
             _target = GetComponent<MonsterTarget>();
@@ -42,7 +45,12 @@ namespace FactoryEscape.Monster
 
             _untilNext += _interval;
             Vector3 position = transform.position;
-            NoiseEvents.Emit(NoiseType.Voice, position, _monsterSettings.FloorOf(position));
+            NoiseEvents.Emit(
+                NoiseType.Voice,
+                position,
+                _monsterSettings.FloorOf(position),
+                VoiceLevelDb
+            );
         }
     }
 }

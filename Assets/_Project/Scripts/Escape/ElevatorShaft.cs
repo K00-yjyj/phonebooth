@@ -11,6 +11,16 @@ using UnityEngine.AI;
 
 namespace FactoryEscape.Escape
 {
+    // 엘리베이터 칸 바닥에 놓여 있으면 층 이동 때 함께 옮겨지는 서버 소유 물건(바닥 아이템·발전기 부품·시체).
+    public interface IElevatorCargo
+    {
+        // 바닥에 놓인 자리. 칸 안에 있는지 이 위치로 판단한다.
+        Vector3 Position { get; }
+
+        // 서버에서만 부른다. 위치 동기화 컴포넌트가 없으므로 구현 쪽이 모든 피어에 새 자리를 보낸다.
+        void MoveBy(Vector3 offset);
+    }
+
     // 층 이동용 엘리베이터. 칸을 실제로 움직이지 않고, 층마다 놓인 칸 사이에서 탄 사람을 순간 이동한다.
     // 멀티에서 움직이는 바닥 위 플레이어를 맞추는 문제를 피하려는 방식이다.
     public sealed class ElevatorShaft : MonoBehaviour
@@ -26,6 +36,8 @@ namespace FactoryEscape.Escape
             public Transform Interior; // 이동 중 흔들릴 소품
             public Light[] Lights; // 이동 중 깜빡일 조명
         }
+
+        private const float CargoFloorMargin = 0.2f;
 
         [SerializeField]
         private Stop[] _stops; // 0 = 1층
@@ -186,6 +198,15 @@ namespace FactoryEscape.Escape
                 agent.Warp(agent.transform.position + offset);
             }
 
+            // 칸 바닥의 아이템·시체는 서버가 옮길지 정해 모든 피어에 알린다.
+            if (network != null && network.IsListening && network.IsServer)
+            {
+                foreach (var cargo in FindCargo(from.BoardingArea))
+                {
+                    cargo.MoveBy(offset);
+                }
+            }
+
             _currentFloor = targetFloor;
             LightFloor(targetFloor, false);
             if (to.Door.Audio != null)
@@ -311,6 +332,67 @@ namespace FactoryEscape.Escape
             }
 
             return riders;
+        }
+
+        // 서버가 버린 아이템 자리를 정할 때 쓴다. 칸이 이미 떠난 층의 칸 안이면 지금 칸이 있는 층의 같은 자리로 바꾼다.
+        // 버린 사람의 PC는 아직 도착 전이라 서버에는 그 사람이 떠난 칸에 있는 것으로 보이는 짧은 틈이 있다.
+        // 칸이 움직이는 중이면 도착할 때 함께 옮겨지므로 그대로 둔다.
+        public static Vector3 FollowCar(Vector3 position)
+        {
+            foreach (var shaft in FindObjectsByType<ElevatorShaft>(FindObjectsSortMode.None))
+            {
+                if (shaft.IsMoving)
+                {
+                    continue;
+                }
+
+                var current = shaft._stops[shaft._currentFloor].BoardingArea;
+                foreach (var stop in shaft._stops)
+                {
+                    if (stop.BoardingArea != current && Contains(stop.BoardingArea, position))
+                    {
+                        return position
+                            + current.transform.position
+                            - stop.BoardingArea.transform.position;
+                    }
+                }
+            }
+
+            return position;
+        }
+
+        // 탑승 범위 상자 안인지. 바닥에 놓인 물건은 바닥 면과 높이가 거의 같아 아래쪽에 여유를 둔다.
+        private static bool Contains(BoxCollider area, Vector3 position)
+        {
+            Vector3 local = area.transform.InverseTransformPoint(position) - area.center;
+            Vector3 half = area.size * 0.5f;
+            return Mathf.Abs(local.x) <= half.x
+                && Mathf.Abs(local.z) <= half.z
+                && local.y >= -half.y - CargoFloorMargin
+                && local.y <= half.y;
+        }
+
+        // 충돌체가 상자에 걸쳐도 놓인 자리가 칸 밖이면 옮기지 않는다.
+        private static List<IElevatorCargo> FindCargo(BoxCollider area)
+        {
+            var cargo = new List<IElevatorCargo>();
+            var hits = Physics.OverlapBox(
+                area.transform.TransformPoint(area.center),
+                Vector3.Scale(area.size, area.transform.lossyScale) * 0.5f,
+                area.transform.rotation,
+                Physics.AllLayers,
+                QueryTriggerInteraction.Collide
+            );
+            foreach (var hit in hits)
+            {
+                var item = hit.GetComponentInParent<IElevatorCargo>();
+                if (item != null && !cargo.Contains(item) && Contains(area, item.Position))
+                {
+                    cargo.Add(item);
+                }
+            }
+
+            return cargo;
         }
 
         private static List<CharacterController> FindRiders(BoxCollider area)

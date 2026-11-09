@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FactoryEscape.UI;
 using FactoryEscape.Voice;
 using Unity.Netcode;
 using UnityEngine;
@@ -13,16 +14,7 @@ namespace FactoryEscape.Monster
     [RequireComponent(typeof(MonsterBrain))]
     public sealed class MonsterVoiceMimic : NetworkBehaviour
     {
-        // 마이크 녹음은 효과음보다 훨씬 작다. 근거리 음성의 기본 배율(5배)로 키우고 1을 넘지 않게 부드럽게 누른다.
-        private const float Gain = 5f;
-
-        // 근거리 음성(ProximityVoiceOutput)과 같은 들리는 거리.
-        private const float FullVolumeDistance = 3f;
-        private const float HearingDistance = 25f;
-
-        private const float MouthHeight = 1.6f;
-
-        // 서버: 한 번이라도 말한 사람. 말한 적 없는 사람을 고르면 아무 소리도 안 난다.
+        // 서버: 산 채로 한 번이라도 말한 사람. 말한 적 없는 사람을 고르면 아무 소리도 안 난다.
         private readonly HashSet<ulong> _spokenClients = new();
         private readonly List<ulong> _candidates = new();
 
@@ -32,6 +24,7 @@ namespace FactoryEscape.Monster
         private MonsterBrain _brain;
         private ProximityVoice _voice;
         private AudioSource _source;
+        private AudioLowPassFilter _muffle;
         private float _nextMimicTime;
         private float _nextCheckTime;
 
@@ -45,15 +38,16 @@ namespace FactoryEscape.Monster
 
         public override void OnNetworkSpawn()
         {
+            // 흉내 소리는 근거리 음성과 같은 규칙으로 들린다. 위치·크기·먹먹함은 재생 중 LateUpdate가 정한다.
             var mouth = new GameObject("MimicVoice");
             mouth.transform.SetParent(transform, false);
-            mouth.transform.localPosition = Vector3.up * MouthHeight;
             _source = mouth.AddComponent<AudioSource>();
             _source.playOnAwake = false;
             _source.spatialBlend = 1f;
-            _source.rolloffMode = AudioRolloffMode.Linear;
-            _source.minDistance = FullVolumeDistance;
-            _source.maxDistance = HearingDistance;
+            ProximityVoiceOutput.ConfigureSpatialSource(_source);
+            _muffle = mouth.AddComponent<AudioLowPassFilter>();
+            _muffle.cutoffFrequency = ProximityVoiceOutput.MuffledHighCutHz;
+            _muffle.enabled = false;
 
             if (IsServer)
             {
@@ -85,9 +79,11 @@ namespace FactoryEscape.Monster
                 }
             }
 
+            // 죽은 뒤 한 말은 흉내 기록에 남지 않으므로, 산 채로 말한 사람만 후보로 센다.
+            var channels = VoiceChannelState.Instance;
             foreach (ulong clientId in NetworkManager.ConnectedClientsIds)
             {
-                if (_voice.IsSpeaking(clientId))
+                if (_voice.IsSpeaking(clientId) && (channels == null || !channels.IsDead(clientId)))
                 {
                     _spokenClients.Add(clientId);
                 }
@@ -99,6 +95,38 @@ namespace FactoryEscape.Monster
                 _nextCheckTime = Time.time + _brain.Settings.MimicCheckInterval;
                 TryMimic();
             }
+        }
+
+        // 근거리 음성(ProximityVoiceOutput)처럼 소리 길·층 감쇠·벽 먹먹함·설정의 Voice 음량을 적용한다.
+        // 사망자에게는 산 사람 목소리가 들리지 않으므로 흉내도 들리지 않게 한다.
+        private void LateUpdate()
+        {
+            if (_source == null || !_source.isPlaying)
+            {
+                return;
+            }
+
+            var listener = NetworkManager.LocalClient?.PlayerObject;
+            var channels = VoiceChannelState.Instance;
+            if (
+                listener == null
+                || channels != null && channels.IsDead(NetworkManager.LocalClientId)
+            )
+            {
+                _source.volume = 0f;
+                return;
+            }
+
+            float pathVolume = ProximityVoiceOutput.ProximityVolume(
+                transform.position,
+                listener.transform.position,
+                _brain.Settings,
+                out var apparentMouth,
+                out bool muffled
+            );
+            _source.transform.position = apparentMouth;
+            _muffle.enabled = muffled;
+            _source.volume = GameSettings.Current.VoiceVolume * pathVolume;
         }
 
         // 쫓는 중에는 흉내 낼 틈이 없고, 환풍구 안에서는 들리지 않는다.
@@ -181,10 +209,8 @@ namespace FactoryEscape.Monster
                 return;
             }
 
-            for (int i = 0; i < samples.Length; i++)
-            {
-                samples[i] = (float)System.Math.Tanh(samples[i] * Gain);
-            }
+            // 근거리 음성과 같은 증폭(플레이어별 볼륨 포함)과 부드러운 눌림을 쓴다.
+            ProximityVoice.BoostReceivedVoice(samples, speakerId);
 
             if (_source.clip != null)
             {
@@ -200,6 +226,7 @@ namespace FactoryEscape.Monster
             );
             clip.SetData(samples, 0);
             _source.clip = clip;
+            _source.volume = 0f;
             _source.Play();
             Debug.Log($"[MonsterVoiceMimic] {speakerId}번 목소리 흉내 {clip.length:0.0}초");
         }

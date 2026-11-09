@@ -27,13 +27,14 @@ namespace FactoryEscape.Voice
 
         private const float MouthHeight = 1.6f;
 
-        // 받은 소리를 모아 뒀다가 트는 시간(재생 버퍼, UniMic 기본값). 짧으면 게임 중 프레임이 떨어질 때 버퍼가 자주 빈다.
+        // 받은 소리를 모아 뒀다가 트는 시간(재생 버퍼). 짧으면 게임 중 프레임이 떨어질 때 버퍼가 자주 빈다.
+        // Relay 2인 실측(S15P31E107-469)에서 도착 시간 흔들림이 상위 1%까지 약 60 ms라 기본값 0.25초에서 줄였다.
         // 값을 바꾸면 UniMic이 버퍼를 새로 만들며 재생을 끊으므로 고정한다.
-        private const float PlayoutLatencySeconds = 0.25f;
+        private const float PlayoutLatencySeconds = 0.15f;
 
         // 새 소리가 이만큼 안 오면 재생을 멈춘다. 버퍼보다 짧아야 한다. 길면 버퍼가 빈 뒤에도 링 버퍼에 남은
         // 예전 말소리를 빨리 감듯 다시 튼다. 여유분은 Update 한 번(30 fps 기준 약 33 ms)을 넘게 잡았다.
-        private const float FrameLifetimeSeconds = 0.2f;
+        private const float FrameLifetimeSeconds = 0.1f;
 
         // 버퍼가 목표보다 길어지면 UniMic이 빨리 틀어 따라잡는다. 기본(최대 20%)은 목소리가 높고 빨라져 어색하다.
         // 끊김 없이 따라잡는 범위에서 최대 5%만, 50 ms 넘게 벗어날 때만 바꾼다.
@@ -45,11 +46,15 @@ namespace FactoryEscape.Voice
         private const float PhoneHighCutHz = 3400f;
 
         // 벽·닫힌 문·바닥 너머 먹먹한 소리. 말소리 윤곽만 남기고 단어는 잘 안 들리게 1 kHz 위를 자른다.
-        private const float MuffledHighCutHz = 1000f;
+        public const float MuffledHighCutHz = 1000f;
 
         // 먹먹한 소리는 거리 감쇠와 별도로 이만큼(약 -10 dB) 줄인다. 거리만으로는 벽 너머 3 m가 -0.6 dB라 그대로 들렸다.
         // 열린 문으로 돌아가는 길이 더 크게 들리면 그쪽을 고르므로 문이 열려 있으면 줄지 않는다.
         private const float MuffledVolume = 0.3f;
+
+        // 바닥을 뚫고 오는 말소리는 층마다 이만큼(-20 dB) 더 줄인다. 바닥 직선은 수평 거리만 재서
+        // 바로 위아래 층이 같은 방 수준으로 크게 들렸다. 계단 등 통로로 오는 길은 줄이지 않는다.
+        private const float ThroughFloorVolume = 0.1f;
 
         private ulong _speakerId;
         private MonsterSettings _monsterSettings;
@@ -71,21 +76,49 @@ namespace FactoryEscape.Voice
             _stream.PitchMaxCorrection = MaxPitchCorrection;
             _stream.PitchDeadZoneSec = PitchDeadZoneSeconds;
             _source = _stream.UnityAudioSource;
-            // 거리 감쇠는 소리 길로 직접 계산하므로 Unity 감쇠는 끄고 방향만 3D로 쓴다.
-            _source.rolloffMode = AudioRolloffMode.Custom;
-            _source.SetCustomCurve(
-                AudioSourceCurveType.CustomRolloff,
-                AnimationCurve.Constant(0f, 1f, 1f)
-            );
-            _source.maxDistance = 500f;
-
-            // 캐릭터를 따라 순간이동해도 음 높이가 변하지 않게 한다.
-            _source.dopplerLevel = 0f;
+            ConfigureSpatialSource(_source);
 
             _phoneLowCut = gameObject.AddComponent<AudioHighPassFilter>();
             _phoneLowCut.cutoffFrequency = PhoneLowCutHz;
             _highCut = gameObject.AddComponent<AudioLowPassFilter>();
             SetFilters(false, false);
+        }
+
+        // 괴물 흉내(MonsterVoiceMimic)도 근거리 음성과 같은 규칙으로 들리게 이 두 함수를 쓴다.
+        // 거리 감쇠는 소리 길로 직접 계산하므로 Unity 감쇠는 끄고 방향만 3D로 쓴다.
+        public static void ConfigureSpatialSource(AudioSource source)
+        {
+            source.rolloffMode = AudioRolloffMode.Custom;
+            source.SetCustomCurve(
+                AudioSourceCurveType.CustomRolloff,
+                AnimationCurve.Constant(0f, 1f, 1f)
+            );
+            source.maxDistance = 500f;
+
+            // 캐릭터를 따라 순간이동해도 음 높이가 변하지 않게 한다.
+            source.dopplerLevel = 0f;
+
+            // Steam Audio HRTF로 앞뒤·위아래 단서를 준다(프로젝트 Spatializer 설정). 거리 감쇠는 위에서 정한 대로 둔다.
+            source.spatialize = true;
+        }
+
+        // speaker(발 위치)에서 listener까지 소리 길을 따라 들리는 크기(0~1, 설정 음량 제외)와 소리가 들려오는 입 위치를 정한다.
+        // muffled이면 벽·닫힌 문·바닥 너머라 MuffledHighCutHz 위를 잘라야 한다.
+        public static float ProximityVolume(
+            Vector3 speaker,
+            Vector3 listener,
+            MonsterSettings monsterSettings,
+            out Vector3 apparentMouth,
+            out bool muffled
+        )
+        {
+            int floorGap = Mathf.Abs(
+                monsterSettings.FloorOf(speaker) - monsterSettings.FloorOf(listener)
+            );
+            var path = TracePath(speaker, listener, floorGap, out float volume);
+            apparentMouth = path.ApparentPosition + Vector3.up * MouthHeight;
+            muffled = path.Muffled;
+            return volume;
         }
 
         private void LateUpdate()
@@ -141,22 +174,32 @@ namespace FactoryEscape.Voice
                 return;
             }
 
-            if (_speaker == null || listener == null)
+            // 로비는 아무에게도 캐릭터가 없어 2D로 그대로 듣는다.
+            // 게임 중 한쪽만 캐릭터가 없으면(중간 참가자·로딩 시간 초과) 위치를 몰라 맵 전체에 최대 음량이 되므로 끈다.
+            if (_speaker == null && listener == null)
             {
                 _source.spatialBlend = 0f;
                 _source.volume = volume;
                 return;
             }
 
-            int floorGap = Mathf.Abs(
-                _monsterSettings.FloorOf(_speaker.position)
-                    - _monsterSettings.FloorOf(listener.transform.position)
+            if (_speaker == null || listener == null)
+            {
+                _source.volume = 0f;
+                return;
+            }
+
+            float pathVolume = ProximityVolume(
+                _speaker.position,
+                listener.transform.position,
+                _monsterSettings,
+                out var mouth,
+                out bool muffled
             );
-            var path = TracePath(_speaker.position, listener.transform.position, floorGap);
-            transform.position = path.ApparentPosition + Vector3.up * MouthHeight;
-            SetFilters(false, path.Muffled);
+            transform.position = mouth;
+            SetFilters(false, muffled);
             _source.spatialBlend = 1f;
-            _source.volume = volume * PathVolume(path);
+            _source.volume = volume * pathVolume;
         }
 
         private static float PathVolume(SoundRoomGraph.SoundPath path)
@@ -174,31 +217,40 @@ namespace FactoryEscape.Voice
         private static SoundRoomGraph.SoundPath TracePath(
             Vector3 speaker,
             Vector3 listener,
-            int floorGap
+            int floorGap,
+            out float volume
         )
         {
             var graph = SoundRoomGraph.Current;
-            if (graph != null)
+            if (graph == null)
             {
-                var direct = graph.Trace(
-                    speaker,
-                    listener,
-                    floorGap,
-                    OtherFloorFactor,
-                    out var route
-                );
-                return route.HasValue && PathVolume(route.Value) > PathVolume(direct)
-                    ? route.Value
-                    : direct;
+                var straight = new SoundRoomGraph.SoundPath
+                {
+                    EffectiveDistance =
+                        Vector3.Distance(speaker, listener) / Mathf.Pow(OtherFloorFactor, floorGap),
+                    Muffled = floorGap > 0,
+                    ApparentPosition = speaker,
+                };
+                volume = DirectVolume(straight, floorGap);
+                return straight;
             }
 
-            return new SoundRoomGraph.SoundPath
+            var direct = graph.Trace(speaker, listener, floorGap, OtherFloorFactor, out var route);
+            volume = DirectVolume(direct, floorGap);
+            if (route.HasValue && PathVolume(route.Value) > volume)
             {
-                EffectiveDistance =
-                    Vector3.Distance(speaker, listener) / Mathf.Pow(OtherFloorFactor, floorGap),
-                Muffled = floorGap > 0,
-                ApparentPosition = speaker,
-            };
+                volume = PathVolume(route.Value);
+                return route.Value;
+            }
+
+            return direct;
+        }
+
+        // 층이 다른데 먹먹하지 않은 직선은 여러 층에 걸친 한 방(계단실 등)이라 바닥을 뚫지 않는다.
+        private static float DirectVolume(SoundRoomGraph.SoundPath direct, int floorGap)
+        {
+            int floorsThrough = direct.Muffled ? floorGap : 0;
+            return PathVolume(direct) * Mathf.Pow(ThroughFloorVolume, floorsThrough);
         }
 
         // 전화와 먹먹함은 같은 저역 통과 필터를 다른 값으로 쓴다.

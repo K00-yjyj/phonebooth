@@ -604,7 +604,10 @@ MonoBehaviour:
   - m_Id: 2262894649217024
     m_Localized: '[{toggleKey}] FLASHLIGHT ON/OFF
 
-      [{pdaKey}] OPEN/CLOSE PDA'
+      [{pdaKey}] OPEN/CLOSE PDA
+
+      [{emoteKey}]
+      EMOTES'
     m_Metadata:
       m_Items:
       - rid: 313224911569813585
@@ -613,8 +616,10 @@ MonoBehaviour:
 
       [{pdaKey}] OPEN/CLOSE PDA
 
-      [{reloadKey}]
-      RELOAD BATTERY'
+      [{emoteKey}]
+      EMOTES
+
+      [{reloadKey}] RELOAD BATTERY'
     m_Metadata:
       m_Items:
       - rid: 313224911569813585
@@ -1020,7 +1025,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 3997867055976461
-    m_Localized: THIS PHONE ONLY / READ IT TO YOUR PARTNER
+    m_Localized: PHONE BOOTHS ONLY / READ IT TO YOUR PARTNER
     m_Metadata:
       m_Items: []
   - m_Id: 4294217890992128
@@ -1379,7 +1384,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 6505632181719046
-    m_Localized: MOST MIMICS + CHASES
+    m_Localized: Most attention from the monster.
     m_Metadata:
       m_Items: []
   - m_Id: 6505632181719047
@@ -1844,6 +1849,26 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 7208997865852929
     m_Localized: '{0} left the lobby.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7508200524144640
+    m_Localized: NO SIGNAL. MAP UNAVAILABLE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8576530476896256
+    m_Localized: This message contains a blocked expression.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8576530523033600
+    m_Localized: Please wait a moment before sending again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8576530523033601
+    m_Localized: This message could not be sent.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8576530523033602
+    m_Localized: The send result could not be confirmed.
     m_Metadata:
       m_Items: []
   references:

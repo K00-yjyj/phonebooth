@@ -244,7 +244,9 @@ namespace FactoryEscape.UI
                 entry = "hudStartEquipmentControls";
             }
 
-            Vector3 point = _flashlight.transform.position;
+            Vector3 point = showToggle
+                ? _camera.ViewportToWorldPoint(new Vector3(0.31f, 0.45f, 1f))
+                : _flashlight.transform.position;
             Vector3 viewport = _camera.WorldToViewportPoint(point);
             if (
                 (!showToggle && !showReload)

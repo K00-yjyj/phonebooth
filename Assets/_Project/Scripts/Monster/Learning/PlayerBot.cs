@@ -32,6 +32,9 @@ namespace FactoryEscape.Monster.Learning
             Room,
             Companion,
             Escape,
+
+            // 학습 트리가 "제자리"를 고른 경우. 잠시 쉬었다가 다시 고른다.
+            Stay,
         }
 
         private const string MarkersPath = "GeneratedMap/SpawnMarkers";
@@ -130,6 +133,11 @@ namespace FactoryEscape.Monster.Learning
         private bool _crouching;
         private float _stunUntil;
 
+        // 실제 판 로그로 학습한 목적지 선택(S15P31E107-511). null이면 설정 가중치로 고른다.
+        private PlayerBotGoalModel _goalModel;
+        private readonly float[] _goalFeatures = new float[PlayerBotGoalModel.FeatureCount];
+        private float _lastChasedAt = float.NegativeInfinity;
+
         public static IReadOnlyList<PlayerBot> Active => _active;
         public PlayerBotSettings Settings => _settings;
         public MonsterSettings MonsterSettings => _monsterSettings;
@@ -203,6 +211,9 @@ namespace FactoryEscape.Monster.Learning
             _talkativeness = Roll(_settings.Talkativeness);
             _flashlightUse = Roll(_settings.FlashlightUse);
             _companionship = Roll(_settings.Companionship);
+            _goalModel = _settings.UseGoalModel
+                ? PlayerBotGoalModel.Load(_settings.GoalModel)
+                : null;
 
             CollectMarkers();
             KnowStartingTeam();
@@ -229,6 +240,10 @@ namespace FactoryEscape.Monster.Learning
             UpdateStamina();
             UpdateFlashlight();
             UpdateRecovery();
+            if (IsChased())
+            {
+                _lastChasedAt = Time.time;
+            }
 
             if (_state != State.Flee && Time.time >= _nextSightCheckAt)
             {
@@ -368,7 +383,7 @@ namespace FactoryEscape.Monster.Learning
             _restOnArrival = false;
             _wantsFlashlight = Random.value < _flashlightUse;
             _target.IsFlashlightOn = _wantsFlashlight && _flashlightCharge > 0f;
-            bool run = Random.value < _noisiness * (1f - 0.5f * _caution);
+            bool run = RollRun();
             TrainingMatch match = TrainingMatch.Current;
 
             if (match != null && match.GoalReached)
@@ -383,7 +398,13 @@ namespace FactoryEscape.Monster.Learning
 
             for (int attempt = 0; attempt < 8; attempt++)
             {
-                Goal goal = RollGoal(match);
+                Goal goal = _goalModel != null ? RollLearnedGoal(match) : RollGoal(match);
+                if (goal == Goal.Stay)
+                {
+                    StartRest();
+                    return;
+                }
+
                 if (goal == Goal.Job)
                 {
                     if (TryClaimJob(match, run))
@@ -448,6 +469,153 @@ namespace FactoryEscape.Monster.Learning
 
             pick -= phone;
             return pick < item ? Goal.Item : Goal.Room;
+        }
+
+        // 학습 트리로 목적지를 뽑는다. 트리는 사람 로그의 분포를 따르므로 미션이 없는데 미션을 고르는 일도 있는데,
+        // 그러면 PickGoal이 다시 뽑아 결국 로그처럼 "할 일이 없어도 돌아다니는" 봇이 된다.
+        private Goal RollLearnedGoal(TrainingMatch match)
+        {
+            FillGoalFeatures(match);
+            switch (_goalModel.Sample(_goalFeatures))
+            {
+                case PlayerBotGoalModel.Label.Item:
+                    return Goal.Item;
+                case PlayerBotGoalModel.Label.Mission:
+                    return Goal.Job;
+                case PlayerBotGoalModel.Label.Stay:
+                    return Goal.Stay;
+                case PlayerBotGoalModel.Label.Booth:
+                    return Goal.Phone;
+                case PlayerBotGoalModel.Label.Companion:
+                    return Goal.Companion;
+                default:
+                    // 탈출은 PickGoal 앞에서 GoalReached일 때만 가므로 트리의 "탈출"은 돌아다니기로 본다.
+                    return Goal.Room;
+            }
+        }
+
+        // 트리 특징. 순서는 PlayerBotGoalModel.Feature. 로그에서 뽑은 값과 같은 뜻이어야 한다:
+        // 거리는 xz 평면, 없으면 Missing, "마지막 시야"는 로그의 괴물이 본 순간 대신 봇이 괴물을 본 순간으로 대신한다.
+        private void FillGoalFeatures(TrainingMatch match)
+        {
+            float missing = _goalModel.Missing;
+            Vector3 here = transform.position;
+            int floor = _monsterSettings.FloorOf(here);
+            bool hasMonster = FindMonster();
+            float monsterDistance = hasMonster
+                ? FlatDistance(here, _monster.transform.position)
+                : missing;
+
+            float monsterSameFloor = missing;
+            if (hasMonster)
+            {
+                monsterSameFloor = _monster.Floor == floor ? 1f : 0f;
+            }
+
+            Set(PlayerBotGoalModel.Feature.MonsterDistance, monsterDistance);
+            Set(PlayerBotGoalModel.Feature.MonsterSameFloor, monsterSameFloor);
+            Set(PlayerBotGoalModel.Feature.ChasedNow, IsChased() ? 1f : 0f);
+            Set(PlayerBotGoalModel.Feature.SinceChase, SinceOrNever(_lastChasedAt));
+            Set(PlayerBotGoalModel.Feature.SinceSeen, SinceOrNever(_lastMonsterSeenAt));
+            Set(PlayerBotGoalModel.Feature.Hits, _health.Hits);
+            Set(PlayerBotGoalModel.Feature.Batteries, _batteries);
+            Set(PlayerBotGoalModel.Feature.Charge, _flashlightCharge * 100f);
+
+            int missionsLeft = 0;
+            float nearestMission = missing;
+            float nearestMissionSameFloor = missing;
+            if (match != null)
+            {
+                foreach (TrainingMission mission in match.Missions)
+                {
+                    if (mission.Completed)
+                    {
+                        continue;
+                    }
+
+                    missionsLeft++;
+                    foreach (TrainingRole role in mission.Roles)
+                    {
+                        float distance = FlatDistance(here, role.Position);
+                        if (distance < nearestMission)
+                        {
+                            nearestMission = distance;
+                            nearestMissionSameFloor =
+                                _monsterSettings.FloorOf(role.Position) == floor ? 1f : 0f;
+                        }
+                    }
+                }
+            }
+
+            Set(PlayerBotGoalModel.Feature.MissionsLeft, missionsLeft);
+            Set(PlayerBotGoalModel.Feature.NearestMissionDistance, nearestMission);
+            Set(PlayerBotGoalModel.Feature.NearestMissionSameFloor, nearestMissionSameFloor);
+
+            float nearestBooth = missing;
+            foreach (Vector3 phone in _phones)
+            {
+                nearestBooth = Mathf.Min(nearestBooth, FlatDistance(here, phone));
+            }
+
+            Set(PlayerBotGoalModel.Feature.BoothDistance, nearestBooth);
+
+            float nearestMate = missing;
+            foreach (PlayerBot bot in _active)
+            {
+                if (bot != this && bot.IsAlive)
+                {
+                    nearestMate = Mathf.Min(
+                        nearestMate,
+                        FlatDistance(here, bot.transform.position)
+                    );
+                }
+            }
+
+            Set(PlayerBotGoalModel.Feature.MateDistance, nearestMate);
+            Set(
+                PlayerBotGoalModel.Feature.ElapsedSeconds,
+                match != null ? Time.time - match.StartedAt : 0f
+            );
+            Set(PlayerBotGoalModel.Feature.Players, match != null ? match.BotCount : _active.Count);
+        }
+
+        private void Set(PlayerBotGoalModel.Feature feature, float value)
+        {
+            _goalFeatures[(int)feature] = value;
+        }
+
+        // 로그의 since_* 는 한 번도 없었으면 9999다.
+        private static float SinceOrNever(float at)
+        {
+            return float.IsNegativeInfinity(at) ? 9999f : Time.time - at;
+        }
+
+        private static float FlatDistance(Vector3 a, Vector3 b)
+        {
+            a.y = 0f;
+            b.y = 0f;
+            return Vector3.Distance(a, b);
+        }
+
+        private bool IsChased()
+        {
+            return FindMonster()
+                && _monster.State == MonsterState.Chase
+                && _monster.Chased == _target;
+        }
+
+        // 구간마다 달릴지. 학습 표가 있으면 추격 중·괴물 거리별 실제 달린 시간 비율을 확률로 쓴다.
+        private bool RollRun()
+        {
+            if (_goalModel == null)
+            {
+                return Random.value < _noisiness * (1f - 0.5f * _caution);
+            }
+
+            float monsterDistance = FindMonster()
+                ? FlatDistance(transform.position, _monster.transform.position)
+                : _goalModel.Missing;
+            return Random.value < _goalModel.MovementFor(IsChased(), monsterDistance).RunRatioMean;
         }
 
         // 빈 칸이 있고 남은 아이템이 있을 때만 주우러 간다.

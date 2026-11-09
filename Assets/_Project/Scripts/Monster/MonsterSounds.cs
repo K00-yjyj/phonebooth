@@ -56,6 +56,13 @@ namespace FactoryEscape.Monster
             _level = _idleVolume;
             _lastFootstepPosition = transform.position;
             _footsteps = CreateFootstepSource();
+            _footsteps.gameObject.AddComponent<OtherFloorMuffle>().Setup(_brain.Settings);
+            if (_breath != null)
+            {
+                // 괴물 위치를 귀로 찾게 Steam Audio HRTF로 앞뒤·위아래 단서를 준다.
+                _breath.spatialize = true;
+                _breath.gameObject.AddComponent<OtherFloorMuffle>().Setup(_brain.Settings);
+            }
         }
 
         private void OnEnable()
@@ -93,6 +100,7 @@ namespace FactoryEscape.Monster
             var source = sourceObject.AddComponent<AudioSource>();
             source.playOnAwake = false;
             source.spatialBlend = 1f;
+            source.spatialize = true;
             source.rolloffMode = AudioRolloffMode.Linear;
             source.minDistance = 2f;
             source.maxDistance = 28f;
