@@ -16,11 +16,12 @@ namespace FactoryEscape.Voice
     [RequireComponent(typeof(StreamedAudioSource))]
     public sealed class ProximityVoiceOutput : MonoBehaviour
     {
-        // 사람끼리 들리는 최대 거리. 맵이 커져 긴 복도 끝에서도 들리도록 기획서 15 m보다 넓혔다.
+        // 사람끼리 들리는 최대 거리. 25 m에서는 끝에서 갑자기 끊기는 느낌이라 넓히고 곡선을 바꿨다.
         // 괴물이 음성을 듣는 거리는 NoiseSettings의 음성 반경을 따로 쓴다.
-        private const float HearingDistance = 25f;
+        private const float HearingDistance = 40f;
 
-        // 이 거리까지는 최대 음량으로 듣는다. 그 뒤로는 처음엔 천천히, 끝으로 갈수록 빠르게 줄어든다(1 - t²).
+        // 이 거리까지는 최대 음량으로 듣는다. 그 뒤로는 처음엔 빠르게, 끝으로 갈수록 천천히 줄어든다((1 - t)²).
+        // 1 - t²는 끝 직전까지 크게 들리다 뚝 끊겼다.
         private const float FullVolumeDistance = 3f;
 
         // 소음과 같은 층간 감쇠. 층이 하나 다를 때마다 들리는 거리가 이만큼 줄어든다.
@@ -210,7 +211,8 @@ namespace FactoryEscape.Voice
                 HearingDistance,
                 path.EffectiveDistance
             );
-            return (1f - t * t) * (path.Muffled ? MuffledVolume : 1f);
+            float remaining = 1f - t;
+            return remaining * remaining * (path.Muffled ? MuffledVolume : 1f);
         }
 
         // 벽·바닥을 뚫는 직선과 통로로 돌아가는 길 중 더 크게 들리는 쪽을 쓴다.
