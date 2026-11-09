@@ -18,7 +18,15 @@ namespace FactoryEscape.MapGeneration.Rooms
         private const string GeneratedMapName = "GeneratedMap";
         private const int FeedWidth = 320;
         private const int FeedHeight = 180;
-        private const float RenderIntervalSeconds = 0.03f;
+
+        // 렌더 예산. 켜진 화면끼리 초당 30번을 나누고 화면 하나는 초당 15장을 넘기지 않는다.
+        // 내 카메라가 모니터 근처(같은 층 15 m)에서 모니터를 보고 있을 때만 그린다.
+        private const float MaxRendersPerSecond = 30f;
+        private const float MaxFeedFps = 15f;
+        private const float IdleIntervalSeconds = 0.25f;
+        private const float ViewerRange = 15f;
+        private const float SameFloorHeight = 4f;
+        private const float FeedFarClip = 15f;
         private const float RefreshSeconds = 1f;
         private const float MountCheckSeconds = 0.5f;
         private const float AimSharpness = 8f;
@@ -60,7 +68,12 @@ namespace FactoryEscape.MapGeneration.Rooms
         }
 
         private readonly List<Feed> _feeds = new();
+        private readonly List<Feed> _liveFeeds = new();
         private readonly Dictionary<Transform, Bounds> _roomBounds = new();
+        private readonly Plane[] _viewerPlanes = new Plane[6];
+        private FirstPersonPlayerController _localPlayer;
+        private Camera[] _localCameras = Array.Empty<Camera>();
+        private bool _viewerWasNear;
         private Transform _map;
         private Texture2D _noise;
         private Color32[] _noisePixels;
@@ -101,14 +114,35 @@ namespace FactoryEscape.MapGeneration.Rooms
             var nextRefresh = 0f;
             var nextNoise = 0f;
             var renderIndex = 0;
+            var lastTick = Time.unscaledTime;
             while (_feeds.Count > 0)
             {
                 var now = Time.unscaledTime;
+                var tick = now - lastTick;
+                lastTick = now;
                 if (now >= nextRefresh)
                 {
                     nextRefresh = now + RefreshSeconds;
                     RefreshRooms();
                     RefreshPlayers();
+                }
+
+                // 아무도 모니터를 보지 않으면 자리 찾기·잡음·렌더를 모두 쉰다.
+                if (!IsViewerWatching())
+                {
+                    _viewerWasNear = false;
+                    yield return new WaitForSecondsRealtime(IdleIntervalSeconds);
+                    continue;
+                }
+
+                // 멀리 있는 동안 팀원이 방을 옮겼을 수 있으니 돌아오면 자리를 새로 찾는다.
+                if (!_viewerWasNear)
+                {
+                    _viewerWasNear = true;
+                    foreach (var feed in _feeds)
+                    {
+                        feed.Room = null;
+                    }
                 }
 
                 if (now >= nextNoise)
@@ -117,15 +151,80 @@ namespace FactoryEscape.MapGeneration.Rooms
                     UpdateNoise();
                 }
 
+                _liveFeeds.Clear();
                 foreach (var feed in _feeds)
                 {
-                    UpdateFeed(feed, now);
+                    UpdateFeed(feed, now, tick);
+                    if (feed.Player != null && feed.Room != null)
+                    {
+                        _liveFeeds.Add(feed);
+                    }
                 }
 
-                RenderFeed(_feeds[renderIndex % _feeds.Count]);
+                if (_liveFeeds.Count == 0)
+                {
+                    yield return new WaitForSecondsRealtime(IdleIntervalSeconds);
+                    continue;
+                }
+
+                // 잡음 화면은 차례에서 빼고 켜진 화면만 돌아가며 한 장씩 그린다.
+                RenderFeed(_liveFeeds[renderIndex % _liveFeeds.Count]);
                 renderIndex++;
-                yield return new WaitForSecondsRealtime(RenderIntervalSeconds);
+                var rate = Mathf.Min(MaxRendersPerSecond, MaxFeedFps * _liveFeeds.Count);
+                yield return new WaitForSecondsRealtime(1f / rate);
             }
+        }
+
+        // 내 카메라(죽었으면 관전 카메라)가 같은 층 15 m 안에서 모니터 벽을 시야에 두고 있는지 본다.
+        private bool IsViewerWatching()
+        {
+            var viewer = FindViewerCamera();
+            if (viewer == null)
+            {
+                return false;
+            }
+
+            var wall = _feeds[0].Screen.bounds;
+            foreach (var feed in _feeds)
+            {
+                wall.Encapsulate(feed.Screen.bounds);
+            }
+
+            var offset = viewer.transform.position - wall.center;
+            if (
+                offset.sqrMagnitude > ViewerRange * ViewerRange
+                || Mathf.Abs(offset.y) > SameFloorHeight
+            )
+            {
+                return false;
+            }
+
+            GeometryUtility.CalculateFrustumPlanes(viewer, _viewerPlanes);
+            return GeometryUtility.TestPlanesAABB(_viewerPlanes, wall);
+        }
+
+        // 플레이어 카메라에는 MainCamera 태그가 없어 내 플레이어에서 직접 찾는다. 네트워크 없는 씬은 Camera.main.
+        private Camera FindViewerCamera()
+        {
+            if (_localPlayer == null)
+            {
+                return Camera.main;
+            }
+
+            if (_localPlayer.SpectatorCamera != null)
+            {
+                return _localPlayer.SpectatorCamera;
+            }
+
+            foreach (var camera in _localCameras)
+            {
+                if (camera != null && camera.isActiveAndEnabled)
+                {
+                    return camera;
+                }
+            }
+
+            return null;
         }
 
         private void CreateFeeds()
@@ -189,10 +288,13 @@ namespace FactoryEscape.MapGeneration.Rooms
         // 화면 순서는 접속 번호 순으로 고정한다. 누가 누구인지는 표시하지 않는다.
         private void RefreshPlayers()
         {
-            var players = FindObjectsByType<FirstPersonPlayerController>(FindObjectsSortMode.None)
-                .OrderBy(player => player.OwnerClientId)
-                .Take(_feeds.Count)
-                .ToList();
+            var all = FindObjectsByType<FirstPersonPlayerController>(FindObjectsSortMode.None);
+            _localPlayer = all.FirstOrDefault(player => player.IsOwner);
+            _localCameras =
+                _localPlayer != null
+                    ? _localPlayer.GetComponentsInChildren<Camera>(true)
+                    : Array.Empty<Camera>();
+            var players = all.OrderBy(player => player.OwnerClientId).Take(_feeds.Count).ToList();
 
             for (var index = 0; index < _feeds.Count; index++)
             {
@@ -210,7 +312,7 @@ namespace FactoryEscape.MapGeneration.Rooms
             }
         }
 
-        private void UpdateFeed(Feed feed, float now)
+        private void UpdateFeed(Feed feed, float now, float tick)
         {
             if (feed.Player == null || _roomBounds.Count == 0)
             {
@@ -249,7 +351,8 @@ namespace FactoryEscape.MapGeneration.Rooms
                 }
             }
 
-            var blend = 1f - Mathf.Exp(-AimSharpness * Time.unscaledDeltaTime);
+            // 렌더 간격마다 한 번 돌리므로 프레임이 아니라 지난 틱 이후 시간으로 따라간다.
+            var blend = 1f - Mathf.Exp(-AimSharpness * tick);
             cameraTransform.rotation = Quaternion.Slerp(
                 cameraTransform.rotation,
                 AimAt(cameraTransform.position, lookTarget),
@@ -355,6 +458,12 @@ namespace FactoryEscape.MapGeneration.Rooms
                 if (!CanSee(mount, lookTarget, player))
                 {
                     score += 100f;
+                }
+
+                // 카메라는 15 m까지만 그린다. 그보다 먼 자리에서는 팀원이 안 보인다.
+                if (Vector3.Distance(mount, lookTarget) > FeedFarClip - 1f)
+                {
+                    score += 50f;
                 }
 
                 if (score < bestScore)
@@ -557,7 +666,9 @@ namespace FactoryEscape.MapGeneration.Rooms
             camera.backgroundColor = new Color(0.005f, 0.008f, 0.009f, 1f);
             camera.fieldOfView = 66f;
             camera.nearClipPlane = 0.08f;
-            camera.farClipPlane = 40f;
+            // 팀원은 5 m 안팎에서 비춘다. 멀리까지 그리지 않고 UI 레이어도 뺀다.
+            camera.farClipPlane = FeedFarClip;
+            camera.cullingMask = ~(1 << LayerMask.NameToLayer("UI"));
             camera.allowHDR = false;
             camera.allowMSAA = false;
             camera.useOcclusionCulling = true;

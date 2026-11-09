@@ -271,22 +271,22 @@ namespace FactoryEscape.EditorTools.Rooms
                 var cctvGroup = root.transform.Find("CCTV");
                 if (cctvGroup != null)
                 {
-                    var unstableBodies = 0;
-                    foreach (var body in cctvGroup.GetComponentsInChildren<Rigidbody>(true))
-                    {
-                        if (!body.isKinematic || body.useGravity)
-                        {
-                            unstableBodies++;
-                        }
-                    }
+                    var bodies = cctvGroup.GetComponentsInChildren<Rigidbody>(true).Length;
+                    Require(bodies == 0, $"CRT Rigidbody 없음 (현재 {bodies}개)", failures);
 
+                    var meshColliders = cctvGroup
+                        .GetComponentsInChildren<MeshCollider>(true)
+                        .Length;
                     Require(
-                        unstableBodies == 0,
-                        $"CRT Rigidbody 고정 (불안정 {unstableBodies}개)",
+                        meshColliders == 0,
+                        $"CRT MeshCollider 없음 (현재 {meshColliders}개)",
                         failures
                     );
 
-                    var enabledExploders = 0;
+                    var boxes = cctvGroup.GetComponentsInChildren<BoxCollider>(true).Length;
+                    Require(boxes == 4, $"모니터 BoxCollider 4개 (현재 {boxes}개)", failures);
+
+                    var exploders = 0;
                     foreach (
                         var behaviour in cctvGroup.GetComponentsInChildren<MonoBehaviour>(true)
                     )
@@ -296,16 +296,15 @@ namespace FactoryEscape.EditorTools.Rooms
                             && behaviour
                                 .GetType()
                                 .Name.Equals("ExplodableMonitor", StringComparison.Ordinal)
-                            && behaviour.enabled
                         )
                         {
-                            enabledExploders++;
+                            exploders++;
                         }
                     }
 
                     Require(
-                        enabledExploders == 0,
-                        $"ExplodableMonitor 비활성화 (활성 {enabledExploders}개)",
+                        exploders == 0,
+                        $"ExplodableMonitor 없음 (현재 {exploders}개)",
                         failures
                     );
 
@@ -603,25 +602,6 @@ namespace FactoryEscape.EditorTools.Rooms
 
         private static void ConfigureMonitorInstance(GameObject monitor, bool broken)
         {
-            foreach (var body in monitor.GetComponentsInChildren<Rigidbody>(true))
-            {
-                body.useGravity = false;
-                body.isKinematic = true;
-            }
-
-            foreach (var behaviour in monitor.GetComponentsInChildren<MonoBehaviour>(true))
-            {
-                if (
-                    behaviour != null
-                    && behaviour
-                        .GetType()
-                        .Name.Equals("ExplodableMonitor", StringComparison.Ordinal)
-                )
-                {
-                    behaviour.enabled = false;
-                }
-            }
-
             foreach (var particle in monitor.GetComponentsInChildren<ParticleSystem>(true))
             {
                 particle.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -646,6 +626,59 @@ namespace FactoryEscape.EditorTools.Rooms
                     collider.enabled = false;
                 }
             }
+
+            ReplaceMonitorPhysicsWithBox(monitor);
+        }
+
+        // CRT 에셋은 부서지는 모니터라 조각마다 Rigidbody·MeshCollider가 붙어 있다(대당 6개·5개).
+        // 보안실에서는 부서지지 않으므로 폭발 스크립트·물리 조각을 지우고 전체를 덮는 박스 하나만 둔다.
+        // 꺼진 폭발 스크립트도 충돌 이벤트는 받으므로 끄는 것만으로는 부족하다.
+        private static void ReplaceMonitorPhysicsWithBox(GameObject monitor)
+        {
+            var renderers = monitor.GetComponentsInChildren<Renderer>(false);
+            var hasBounds = renderers.Length > 0;
+            var bounds = hasBounds ? renderers[0].bounds : default;
+            foreach (var renderer in renderers)
+            {
+                bounds.Encapsulate(renderer.bounds);
+            }
+
+            foreach (var behaviour in monitor.GetComponentsInChildren<MonoBehaviour>(true))
+            {
+                if (
+                    behaviour != null
+                    && behaviour
+                        .GetType()
+                        .Name.Equals("ExplodableMonitor", StringComparison.Ordinal)
+                )
+                {
+                    UnityEngine.Object.DestroyImmediate(behaviour);
+                }
+            }
+
+            foreach (var collider in monitor.GetComponentsInChildren<Collider>(true))
+            {
+                UnityEngine.Object.DestroyImmediate(collider);
+            }
+
+            foreach (var body in monitor.GetComponentsInChildren<Rigidbody>(true))
+            {
+                UnityEngine.Object.DestroyImmediate(body);
+            }
+
+            if (!hasBounds)
+            {
+                return;
+            }
+
+            var box = monitor.AddComponent<BoxCollider>();
+            var scale = monitor.transform.lossyScale;
+            box.center = monitor.transform.InverseTransformPoint(bounds.center);
+            box.size = new Vector3(
+                bounds.size.x / Mathf.Abs(scale.x),
+                bounds.size.y / Mathf.Abs(scale.y),
+                bounds.size.z / Mathf.Abs(scale.z)
+            );
         }
 
         private static Texture2D CreateOrUpdateScreenTexture(string mode, int seed)
