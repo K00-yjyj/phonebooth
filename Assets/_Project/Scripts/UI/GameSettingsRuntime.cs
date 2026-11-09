@@ -1,6 +1,8 @@
+using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Localization.Settings;
+using UnityEngine.Rendering.Universal;
 
 namespace FactoryEscape.UI
 {
@@ -85,6 +87,19 @@ namespace FactoryEscape.UI
         {
             var settings = GameSettings.Current;
             AudioListener.volume = settings.MasterVolume;
+            if (TryGetQualityLevels(out var levels))
+            {
+                int level = settings.Quality switch
+                {
+                    GraphicsQuality.Low => levels.Low,
+                    GraphicsQuality.Medium => levels.Medium,
+                    _ => levels.High,
+                };
+                if (QualitySettings.GetQualityLevel() != level)
+                {
+                    QualitySettings.SetQualityLevel(level);
+                }
+            }
             // 무제한(-1)에서 VSync까지 끄면 메인 화면처럼 가벼운 장면이 수천 FPS로 돌며 GPU·CPU를 다 쓴다.
             // 무제한은 모니터 주사율에 맞추고, 숫자 제한은 VSync를 끄고 그 값으로 막는다.
             bool unlimited = settings.FrameRate < 0;
@@ -107,6 +122,40 @@ namespace FactoryEscape.UI
                     LocalizationSettings.SelectedLocale = locale;
                 }
             }
+        }
+
+        internal static bool TryGetQualityLevels(out (int Low, int Medium, int High) levels)
+        {
+            string[] names = QualitySettings.names;
+            levels = (
+                Array.IndexOf(names, "Low"),
+                Array.IndexOf(names, "Medium"),
+                Array.IndexOf(names, "High")
+            );
+            if (
+                !(
+                    QualitySettings.GetRenderPipelineAssetAt(levels.High)
+                    is UniversalRenderPipelineAsset
+                )
+            )
+            {
+                levels.High = Array.IndexOf(names, "Ultra");
+            }
+            var low =
+                QualitySettings.GetRenderPipelineAssetAt(levels.Low)
+                as UniversalRenderPipelineAsset;
+            var medium =
+                QualitySettings.GetRenderPipelineAssetAt(levels.Medium)
+                as UniversalRenderPipelineAsset;
+            var high =
+                QualitySettings.GetRenderPipelineAssetAt(levels.High)
+                as UniversalRenderPipelineAsset;
+            return low != null
+                && medium != null
+                && high != null
+                && low != medium
+                && medium != high
+                && low != high;
         }
     }
 }

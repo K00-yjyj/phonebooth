@@ -1935,6 +1935,26 @@ MonoBehaviour:
     m_Localized: CLOSE CABINET
     m_Metadata:
       m_Items: []
+  - m_Id: 8676482611875840
+    m_Localized: Graphics quality
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8676482653818880
+    m_Localized: Low
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8676482653818881
+    m_Localized: Medium
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8676482653818882
+    m_Localized: High
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8676482658013184
+    m_Localized: Unavailable
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
