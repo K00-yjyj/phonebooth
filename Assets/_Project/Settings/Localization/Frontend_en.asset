@@ -1855,6 +1855,22 @@ MonoBehaviour:
     m_Localized: NO SIGNAL. MAP UNAVAILABLE
     m_Metadata:
       m_Items: []
+  - m_Id: 8576530476896256
+    m_Localized: This message contains a blocked expression.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8576530523033600
+    m_Localized: Please wait a moment before sending again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8576530523033601
+    m_Localized: This message could not be sent.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8576530523033602
+    m_Localized: The send result could not be confirmed.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

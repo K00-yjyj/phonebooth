@@ -1663,6 +1663,22 @@ MonoBehaviour:
     m_Key: pdaSignalLost
     m_Metadata:
       m_Items: []
+  - m_Id: 8576530476896256
+    m_Key: lobbyChatBlockedExpression
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8576530523033600
+    m_Key: lobbyChatTooFast
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8576530523033601
+    m_Key: lobbyChatSendFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8576530523033602
+    m_Key: lobbyChatNoReply
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
