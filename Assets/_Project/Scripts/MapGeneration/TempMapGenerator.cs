@@ -2310,6 +2310,9 @@ public sealed class TempMapGenerator : MonoBehaviour
         {
             BakeNavMesh(root, layout);
         }
+
+        // 카메라와 2층 이상 떨어진 층은 그리지 않는다(S15P31E107-538).
+        root.gameObject.AddComponent<FactoryEscape.MapGeneration.FloorCulling>();
     }
 
     // 소리 길 계산용으로 방 상자와 이어진 문(통로)을 넘긴다. 배치 계산 결과만 읽으므로 맵 모양에는 영향이 없다.
@@ -3028,11 +3031,20 @@ public sealed class TempMapGenerator : MonoBehaviour
         }
     }
 
-    // 모델의 메시마다 외곽선용 복사본을 붙인다. 색은 아이템마다 달라서 PropertyBlock으로 넣는다.
+    // 색마다 하나씩 만든 외곽선 머티리얼. PropertyBlock은 SRP 배처·GPU Resident Drawer 묶음을 깨므로 머티리얼로 나눈다.
+    private static readonly Dictionary<(Material, Color), Material> _outlineMaterials =
+        new Dictionary<(Material, Color), Material>();
+
+    // 모델의 메시마다 외곽선을 붙인다. 서브메시가 하나면 원래 렌더러에 외곽선 머티리얼을 하나 더 얹어
+    // 렌더러를 늘리지 않는다(마지막 서브메시를 그 머티리얼로 한 번 더 그린다). 여러 개면 복사본을 붙인다.
     private static void AddOutline(GameObject item, Material outline, Color color)
     {
-        var block = new MaterialPropertyBlock();
-        block.SetColor("_Color", color);
+        if (!_outlineMaterials.TryGetValue((outline, color), out var material) || material == null)
+        {
+            material = new Material(outline) { name = $"{outline.name} {color}" };
+            material.SetColor("_Color", color);
+            _outlineMaterials[(outline, color)] = material;
+        }
 
         // LOD가 있는 모델은 가까운 단계(LOD0)에만 붙인다. 모든 단계에 붙이면 선이 겹쳐 그려진다.
         var farLods = new HashSet<Transform>();
@@ -3054,15 +3066,19 @@ public sealed class TempMapGenerator : MonoBehaviour
                 continue;
             }
 
+            int subMeshes = filter.sharedMesh.subMeshCount;
+            if (subMeshes == 1 && filter.TryGetComponent(out MeshRenderer original))
+            {
+                original.sharedMaterials = original.sharedMaterials.Append(material).ToArray();
+                continue;
+            }
+
             var shell = new GameObject("Outline");
             shell.transform.SetParent(filter.transform, false);
             shell.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
             var renderer = shell.AddComponent<MeshRenderer>();
-            renderer.sharedMaterials = Enumerable
-                .Repeat(outline, filter.sharedMesh.subMeshCount)
-                .ToArray();
+            renderer.sharedMaterials = Enumerable.Repeat(material, subMeshes).ToArray();
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.SetPropertyBlock(block);
         }
     }
 
