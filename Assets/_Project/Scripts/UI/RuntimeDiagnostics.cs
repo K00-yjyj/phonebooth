@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FactoryEscape.Networking;
 using TMPro;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Netcode;
@@ -185,7 +186,6 @@ namespace FactoryEscape.UI
                 ResetLoss();
             }
             int peers = 0;
-            ulong maxRtt = 0;
             long packets = 0;
             long lost = 0;
             float jitter = 0f;
@@ -200,7 +200,6 @@ namespace FactoryEscape.UI
                         continue;
                     }
                     peers++;
-                    maxRtt = System.Math.Max(maxRtt, transport.GetCurrentRtt(clientId));
                     canMeasureLoss &=
                         hasDriver
                         && ReadLossCounters(
@@ -218,7 +217,6 @@ namespace FactoryEscape.UI
             else
             {
                 peers = 1;
-                maxRtt = transport.GetCurrentRtt(NetworkManager.ServerClientId);
                 canMeasureLoss &=
                     hasDriver
                     && ReadLossCounters(
@@ -232,9 +230,10 @@ namespace FactoryEscape.UI
                     );
                 connection = Translate("diagnosticsClient");
             }
-            if (peers > 0)
+            // 순간값은 프레임 대기로 들쭉날쭉해 NetworkLatency가 최근 2초 최솟값으로 정리한 값을 쓴다.
+            if (peers > 0 && NetworkLatency.TryGetRtt(out ulong rtt))
             {
-                ping = maxRtt + " ms";
+                ping = rtt + " ms";
             }
             if (peers > 0 && canMeasureLoss)
             {
