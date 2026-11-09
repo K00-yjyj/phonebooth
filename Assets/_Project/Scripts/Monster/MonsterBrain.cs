@@ -161,6 +161,9 @@ namespace FactoryEscape.Monster
         public int Stage => _stage;
         public MonsterSettings Settings => _settings;
 
+        // 환풍구에 들어가는 순간 이미 정해진 나올 환풍구. 서버(샌드박스) 전용이며 환풍구 소리가 읽는다.
+        public MonsterVent ExitVent => _exitVent;
+
         public void SetStage(int stage)
         {
             _stage = Mathf.Max(stage, 1);

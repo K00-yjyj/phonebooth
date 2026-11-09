@@ -1,5 +1,10 @@
 # 팀 합의 기록
 
+## 환풍구 기어가는 소리 이동 (S15P31E107-528)
+
+- 괴물이 환풍구에 들어가면 들어간 환풍구의 `VentCrawlAudio`가 기어가는 소리(`CrawlSound`)를 나올 환풍구 쪽으로 관 안 이동 시간(`MonsterSettings.VentTravelTime`, 지금 6초) 동안 직선으로 옮긴다. 크기는 `_startLoudness`(0.6)에서 1까지 점점 커지고, 거리 곡선은 그대로라 가장 멀어도 25%로 다른 층에서도 들린다. 다 빠지면 소리 자리를 원래대로 되돌린다.
+- 나올 환풍구는 서버 `MonsterBrain.ExitVent`(조회 전용, 괴물 AI 영역)에서 읽고, `MonsterVentSync`가 `_inVent`보다 먼저 `ExitPosition`(NetworkVariable)에 써서 클라이언트에 보낸다. 클라이언트는 덮개 흔들림을 0.25초 늦게 알아채므로 그만큼 이동한 것으로 시작한다. 괴물 환풍구 이동 방식(나올 환풍구를 정하는 시점·이동 시간)을 바꾸면 이 소리도 확인한다.
+
 ## 보안실 팀원 실시간 화면 (S15P31E107-525)
 
 - 보안 통제실(호러·오피스) 모니터는 위 2대·아래 2대 4대뿐이고(장식용 아래 줄 4대는 없앴다), 가까운 방 대신 팀원 1명씩을 비춘다. 모니터는 예전의 1.4배(`MonitorSize`)다. 오피스는 천장 4 m에 맞추려고 랙 선반을 책상 바로 위(1.12 m)로 내리고 실제 꼭대기 높이로 배율을 계산해 줄인다. 모니터 배치를 바꾸면 `SecurityControlRoomBuilder`의 두 메뉴를 다시 실행한다. `SecurityRoomCctvSystem`이 피어마다 1초마다 `FirstPersonPlayerController`를 `OwnerClientId` 순으로 찾아 화면에 고정하고, 남는 화면은 잡음을 띄운다. 이름은 표시하지 않는다.
