@@ -1,5 +1,11 @@
 # 팀 합의 기록
 
+## 보안실 CCTV·CRT 모니터 최적화 (S15P31E107-534)
+
+- `SecurityRoomCctvSystem`은 내 카메라(죽었으면 관전 카메라, 네트워크 없는 씬은 `Camera.main`)가 모니터 벽에서 같은 층(높이 차 4 m) 15 m 안이고 모니터 벽이 시야(프러스텀)에 있을 때만 자리 찾기·잡음·렌더를 한다. 그 밖에서는 0.25초마다 확인만 한다. 플레이어 카메라에는 `MainCamera` 태그가 없어 `IsOwner` 플레이어의 켜진 카메라를 쓴다.
+- 렌더는 켜진(팀원이 있는) 화면만 돌아가며 한 장씩, 초당 최대 30번을 나눠 쓰고 화면 하나는 초당 15장을 넘기지 않는다(혼자 15장, 4명 화면당 7.5장). 카메라 far clip은 15 m, 컬링 마스크에서 UI 레이어를 뺀다. 15 m보다 먼 부착 자리는 고르지 않는다.
+- CRT 모니터(Pekdata `CRTMonitor`, 부서지는 모니터)는 생성기가 조각 Rigidbody·Collider와 `ExplodableMonitor`를 지우고 렌더러 범위를 덮는 `BoxCollider` 하나만 둔다. 꺼진 스크립트도 충돌 이벤트는 받기 때문이다. 검증은 CCTV 그룹에 Rigidbody·MeshCollider 0개, BoxCollider 4개다.
+
 ## 환풍구 기어가는 소리 이동 (S15P31E107-528)
 
 - 괴물이 환풍구에 들어가면 들어간 환풍구의 `VentCrawlAudio`가 기어가는 소리(`CrawlSound`)를 나올 환풍구 쪽으로 관 안 이동 시간(`MonsterSettings.VentTravelTime`, 지금 6초) 동안 직선으로 옮긴다. 크기는 `_startLoudness`(0.6)에서 1까지 점점 커지고, 거리 곡선은 그대로라 가장 멀어도 25%로 다른 층에서도 들린다. 다 빠지면 소리 자리를 원래대로 되돌린다.
