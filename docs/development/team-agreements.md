@@ -1,5 +1,12 @@
 # 팀 합의 기록
 
+## 보안실 팀원 실시간 화면 (S15P31E107-525)
+
+- 보안 통제실(호러·오피스) 모니터는 위 2대·아래 2대 4대뿐이고(장식용 아래 줄 4대는 없앴다), 가까운 방 대신 팀원 1명씩을 비춘다. 모니터는 예전의 1.4배(`MonitorSize`)다. 오피스는 천장 4 m에 맞추려고 랙 선반을 책상 바로 위(1.12 m)로 내리고 실제 꼭대기 높이로 배율을 계산해 줄인다. 모니터 배치를 바꾸면 `SecurityControlRoomBuilder`의 두 메뉴를 다시 실행한다. `SecurityRoomCctvSystem`이 피어마다 1초마다 `FirstPersonPlayerController`를 `OwnerClientId` 순으로 찾아 화면에 고정하고, 남는 화면은 잡음을 띄운다. 이름은 표시하지 않는다.
+- 팀원이 들어 있는 방(`GeneratedMap` 직속 자식의 렌더러 범위, 겹치면 작은 방)의 벽에서 천장 0.35 m 아래 자리를 찾아 팀원 쪽으로 돌린다. 팀원 위치에서 모서리·벽 8방향으로 쏴서 찾고, 문 1.5 m 안은 피하며, 보이고 5 m에 가까운 자리를 고른다. 방이 바뀌거나 가려지면 자리를 바꾼다. 카메라 모델은 두지 않는다.
+- 죽은 팀원은 `PlayerHealth.IsDead`일 때 `CorpsePosition`(래그돌 골반)을 비춘다. 래그돌은 피어마다 계산되므로 화면 속 시체 위치가 피어마다 조금 다를 수 있다.
+- 본인 몸은 1인칭이라 숨겨져 있다. 찍는 동안만 `IsFirstPersonBodyShown`(플레이어팀 영역, 조회 전용)을 보고 `SetCharacterVisible(true)` 뒤 `false`로 되돌린다. 1인칭 몸 표시 방식을 바꾸면 이 경로도 확인한다.
+
 ## 엘리베이터 칸 안 아이템·시체 이동 (S15P31E107-516)
 
 - `ElevatorShaft`는 층 이동 끝에 서버가 탑승 범위(`BoardingArea`) 안의 `IElevatorCargo`를 함께 옮긴다. 산 플레이어는 기존대로 소유자가 옮긴다. 바닥 아이템(`ItemPickup`)·발전기 부품(`GeneratorPart`)은 `MoveToRpc`로 모든 피어에 도착 자리를 보낸다.

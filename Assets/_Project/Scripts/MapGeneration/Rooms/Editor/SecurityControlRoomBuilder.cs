@@ -34,8 +34,6 @@ namespace FactoryEscape.EditorTools.Rooms
 
         private const string CrtPrefabPath =
             "Assets/ThirdParty/Pekdata/PekdataCRTMonitor/Prefabs/CRTMonitor.prefab";
-        private const string SurveillanceCameraPrefabPath =
-            "Assets/ThirdParty/AK Studio Art/Surveillance Camera/Prefabs/Surveillance Camera.prefab";
         private const string LongDeskPath =
             "Assets/ThirdParty/ScifiOfficeLite/Prefabs/Tables/Grey Wood/Drawer Table Long Grey Wood Variant.prefab";
         private const string ChairPath =
@@ -161,30 +159,6 @@ namespace FactoryEscape.EditorTools.Rooms
                 new Color(0.24f, 0.29f, 0.32f, 1f),
                 CreateOrUpdateScreenTexture("Static", 303)
             );
-            var signalLost = CreateOrUpdateEmissiveMaterial(
-                $"{MaterialFolder}/SCR_ScreenSignalLost.mat",
-                new Color(0.07f, 0.015f, 0.012f, 1f),
-                new Color(0.5f, 0.08f, 0.04f, 1f),
-                CreateOrUpdateScreenTexture("SignalLost", 404)
-            );
-            var off = CreateOrUpdateEmissiveMaterial(
-                $"{MaterialFolder}/SCR_ScreenOff.mat",
-                new Color(0.003f, 0.006f, 0.006f, 1f),
-                Color.black,
-                CreateOrUpdateScreenTexture("Off", 505)
-            );
-            var broken = CreateOrUpdateEmissiveMaterial(
-                $"{MaterialFolder}/SCR_ScreenBroken.mat",
-                new Color(0.015f, 0.02f, 0.022f, 1f),
-                new Color(0.12f, 0.17f, 0.18f, 1f),
-                CreateOrUpdateScreenTexture("Broken", 606)
-            );
-            var unknown = CreateOrUpdateEmissiveMaterial(
-                $"{MaterialFolder}/SCR_ScreenUnknown.mat",
-                new Color(0.045f, 0.006f, 0.006f, 1f),
-                new Color(0.42f, 0.02f, 0.012f, 1f),
-                CreateOrUpdateScreenTexture("Unknown", 707)
-            );
             var red = CreateOrUpdateEmissiveMaterial(
                 $"{MaterialFolder}/SCR_EmergencyRed.mat",
                 new Color(0.12f, 0.004f, 0.003f, 1f),
@@ -215,18 +189,7 @@ namespace FactoryEscape.EditorTools.Rooms
                     BuildEnvironment(environment, staticNoise);
                 }
 
-                BuildCctvWall(
-                    cctv,
-                    liveA,
-                    liveB,
-                    staticNoise,
-                    signalLost,
-                    off,
-                    broken,
-                    unknown,
-                    rackMaterial,
-                    office
-                );
+                BuildCctvWall(cctv, liveA, liveB, rackMaterial);
                 if (office)
                 {
                     FitUnderOfficeCeiling(cctv);
@@ -303,7 +266,7 @@ namespace FactoryEscape.EditorTools.Rooms
                 }
 
                 var monitors = FindNamedChildren(root.transform, "CCTV_Monitor_").Count;
-                Require(monitors == 8, $"CCTV 모니터 8대 (현재 {monitors}대)", failures);
+                Require(monitors == 4, $"CCTV 모니터 4대 (현재 {monitors}대)", failures);
 
                 var cctvGroup = root.transform.Find("CCTV");
                 if (cctvGroup != null)
@@ -343,14 +306,6 @@ namespace FactoryEscape.EditorTools.Rooms
                     Require(
                         enabledExploders == 0,
                         $"ExplodableMonitor 비활성화 (활성 {enabledExploders}개)",
-                        failures
-                    );
-
-                    var effects = cctvGroup.GetComponentsInChildren<SecurityRoomScreenEffect>(true);
-                    int expectedEffects = office ? 1 : 2;
-                    Require(
-                        effects.Length == expectedEffects,
-                        $"동적 화면 효과 {expectedEffects}개 (현재 {effects.Length}개)",
                         failures
                     );
 
@@ -401,7 +356,6 @@ namespace FactoryEscape.EditorTools.Rooms
 
                 if (office)
                 {
-                    const float OfficeCeiling = 4f;
                     foreach (
                         var groupName in new[] { "CCTV", "ControlDesk", "Electronics", "Lighting" }
                     )
@@ -513,153 +467,114 @@ namespace FactoryEscape.EditorTools.Rooms
             );
         }
 
+        // 모니터 4대는 모두 팀원 실시간 화면이다(SecurityRoomCctvSystem). 위 2대, 아래 2대로
+        // 책상 위 가운데에 둔다. 빈 화면은 실행 중 잡음으로 바뀌므로 여기서는 기본 화면만 입힌다.
+        // 크기는 예전 8대 벽(CRT 0.7배, 칸 2.15×1.35 m)의 MonitorSize배다. 뒷면은 같은 벽 자리에 둔다.
+        // 화면 판은 실시간 영상(320x180)과 같은 16:9로, CRT 앞면 테두리까지 덮어 크게 보이게 한다.
+        private const float MonitorSize = 1.4f;
+        private const float RackShelfY = 1.78f;
+        private const float WallCenterX = 5.98f;
+
         private static void BuildCctvWall(
             Transform parent,
             Material liveA,
             Material liveB,
-            Material staticNoise,
-            Material signalLost,
-            Material off,
-            Material broken,
-            Material unknown,
-            Material rackMaterial,
-            bool office
+            Material rackMaterial
         )
         {
             var crt = LoadPrefab(CrtPrefabPath);
-            var surveillanceCamera = LoadPrefab(SurveillanceCameraPrefabPath);
             var liveScreenRenderers = new List<Renderer>(4);
-            // 아래 줄은 실시간 화면이 아니다. 오피스는 정상 감시 화면처럼 보이게 하고 잡음 화면 하나만 둔다.
-            var materials = office
-                ? new[] { liveA, liveB, liveA, liveB, liveB, liveA, staticNoise, liveB }
-                : new[] { liveA, liveB, liveA, liveB, staticNoise, off, broken, staticNoise };
-            var states = office
-                ? new[] { "LIVE_A", "LIVE_B", "LIVE_C", "LIVE_D", "IDLE", "IDLE", "STATIC", "IDLE" }
-                : new[]
-                {
-                    "LIVE_A",
-                    "LIVE_B",
-                    "LIVE_C",
-                    "LIVE_D",
-                    "STATIC",
-                    "OFF",
-                    "BROKEN",
-                    "STATIC",
-                };
-            // Keep the surveillance wall visually dense: large CRTs sit in two tight rows
-            // directly above the control desks, leaving the server-rack side clear.
-            // The complete monitor wall is centered on the 12 m room instead of leaning left.
-            var xs = new[] { 2.75f, 4.9f, 7.05f, 9.2f };
-            var ys = new[] { 3.82f, 2.5f };
+            var materials = new[] { liveA, liveB, liveB, liveA };
+            var columnGap = 2.15f * MonitorSize;
+            var rowGap = 1.35f * MonitorSize;
+            var xs = new[] { WallCenterX - (columnGap * 0.5f), WallCenterX + (columnGap * 0.5f) };
+            var ys = new[] { RackShelfY + (rowGap * 1.5f), RackShelfY + (rowGap * 0.5f) };
+            var monitorZ = 5.5f - (0.45f * (MonitorSize - 1f));
+            var screenZ = monitorZ - (0.45f * MonitorSize);
 
-            BuildMonitorRack(parent, rackMaterial, xs);
+            BuildMonitorRack(parent, rackMaterial, xs, rowGap);
 
             var index = 0;
-            for (var row = 0; row < 2; row++)
+            for (var row = 0; row < ys.Length; row++)
             {
-                for (var column = 0; column < 4; column++)
+                for (var column = 0; column < xs.Length; column++)
                 {
-                    var isBroken = states[index] == "BROKEN";
-                    var rotation = new Vector3(
-                        isBroken ? 5f : 0f,
-                        180f + (column - 1.5f) * 1.8f,
-                        isBroken ? -8f : 0f
-                    );
+                    var rotation = new Vector3(0f, 180f + (column - 0.5f) * 1.8f, 0f);
                     var monitor = InstantiateAndCenter(
                         crt,
                         parent,
-                        $"CCTV_Monitor_{index + 1:00}_{states[index]}",
-                        new Vector3(xs[column], ys[row], 5.5f),
+                        $"CCTV_Monitor_{index + 1:00}_LIVE",
+                        new Vector3(xs[column], ys[row], monitorZ),
                         rotation,
-                        Vector3.one * 0.7f
+                        Vector3.one * (0.7f * MonitorSize)
                     );
-                    ConfigureMonitorInstance(monitor, isBroken);
+                    ConfigureMonitorInstance(monitor, false);
 
                     var hook = new GameObject($"CCTVFeedAnchor_{index + 1:00}");
                     hook.transform.SetParent(monitor.transform, false);
 
                     var screen = CreatePanel(
-                        $"CCTV_Screen_{index + 1:00}_{states[index]}",
+                        $"CCTV_Screen_{index + 1:00}_LIVE",
                         parent,
-                        new Vector3(xs[column], ys[row], 5.05f),
-                        new Vector3(1.42f, 0.68f, 0.022f),
+                        new Vector3(xs[column], ys[row], screenZ),
+                        new Vector3(1.85f * MonitorSize, 1.04f * MonitorSize, 0.022f),
                         materials[index]
                     );
-                    screen.transform.localRotation = Quaternion.Euler(
-                        rotation.x,
-                        rotation.y - 180f,
-                        rotation.z
-                    );
-                    var renderer = screen.GetComponent<Renderer>();
-                    if (index < 4)
-                    {
-                        liveScreenRenderers.Add(renderer);
-                    }
-
-                    if (index >= 4 && states[index] == "STATIC")
-                    {
-                        screen
-                            .AddComponent<SecurityRoomScreenEffect>()
-                            .Configure(
-                                SecurityRoomScreenEffect.ScreenMode.StaticNoise,
-                                renderer,
-                                0.06f
-                            );
-                    }
-                    else if (states[index] == "FLICKER")
-                    {
-                        screen
-                            .AddComponent<SecurityRoomScreenEffect>()
-                            .Configure(
-                                SecurityRoomScreenEffect.ScreenMode.Flicker,
-                                renderer,
-                                0.12f
-                            );
-                    }
-
-                    var stateHook = new GameObject($"DisplayState_{states[index]}");
-                    stateHook.transform.SetParent(screen.transform, false);
+                    screen.transform.localRotation = Quaternion.Euler(0f, rotation.y - 180f, 0f);
+                    liveScreenRenderers.Add(screen.GetComponent<Renderer>());
                     index++;
                 }
             }
 
             parent
                 .gameObject.AddComponent<SecurityRoomCctvSystem>()
-                .Configure(surveillanceCamera, liveScreenRenderers.ToArray());
+                .Configure(liveScreenRenderers.ToArray());
         }
 
+        // 선반은 모니터 칸에 맞춘다. 가로대는 칸 경계마다, 세로대는 열 사이와 양 끝에 둔다.
         private static void BuildMonitorRack(
             Transform parent,
             Material rackMaterial,
-            IReadOnlyList<float> monitorColumns
+            IReadOnlyList<float> monitorColumns,
+            float rowGap
         )
         {
+            var left = monitorColumns[0];
+            var right = monitorColumns[monitorColumns.Count - 1];
+            var columnGap = right - left;
+            var centerX = (left + right) * 0.5f;
+            var width = columnGap * 1.65f;
+            var centerY = RackShelfY + rowGap;
+
             CreatePanel(
                 "MonitorWall_Backplate",
                 parent,
-                new Vector3(5.98f, 3.15f, 5.68f),
-                new Vector3(9.25f, 3.1f, 0.12f),
+                new Vector3(centerX, centerY, 5.68f),
+                new Vector3(width, (rowGap * 2f) + 0.2f, 0.12f),
                 rackMaterial
             );
 
-            foreach (var x in new[] { 1.65f, 3.83f, 5.98f, 8.13f, 10.3f })
+            foreach (
+                var x in new[] { left - (columnGap * 0.5f), centerX, right + (columnGap * 0.5f) }
+            )
             {
                 CreatePanel(
                     $"MonitorRack_Vertical_{x:0.00}",
                     parent,
-                    new Vector3(x, 3.15f, 5.54f),
-                    new Vector3(0.075f, 3.25f, 0.12f),
+                    new Vector3(x, centerY, 5.54f),
+                    new Vector3(0.075f, (rowGap * 2f) + 0.3f, 0.12f),
                     rackMaterial
                 );
             }
 
-            foreach (var y in new[] { 1.78f, 3.15f, 4.5f })
+            for (var row = 0; row <= 2; row++)
             {
+                var y = RackShelfY + (rowGap * row);
                 CreatePanel(
                     $"MonitorRack_Horizontal_{y:0.00}",
                     parent,
-                    new Vector3(5.98f, y, 5.54f),
-                    new Vector3(9.4f, 0.08f, 0.12f),
+                    new Vector3(centerX, y, 5.54f),
+                    new Vector3(width + 0.15f, 0.08f, 0.12f),
                     rackMaterial
                 );
             }
@@ -667,8 +582,8 @@ namespace FactoryEscape.EditorTools.Rooms
             CreatePanel(
                 "MonitorRack_LowerShelf",
                 parent,
-                new Vector3(5.98f, 1.72f, 5.28f),
-                new Vector3(9.45f, 0.1f, 0.62f),
+                new Vector3(centerX, RackShelfY - 0.06f, 5.28f),
+                new Vector3(width + 0.2f, 0.1f, 0.62f),
                 rackMaterial
             );
 
@@ -1236,15 +1151,33 @@ namespace FactoryEscape.EditorTools.Rooms
             _ = cyan;
         }
 
-        // 오피스 천장은 4 m라 호러(6 m) 기준 모니터 벽(랙 꼭대기 약 4.8 m)이 뚫고 나간다.
-        // 랙 선반 높이를 기준점으로 고르게 줄여 선반은 책상 위 그대로 두고 꼭대기만 천장 아래로 내린다.
-        private const float OfficeMonitorWallScale = 0.72f;
+        // 오피스 천장은 4 m라 호러(6 m) 기준 모니터 벽이 뚫고 나간다. 화면을 최대한 크게 두려고
+        // 랙 선반을 책상(높이 약 1 m) 바로 위로 내리고, 선반을 기준점으로 고르게 줄여 꼭대기를
+        // 천장 아래에 맞춘다. 배율은 실제 꼭대기 높이로 계산한다.
+        private const float OfficeCeiling = 4f;
+        private const float OfficeCeilingMargin = 0.15f;
+        private const float OfficeShelfY = 1.12f;
         private static readonly Vector3 _officeMonitorWallPivot = new Vector3(5.98f, 1.72f, 5.7f);
 
         private static void FitUnderOfficeCeiling(Transform cctv)
         {
-            cctv.localPosition = _officeMonitorWallPivot * (1f - OfficeMonitorWallScale);
-            cctv.localScale = Vector3.one * OfficeMonitorWallScale;
+            var top = float.MinValue;
+            foreach (var renderer in cctv.GetComponentsInChildren<Renderer>(true))
+            {
+                top = Mathf.Max(top, renderer.bounds.max.y);
+            }
+
+            var pivotY = _officeMonitorWallPivot.y;
+            var scale = Mathf.Min(
+                1f,
+                (OfficeCeiling - OfficeCeilingMargin - OfficeShelfY) / (top - pivotY)
+            );
+            cctv.localPosition =
+                (_officeMonitorWallPivot * (1f - scale)) + (Vector3.down * (pivotY - OfficeShelfY));
+            cctv.localScale = Vector3.one * scale;
+            Debug.Log(
+                $"[SecurityControlRoom] 오피스 모니터 벽 {scale:0.00}배 (원래 꼭대기 {top:0.00} m)"
+            );
         }
 
         // 깜빡임·빨간 비상등 없이 일정하게 밝은 흰 형광등. 책상 위만 조금 따뜻하게 둔다.
