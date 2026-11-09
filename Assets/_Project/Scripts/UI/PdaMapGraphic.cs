@@ -62,15 +62,33 @@ namespace FactoryEscape.UI
         private readonly List<Rect> _occupied = new();
         private readonly List<float> _candidateX = new();
         private readonly List<float> _candidateY = new();
+        private readonly List<(
+            int Floor,
+            Vector3 Position,
+            string Room,
+            BoothState State,
+            bool Mine,
+            bool Missed,
+            bool CalledMe
+        )> _boothStates = new();
+        private readonly List<(
+            int Floor,
+            Vector3 Position,
+            int Number,
+            PdaMissionKind Kind,
+            bool Completed
+        )> _missionStates = new();
+        private PdaMapSymbols _symbols;
+        private int _mapRevision;
+        private Rect _mapRect;
         private int _floor;
         private Vector3 _playerPosition;
         private Vector3 _playerForward;
-        private int _playerFloor;
         private bool _located;
         private Rect _world;
         private float _scale;
 
-        public void Show(
+        public bool Show(
             PdaMapSource source,
             IReadOnlyList<PdaBoothMarker> booths,
             int floor,
@@ -81,17 +99,118 @@ namespace FactoryEscape.UI
             IReadOnlyList<PdaMissionMarker> missions = null
         )
         {
+            bool mapChanged =
+                _source != source
+                || _mapRevision != source.Revision
+                || _floor != floor
+                || _mapRect != rectTransform.rect;
+            bool showPlayer = located && playerFloor == floor;
+            bool playerChanged =
+                _located != showPlayer
+                || (
+                    showPlayer
+                    && (_playerPosition != playerPosition || _playerForward != playerForward)
+                );
             _source = source;
             _booths = booths;
             _missions = missions;
             _floor = floor;
             _playerPosition = playerPosition;
             _playerForward = playerForward;
-            _playerFloor = playerFloor;
-            _located = located;
-            FindBounds();
-            PlaceMarkers();
-            SetVerticesDirty();
+            _located = showPlayer;
+
+            if (mapChanged)
+            {
+                _mapRevision = source.Revision;
+                _mapRect = rectTransform.rect;
+                FindBounds();
+                SetVerticesDirty();
+            }
+
+            bool markersChanged = ReadMarkerChanges(out bool animatedBooth);
+            if (mapChanged || markersChanged)
+            {
+                PlaceMarkers();
+            }
+            if (_symbols == null)
+            {
+                var overlay = new GameObject("MapSymbols", typeof(RectTransform));
+                overlay.layer = gameObject.layer;
+                var rect = (RectTransform)overlay.transform;
+                rect.SetParent(transform, false);
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.offsetMin = rect.offsetMax = Vector2.zero;
+                rect.pivot = rectTransform.pivot;
+                rect.SetAsFirstSibling();
+                _symbols = overlay.AddComponent<PdaMapSymbols>();
+                _symbols.Bind(this);
+            }
+            if (mapChanged || markersChanged || playerChanged || animatedBooth)
+            {
+                _symbols.SetVerticesDirty();
+            }
+            return mapChanged || markersChanged;
+        }
+
+        private bool ReadMarkerChanges(out bool animatedBooth)
+        {
+            int boothCount = _booths?.Count ?? 0;
+            int missionCount = _missions?.Count ?? 0;
+            bool changed = boothCount != _boothStates.Count || missionCount != _missionStates.Count;
+            animatedBooth = false;
+            for (int index = 0; index < boothCount; index++)
+            {
+                var booth = _booths[index];
+                var state = (
+                    booth.Floor,
+                    booth.Position,
+                    booth.RoomId,
+                    booth.State,
+                    booth.Mine,
+                    booth.Missed,
+                    booth.CalledMe
+                );
+                changed |= UpdateMarkerState(_boothStates, index, state);
+                animatedBooth |=
+                    Known(booth)
+                    && (
+                        booth.CalledMe
+                        || booth.State == BoothState.Ringing
+                        || (booth.Missed && !booth.Mine && booth.State == BoothState.Idle)
+                    );
+            }
+            for (int index = 0; index < missionCount; index++)
+            {
+                var mission = _missions[index];
+                var state = (
+                    mission.Floor,
+                    mission.Position,
+                    mission.Number,
+                    mission.Kind,
+                    mission.Completed
+                );
+                changed |= UpdateMarkerState(_missionStates, index, state);
+            }
+            _boothStates.RemoveRange(boothCount, _boothStates.Count - boothCount);
+            _missionStates.RemoveRange(missionCount, _missionStates.Count - missionCount);
+            return changed;
+        }
+
+        private static bool UpdateMarkerState<T>(List<T> states, int index, T state)
+            where T : System.IEquatable<T>
+        {
+            if (index == states.Count)
+            {
+                states.Add(state);
+                return true;
+            }
+            if (states[index].Equals(state))
+            {
+                return false;
+            }
+            states[index] = state;
+            return true;
         }
 
         public Vector2 Project(Vector2 position)
@@ -463,7 +582,10 @@ namespace FactoryEscape.UI
                     DrawElevator(mesh, center);
                 }
             }
+        }
 
+        internal void PopulateSymbols(UnityEngine.UI.VertexHelper mesh)
+        {
             if (_missions != null)
             {
                 for (int index = 0; index < _missions.Count; index++)
@@ -535,7 +657,7 @@ namespace FactoryEscape.UI
                     mesh.SetUIVertex(vertex, vertexIndex);
                 }
             }
-            if (_located && _playerFloor == _floor)
+            if (_located)
             {
                 Vector2 center = Project(new Vector2(_playerPosition.x, _playerPosition.z));
                 Vector2 direction = new Vector2(_playerForward.x, _playerForward.z).normalized;

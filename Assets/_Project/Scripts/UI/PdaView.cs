@@ -65,10 +65,12 @@ namespace FactoryEscape.UI
         private readonly List<TextMeshProUGUI> _missionLabels = new();
         private readonly List<UnityEngine.UI.Image> _aedIcons = new();
         private TextMeshProUGUI _escapeElevatorLabel;
+        private Material _escapeLabelMaterial;
         private readonly StringVariable _pdaKey = new();
         private int _floor;
         private int _floorCount = 1;
         private int _currentFloor = -1;
+        private int _renderedFloor = -1;
         private float _syncUntil;
 
         public Canvas Canvas => _canvas;
@@ -123,9 +125,11 @@ namespace FactoryEscape.UI
             }
 
             bool missionPage = IsMissionPage;
+            bool floorCountChanged = _floorCount != floorCount;
             _floorCount = floorCount;
             currentFloor = Mathf.Clamp(currentFloor, 0, floorCount - 1);
-            if (_currentFloor != currentFloor)
+            bool currentFloorChanged = _currentFloor != currentFloor;
+            if (currentFloorChanged)
             {
                 _currentFloor = currentFloor;
                 if (!missionPage)
@@ -135,26 +139,32 @@ namespace FactoryEscape.UI
             }
             _floor = Mathf.Clamp(_floor, 0, floorCount - (_missionPage != null ? 0 : 1));
             missionPage = IsMissionPage;
-            for (int floor = 0; floor < _floors.Count; floor++)
+            if (floorCountChanged || currentFloorChanged || _renderedFloor != _floor)
             {
-                var entry = _floors[floor];
-                entry.gameObject.SetActive(floor < floorCount);
-                if (floor < floorCount)
+                _renderedFloor = _floor;
+                for (int floor = 0; floor < _floors.Count; floor++)
                 {
-                    entry.transform.SetSiblingIndex(_horizontalFloors ? floor : floorCount - floor);
-                    entry.Show(floor, floor == _floor, floor == currentFloor);
+                    var entry = _floors[floor];
+                    entry.gameObject.SetActive(floor < floorCount);
+                    if (floor < floorCount)
+                    {
+                        entry.transform.SetSiblingIndex(
+                            _horizontalFloors ? floor : floorCount - floor
+                        );
+                        entry.Show(floor, floor == _floor, floor == currentFloor);
+                    }
                 }
-            }
 
-            if (_missionPage != null)
-            {
-                _missionPage.SetActive(missionPage);
-                _missionTab.ShowMissions(missionPage);
-                _missionTab.transform.SetAsLastSibling();
-                SetText(_title, missionPage ? "pdaMissionTab" : "pdaTitle");
-                foreach (var legend in _mapLegends)
+                if (_missionPage != null)
                 {
-                    legend.SetActive(!missionPage);
+                    _missionPage.SetActive(missionPage);
+                    _missionTab.ShowMissions(missionPage);
+                    _missionTab.transform.SetAsLastSibling();
+                    SetText(_title, missionPage ? "pdaMissionTab" : "pdaTitle");
+                    foreach (var legend in _mapLegends)
+                    {
+                        legend.SetActive(!missionPage);
+                    }
                 }
             }
 
@@ -167,7 +177,7 @@ namespace FactoryEscape.UI
             _map.gameObject.SetActive(showMap);
             if (showMap)
             {
-                _map.Show(
+                bool mapChanged = _map.Show(
                     source,
                     booths,
                     _floor,
@@ -177,8 +187,12 @@ namespace FactoryEscape.UI
                     located,
                     _missions
                 );
-                ShowMissionNumbers();
-                ShowEscapeElevator(source);
+                if (mapChanged)
+                {
+                    ShowMissionNumbers();
+                    ShowEscapeElevator(source);
+                }
+                RefreshEscapeLabelOutline();
                 ShowDefibrillators(source);
             }
             if (_missionPanel != null)
@@ -364,16 +378,29 @@ namespace FactoryEscape.UI
                 _escapeElevatorLabel.gameObject.SetActive(true);
                 _escapeElevatorLabel.text = "EXIT";
                 _escapeElevatorLabel.color = PdaMapGraphic.EscapeColor;
-                // 언어 전환으로 글꼴 재질이 바뀌면 새 재질에도 외곽선을 적용한다.
-                var material = _escapeElevatorLabel.fontMaterial;
-                material.SetColor(ShaderUtilities.ID_OutlineColor, Color.black);
-                material.SetFloat(ShaderUtilities.ID_OutlineWidth, 0.15f);
-                _escapeElevatorLabel.UpdateMeshPadding();
                 _escapeElevatorLabel.rectTransform.anchoredPosition = _map.Project(
                     room.Area.center
                 );
                 break;
             }
+        }
+
+        private void RefreshEscapeLabelOutline()
+        {
+            if (
+                _escapeElevatorLabel == null
+                || !_escapeElevatorLabel.gameObject.activeSelf
+                || _escapeElevatorLabel.fontSharedMaterial == _escapeLabelMaterial
+            )
+            {
+                return;
+            }
+
+            // 언어 전환 후 비동기로 새 글꼴 재질이 적용될 수 있다.
+            _escapeLabelMaterial = _escapeElevatorLabel.fontMaterial;
+            _escapeLabelMaterial.SetColor(ShaderUtilities.ID_OutlineColor, Color.black);
+            _escapeLabelMaterial.SetFloat(ShaderUtilities.ID_OutlineWidth, 0.15f);
+            _escapeElevatorLabel.UpdateMeshPadding();
         }
 
         private static void SetText(LocalizeStringEvent text, string key)
