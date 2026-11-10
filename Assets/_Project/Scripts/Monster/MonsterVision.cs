@@ -155,15 +155,8 @@ namespace FactoryEscape.Monster
 
         private static Transform CabinetHolding(MonsterTarget target)
         {
-            foreach (HidingCabinet cabinet in HidingCabinet.All)
-            {
-                if (cabinet.IsInside(target.Position))
-                {
-                    return cabinet.transform;
-                }
-            }
-
-            return null;
+            IHidingSpot spot = HidingSpots.Holding(target.Position);
+            return spot != null ? spot.Root : null;
         }
 
         // 플레이어 자신의 충돌체에 맞은 것은 가린 것으로 보지 않는다.

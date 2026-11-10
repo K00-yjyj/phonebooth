@@ -1243,6 +1243,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Hiding.HidingCabinetSpawner
   ShowTopMostFoldoutHeaderGroup: 1
   _cabinetPrefab: {fileID: 821162930675486497, guid: d3603f3d270c06842afd6361017a97a1, type: 3}
+  _barrelPrefab: {fileID: 8523698322928906524, guid: a446e9b2b21364b4a9d83b6cc43d2e11, type: 3}
 --- !u!1 &2054766451
 GameObject:
   m_ObjectHideFlags: 0
