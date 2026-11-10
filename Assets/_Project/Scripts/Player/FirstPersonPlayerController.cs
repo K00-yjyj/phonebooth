@@ -27,6 +27,7 @@ namespace FactoryEscape.Player
         private const float NearbyCorpseInteractionRadius = 2.75f;
         private const float CorpseCarrySpeedMultiplier = 0.7f;
         private const float CorpseKickRadius = 0.65f;
+        private const float CorpseNudgeInterval = 0.05f;
         private const float WalkNoiseDistance = 1.6f;
         private const float RunNoiseDistance = 2.2f;
 
@@ -176,6 +177,7 @@ namespace FactoryEscape.Player
         private CharacterController _characterController;
         private readonly Collider[] _obstructionBuffer = new Collider[ObstructionBufferSize];
         private readonly Collider[] _nearbyCorpseBuffer = new Collider[NearbyCorpseBufferSize];
+        private readonly InteractionTargeting _interactionTargeting = new();
         private readonly NetworkVariable<bool> _networkCrouching = new(
             false,
             NetworkVariableReadPermission.Everyone,
@@ -199,7 +201,7 @@ namespace FactoryEscape.Player
         private readonly NetworkVariable<float> _networkAimPitch = new(
             0f,
             NetworkVariableReadPermission.Everyone,
-            NetworkVariableWritePermission.Server
+            NetworkVariableWritePermission.Owner
         );
         private readonly NetworkVariable<byte> _networkEmote = new(
             PlayerEmotes.None,
@@ -220,9 +222,8 @@ namespace FactoryEscape.Player
         private float _lastMovementNoiseTime = float.NegativeInfinity;
         private bool _lastNoiseWasSprint;
         private float _pitch;
-        private float _lastAimPitchSent;
-        private float _lastServerAimPitchUpdateTime = float.NegativeInfinity;
         private float _nextAimPitchSendTime;
+        private float _nextCorpseNudgeTime;
         private bool _crouchRequested;
         private bool _localCrouching;
         private byte _localAnimation;
@@ -278,17 +279,20 @@ namespace FactoryEscape.Player
 
         public bool IsDead => _monsterTarget != null && !_monsterTarget.IsAlive;
 
+        // 본인 화면에서는 몸이 숨겨져 있다. 다른 카메라(보안실 CCTV)로 비출 때 잠깐 보이게 하는 데 쓴다.
+        public bool IsFirstPersonBodyShown => _firstPersonBodyShown;
+
         public bool IsMoving { get; private set; }
 
         public bool IsSprinting { get; private set; }
 
         public bool IsCrouching => IsSpawned ? _networkCrouching.Value : _localCrouching;
 
-        // 매치 로그용. 서버가 검증해 동기화한 시선 pitch(도)와 달리기 애니메이션 여부.
-        public float AimPitch => _networkAimPitch.Value;
+        // 매치 로그용. 소유자가 보낸 시선 pitch(도)는 읽을 때 검증한다.
+        public float AimPitch => ClampAimPitch(_networkAimPitch.Value);
         public bool IsRunningSynced => _networkAnimation.Value == RunAnimation;
 
-        public float CurrentStamina => IsSpawned ? _networkStamina.Value : _localStamina;
+        public float CurrentStamina => HasInputAuthority ? _localStamina : _networkStamina.Value;
 
         // 탈진 페널티가 반영된 현재 최대치. 막대 비율은 원래 최대치 기준이라 깎인 만큼 끝까지 차지 않는다.
         public float MaximumStamina => _maximumStamina * _staminaCap;
@@ -419,7 +423,7 @@ namespace FactoryEscape.Player
                 return;
             }
 
-            _networkStamina.Value = _maximumStamina;
+            SetCurrentStamina(_maximumStamina);
 
             ConfigureLocalPlayer();
             // 게임 씬에서는 서버(PlayerSpawner)가 정한 자리에 스폰되므로 스스로 시작 위치를 찾지 않는다.
@@ -430,6 +434,14 @@ namespace FactoryEscape.Player
 
             SceneManager.activeSceneChanged += OnActiveSceneChanged;
             RestartPlayerStartSearch();
+        }
+
+        public override void OnGainedOwnership()
+        {
+            if (IsOwner && IsSpawned)
+            {
+                _localStamina = _networkStamina.Value;
+            }
         }
 
         public override void OnNetworkDespawn()
@@ -1031,49 +1043,33 @@ namespace FactoryEscape.Player
             if (
                 !IsSpawned
                 || !IsOwner
-                || NetworkManager.Singleton == null
-                || !NetworkManager.Singleton.IsListening
+                || IsDead
+                || NetworkManager == null
+                || !NetworkManager.IsListening
                 || Time.unscaledTime < _nextAimPitchSendTime
             )
             {
                 return;
             }
 
+            float pitch = ClampAimPitch(_pitch);
             float threshold = Mathf.Max(0f, _aimSyncThreshold);
-            if (Mathf.Abs(_pitch - _lastAimPitchSent) < threshold)
+            if (
+                pitch == _networkAimPitch.Value
+                || Mathf.Abs(pitch - _networkAimPitch.Value) < threshold
+            )
             {
                 return;
             }
 
-            _lastAimPitchSent = _pitch;
             _nextAimPitchSendTime = Time.unscaledTime + Mathf.Max(0.01f, _aimSyncInterval);
-            SubmitAimPitchServerRpc(_pitch);
+            _networkAimPitch.Value = pitch;
         }
 
-        [ServerRpc]
-        private void SubmitAimPitchServerRpc(float requestedPitch)
+        private float ClampAimPitch(float pitch)
         {
-            if (IsDead || float.IsNaN(requestedPitch) || float.IsInfinity(requestedPitch))
-            {
-                return;
-            }
-
-            float now = Time.unscaledTime;
-            float minimumInterval = Mathf.Max(0.01f, _aimSyncInterval) * 0.8f;
-            if (now - _lastServerAimPitchUpdateTime < minimumInterval)
-            {
-                return;
-            }
-
-            float validatedPitch = Mathf.Clamp(requestedPitch, _minimumPitch, _maximumPitch);
-            float threshold = Mathf.Max(0f, _aimSyncThreshold);
-            if (Mathf.Abs(validatedPitch - _networkAimPitch.Value) < threshold)
-            {
-                return;
-            }
-
-            _lastServerAimPitchUpdateTime = now;
-            _networkAimPitch.Value = validatedPitch;
+            float finitePitch = float.IsNaN(pitch) || float.IsInfinity(pitch) ? 0f : pitch;
+            return Mathf.Clamp(finitePitch, _minimumPitch, _maximumPitch);
         }
 
         private void OnAimPitchChanged(float previousPitch, float currentPitch)
@@ -1091,7 +1087,7 @@ namespace FactoryEscape.Player
                 return;
             }
 
-            _pitch = Mathf.Clamp(pitch, _minimumPitch, _maximumPitch);
+            _pitch = ClampAimPitch(pitch);
             _cameraPivot.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
         }
 
@@ -1293,7 +1289,7 @@ namespace FactoryEscape.Player
                 return null;
             }
 
-            return InteractionTargeting.FindTarget(this, _playerCamera);
+            return _interactionTargeting.FindTarget(this, _playerCamera);
         }
 
         private void UpdateMovement()
@@ -1351,8 +1347,11 @@ namespace FactoryEscape.Player
             Vector3 velocity = horizontalVelocity + Vector3.up * _verticalVelocity;
             Vector3 beforeMove = transform.position;
             _characterController.Move(velocity * Time.deltaTime);
-            NudgeNearbyCorpses();
             Vector3 displacement = transform.position - beforeMove;
+            if (IsMoving || displacement.sqrMagnitude > MinimumHorizontalDisplacementSqr)
+            {
+                NudgeNearbyCorpses();
+            }
             Vector3 horizontalDisplacement = Vector3.ProjectOnPlane(displacement, Vector3.up);
             if (
                 IsSprinting
@@ -1368,6 +1367,12 @@ namespace FactoryEscape.Player
 
         private void NudgeNearbyCorpses()
         {
+            if (Time.time < _nextCorpseNudgeTime)
+            {
+                return;
+            }
+
+            _nextCorpseNudgeTime = Time.time + CorpseNudgeInterval;
             int count = Physics.OverlapSphereNonAlloc(
                 transform.position + Vector3.up * 0.2f,
                 CorpseKickRadius,
@@ -1437,9 +1442,21 @@ namespace FactoryEscape.Player
         private void SetCurrentStamina(float stamina)
         {
             _localStamina = stamina;
-            if (IsSpawned)
+            if (!IsSpawned || !IsOwner)
             {
-                _networkStamina.Value = stamina;
+                return;
+            }
+
+            // 로컬 HUD와 달리기는 정확한 값을 쓰고, 원격에는 1% 단위 변화만 보낸다.
+            float syncedStamina = stamina;
+            if (stamina > 0f && stamina < _maximumStamina)
+            {
+                float percent = Mathf.Round(stamina / _maximumStamina * 100f);
+                syncedStamina = Mathf.Clamp(percent, 1f, 99f) / 100f * _maximumStamina;
+            }
+            if (_networkStamina.Value != syncedStamina)
+            {
+                _networkStamina.Value = syncedStamina;
             }
         }
 
@@ -1557,22 +1574,32 @@ namespace FactoryEscape.Player
             float targetCameraHeight = crouching ? _crouchingCameraHeight : _standingCameraHeight;
             float transition = _crouchTransitionSpeed * Time.deltaTime;
 
-            _characterController.height = Mathf.MoveTowards(
-                _characterController.height,
-                targetHeight,
-                transition
-            );
-            _characterController.center = Vector3.up * (_characterController.height * 0.5f);
+            float height = _characterController.height;
+            float nextHeight = Mathf.MoveTowards(height, targetHeight, transition);
+            if (height != nextHeight)
+            {
+                _characterController.height = nextHeight;
+                height = _characterController.height;
+            }
+            Vector3 center = Vector3.up * (height * 0.5f);
+            if (_characterController.center != center)
+            {
+                _characterController.center = center;
+            }
 
             if (_cameraPivot != null)
             {
                 Vector3 cameraPosition = _cameraPivot.localPosition;
-                cameraPosition.y = Mathf.MoveTowards(
+                float nextCameraHeight = Mathf.MoveTowards(
                     cameraPosition.y,
                     targetCameraHeight,
                     transition
                 );
-                _cameraPivot.localPosition = cameraPosition;
+                if (cameraPosition.y != nextCameraHeight)
+                {
+                    cameraPosition.y = nextCameraHeight;
+                    _cameraPivot.localPosition = cameraPosition;
+                }
             }
         }
 

@@ -36,6 +36,9 @@ namespace FactoryEscape.UI
         private TMP_Dropdown _frameRate;
 
         [SerializeField]
+        private TMP_Dropdown _graphicsQuality;
+
+        [SerializeField]
         private TMP_Dropdown _crouchMode;
 
         [SerializeField]
@@ -116,6 +119,7 @@ namespace FactoryEscape.UI
             _language.onValueChanged.AddListener(ChangeLanguage);
             _microphone.onValueChanged.AddListener(ChangeMicrophone);
             _frameRate.onValueChanged.AddListener(ChangeFrameRate);
+            _graphicsQuality.onValueChanged.AddListener(ChangeGraphicsQuality);
             _crouchMode.onValueChanged.AddListener(ChangeCrouchMode);
             _displayMode.onValueChanged.AddListener(ChangeDisplayMode);
             _resolution.onValueChanged.AddListener(ChangeResolution);
@@ -219,6 +223,7 @@ namespace FactoryEscape.UI
                 !_language.IsExpanded
                 && !_microphone.IsExpanded
                 && !_frameRate.IsExpanded
+                && !_graphicsQuality.IsExpanded
                 && !_crouchMode.IsExpanded
                 && !_displayMode.IsExpanded
                 && !_resolution.IsExpanded
@@ -387,6 +392,7 @@ namespace FactoryEscape.UI
             {
                 _draft.Brightness = defaults.Brightness;
                 _draft.FrameRate = defaults.FrameRate;
+                _draft.Quality = defaults.Quality;
             }
             else
             {
@@ -541,6 +547,13 @@ namespace FactoryEscape.UI
         {
             StopMicrophone();
             _draft.MicrophoneDevice = index == 0 ? "" : _devices[index - 1];
+            GameSettings.Preview(_draft);
+            Refresh();
+        }
+
+        private void ChangeGraphicsQuality(int index)
+        {
+            _draft.Quality = (GraphicsQuality)index;
             GameSettings.Preview(_draft);
             Refresh();
         }
@@ -763,6 +776,25 @@ namespace FactoryEscape.UI
             _frameRate.ClearOptions();
             _frameRate.AddOptions(frames);
             _frameRate.SetValueWithoutNotify(Array.IndexOf(_frameRates, _draft.FrameRate));
+
+            _graphicsQuality.ClearOptions();
+            _graphicsQuality.interactable = GameSettingsRuntime.TryGetQualityLevels(out _);
+            if (_graphicsQuality.interactable)
+            {
+                _graphicsQuality.AddOptions(
+                    new List<string>
+                    {
+                        Translate("graphicsLow"),
+                        Translate("graphicsMedium"),
+                        Translate("graphicsHigh"),
+                    }
+                );
+                _graphicsQuality.SetValueWithoutNotify((int)_draft.Quality);
+            }
+            else
+            {
+                _graphicsQuality.AddOptions(new List<string> { Translate("graphicsUnavailable") });
+            }
 
             var diagnosticOptions = new List<string>
             {

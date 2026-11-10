@@ -14,10 +14,14 @@ namespace FactoryEscape.Monster
 
         private readonly NetworkVariable<bool> _inVent = new NetworkVariable<bool>();
 
+        // 환풍구 안에 있는 동안 나올 환풍구 위치. 환풍구 기어가는 소리가 이쪽으로 옮겨 간다.
+        private readonly NetworkVariable<Vector3> _exitPosition = new NetworkVariable<Vector3>();
+
         private MonsterBrain _brain;
         private NetworkTransform _networkTransform;
 
         public bool IsInVent => _inVent.Value;
+        public Vector3 ExitPosition => _exitPosition.Value;
 
         private void Awake()
         {
@@ -46,8 +50,11 @@ namespace FactoryEscape.Monster
             _inVent.OnValueChanged -= OnInVentChanged;
         }
 
+        // 나올 환풍구는 _inVent보다 먼저 써서, 클라이언트가 들어감을 알 때 이미 받아 두게 한다.
         private void OnVentEntered(MonsterVent vent)
         {
+            MonsterVent exit = _brain.ExitVent;
+            _exitPosition.Value = exit != null ? exit.Position : vent.Position;
             _inVent.Value = true;
             PlayVentPassingRpc(vent.Position);
         }

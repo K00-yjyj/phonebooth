@@ -5,7 +5,6 @@ using FactoryEscape.Missions;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Localization;
-using UnityEngine.Localization.Components;
 using UnityEngine.Localization.Settings;
 
 namespace FactoryEscape.Telephone
@@ -30,7 +29,6 @@ namespace FactoryEscape.Telephone
         [SerializeField]
         private TMP_Text _text;
         private TelephoneBooth _phone;
-        private Camera _camera;
         private RectTransform _map;
         private CanvasGroup _mapVisibility;
         private float _mapBottom;
@@ -41,6 +39,8 @@ namespace FactoryEscape.Telephone
         private int _noteSide;
         private int _noteFloor;
         public bool IsOpen => _available && _content.activeSelf;
+        public bool IsAvailable => _available;
+        public TMP_FontAsset Font => _text.font;
 
         private void OnEnable()
         {
@@ -67,6 +67,7 @@ namespace FactoryEscape.Telephone
                 return;
             }
             _map = map;
+            _mapTab.parent.gameObject.SetActive(false);
             var parent = map.parent;
             var mapChildren = new List<Transform>();
             foreach (Transform child in parent)
@@ -105,10 +106,9 @@ namespace FactoryEscape.Telephone
             RefreshAvailability(true);
         }
 
-        public void OpenPhone(TelephoneBooth phone, Camera camera)
+        public void OpenPhone(TelephoneBooth phone)
         {
             _phone = phone;
-            _camera = camera;
             ClearNote();
             _content.SetActive(false);
             _text.text = string.Empty;
@@ -167,24 +167,7 @@ namespace FactoryEscape.Telephone
             _mapVisibility.blocksRaycasts = visible;
         }
 
-        public bool IsTabUnderCursor()
-        {
-            return _available
-                && (
-                    RectTransformUtility.RectangleContainsScreenPoint(
-                        _mapTab,
-                        Input.mousePosition,
-                        _camera
-                    )
-                    || RectTransformUtility.RectangleContainsScreenPoint(
-                        _memoTab,
-                        Input.mousePosition,
-                        _camera
-                    )
-                );
-        }
-
-        private void RefreshAvailability(bool force = false)
+        public void RefreshAvailability(bool force = false)
         {
             bool available = false;
             foreach (var note in SwitchboardNote.All)
@@ -200,9 +183,6 @@ namespace FactoryEscape.Telephone
                 return;
             }
             _available = available;
-            _memoTab
-                .GetComponentInChildren<LocalizeStringEvent>(true)
-                .StringReference.SetReference("Frontend", "serviceMemoTab");
             if (!available)
             {
                 ClearNote();
@@ -217,55 +197,12 @@ namespace FactoryEscape.Telephone
             }
             var parent = (RectTransform)_map.parent;
             float top = Mathf.Min(_mapTop, parent.rect.yMax - 32f);
-            if (available)
-            {
-                var rect = (RectTransform)transform;
-                float tabsBottom = parent
-                    .InverseTransformPoint(
-                        rect.TransformPoint(
-                            new Vector3(0f, rect.rect.yMax - TabTopInset - TabHeight, 0f)
-                        )
-                    )
-                    .y;
-                top = Mathf.Min(top, tabsBottom - 16f);
-            }
+            top = Mathf.Min(top, parent.rect.yMax - TabTopInset - TabHeight - 16f);
             float height = Mathf.Max(1f, top - _mapBottom);
             _map.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
             var position = _map.localPosition;
             position.y = _mapBottom + height * _map.pivot.y;
             _map.localPosition = position;
-        }
-
-        public bool HandleInput()
-        {
-            RefreshAvailability();
-            if (!Input.GetMouseButtonDown(0) || !IsTabUnderCursor())
-            {
-                return IsOpen;
-            }
-            if (
-                RectTransformUtility.RectangleContainsScreenPoint(
-                    _mapTab,
-                    Input.mousePosition,
-                    _camera
-                )
-            )
-            {
-                ShowMap();
-                return true;
-            }
-            if (
-                RectTransformUtility.RectangleContainsScreenPoint(
-                    _memoTab,
-                    Input.mousePosition,
-                    _camera
-                )
-            )
-            {
-                ShowMission();
-                return true;
-            }
-            return IsOpen;
         }
 
         public void ShowNote(int code, int side, int floor)
