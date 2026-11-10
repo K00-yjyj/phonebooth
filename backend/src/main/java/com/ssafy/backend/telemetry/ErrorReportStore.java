@@ -71,6 +71,7 @@ public class ErrorReportStore {
         requireLength("role", report.role(), 0, MAX_SHORT);
         requireLength("runId", report.runId(), 0, MAX_SHORT);
         requireLength("launchId", report.launchId(), 0, MAX_SHORT);
+        requireLength("breadcrumbs", report.breadcrumbs(), 0, MAX_STACK);
         requireLength("protocol", report.protocol(), 0, 16);
         requireLength("region", report.region(), 0, MAX_SHORT);
         requireRange("uptime", report.uptime(), 1_000_000);

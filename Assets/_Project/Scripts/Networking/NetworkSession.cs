@@ -199,7 +199,7 @@ namespace FactoryEscape.Networking
 
         private static int LastRtt()
         {
-            return NetworkLatency.TryGetRtt(out ulong milliseconds) ? (int)milliseconds : -1;
+            return NetworkLatency.LastKnownRtt;
         }
 
         // 게임 중에는 방을 잠가 목록·참가 코드로 새 참가자가 들어오지 못하게 한다. 로비로 돌아오면 다시 연다.

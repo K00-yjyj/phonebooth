@@ -1,4 +1,5 @@
 using System.Collections;
+using FactoryEscape.Telemetry;
 using UnityEngine;
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
 using System.Runtime.InteropServices;
@@ -80,9 +81,11 @@ namespace FactoryEscape.Core
 
             if (!_check.IsCompleted || _check.IsFaulted)
             {
+                string reason = _check.Exception?.GetBaseException().Message ?? "시간 초과";
                 Debug.LogWarning(
-                    $"[Velopack] 업데이트 확인 실패, 지금 버전으로 시작합니다: {_check.Exception?.GetBaseException().Message ?? "시간 초과"}"
+                    $"[Velopack] 업데이트 확인 실패, 지금 버전으로 시작합니다: {reason}"
                 );
+                ErrorReporter.ReportIssue("update", $"업데이트 확인 실패: {reason}");
                 yield break;
             }
 
@@ -105,9 +108,11 @@ namespace FactoryEscape.Core
 
             if (download.IsFaulted)
             {
+                string reason = download.Exception.GetBaseException().Message;
                 Debug.LogWarning(
-                    $"[Velopack] {target} 다운로드 실패, 지금 버전으로 시작합니다: {download.Exception.GetBaseException().Message}"
+                    $"[Velopack] {target} 다운로드 실패, 지금 버전으로 시작합니다: {reason}"
                 );
+                ErrorReporter.ReportIssue("update", $"{target} 다운로드 실패: {reason}");
                 Object.Destroy(overlay.gameObject);
                 yield break;
             }

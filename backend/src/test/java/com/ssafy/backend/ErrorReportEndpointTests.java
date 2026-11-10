@@ -40,7 +40,7 @@ class ErrorReportEndpointTests {
                         "{\"kind\":\"connect\",\"message\":\"코드가 틀렸습니다\\n둘째 줄\","
                                 + "\"stack\":\"at A()\",\"version\":\"1.0.11\",\"os\":\"Windows 11\","
                                 + "\"scene\":\"opening\",\"role\":\"offline\",\"launchId\":\"abc\","
-                                + "\"uptime\":12}")
+                                + "\"uptime\":12,\"breadcrumbs\":\"Log: a\\nWarning: b\"}")
                 .andExpect(status().isCreated());
         report(
                         "{\"kind\":\"connected\",\"message\":\"host\",\"protocol\":\"WSS\","
@@ -57,6 +57,7 @@ class ErrorReportEndpointTests {
         assertTrue(lines.get(0).contains("\"receivedAt\":"));
         assertTrue(lines.get(0).contains("\"kind\":\"connect\""));
         assertTrue(lines.get(0).contains("코드가 틀렸습니다\\n둘째 줄"));
+        assertTrue(lines.get(0).contains("\"breadcrumbs\":\"Log: a\\nWarning: b\""));
         assertTrue(lines.get(1).contains("\"kind\":\"connected\""));
         assertTrue(lines.get(1).contains("\"protocol\":\"WSS\""));
         assertTrue(lines.get(1).contains("\"rtt\":39"));

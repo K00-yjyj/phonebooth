@@ -22,6 +22,10 @@ namespace FactoryEscape.Networking
         private int _slot;
         private ulong _frameMin = ulong.MaxValue;
         private float _elapsed;
+        private bool _wasConnected;
+
+        // 끊김 보고용. 연결이 끊기면 창은 바로 비우므로, 마지막으로 잰 핑(ms)을 따로 둔다. 없으면 -1.
+        public static int LastKnownRtt { get; private set; } = -1;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void CreateRuntime()
@@ -64,7 +68,14 @@ namespace FactoryEscape.Networking
                 Array.Clear(_window, 0, _window.Length);
                 _frameMin = ulong.MaxValue;
                 _elapsed = 0f;
+                _wasConnected = false;
                 return;
+            }
+
+            if (!_wasConnected)
+            {
+                _wasConnected = true;
+                LastKnownRtt = -1;
             }
 
             // 응답이 올 때마다 바뀌는 값이라 매 프레임 읽어야 측정을 놓치지 않는다.
@@ -98,6 +109,11 @@ namespace FactoryEscape.Networking
             _window[_slot] = _frameMin == ulong.MaxValue ? 0 : _frameMin;
             _slot = (_slot + 1) % _window.Length;
             _frameMin = ulong.MaxValue;
+            if (TryGetRtt(out ulong latest))
+            {
+                LastKnownRtt = (int)latest;
+            }
+
             SendKeepalive(manager);
         }
 
