@@ -199,7 +199,7 @@ namespace FactoryEscape.Monster
 
             _chaseStamina = _settings.ChaseStaminaAt(_stage);
             Debug.Log(
-                $"[MonsterBrain] 단계 {_stage}: 추격 체력 {_chaseStamina:F0}, 시야 {_settings.ViewDistanceAt(_stage):F0} m, "
+                $"[MonsterBrain] 단계 {_stage}: 추격 속도 {_settings.ChaseSpeedAt(_stage):F1} m/s, 추격 체력 {_chaseStamina:F0}, 시야 {_settings.ViewDistanceAt(_stage):F0} m, "
                     + $"시야 끝 알아채기 {_settings.NoticeTimeFarAt(_stage):F1}초, 수색 {_settings.SearchDurationAt(_stage):F0}초, "
                     + $"탈출구 순찰 {_settings.ExitPatrolChanceAt(_stage):F2}, 흉내 {_settings.MimicChanceAt(_stage):F2}"
             );
@@ -314,7 +314,9 @@ namespace FactoryEscape.Monster
             if (State != MonsterState.Chase)
             {
                 State = MonsterState.Chase;
-                _agent.speed = _chaseTired ? _settings.TiredChaseSpeed : _settings.ChaseSpeed;
+                _agent.speed = _chaseTired
+                    ? _settings.TiredChaseSpeed
+                    : _settings.ChaseSpeedAt(_stage);
                 _stareTimeLeft = 0f;
                 _attackWindupLeft = 0f;
                 _attackPauseLeft = 0f;
@@ -693,7 +695,7 @@ namespace FactoryEscape.Monster
                 _chaseTired = false;
                 if (State == MonsterState.Chase)
                 {
-                    _agent.speed = _settings.ChaseSpeed;
+                    _agent.speed = _settings.ChaseSpeedAt(_stage);
                 }
             }
         }
