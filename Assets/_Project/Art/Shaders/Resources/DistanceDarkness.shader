@@ -1,5 +1,5 @@
 // DistanceDarkness.cs가 쓰는 전체 화면 효과. 깊이로 화면 각 점의 월드 위치를 되살려 카메라에서 반경 밖이면 어둡게 덮는다.
-// 켜진 손전등 원뿔 안이고 불빛을 향한 면이면 덮지 않는다. 면 방향은 이웃 픽셀 위치 차이로 구해서 노멀 텍스처가 필요 없다.
+// 이미 밝은 화소(전등 아래·발광 물체)와 켜진 손전등 원뿔 안에서 불빛을 향한 면은 덮지 않는다. 면 방향은 이웃 픽셀 위치 차이로 구해서 노멀 텍스처가 필요 없다.
 // 빌드에 포함되도록 Resources에 둔다.
 Shader "Hidden/FactoryEscape/DistanceDarkness"
 {
@@ -26,6 +26,8 @@ Shader "Hidden/FactoryEscape/DistanceDarkness"
             float _DarknessRadius;
             float _DarknessFadeWidth;
             float _Darkness;
+            float _LitThreshold;
+            float _LitSoftness;
             int _BeamCount;
             float4 _BeamPositions[MAX_BEAMS]; // xyz 위치, w 사거리
             float4 _BeamDirections[MAX_BEAMS]; // xyz 방향, w 바깥 반각의 cos
@@ -52,6 +54,8 @@ Shader "Hidden/FactoryEscape/DistanceDarkness"
                 float3 world = ComputeWorldSpacePosition(uv, depth, UNITY_MATRIX_I_VP);
                 float dist = distance(world, _WorldSpaceCameraPos);
                 float dark = smoothstep(_DarknessRadius, _DarknessRadius + _DarknessFadeWidth, dist) * _Darkness;
+                // 전등 아래·발광 물체처럼 이미 밝은 곳은 그대로 둔다. 어둑한 환경광만 받은 곳이 덮인다.
+                dark *= 1 - smoothstep(_LitThreshold, _LitThreshold + _LitSoftness, Luminance(color.rgb));
                 if (dark <= 0)
                 {
                     return color;

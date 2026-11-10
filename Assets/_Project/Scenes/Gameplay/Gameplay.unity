@@ -661,7 +661,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 82dc4c846bbab8747b5522dc9b09a388, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Exploration.DistanceDarkness
-  _radius: 8
+  _radius: 10
   _fadeWidth: 4
   _darkness: 1
 --- !u!4 &961708264

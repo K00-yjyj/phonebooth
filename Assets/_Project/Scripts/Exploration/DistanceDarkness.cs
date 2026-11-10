@@ -10,8 +10,8 @@ namespace FactoryEscape.Exploration
 {
     // 화면을 보는 카메라에서 반경 밖은 어둠으로 덮는다. 켜진 손전등 불빛 원뿔이 닿는 곳은 반경 밖이어도 그대로 보인다.
     // 다른 플레이어 손전등도 같이 계산한다. 불빛을 등진 면(벽 뒤에서 비추는 경우)은 덮인 채로 둔다.
+    // 전등 아래처럼 이미 밝게 비친 곳과 발광 물체(전등, 아이템 외곽선)는 화면 밝기로 판단해 반경 밖이어도 보이게 둔다.
     // 렌더러 설정 파일을 건드리지 않도록 ScanPulse처럼 실행 시 게임 카메라에 패스를 끼워 넣는다.
-    // 최종 색을 덮는 방식이라 반경 밖의 조명·발광 물체(전등, 아이템 외곽선)도 같이 어두워진다.
     public sealed class DistanceDarkness : MonoBehaviour
     {
         // 셰이더 배열 크기와 같아야 한다. 플레이어 최대 4명보다 넉넉하게 둔다.
@@ -32,6 +32,16 @@ namespace FactoryEscape.Exploration
         [SerializeField, Range(0f, 1f)]
         private float _darkness = 1f;
 
+        // 화면 밝기(후처리 전 선형 휘도)가 이 값부터 덮이지 않기 시작한다. 낮출수록 어두운 조명 주변까지 보인다.
+        [SerializeField, Min(0f)]
+        private float _litThreshold = 0.03f;
+
+        // 밝기 기준에서 완전히 보이게 될 때까지의 폭. 넓을수록 조명 가장자리가 부드럽게 어둠으로 이어진다.
+        [SerializeField, Min(0.001f)]
+        private float _litSoftness = 0.15f;
+
+        private static readonly int _litThresholdId = Shader.PropertyToID("_LitThreshold");
+        private static readonly int _litSoftnessId = Shader.PropertyToID("_LitSoftness");
         private static readonly int _radiusId = Shader.PropertyToID("_DarknessRadius");
         private static readonly int _fadeWidthId = Shader.PropertyToID("_DarknessFadeWidth");
         private static readonly int _darknessId = Shader.PropertyToID("_Darkness");
@@ -136,6 +146,8 @@ namespace FactoryEscape.Exploration
             _material.SetFloat(_radiusId, _radius);
             _material.SetFloat(_fadeWidthId, _fadeWidth);
             _material.SetFloat(_darknessId, _darkness);
+            _material.SetFloat(_litThresholdId, _litThreshold);
+            _material.SetFloat(_litSoftnessId, _litSoftness);
             _material.SetInt(_beamCountId, count);
             _material.SetVectorArray(_beamPositionsId, _beamPositions);
             _material.SetVectorArray(_beamDirectionsId, _beamDirections);
