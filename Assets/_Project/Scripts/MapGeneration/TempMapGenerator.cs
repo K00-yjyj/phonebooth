@@ -3050,9 +3050,17 @@ public sealed class TempMapGenerator : MonoBehaviour
 
         // LOD가 있는 모델은 가까운 단계(LOD0)에만 붙인다. 모든 단계에 붙이면 선이 겹쳐 그려진다.
         var farLods = new HashSet<Transform>();
+        var lod0 = new HashSet<Transform>();
         foreach (var group in item.GetComponentsInChildren<LODGroup>())
         {
-            foreach (var lod in group.GetLODs().Skip(1))
+            var lods = group.GetLODs();
+            lod0.UnionWith(
+                lods.Take(1)
+                    .SelectMany(l => l.renderers)
+                    .Where(r => r != null)
+                    .Select(r => r.transform)
+            );
+            foreach (var lod in lods.Skip(1))
             {
                 farLods.UnionWith(lod.renderers.Where(r => r != null).Select(r => r.transform));
             }
@@ -3068,8 +3076,14 @@ public sealed class TempMapGenerator : MonoBehaviour
                 continue;
             }
 
+            // LOD0 렌더러에 얹으면 LOD0이 보이는 아주 가까운 거리에서만 선이 보인다(회복 캔은 약 1 m).
+            // LOD 그룹에 속하지 않는 복사본은 단계와 관계없이 항상 그려진다.
             int subMeshes = filter.sharedMesh.subMeshCount;
-            if (subMeshes == 1 && filter.TryGetComponent(out MeshRenderer original))
+            if (
+                subMeshes == 1
+                && !lod0.Contains(filter.transform)
+                && filter.TryGetComponent(out MeshRenderer original)
+            )
             {
                 original.sharedMaterials = original.sharedMaterials.Append(material).ToArray();
                 continue;
