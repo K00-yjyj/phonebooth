@@ -101,6 +101,9 @@ namespace FactoryEscape.MapGeneration
                 .Concat(
                     SpawnMarkers.Find(FactoryEscape.Hiding.HidingCabinetSpawner.SpawnMarkerName)
                 )
+                .Concat(
+                    SpawnMarkers.Find(FactoryEscape.Hiding.HidingCabinetSpawner.BarrelMarkerName)
+                )
                 .Select(s => s.position)
                 .ToList();
             var candidates = new List<Vector3>();

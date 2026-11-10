@@ -145,6 +145,14 @@ namespace FactoryEscape.MapGeneration
         [SerializeField]
         private Material _itemOutline; // 아이템 둘레에 그리는 외곽선
 
+        // 층마다 남길 드럼통 수와 드럼통 프리팹. 남긴 드럼통은 모두 숨는 통이 되고 나머지는 지운다.
+        // 드럼통이 잡동사니로 흔한 호러 맵만 1 이상, 오피스는 0(드럼통을 건드리지 않음)이다.
+        [SerializeField, Min(0)]
+        private int _hidingBarrelsPerFloor;
+
+        [SerializeField]
+        private GameObject _hidingBarrelModel;
+
         public IReadOnlyList<GameObject> Rooms => _rooms;
         public IReadOnlyList<RoomRule> RoomRules => _roomRules;
         public IReadOnlyList<MapLayout> Layouts => _layouts;
@@ -162,5 +170,7 @@ namespace FactoryEscape.MapGeneration
         public GameObject BatteryItem => _batteryItem;
         public float BatteryScale => _batteryScale;
         public Material ItemOutline => _itemOutline;
+        public int HidingBarrelsPerFloor => _hidingBarrelsPerFloor;
+        public GameObject HidingBarrelModel => _hidingBarrelModel;
     }
 }
