@@ -233,10 +233,15 @@ namespace FactoryEscape.Networking
             }
         }
 
-        // 서버에서만 돈다. 대기가 끝난 순간 칸 안에 살아 있던 사람만 탈출로 친다.
+        // 대기가 끝나고 문이 완전히 닫힌 순간 칸 안에 살아 있던 사람만 탈출로 친다.
         private IEnumerator Departure(ElevatorEntrySequence entry)
         {
             yield return new WaitForSeconds(DepartureDelaySeconds);
+            while (!entry.IsDoorClosed)
+            {
+                yield return null;
+            }
+
             _departure = null;
             if (_roundEnding)
             {
