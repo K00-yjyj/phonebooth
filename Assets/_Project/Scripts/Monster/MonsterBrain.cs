@@ -79,6 +79,12 @@ namespace FactoryEscape.Monster
 
         private MonsterTarget _chased;
         private float _lastSeenTime;
+
+        // 마지막으로 직접 본 위치. _focus는 소리로 옮겨 가므로 "어디 숨었는지 아는가"는 이쪽으로도 본다.
+        private Vector3 _lastSeenPosition;
+
+        // 쫓다 놓친 플레이어. 마지막 목격 지점 근처 숨는 곳에 들어가 있으면 수색 대신 다시 쫓아 문 앞 포위로 잇는다.
+        private MonsterTarget _lostTarget;
         private Vector3 _chaseDestination;
         private float _nextChaseRepathTime;
 
@@ -100,6 +106,9 @@ namespace FactoryEscape.Monster
         private System.Action _siegeOpen;
         private Transform _waitedBooth;
         private Vector3 _siegeStand;
+
+        // 노려보기 남은 시간을 세던 곳. 포위가 잠깐 풀렸다 같은 곳에 다시 붙어도 처음부터 세지 않는다.
+        private Transform _stareBooth;
         private float _boothStareLeft;
         private float _boothDoorLeft;
         private bool _boothDoorOpened;
@@ -247,8 +256,10 @@ namespace FactoryEscape.Monster
 
             if (State == MonsterState.Chase)
             {
+                // 문 앞 포위 중에는 소리로 자리를 옮기지 않는다. 옮기면 포위가 풀렸다 붙으며 노려보기가 길어진다.
                 if (
                     _chased != null
+                    && _siegeBooth == null
                     && Time.time > _lastSeenTime
                     && (position - _focus).sqrMagnitude
                         <= _settings.ChaseNoiseDistance * _settings.ChaseNoiseDistance
@@ -311,19 +322,41 @@ namespace FactoryEscape.Monster
             _chased = target;
             _lastSeenTime = Time.time;
             _focus = target.Position;
+            _lastSeenPosition = target.Position;
             if (State != MonsterState.Chase)
             {
-                State = MonsterState.Chase;
-                _agent.speed = _chaseTired
-                    ? _settings.TiredChaseSpeed
-                    : _settings.ChaseSpeedAt(_stage);
-                _stareTimeLeft = 0f;
-                _attackWindupLeft = 0f;
-                _attackPauseLeft = 0f;
-                _agent.isStopped = false;
                 _waitedBooth = null;
-                ChaseStarted?.Invoke();
+                _stareBooth = null;
+                BeginChase();
             }
+        }
+
+        private void BeginChase()
+        {
+            State = MonsterState.Chase;
+            _agent.speed = _chaseTired ? _settings.TiredChaseSpeed : _settings.ChaseSpeedAt(_stage);
+            _stareTimeLeft = 0f;
+            _attackWindupLeft = 0f;
+            _attackPauseLeft = 0f;
+            _agent.isStopped = false;
+            ChaseStarted?.Invoke();
+        }
+
+        // 쫓다 놓친 플레이어가 마지막 목격 지점 근처 숨는 곳에 들어가 있으면 어디 숨었는지 아는 것이다.
+        // 주변을 배회하는 대신 다시 쫓아 문 앞 포위(노려보다 열기)로 잇는다. 기다린 곳 기록은 그대로 둔다.
+        private bool ResumeChaseIfHiding()
+        {
+            if (_lostTarget == null || !_lostTarget.IsAlive || !HidesNearLastSeen(_lostTarget))
+            {
+                return false;
+            }
+
+            _chased = _lostTarget;
+            _lostTarget = null;
+            _lastSeenTime = Time.time;
+            _focus = _chased.Position;
+            BeginChase();
+            return true;
         }
 
         // 시각 감지가 플레이어를 알아채는 중일 때 매 프레임 호출한다. 추격 중에는 오지 않는다.
@@ -359,13 +392,19 @@ namespace FactoryEscape.Monster
                     UpdatePatrol();
                     break;
                 case MonsterState.Investigate:
-                    UpdateSweep(_settings.InvestigateRadius);
+                    if (!ResumeChaseIfHiding())
+                    {
+                        UpdateSweep(_settings.InvestigateRadius);
+                    }
                     break;
                 case MonsterState.Chase:
                     UpdateChase();
                     break;
                 case MonsterState.Search:
-                    UpdateSweep(_settings.SearchRadius);
+                    if (!ResumeChaseIfHiding())
+                    {
+                        UpdateSweep(_settings.SearchRadius);
+                    }
                     break;
             }
         }
@@ -434,6 +473,7 @@ namespace FactoryEscape.Monster
             State = MonsterState.Patrol;
             _agent.speed = _settings.PatrolSpeed;
             _chased = null;
+            _lostTarget = null;
             MoveToNextWaypoint();
         }
 
@@ -746,12 +786,24 @@ namespace FactoryEscape.Monster
                 return;
             }
 
-            if (
-                _chased == null
-                || !_chased.IsAlive
-                || Time.time - _lastSeenTime > _settings.ChaseMemory
-            )
+            if (_chased == null || !_chased.IsAlive)
             {
+                _focus = LeadLastSeen();
+                EnterSweep(MonsterState.Search, _settings.SearchSpeed);
+                return;
+            }
+
+            // 눈앞에서 숨는 곳에 들어간 플레이어는 문이 아직 열려 있어도 어디 있는지 안다.
+            // 옆벽에 가려 문 닫기 전에 시야가 끊겨도 추격을 놓지 않아야 문이 닫히면 포위로 이어진다.
+            if (HidesNearLastSeen(_chased))
+            {
+                _lastSeenTime = Time.time;
+                _focus = _chased.Position;
+            }
+
+            if (Time.time - _lastSeenTime > _settings.ChaseMemory)
+            {
+                _lostTarget = _chased;
                 _focus = LeadLastSeen();
                 EnterSweep(MonsterState.Search, _settings.SearchSpeed);
                 return;
@@ -817,7 +869,12 @@ namespace FactoryEscape.Monster
                 _siegeBooth = booth;
                 _siegeOpen = open;
                 _siegeStand = BoothStandPoint(booth);
-                _boothStareLeft = booth == _waitedBooth ? 0f : _settings.BoothStareSeconds;
+                // 포위가 잠깐 풀렸다 같은 곳에 다시 붙으면 남은 시간을 이어 센다.
+                if (booth != _stareBooth)
+                {
+                    _stareBooth = booth;
+                    _boothStareLeft = booth == _waitedBooth ? 0f : _settings.BoothStareSeconds;
+                }
             }
 
             _lastSeenTime = Time.time;
@@ -868,19 +925,29 @@ namespace FactoryEscape.Monster
                 return null;
             }
 
-            // 캐비닛·드럼통 등 숨는 곳(HidingSpots)을 같은 규칙으로 본다.
-            foreach (IHidingSpot spot in HidingSpots.All)
+            Transform hideout = HideoutHolding(target, out bool isOpen, out System.Action openDoor);
+            if (hideout == null || isOpen || !Remembers(hideout.position))
             {
-                if (!spot.IsInside(target.Position))
-                {
-                    continue;
-                }
+                return null;
+            }
 
-                if (spot.IsOpen || !Remembers(spot.Root.position))
-                {
-                    return null;
-                }
+            open = openDoor;
+            return hideout;
+        }
 
+        // 대상이 들어가 있는 숨는 곳(캐비닛·드럼통은 HidingSpots, 전화부스는 따로). 앞이 문 쪽인 Transform과 문 상태·여는 동작.
+        private static Transform HideoutHolding(
+            MonsterTarget target,
+            out bool isOpen,
+            out System.Action open
+        )
+        {
+            isOpen = true;
+            open = null;
+            IHidingSpot spot = HidingSpots.Holding(target.Position);
+            if (spot != null)
+            {
+                isOpen = spot.IsOpen;
                 open = spot.OpenByMonster;
                 return spot.Root;
             }
@@ -893,11 +960,12 @@ namespace FactoryEscape.Monster
                 }
 
                 TelephoneBoothDoor door = booth.GetComponentInChildren<TelephoneBoothDoor>();
-                if (door == null || door.IsOpen || !Remembers(booth.transform.position))
+                if (door == null)
                 {
                     return null;
                 }
 
+                isOpen = door.IsOpen;
                 open = door.OpenByMonster;
                 return booth.transform;
             }
@@ -908,27 +976,28 @@ namespace FactoryEscape.Monster
         // 닫힌 캐비닛·부스 안은 문을 열기 전에는 닿지 않는다. 문 앞에 선 채 관심이 다른 소리로 옮겨 가도 문 너머로 때리지 않게 한다.
         private static bool IsShutIn(MonsterTarget target)
         {
-            IHidingSpot spot = HidingSpots.Holding(target.Position);
-            if (spot != null)
-            {
-                return !spot.IsOpen;
-            }
-
-            foreach (TelephoneBooth booth in TelephoneBooth.All)
-            {
-                if (booth.IsInside(target.Position))
-                {
-                    TelephoneBoothDoor door = booth.GetComponentInChildren<TelephoneBoothDoor>();
-                    return door != null && !door.IsOpen;
-                }
-            }
-
-            return false;
+            return HideoutHolding(target, out bool isOpen, out _) != null && !isOpen;
         }
 
+        // 마지막 목격 지점 근처 숨는 곳에 들어가 있는가. 문이 열려 있어도 참이다.
+        private bool HidesNearLastSeen(MonsterTarget target)
+        {
+            if (target == null || !target.IsAlive)
+            {
+                return false;
+            }
+
+            Transform hideout = HideoutHolding(target, out _, out _);
+            return hideout != null && Remembers(hideout.position);
+        }
+
+        // 마지막으로 본 지점이나 보고 들은 지점(_focus)이 숨는 곳 가까이면 그곳에 숨은 것을 안다.
+        // 소리는 거리 오차가 붙어 _focus가 튈 수 있어 직접 본 위치도 같이 본다.
         private bool Remembers(Vector3 hideout)
         {
-            return (_focus - hideout).sqrMagnitude <= BoothMemoryDistance * BoothMemoryDistance;
+            float limit = BoothMemoryDistance * BoothMemoryDistance;
+            return (_focus - hideout).sqrMagnitude <= limit
+                || (_lastSeenPosition - hideout).sqrMagnitude <= limit;
         }
 
         private Vector3 BoothStandPoint(Transform booth)
