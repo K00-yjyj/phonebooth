@@ -19,6 +19,27 @@ MonoBehaviour:
     m_Items:
     - rid: 313224911569813584
   m_TableData:
+  - m_Id: 8577000000000018
+    m_Localized: "\uBC29\uC1A1\uD560 \uC218 \uC788\uB294 \uB2E4\uB978 \uCE35\uC774 \uC5C6\uC2B5\uB2C8\uB2E4."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000014
+    m_Localized: "\uC804\uCCB4 \uCE35"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000015
+    m_Localized: "\uD604\uC7AC \uCE35\uC744 \uC81C\uC678\uD55C \uD300\uC6D0\uC5D0\uAC8C \uC804\uB2EC\uB429\uB2C8\uB2E4."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000016
+    m_Localized: "\uD604\uC7AC \uCE35\uC744 \uC81C\uC678\uD558\uACE0 \uC1A1\uCD9C \uC911"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000017
+    m_Localized: "{playerName} \uAD00\uC804 \uC911 \u00B7 \uC548\uB0B4\uBC29\uC1A1 \uC1A1\uCD9C \uC911"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
   - m_Id: 8577000000000000
     m_Localized: "\uC548\uB0B4\uBC29\uC1A1"
     m_Metadata:
@@ -61,10 +82,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 8577000000000010
     m_Localized: "{0}\uCE35\uC73C\uB85C \uC1A1\uCD9C \uC911"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 8577000000000011
-    m_Localized: "\uCD5C\uB300 {0}\uCD08"
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000012
@@ -2054,6 +2071,7 @@ MonoBehaviour:
         - id: 2537484373921792
         - id: 3501622579367936
         - id: 3890963117969408
+        - id: 8577000000000017
         - id: 3997867051782148
         - id: 1721017172693000
         - id: 6407272643485696

@@ -13,8 +13,8 @@ namespace FactoryEscape.Telephone
     {
         private enum Page
         {
-            Map,
             Broadcast,
+            Map,
             Memo,
         }
 
@@ -25,6 +25,9 @@ namespace FactoryEscape.Telephone
         private static readonly Color _surface = new Color32(10, 25, 18, 255);
         private static readonly Color _selected = new Color32(25, 70, 46, 255);
         private static readonly Color _liveSurface = new Color32(48, 35, 16, 255);
+        private static readonly Color _disabledSurface = new Color32(8, 20, 15, 255);
+        private static readonly Color _disabledLine = new Color32(28, 45, 36, 255);
+        private static readonly Color _disabledText = new Color32(102, 127, 115, 255);
 
         private readonly TelephoneBooth _booth;
         private readonly TelephoneMemoView _memo;
@@ -38,15 +41,15 @@ namespace FactoryEscape.Telephone
             Image Button,
             Outline Border,
             TMP_Text Number,
-            TMP_Text Hint
-        )> _floors = new List<(int, Image, Outline, TMP_Text, TMP_Text)>();
+            TMP_Text Hint,
+            bool CanSelect
+        )> _floors = new List<(int, Image, Outline, TMP_Text, TMP_Text, bool)>();
         private readonly TMP_Text _targetLabel;
         private readonly TMP_Text _target;
         private readonly TMP_Text _copy;
         private readonly TMP_Text _floorLabel;
         private readonly TMP_Text _status;
         private readonly Image _statusBackground;
-        private readonly TMP_Text _time;
         private readonly Image _action;
         private readonly Outline _actionBorder;
         private readonly TMP_Text _actionLabel;
@@ -57,9 +60,10 @@ namespace FactoryEscape.Telephone
 
         private Page _page;
         private int _selectedFloor = -1;
-        private int _shownSeconds = -1;
+        private bool _shownLive;
         private int _shownFloor = -1;
         private bool _canStart;
+        private bool _hasOtherFloors;
         private bool _memoAvailable;
         private BoothState _shownBoothState;
         private bool _dirty;
@@ -96,14 +100,6 @@ namespace FactoryEscape.Telephone
                 28,
                 _green,
                 TextAlignmentOptions.Center
-            );
-            _time = Label(
-                body,
-                "Broadcast timer",
-                new Rect(720, 130, 225, 100),
-                59,
-                _amber,
-                TextAlignmentOptions.MidlineRight
             );
             Box(body, "Floor divider", new Rect(995, 42, 2, 570), _line);
             _floorLabel = Label(body, "Floor heading", new Rect(1023, 38, 284, 52), 32, _dim);
@@ -165,35 +161,44 @@ namespace FactoryEscape.Telephone
             {
                 floors.Add(booth.Floor);
             }
+            int currentFloor = _booth.Floor;
+            _hasOtherFloors = _booth.CanBroadcastTo(TelephoneBooth.AllBroadcastFloors);
+            AddDestination(TelephoneBooth.AllBroadcastFloors, _hasOtherFloors);
             foreach (int floor in floors)
             {
-                var button = Box(
-                    _panel.rectTransform,
-                    $"Broadcast floor {floor + 1}",
-                    new Rect(1023, 107 + 95 * _floors.Count, 292, 79),
-                    _surface
-                );
-                var number = Label(
-                    button.rectTransform,
-                    "Floor",
-                    new Rect(14, 0, 120, 79),
-                    44,
-                    _green
-                );
-                var hint = Label(
-                    button.rectTransform,
-                    "Floor status",
-                    new Rect(126, 0, 149, 79),
-                    25,
-                    _dim,
-                    TextAlignmentOptions.MidlineRight
-                );
-                _floors.Add((floor, button, Border(button), number, hint));
+                AddDestination(floor, floor != currentFloor);
             }
 
-            _selectedFloor = -1;
-            Show(Page.Map);
+            _selectedFloor = TelephoneBooth.NoBroadcastFloor;
+            Show(Page.Broadcast);
             Refresh();
+        }
+
+        private void AddDestination(int floor, bool canSelect)
+        {
+            bool all = floor == TelephoneBooth.AllBroadcastFloors;
+            var button = Box(
+                _panel.rectTransform,
+                all ? "Broadcast all floors" : $"Broadcast floor {floor + 1}",
+                new Rect(1023, 107 + 95 * _floors.Count, 292, 79),
+                _surface
+            );
+            var number = Label(
+                button.rectTransform,
+                "Floor",
+                new Rect(14, 0, all ? 260 : 120, 79),
+                all ? 33 : 44,
+                _green
+            );
+            var hint = Label(
+                button.rectTransform,
+                "Floor status",
+                new Rect(126, 0, 149, 79),
+                25,
+                _dim,
+                TextAlignmentOptions.MidlineRight
+            );
+            _floors.Add((floor, button, Border(button), number, hint, canSelect));
         }
 
         internal bool HandleInput(Camera camera)
@@ -241,7 +246,7 @@ namespace FactoryEscape.Telephone
             {
                 foreach (var floor in _floors)
                 {
-                    if (Hit(floor.Button, point, camera))
+                    if (floor.CanSelect && Hit(floor.Button, point, camera))
                     {
                         _selectedFloor = floor.Floor;
                         _dirty = true;
@@ -271,17 +276,17 @@ namespace FactoryEscape.Telephone
 
         private void Refresh()
         {
-            int seconds = Mathf.CeilToInt(_booth.BroadcastSecondsRemaining);
-            bool live = seconds > 0;
+            bool live = _booth.IsBroadcasting;
             int target = live ? _booth.BroadcastFloor : _selectedFloor;
             bool available = _memo?.IsAvailable == true;
             BoothState boothState = _booth.State;
-            bool canStart = target >= 0 && boothState == BoothState.OffHook;
+            bool canStart =
+                target != TelephoneBooth.NoBroadcastFloor && boothState == BoothState.OffHook;
             var locale = LocalizationSettings.SelectedLocale;
             var interactKey = GameSettings.GetKey(GameControlAction.Interact);
             if (
                 !_dirty
-                && seconds == _shownSeconds
+                && live == _shownLive
                 && target == _shownFloor
                 && _memoAvailable == available
                 && _shownBoothState == boothState
@@ -292,7 +297,7 @@ namespace FactoryEscape.Telephone
                 return;
             }
             _dirty = false;
-            _shownSeconds = seconds;
+            _shownLive = live;
             _shownFloor = target;
             _memoAvailable = available;
             _canStart = canStart;
@@ -324,19 +329,18 @@ namespace FactoryEscape.Telephone
             _tabLabels[(int)Page.Map].text = Text("serviceMapTab");
             _tabLabels[(int)Page.Memo].text = Text("serviceMemoTab");
             _tabLabels[(int)Page.Broadcast].text =
-                live && _page != Page.Broadcast
-                    ? $"■ {Text("phonePaLive")}  00:{seconds:00}"
-                    : Text("phonePaTab");
+                live && _page != Page.Broadcast ? $"■ {Text("phonePaLive")}" : Text("phonePaTab");
             _targetLabel.text = Text("phonePaTarget");
             _floorLabel.text = Text("pdaFloorSelect");
-            _target.text =
-                target < 0
-                    ? "—"
-                    : string.Format(Text("phonePaFloor"), $"<size=145%>{target + 1}</size>");
+            _target.text = target switch
+            {
+                TelephoneBooth.NoBroadcastFloor => "—",
+                TelephoneBooth.AllBroadcastFloors => Text("phonePaAllFloors"),
+                _ => string.Format(Text("phonePaFloor"), $"<size=145%>{target + 1}</size>"),
+            };
             _status.text = $"■ {Text(live ? "phonePaLive" : "phonePaReady")}";
             _status.color = live ? _amber : _green;
             _statusBackground.color = live ? _liveSurface : _surface;
-            _time.text = live ? $"00:{seconds:00}" : string.Empty;
             if (live)
             {
                 _copy.text = Text("phonePaSpeak");
@@ -347,8 +351,14 @@ namespace FactoryEscape.Telephone
             }
             else
             {
-                _copy.text =
-                    target < 0 ? Text("phonePaPickFloor") : Format("phonePaAudience", target + 1);
+                _copy.text = target switch
+                {
+                    TelephoneBooth.NoBroadcastFloor => Text(
+                        _hasOtherFloors ? "phonePaPickFloor" : "phonePaNoOtherFloors"
+                    ),
+                    TelephoneBooth.AllBroadcastFloors => Text("phonePaAudienceAll"),
+                    _ => Format("phonePaAudience", target + 1),
+                };
             }
             _action.color = canStart ? _selected : _surface;
             _actionBorder.effectColor = canStart ? _green : _line;
@@ -361,9 +371,14 @@ namespace FactoryEscape.Telephone
             }
             _actionLabel.text = Text(live ? "phonePaStop" : "phonePaStart");
             _actionIcon.text = live ? "■" : "▶";
-            _footer.text = live
-                ? Format("phonePaSendingTo", target + 1)
-                : Format("phonePaLimit", TelephoneBooth.BroadcastDuration);
+            _footer.text = string.Empty;
+            if (live)
+            {
+                _footer.text =
+                    target == TelephoneBooth.AllBroadcastFloors
+                        ? Text("phonePaSendingAll")
+                        : Format("phonePaSendingTo", target + 1);
+            }
             _hangUp.text =
                 $"[{GameSettings.FormatKey(interactKey)}] {Text("interactionBoothHangUp")}";
 
@@ -373,8 +388,17 @@ namespace FactoryEscape.Telephone
                 floor.Button.color = selected ? _selected : _surface;
                 floor.Border.effectColor = selected ? _green : _line;
                 floor.Number.color = !live || selected ? _green : _dim;
-                floor.Number.text = Format("phonePaFloor", floor.Floor + 1);
-                floor.Hint.text = selected ? Text("phonePaSelected") : string.Empty;
+                if (!floor.CanSelect)
+                {
+                    floor.Button.color = _disabledSurface;
+                    floor.Border.effectColor = _disabledLine;
+                    floor.Number.color = floor.Hint.color = _disabledText;
+                }
+                bool all = floor.Floor == TelephoneBooth.AllBroadcastFloors;
+                floor.Number.text = all
+                    ? Text("phonePaAllFloors")
+                    : Format("phonePaFloor", floor.Floor + 1);
+                floor.Hint.text = !all && selected ? Text("phonePaSelected") : string.Empty;
                 if (floor.Floor == _booth.Floor)
                 {
                     floor.Hint.text = Text("pdaCurrentFloor");
