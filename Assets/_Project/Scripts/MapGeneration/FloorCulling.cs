@@ -8,13 +8,10 @@ namespace FactoryEscape.MapGeneration
     // 위아래 한 층은 계단·엘리베이터 틈으로 보일 수 있어 남긴다.
     // 카메라마다 그리기 직전에 맞추므로 다른 층을 비추는 CCTV 화면도 그 층 기준으로 그려진다.
     // 렌더러는 enabled 대신 forceRenderingOff를 써서 다른 기능이 켜고 끄는 상태를 건드리지 않는다.
-    // 계단실은 끄지 않는다. 위아래가 뚫려 바닥까지 보이는데, 바닥 타일이 층 경계 아래에 걸쳐 한 층 아래로 분류되어
-    // 위층에서 내려다보면 꺼지고 그 자리로 하늘이 비친다.
     public sealed class FloorCulling : MonoBehaviour
     {
         private const float FloorHeight = 9f;
         private const int VisibleFloorRange = 1;
-        private const string StairwellRoomSuffix = "_Stairwell_A"; // TempMapGenerator가 방 이름을 "1F_Stairwell_A"처럼 붙인다
 
         private sealed class Part
         {
@@ -63,19 +60,17 @@ namespace FactoryEscape.MapGeneration
             _parts.Clear();
             foreach (var renderer in GetComponentsInChildren<Renderer>(true))
             {
-                if (IsInStairwell(renderer.transform))
-                {
-                    continue;
-                }
-
                 // 여러 층에 걸친 것(계단·엘리베이터 통로)은 걸친 층 모두에 속한다.
-                // 층 경계의 얇은 바닥판처럼 위아래 0.5m를 빼면 뒤집히는 것은 가운데 높이의 층에 둔다.
+                // 층 경계의 얇은 판처럼 위아래 0.5m를 빼면 뒤집히는 것은 경계 위아래 두 층에 둔다.
+                // 위층 바닥과 아래층 천장이 같은 높이(예: 8.8~9m)라 높이만으로 어느 층 것인지 가릴 수 없다.
+                // 한 층에만 두면 바닥이 아래층으로 분류되어, 계단실로 내려다볼 때 꺼진 자리로 하늘이 비친다.
                 Bounds bounds = renderer.bounds;
                 int min = FloorOf(bounds.min.y + 0.5f);
                 int max = FloorOf(bounds.max.y - 0.5f);
                 if (max < min)
                 {
-                    min = max = FloorOf(bounds.center.y);
+                    min = FloorOf(bounds.center.y - 0.5f);
+                    max = FloorOf(bounds.center.y + 0.5f);
                 }
 
                 _parts.Add(
@@ -90,11 +85,6 @@ namespace FactoryEscape.MapGeneration
 
             foreach (var light in GetComponentsInChildren<Light>(true))
             {
-                if (IsInStairwell(light.transform))
-                {
-                    continue;
-                }
-
                 int floor = FloorOf(light.transform.position.y);
                 _parts.Add(
                     new Part
@@ -107,17 +97,6 @@ namespace FactoryEscape.MapGeneration
             }
 
             _collectedHierarchyCount = transform.hierarchyCount;
-        }
-
-        private bool IsInStairwell(Transform part)
-        {
-            while (part != null && part.parent != transform)
-            {
-                part = part.parent;
-            }
-
-            return part != null
-                && part.name.EndsWith(StairwellRoomSuffix, System.StringComparison.Ordinal);
         }
 
         private int FloorOf(float y)
