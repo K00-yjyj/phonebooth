@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using FactoryEscape.Telemetry;
 using Unity.Services.Qos;
 using Unity.Services.Relay;
 using UnityEngine;
@@ -33,11 +34,15 @@ namespace FactoryEscape.Networking
                 Debug.LogWarning(
                     $"[RelayRegion] QoS 결과가 없어 대체 지역 {FallbackRegion}으로 할당합니다."
                 );
+                ErrorReporter.ReportRelay($"QoS 결과 없음, 대체 지역 {FallbackRegion}");
             }
             catch (Exception exception)
             {
                 Debug.LogWarning(
                     $"[RelayRegion] QoS 측정 실패({exception.Message}). 대체 지역 {FallbackRegion}으로 할당합니다."
+                );
+                ErrorReporter.ReportRelay(
+                    $"QoS 측정 실패({exception.Message}), 대체 지역 {FallbackRegion}"
                 );
             }
 
