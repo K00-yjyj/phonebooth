@@ -26,7 +26,9 @@ namespace FactoryEscape.Telephone
     public class TelephoneBooth : NetworkBehaviour, IInteractable
     {
         public const ulong NoClient = ulong.MaxValue;
-        public const int BroadcastDuration = 15;
+        public const int AllBroadcastFloors = -2;
+        internal const int NoBroadcastFloor = -1;
+        private const int BroadcastDeathSeconds = 10;
 
         private const float RingSeconds = 30f;
         private const float RingNoiseInterval = 2f;
@@ -105,7 +107,13 @@ namespace FactoryEscape.Telephone
         private readonly NetworkVariable<ulong> _holder = new NetworkVariable<ulong>(NoClient);
         private readonly NetworkVariable<NetworkObjectReference> _peer =
             new NetworkVariable<NetworkObjectReference>();
-        private readonly NetworkVariable<int> _broadcastFloor = new NetworkVariable<int>(-1);
+        private readonly NetworkVariable<int> _broadcastFloor = new NetworkVariable<int>(
+            NoBroadcastFloor
+        );
+        private readonly NetworkVariable<uint> _broadcastSession = new NetworkVariable<uint>();
+        private readonly NetworkVariable<ulong> _broadcastSpeaker = new NetworkVariable<ulong>(
+            NoClient
+        );
         private readonly NetworkVariable<double> _broadcastDeadline = new NetworkVariable<double>();
         private TelephoneBroadcastAudio _broadcastAudio;
 
@@ -132,12 +140,13 @@ namespace FactoryEscape.Telephone
         public ulong Holder => _holder.Value;
         public bool NeedsBattery => Missions.TelephoneBatteryMission.ForBooth(this) != null;
         public int Floor => _monsterSettings.FloorOf(transform.position);
-        public float BroadcastSecondsRemaining =>
-            IsSpawned
-                ? (float)Math.Max(0d, _broadcastDeadline.Value - NetworkManager.ServerTime.Time)
-                : 0f;
         public bool IsBroadcasting =>
-            Holder != NoClient && State == BoothState.OffHook && BroadcastSecondsRemaining > 0f;
+            IsSpawned
+            && BroadcastFloor != NoBroadcastFloor
+            && (
+                _broadcastDeadline.Value == 0d
+                || NetworkManager.ServerTime.Time < _broadcastDeadline.Value
+            );
         public int BroadcastFloor => _broadcastFloor.Value;
 
         public TelephoneBooth Peer =>
@@ -170,7 +179,7 @@ namespace FactoryEscape.Telephone
         {
             _all.Remove(this);
             StopBroadcastAudio();
-            if (IsServer && _broadcastDeadline.Value != 0d)
+            if (IsServer && _broadcastSpeaker.Value != NoClient)
             {
                 BroadcastRoutingChanged?.Invoke();
             }
@@ -189,7 +198,11 @@ namespace FactoryEscape.Telephone
         {
             foreach (var booth in _all)
             {
-                if (booth.Holder == clientId && booth.IsBroadcasting)
+                if (
+                    booth.Holder == clientId
+                    && booth.IsBroadcasting
+                    && booth._broadcastDeadline.Value == 0d
+                )
                 {
                     return booth;
                 }
@@ -197,11 +210,21 @@ namespace FactoryEscape.Telephone
             return null;
         }
 
-        public static bool HasBroadcastFloor(int floor)
+        internal bool CanBroadcastTo(int floor)
         {
+            if (floor < 0 && floor != AllBroadcastFloors)
+            {
+                return false;
+            }
+
+            int currentFloor = Floor;
             foreach (var booth in _all)
             {
-                if (booth.Floor == floor)
+                int otherFloor = booth.Floor;
+                if (
+                    otherFloor != currentFloor
+                    && (floor == AllBroadcastFloors || floor == otherFloor)
+                )
                 {
                     return true;
                 }
@@ -221,7 +244,7 @@ namespace FactoryEscape.Telephone
         {
             if (IsBroadcasting && Holder == NetworkManager.LocalClientId)
             {
-                StopBroadcastRpc(_broadcastDeadline.Value);
+                StopBroadcastRpc(_broadcastSession.Value);
             }
         }
 
@@ -232,24 +255,25 @@ namespace FactoryEscape.Telephone
             if (
                 sender != Holder
                 || State != BoothState.OffHook
-                || IsBroadcasting
+                || BroadcastFloor != NoBroadcastFloor
                 || NeedsBattery
                 || !CanUse(sender)
-                || !HasBroadcastFloor(floor)
+                || !CanBroadcastTo(floor)
             )
             {
                 return;
             }
 
+            _broadcastSession.Value++;
+            _broadcastSpeaker.Value = sender;
             _broadcastFloor.Value = floor;
-            _broadcastDeadline.Value = NetworkManager.ServerTime.Time + BroadcastDuration;
             BroadcastRoutingChanged?.Invoke();
         }
 
         [Rpc(SendTo.Server)]
-        private void StopBroadcastRpc(double deadline, RpcParams rpcParams = default)
+        private void StopBroadcastRpc(uint session, RpcParams rpcParams = default)
         {
-            if (rpcParams.Receive.SenderClientId == Holder && deadline == _broadcastDeadline.Value)
+            if (rpcParams.Receive.SenderClientId == Holder && session == _broadcastSession.Value)
             {
                 StopBroadcast();
             }
@@ -257,24 +281,25 @@ namespace FactoryEscape.Telephone
 
         private void StopBroadcast()
         {
-            if (_broadcastDeadline.Value == 0d)
+            if (BroadcastFloor == NoBroadcastFloor)
             {
                 return;
             }
 
             _broadcastDeadline.Value = 0d;
-            _broadcastFloor.Value = -1;
+            _broadcastFloor.Value = NoBroadcastFloor;
+            _broadcastSpeaker.Value = NoClient;
             BroadcastRoutingChanged?.Invoke();
         }
 
         internal void SendBroadcastFrame(byte[] samples, long timestamp)
         {
-            RelayBroadcastFrameRpc(_broadcastDeadline.Value, samples, timestamp);
+            RelayBroadcastFrameRpc(_broadcastSession.Value, samples, timestamp);
         }
 
         [Rpc(SendTo.Server, Delivery = RpcDelivery.Unreliable)]
         private void RelayBroadcastFrameRpc(
-            double deadline,
+            uint session,
             byte[] samples,
             long timestamp,
             RpcParams rpcParams = default
@@ -283,7 +308,8 @@ namespace FactoryEscape.Telephone
             ulong sender = rpcParams.Receive.SenderClientId;
             if (
                 sender != Holder
-                || deadline != _broadcastDeadline.Value
+                || session != _broadcastSession.Value
+                || _broadcastDeadline.Value != 0d
                 || !IsBroadcasting
                 || NeedsBattery
                 || !CanUse(sender)
@@ -300,7 +326,7 @@ namespace FactoryEscape.Telephone
                 if (client.ClientId != sender && IsBroadcastListener(client.PlayerObject))
                 {
                     ReceiveBroadcastFrameRpc(
-                        deadline,
+                        session,
                         samples,
                         timestamp,
                         RpcTarget.Single(client.ClientId, RpcTargetUse.Temp)
@@ -311,7 +337,7 @@ namespace FactoryEscape.Telephone
 
         [Rpc(SendTo.SpecifiedInParams, Delivery = RpcDelivery.Unreliable, RequireOwnership = true)]
         private void ReceiveBroadcastFrameRpc(
-            double deadline,
+            uint session,
             byte[] samples,
             long timestamp,
             RpcParams rpcParams = default
@@ -319,34 +345,93 @@ namespace FactoryEscape.Telephone
         {
             if (
                 rpcParams.Receive.SenderClientId != Unity.Netcode.NetworkManager.ServerClientId
-                || deadline != _broadcastDeadline.Value
+                || session != _broadcastSession.Value
                 || !CanHearBroadcast()
             )
             {
                 return;
             }
 
-            if (_broadcastAudio != null && _broadcastAudio.Deadline != deadline)
-            {
-                StopBroadcastAudio();
-            }
-            _broadcastAudio ??= new TelephoneBroadcastAudio(transform, deadline);
-            _broadcastAudio.Feed(Holder, samples, timestamp);
+            BroadcastOutput().Feed(_broadcastSpeaker.Value, samples, timestamp);
         }
 
-        private bool IsBroadcastListener(NetworkObject player)
+        private bool IsBroadcastListener(NetworkObject viewer)
         {
-            return player != null
-                && _monsterSettings.FloorOf(player.transform.position) == BroadcastFloor
-                && player.TryGetComponent(out MonsterTarget target)
-                && target.IsAlive;
+            var channels = VoiceChannelState.Instance;
+            var player = channels != null ? channels.BroadcastListener(viewer) : viewer;
+            if (
+                player == null
+                || player.OwnerClientId == _broadcastSpeaker.Value
+                || !player.TryGetComponent(out MonsterTarget target)
+                || !target.IsAlive
+            )
+            {
+                return false;
+            }
+
+            int floor = _monsterSettings.FloorOf(player.transform.position);
+            return floor != Floor
+                && (BroadcastFloor == AllBroadcastFloors || floor == BroadcastFloor);
         }
 
         private bool CanHearBroadcast()
         {
-            return IsBroadcasting
-                && Holder != NetworkManager.LocalClientId
-                && IsBroadcastListener(NetworkManager.LocalClient?.PlayerObject);
+            return IsBroadcasting && IsBroadcastListener(NetworkManager.LocalClient?.PlayerObject);
+        }
+
+        private TelephoneBroadcastAudio BroadcastOutput()
+        {
+            if (_broadcastAudio != null && _broadcastAudio.Session != _broadcastSession.Value)
+            {
+                StopBroadcastAudio();
+            }
+            return _broadcastAudio ??= new TelephoneBroadcastAudio(
+                transform,
+                _broadcastSession.Value
+            );
+        }
+
+        private void UpdateBroadcastAudio()
+        {
+            if (_broadcastAudio != null && _broadcastAudio.Session != _broadcastSession.Value)
+            {
+                StopBroadcastAudio();
+            }
+            if (_broadcastAudio == null && _broadcastDeadline.Value == 0d)
+            {
+                return;
+            }
+            if (!CanHearBroadcast())
+            {
+                StopBroadcastAudio();
+                return;
+            }
+            if (
+                _broadcastDeadline.Value > 0d
+                && (_broadcastAudio == null || !_broadcastAudio.DeathHandled)
+            )
+            {
+                float elapsed = (float)(
+                    NetworkManager.ServerTime.Time
+                    - (_broadcastDeadline.Value - BroadcastDeathSeconds)
+                );
+                if (elapsed < PlayerSfx.DeathSoundDuration)
+                {
+                    foreach (var spawned in NetworkManager.SpawnManager.SpawnedObjectsList)
+                    {
+                        if (
+                            spawned.IsPlayerObject
+                            && spawned.OwnerClientId == _broadcastSpeaker.Value
+                            && spawned.TryGetComponent(out PlayerSfx sfx)
+                        )
+                        {
+                            BroadcastOutput().PlayDeath(sfx, elapsed, _broadcastSpeaker.Value);
+                            break;
+                        }
+                    }
+                }
+            }
+            _broadcastAudio?.UpdateVolume();
         }
 
         private void StopBroadcastAudio()
@@ -407,7 +492,11 @@ namespace FactoryEscape.Telephone
                 && !player.IsDead
                 && (
                     _holder.Value == player.OwnerClientId
-                    || (_holder.Value == NoClient && IsInside(player.transform.position))
+                    || (
+                        _holder.Value == NoClient
+                        && !IsBroadcasting
+                        && IsInside(player.transform.position)
+                    )
                 );
         }
 
@@ -464,7 +553,7 @@ namespace FactoryEscape.Telephone
                 return;
             }
 
-            if (_holder.Value != NoClient || !CanUse(sender))
+            if (_holder.Value != NoClient || IsBroadcasting || !CanUse(sender))
             {
                 return;
             }
@@ -505,6 +594,7 @@ namespace FactoryEscape.Telephone
             // 상대 부스를 누가 쓰고 있거나 벨이 울리는 중이면 연결하지 않고 통화 중 신호만 낸다.
             if (
                 target._state.Value != BoothState.Idle
+                || target.IsBroadcasting
                 || Missions.TelephoneBatteryMission.ForBooth(target) != null
             )
             {
@@ -535,17 +625,7 @@ namespace FactoryEscape.Telephone
                 UpdateServer();
             }
 
-            if (_broadcastAudio != null)
-            {
-                if (!CanHearBroadcast() || _broadcastAudio.Deadline != _broadcastDeadline.Value)
-                {
-                    StopBroadcastAudio();
-                }
-                else
-                {
-                    _broadcastAudio.UpdateVolume();
-                }
-            }
+            UpdateBroadcastAudio();
             UpdatePresentation();
         }
 
@@ -553,7 +633,23 @@ namespace FactoryEscape.Telephone
         {
             if (_holder.Value != NoClient && (NeedsBattery || !CanUse(_holder.Value)))
             {
-                HangUp();
+                bool diedWhileBroadcasting =
+                    IsBroadcasting
+                    && !NeedsBattery
+                    && NetworkManager.ConnectedClients.TryGetValue(Holder, out var client)
+                    && client.PlayerObject != null
+                    && client.PlayerObject.TryGetComponent(out MonsterTarget target)
+                    && !target.IsAlive;
+                if (diedWhileBroadcasting)
+                {
+                    _broadcastDeadline.Value =
+                        NetworkManager.ServerTime.Time + BroadcastDeathSeconds;
+                }
+                HangUp(diedWhileBroadcasting);
+                if (diedWhileBroadcasting)
+                {
+                    BroadcastRoutingChanged?.Invoke();
+                }
             }
             else if (!IsBroadcasting)
             {
@@ -600,9 +696,12 @@ namespace FactoryEscape.Telephone
         }
 
         // 어느 쪽이든 수화기를 내려놓거나 부스를 벗어나면 통화가 끝난다.
-        private void HangUp()
+        private void HangUp(bool keepBroadcast = false)
         {
-            StopBroadcast();
+            if (!keepBroadcast)
+            {
+                StopBroadcast();
+            }
             var peer = Peer;
             if (_state.Value == BoothState.InCall)
             {

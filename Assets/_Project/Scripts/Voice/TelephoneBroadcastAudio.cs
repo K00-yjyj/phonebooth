@@ -1,6 +1,7 @@
 using System;
 using Adrenak.UniMic;
 using Concentus;
+using FactoryEscape.Audio;
 using FactoryEscape.UI;
 using UnityEngine;
 
@@ -22,12 +23,15 @@ namespace FactoryEscape.Voice
         );
         private readonly float[] _samples = new float[SamplesPerFrame];
         private long _lastTimestamp = long.MinValue;
+        private AudioSource _deathSource;
+        private ulong _deathSpeaker;
 
-        internal double Deadline { get; }
+        internal uint Session { get; }
+        internal bool DeathHandled { get; private set; }
 
-        internal TelephoneBroadcastAudio(Transform parent, double deadline)
+        internal TelephoneBroadcastAudio(Transform parent, uint session)
         {
-            Deadline = deadline;
+            Session = session;
             var output = new GameObject("Telephone floor broadcast");
             output.transform.SetParent(parent, false);
             _stream = output.AddComponent<StreamedAudioSource>();
@@ -37,11 +41,36 @@ namespace FactoryEscape.Voice
             _source.spatialBlend = 0f;
             UpdateVolume();
 
+            AddEcho(output);
+        }
+
+        private static void AddEcho(GameObject output)
+        {
             var echo = output.AddComponent<AudioEchoFilter>();
             echo.delay = 125f;
             echo.decayRatio = 0.33f;
             echo.dryMix = 0.85f;
             echo.wetMix = 0.35f;
+        }
+
+        internal void PlayDeath(PlayerSfx sfx, float elapsed, ulong speaker)
+        {
+            DeathHandled = true;
+            var output = new GameObject("Telephone broadcast death sound");
+            output.transform.SetParent(_source.transform, false);
+            var audio = output.AddComponent<AudioSource>();
+            audio.playOnAwake = false;
+            audio.spatialBlend = 0f;
+            if (!sfx.PrepareDeathSound(audio, elapsed))
+            {
+                UnityEngine.Object.Destroy(output);
+                return;
+            }
+            AddEcho(output);
+            _deathSource = audio;
+            _deathSpeaker = speaker;
+            UpdateVolume();
+            audio.Play();
         }
 
         internal void Feed(ulong speaker, byte[] packet, long timestamp)
@@ -74,6 +103,17 @@ namespace FactoryEscape.Voice
         internal void UpdateVolume()
         {
             _source.volume = GameSettings.Current.VoiceVolume;
+            if (_deathSource == null)
+            {
+                return;
+            }
+            float gain = PlayerSfx.DeathSoundGain(_deathSource.time);
+            if (gain <= 0f)
+            {
+                _deathSource.Stop();
+            }
+            _deathSource.volume =
+                gain * _source.volume * PlayerVoiceVolumes.Get(_deathSpeaker) * 2f;
         }
 
         public void Dispose()
