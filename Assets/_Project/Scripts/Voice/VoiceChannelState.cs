@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using FactoryEscape.Monster;
+using FactoryEscape.Player;
 using Unity.Netcode;
 
 namespace FactoryEscape.Voice
@@ -35,6 +37,10 @@ namespace FactoryEscape.Voice
     {
         private NetworkList<ulong> _deadClients;
         private NetworkList<VoiceCall> _calls;
+        private const ulong NoSpectatorTarget = ulong.MaxValue;
+        private readonly Dictionary<ulong, ulong> _spectatorTargets =
+            new Dictionary<ulong, ulong>();
+        private ulong _reportedTarget = NoSpectatorTarget;
 
         public static VoiceChannelState Instance { get; private set; }
 
@@ -47,14 +53,90 @@ namespace FactoryEscape.Voice
         public override void OnNetworkSpawn()
         {
             Instance = this;
+            if (IsServer)
+            {
+                NetworkManager.OnClientDisconnectCallback += RemoveSpectatorTarget;
+            }
         }
 
         public override void OnNetworkDespawn()
         {
+            if (IsServer)
+            {
+                NetworkManager.OnClientDisconnectCallback -= RemoveSpectatorTarget;
+            }
+            _spectatorTargets.Clear();
+            _reportedTarget = NoSpectatorTarget;
             if (Instance == this)
             {
                 Instance = null;
             }
+        }
+
+        internal NetworkObject BroadcastListener(NetworkObject viewer)
+        {
+            if (viewer == null || !viewer.TryGetComponent(out MonsterTarget health))
+            {
+                return null;
+            }
+            if (health.IsAlive)
+            {
+                return viewer;
+            }
+            if (
+                viewer.IsOwner && viewer.TryGetComponent(out FirstPersonPlayerController controller)
+            )
+            {
+                return controller.SpectatedPlayer?.NetworkObject;
+            }
+            return IsServer && _spectatorTargets.TryGetValue(viewer.OwnerClientId, out ulong id)
+                ? FindLivingPlayer(id)
+                : null;
+        }
+
+        private NetworkObject FindLivingPlayer(ulong id)
+        {
+            return
+                NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(id, out var player)
+                && player.IsPlayerObject
+                && player.TryGetComponent(out MonsterTarget target)
+                && target.IsAlive
+                ? player
+                : null;
+        }
+
+        private void ReportLocalSpectatorTarget()
+        {
+            var local = NetworkManager.LocalClient?.PlayerObject;
+            ulong next = NoSpectatorTarget;
+            if (local != null && local.TryGetComponent(out FirstPersonPlayerController controller))
+            {
+                next = controller.SpectatedPlayer?.NetworkObjectId ?? NoSpectatorTarget;
+            }
+            if (next != _reportedTarget)
+            {
+                _reportedTarget = next;
+                SetSpectatorTargetRpc(next);
+            }
+        }
+
+        [Rpc(SendTo.Server)]
+        private void SetSpectatorTargetRpc(ulong targetId, RpcParams rpcParams = default)
+        {
+            ulong viewer = rpcParams.Receive.SenderClientId;
+            if (IsDead(viewer) && FindLivingPlayer(targetId) != null)
+            {
+                _spectatorTargets[viewer] = targetId;
+            }
+            else
+            {
+                RemoveSpectatorTarget(viewer);
+            }
+        }
+
+        private void RemoveSpectatorTarget(ulong clientId)
+        {
+            _spectatorTargets.Remove(clientId);
         }
 
         public bool IsDead(ulong clientId)
@@ -123,6 +205,14 @@ namespace FactoryEscape.Voice
 
         private void Update()
         {
+            if (!IsSpawned)
+            {
+                return;
+            }
+            if (IsClient)
+            {
+                ReportLocalSpectatorTarget();
+            }
             if (!IsServer)
             {
                 return;
@@ -144,6 +234,7 @@ namespace FactoryEscape.Voice
                 else if (target != null && !dead && _deadClients.Contains(client.ClientId))
                 {
                     _deadClients.Remove(client.ClientId);
+                    RemoveSpectatorTarget(client.ClientId);
                 }
             }
         }

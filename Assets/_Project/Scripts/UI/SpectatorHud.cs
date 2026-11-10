@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using FactoryEscape.Networking;
 using FactoryEscape.Player;
+using FactoryEscape.Telephone;
 using FactoryEscape.Voice;
 using TMPro;
 using Unity.Netcode;
@@ -106,7 +107,10 @@ namespace FactoryEscape.UI
             }
             else if (target != null)
             {
-                entry = "spectatorPlayerTitle";
+                entry =
+                    TelephoneBooth.BroadcastBy(target.OwnerClientId) != null
+                        ? "spectatorBroadcastTitle"
+                        : "spectatorPlayerTitle";
                 _targetName.Value = PlayerNames.InGame(target.OwnerClientId);
             }
 
