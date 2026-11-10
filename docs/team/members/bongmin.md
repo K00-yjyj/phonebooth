@@ -119,6 +119,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-511 실제 판 로그 68판에서 이동 구간 2016개를 뽑아 "상황 → 목적지" 결정트리를 학습(`notes/bot_segments.py`·`bot_goal_train.py`), 학습 봇이 `PlayerBotGoals.json`으로 목표·달리기를 고르게(`PlayerBotGoalModel`, 설정으로 끄면 규칙), 봇 vs 사람 수치 비교표 노트
 - S15P31E107-527 Relay 지역을 QoS 최저 지연(도쿄 약 40ms)으로 고르고 측정 실패 시 미국 중부 대신 도쿄로 대체(`RelayRegionSelector`), 통계 HUD 핑을 0.5초 양방향 빈 메시지로 계속 재고 최근 2초 최솟값으로 표시(`NetworkLatency`; `Networking`은 성웅 님, `RuntimeDiagnostics`는 유정 님 영역, MR 전 공유)
 - S15P31E107-492 매치 로그 입력 샘플: 플레이어가 이동 키·달리기·웅크리기·상호작용·PDA·조준 대상을 서버로 보내 `pos`의 `ix`·`iz`·`keys`·`look`으로 기록(`PlayerInputReporter`)
+- S15P31E107-531 괴물 추격 경로 요청을 목표 0.5m 이동 또는 0.2초마다로 제한(매 프레임 → 초당 약 1.4회), `Monster.prefab` 장애물 회피 품질 High→Low
 - S15P31E107-497 방 만들기 창(방 이름·비밀번호)과 비밀번호 방 참가, 에디터에서도 로그인 선택 창 표시
 
 ## 작업 메모
