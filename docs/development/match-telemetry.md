@@ -85,6 +85,21 @@
 
 닉네임·클라이언트 ID·IP·음성은 남기지 않는다. 음성 내용은 남지 않고, 말한 사실과 크기만 `noise`의 `Voice`, `pos.talk`·`pos.voice`로 남는다. **공개 배포 전에 첫 실행 안내와 끄기 설정을 붙여야 한다**(후속 Task).
 
+## 접속 실패·예외 보고 (S15P31E107-548)
+
+매치 로그와 별개로, 게임이 켜져 있는 동안 `ErrorReporter`가 **접속 실패·연결 끊김·런타임 예외**를 한 건씩 `POST https://k15e107.p.ssafy.io/api/telemetry/errors`(JSON, 주소는 `MatchTelemetry.asset`의 `_errorUrl`)로 보낸다. 플레이어 PC의 `Player.log`를 받지 않아도 어느 버전·씬에서 무슨 오류가 나는지 보려는 용도다. `_enabled`·`_uploadFromEditor`를 매치 로그와 같이 따른다.
+
+- `kind`: `exception`·`error`·`assert`(`Application.logMessageReceivedThreaded`), `connect`(`NetworkSession` 방 만들기·참가 예외, 메시지 앞에 `host:`/`join:`), `disconnect`(`OnClientDisconnectCallback`의 `DisconnectReason`, 방장이 나간 정상 종료도 섞인다).
+- 함께 보내는 값: `message`(2000자), `stack`(8000자), `version`, `os`, `scene`, `role`(`host`·`client`·`server`·`offline`), `runId`(매치 로그와 같은 게임 ID), `launchId`(실행마다 새 GUID, 같은 실행의 보고만 묶인다), `uptime`(켠 뒤 초).
+- 같은 종류+메시지 첫 줄+스택 첫 줄은 실행마다 한 번만 보내고, 실행당 30건이 넘으면 보내지 않는다. 접속 예외는 메뉴가 `LogException`으로 다시 찍으므로 그 로그 한 번은 건너뛴다. `[ErrorReport]`로 시작하는 자기 전송 실패 로그는 받지 않는다.
+- 개인정보: 닉네임·플레이어 ID·IP는 넣지 않고 메시지·스택의 `C:\Users\<이름>`은 `<user>`로 바꾼다. 서버도 IP를 적지 않는다.
+- 서버는 64 KB까지만 읽고 필드 길이를 검사한 뒤 받은 시각(`receivedAt`)을 붙여 `telemetry/errors/<UTC 날짜>.jsonl`에 한 줄씩 덧붙인다(`ErrorReportStore`). 하루 파일이 50 MB를 넘으면 429, 웹 Nginx가 IP당 분당 30건(버스트 20)으로 제한한다. 아래 내려받기 묶음에 같이 들어온다.
+
+```sh
+# 오늘 보고 종류별 개수(EC2)
+python3 -c 'import sys,json,collections; print(collections.Counter(json.loads(l)["report"]["kind"] for l in sys.stdin))' < /home/ubuntu/game-server/telemetry/errors/$(date -u +%F).jsonl
+```
+
 ## 서버에서 내려받기
 
 ```sh

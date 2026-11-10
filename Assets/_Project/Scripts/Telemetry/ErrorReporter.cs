@@ -1,0 +1,263 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using FactoryEscape.Networking;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.Networking;
+using UnityEngine.SceneManagement;
+
+namespace FactoryEscape.Telemetry
+{
+    // 접속 실패·연결 끊김·런타임 예외를 백엔드에 한 건씩 보고한다. 플레이어 PC의 Player.log를 받지 않아도
+    // 어떤 오류가 어느 버전·씬에서 나는지 보려는 용도다. 같은 오류는 실행마다 한 번만 보내고, 실행당 상한을 둔다.
+    // 닉네임·플레이어 ID·IP는 넣지 않고 스택의 사용자 폴더 이름은 지운다. 에디터 판은 매치 로그처럼 기본으로 보내지 않는다.
+    public static class ErrorReporter
+    {
+        private const int MaxReportsPerLaunch = 30;
+        private const int MaxMessageLength = 2000;
+        private const int MaxStackLength = 8000;
+        private const int TimeoutSeconds = 15;
+        private const string LogPrefix = "[ErrorReport]";
+
+        private static readonly Regex _userFolder = new Regex(
+            @"[A-Za-z]:[\\/]Users[\\/][^\\/\s]+",
+            RegexOptions.Compiled
+        );
+
+        private static readonly object _gate = new object();
+        private static readonly HashSet<string> _seen = new HashSet<string>();
+        private static MatchTelemetrySettings _settings;
+        private static SynchronizationContext _mainThread;
+        private static string _launchId;
+        private static string _lastConnectMessage;
+        private static int _sent;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void Start()
+        {
+            Application.logMessageReceivedThreaded -= OnLog;
+            _settings = MatchTelemetrySettings.Load();
+            if (
+                _settings == null
+                || !_settings.Enabled
+                || string.IsNullOrEmpty(_settings.ErrorUrl)
+                || (Application.isEditor && !_settings.UploadFromEditor)
+            )
+            {
+                _settings = null;
+                return;
+            }
+
+            lock (_gate)
+            {
+                _seen.Clear();
+                _sent = 0;
+            }
+
+            _mainThread = SynchronizationContext.Current;
+            _launchId = Guid.NewGuid().ToString("N");
+            Application.logMessageReceivedThreaded += OnLog;
+        }
+
+        // 방 만들기·참가가 예외로 끝났을 때 NetworkSession이 부른다. 메뉴가 같은 예외를 LogException으로 다시 찍으므로
+        // 그 로그는 한 번 건너뛴다.
+        public static void ReportConnection(string stage, Exception exception)
+        {
+            if (_settings == null)
+            {
+                return;
+            }
+
+            string message = $"{stage}: {exception.GetType().Name}: {exception.Message}";
+            lock (_gate)
+            {
+                _lastConnectMessage = exception.Message;
+            }
+
+            Report("connect", message, exception.StackTrace ?? string.Empty);
+        }
+
+        // 연결이 끊겨 시작화면으로 돌아갈 때 NetworkSession이 부른다. 방장이 나간 정상 종료도 섞이므로 사유로 가른다.
+        public static void ReportDisconnect(string reason)
+        {
+            if (_settings == null)
+            {
+                return;
+            }
+
+            Report(
+                "disconnect",
+                string.IsNullOrEmpty(reason) ? "(사유 없음)" : reason,
+                string.Empty
+            );
+        }
+
+        private static void OnLog(string condition, string stackTrace, LogType type)
+        {
+            if (type != LogType.Exception && type != LogType.Error && type != LogType.Assert)
+            {
+                return;
+            }
+
+            // 자기 전송 실패 로그에 다시 반응하면 끝없이 보낸다.
+            if (condition.StartsWith(LogPrefix, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            lock (_gate)
+            {
+                if (
+                    _lastConnectMessage != null
+                    && type == LogType.Exception
+                    && condition.Contains(_lastConnectMessage)
+                )
+                {
+                    _lastConnectMessage = null;
+                    return;
+                }
+            }
+
+            string kind = type switch
+            {
+                LogType.Exception => "exception",
+                LogType.Assert => "assert",
+                _ => "error",
+            };
+            // 로그 콜백은 어느 스레드에서든 오고 Unity API를 부를 수 없어 메인 스레드로 넘긴다.
+            _mainThread.Post(_ => Report(kind, condition, stackTrace), null);
+        }
+
+        private static void Report(string kind, string message, string stack)
+        {
+            string key = kind + "|" + FirstLine(message) + "|" + FirstLine(stack);
+            lock (_gate)
+            {
+                if (_sent >= MaxReportsPerLaunch || !_seen.Add(key))
+                {
+                    return;
+                }
+
+                _sent++;
+            }
+
+            var json = new StringBuilder("{");
+            AppendText(json, "kind", kind);
+            json.Append(',');
+            AppendText(json, "message", Clean(message, MaxMessageLength));
+            json.Append(',');
+            AppendText(json, "stack", Clean(stack, MaxStackLength));
+            json.Append(',');
+            AppendText(json, "version", Application.version);
+            json.Append(',');
+            AppendText(json, "os", SystemInfo.operatingSystem);
+            json.Append(',');
+            AppendText(json, "scene", SceneManager.GetActiveScene().name);
+            json.Append(',');
+            AppendText(json, "role", Role());
+            json.Append(',');
+            AppendText(json, "runId", RoundContinuation.RunId);
+            json.Append(',');
+            AppendText(json, "launchId", _launchId);
+            json.Append(",\"uptime\":").Append(Mathf.RoundToInt(Time.realtimeSinceStartup));
+            json.Append('}');
+            Post(json.ToString());
+        }
+
+        private static string Role()
+        {
+            NetworkManager network = NetworkManager.Singleton;
+            if (network == null || !network.IsListening)
+            {
+                return "offline";
+            }
+
+            if (network.IsHost)
+            {
+                return "host";
+            }
+
+            return network.IsServer ? "server" : "client";
+        }
+
+        private static void Post(string json)
+        {
+            var request = new UnityWebRequest(_settings.ErrorUrl, UnityWebRequest.kHttpVerbPOST)
+            {
+                uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json)),
+                downloadHandler = new DownloadHandlerBuffer(),
+                timeout = TimeoutSeconds,
+            };
+            request.SetRequestHeader("Content-Type", "application/json");
+            request.SendWebRequest().completed += _ =>
+            {
+                if (request.result != UnityWebRequest.Result.Success)
+                {
+                    Debug.LogWarning(
+                        $"{LogPrefix} 오류 보고 전송 실패: {request.responseCode} {request.error}"
+                    );
+                }
+
+                request.Dispose();
+            };
+        }
+
+        private static string Clean(string text, int maxLength)
+        {
+            string cleaned = _userFolder.Replace(text ?? string.Empty, "<user>");
+            return cleaned.Length > maxLength ? cleaned.Substring(0, maxLength) : cleaned;
+        }
+
+        private static string FirstLine(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+            {
+                return string.Empty;
+            }
+
+            int newline = text.IndexOf('\n');
+            return newline < 0 ? text : text.Substring(0, newline);
+        }
+
+        private static void AppendText(StringBuilder json, string name, string value)
+        {
+            json.Append('"').Append(name).Append("\":\"");
+            foreach (char character in value ?? string.Empty)
+            {
+                switch (character)
+                {
+                    case '"':
+                        json.Append("\\\"");
+                        break;
+                    case '\\':
+                        json.Append("\\\\");
+                        break;
+                    case '\n':
+                        json.Append("\\n");
+                        break;
+                    case '\r':
+                        json.Append("\\r");
+                        break;
+                    case '\t':
+                        json.Append("\\t");
+                        break;
+                    default:
+                        if (character < ' ')
+                        {
+                            json.Append("\\u").Append(((int)character).ToString("x4"));
+                        }
+                        else
+                        {
+                            json.Append(character);
+                        }
+                        break;
+                }
+            }
+
+            json.Append('"');
+        }
+    }
+}

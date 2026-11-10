@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using FactoryEscape.Telemetry;
 using FactoryEscape.Voice;
 using Unity.Netcode;
 using Unity.Services.Authentication;
@@ -67,11 +68,21 @@ namespace FactoryEscape.Networking
                 VisibilityPropertyOptions.Public,
                 PropertyIndex.String1
             );
-            var session = await RelayProtocolFallback.Host(
-                options,
-                async sessionOptions =>
-                    await MultiplayerService.Instance.CreateSessionAsync(sessionOptions)
-            );
+            ISession session;
+            try
+            {
+                session = await RelayProtocolFallback.Host(
+                    options,
+                    async sessionOptions =>
+                        await MultiplayerService.Instance.CreateSessionAsync(sessionOptions)
+                );
+            }
+            catch (Exception exception)
+            {
+                ErrorReporter.ReportConnection("host", exception);
+                throw;
+            }
+
             _session = session;
             JoinCode = session.Code;
 
@@ -129,7 +140,17 @@ namespace FactoryEscape.Networking
         )
         {
             await SignInAsync();
-            var session = await RelayProtocolFallback.Join(options, join);
+            ISession session;
+            try
+            {
+                session = await RelayProtocolFallback.Join(options, join);
+            }
+            catch (Exception exception)
+            {
+                ErrorReporter.ReportConnection("join", exception);
+                throw;
+            }
+
             _session = session;
             JoinCode = session.Code;
             // 잘못된 코드로 실패한 시도마다 구독이 쌓이지 않도록 참가 성공 후에 구독한다.
@@ -255,6 +276,7 @@ namespace FactoryEscape.Networking
             }
 
             Debug.LogWarning($"[NetworkSession] 연결이 끊겼습니다: {manager.DisconnectReason}");
+            ErrorReporter.ReportDisconnect(manager.DisconnectReason);
             try
             {
                 await LeaveGame();

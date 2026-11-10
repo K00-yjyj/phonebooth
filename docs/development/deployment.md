@@ -25,6 +25,7 @@
   .env                    ADMIN_PASSWORD=<관리자 비밀번호>(저장소에 없음). 백엔드 첫 시작 때 admin@phonebooth.com 관리자를 만든다
   backups/                DB 백업
   host-nginx/             CI가 deploy/host-nginx/ 를 복사. 호스트 Nginx 스니펫 원본
+  telemetry/              게임 호스트가 올린 매치 로그(<UTC 날짜>/*.jsonl.gz)와 게임 오류 보고(errors/<UTC 날짜>.jsonl). compose가 backend 컨테이너에 연결한다
   downloads/              게임 설치본(Velopack Setup.exe·패키지·releases.win.json). root 소유. https://k15e107.p.ssafy.io/downloads/<파일명> 으로 내려받는다
   frontend-dist/          예전 자리. 사이트는 이미지에 포함되므로 쓰지 않는다
 ```
