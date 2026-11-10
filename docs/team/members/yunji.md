@@ -66,6 +66,7 @@ Jira 상태와 코드 구현·Unity 검증 상태는 서로 다른 정보다. Ji
 | S15P31E107-368 | 관전 대상 플레이어 이동 애니메이션 동기화 오류 수정 | 진행 중 | 피격 모션이 끝나면 모든 피어에서 이동 상태로 복귀. 컴파일·UnityLint·MPPM Host/Client 양방향 관전 측정 확인. 피격 후 Run 복귀와 육안 확인은 미검증. |
 | S15P31E107-406 | 게임 중 생존자 보고 안내방송 음성 재생 오류 수정 | 진행 중 | 생존 인원 안내(`AliveCount`) 1~4명 임시 TTS 음성 8개를 만들어 성우 에셋에 연결. 기존 음성 재생성 비교·GUID 연결·텍스트 일치 확인. Unity Play·Host/Client 미검증. |
 | S15P31E107-429 | 시체 운반 시 Ragdoll 신체 늘어남 수정 | 진행 중 | 운반 중 몸통 회전 고정·관절 projection, 운반 중 걷기·달리기 모션과 팔 운반 레이어, 줍기 거리 1.375m. 컴파일·MPPM Host/Client 운반 상태·거리 판정 측정 확인. 늘어남·팔 자세 육안 확인은 사용자 확인. |
+| S15P31E107-542 | 괴물 종류 및 모션 추가 | 진행 중 | 신규 괴물 6종 테스트 씬(`Sandbox/MonsterSixVariantsTest`)에 리깅 보정·전용 공격/추격 Clip 12개·괴물별 Controller 6개 추가. 컴파일·UnityLint·Play 모드 UI 경로·프레임별 자세 측정 확인. 실제 게임 적용 전(테스트 씬 전용). |
 
 ## 4. 구현된 기능 및 검증 상태
 
@@ -284,3 +285,10 @@ Jira 번호 미정 항목은 Task가 생성되고 담당 범위가 확인되기 
 - 수행한 테스트와 결과: `Roll()` 10만 회 Run 39.86%·Creepy 19.91%·Fast 20.17%·Hand 20.06%. 실제 흐름(Relay Host) Gameplay에서 1·2단계는 변형만 남긴 비율에서도 Run, 3단계 강제 선택으로 3번·4번·HandCrawl 각각 발동, 기본 비율 실제 추격 8회 Run 4·Hand 3·Creepy 1. 모든 모션 추격 속도 5.50m/s, 4번 1.5초 전 팔다리 2.47배→이후 3.29배, 뼈 길이 변화 0.0001 이하, 3·4번 최저 손발 높이 0.030m, HandCrawl 딛은 손 미끄러짐 2.2%. 공격 시 크롤 종료 후 공격, 시야 상실 시 Search 복귀. 컴파일·UnityLint 오류 0개
 - 미검증 사항 및 알려진 문제: Host/Client 동기화. 3·4번 바닥 근처 손발의 미끄러짐 지표 0.62~0.70(Run 0.27)으로, 클립 자체와 원본의 몰아 기기·돌진 배율 때문에 남는다(재생 배율을 바꿔도 0.67~0.79로 비슷)
 - 다음 작업: Host/Client 검증 후 MonsterCreepyCrawl 테스트 씬은 별도 정리 작업에서 삭제(비교 검증용으로 유지)
+
+### 2026-11-10, S15P31E107-542
+- 구현한 기능: 신규 괴물 6종(LongNeck·BigEyes·TwistedHead·SpiderCrab·FacilityStalker·OfficeGirl) 테스트 씬에서 리깅과 모션 정상화. 원본에 Armature가 없던 BigEyes·TwistedHead는 Blender 복사본에서 22 Bone Humanoid로 새로 리깅. 4종(LongNeck·OfficeGirl·SpiderCrab·TwistedHead)은 임포트 때 테스트 복사본의 Skin Weight를 보정(정점당 최대 4 Bone, 40회 확산, OfficeGirl 신발 좌우 교차 가중치·두 신발을 잇는 면 제거). Avatar 매핑 보정(LongNeck·FacilityStalker Head를 실제 머리 Bone으로, OfficeGirl 머리카락의 눈·턱 매핑 제거), LongNeck Avatar 기준 자세를 바인드 T-Pose로 복원(어깨 41°→21°), OfficeGirl 어깨 범위 70%. 괴물별 SpecialAttack·SpecialChase Clip과 `OfficeGirl_UncannyCapture`(직립·상체만 숙임·낮게 뻗은 손가락으로 포획·촉수 10° 이내)를 Idle/Walk/Crawl 원본 위에 상체 오프셋만 더해 생성. 척추를 숙일 때 골반·다리가 원본 자세를 유지하도록 몸통 회전·위치를 모델별로 실측 보정. 테스트 UI에 SpecialAttack·SpecialChase·미지원 사유·Clip 진행 표시, 전진 이동(Root Motion)·0.5m 격자 바닥 추가
+- 변경한 파일: `Assets/_Project/Sandbox/MonsterSixVariantsTest/`(씬·`MonsterSixVariantsTestController.cs`·`Editor/` 빌더·임포터·`MonsterSixVariantsWeightSmoother.cs`·`MonsterSixVariantsMotionAuthoring.cs`·`Models/`·`Animations/` 12개·`Controllers/` 6개), `docs/development/team-agreements.md`, 이 파일
+- 수행한 테스트와 결과: Unity 컴파일 오류 0·콘솔 경고 0, UnityLint 296개 오류 0. Play 모드에서 6종 선택·지원 동작 전부 재생(상태 진입·진행·Bone 회전 확인), 정면·측면·후면 카메라와 텍스처·단일 표시 캡처 확인. 41개 동작 프레임별 측정: OfficeGirl UncannyCapture 골반 회전 2° 이하·무릎 앞 방향·발 높이 0.094~0.107m·양발 간격 32cm 이상·찢어진 면 4개·촉수 10.0°. SpiderCrab 8개 다리 모두 회전(Walk 16°·Scuttle 36°)·다리별 들림 시점 상이, PincerStrike 앞다리 48°
+- 미검증 사항 및 알려진 문제: 사람이 Game 창으로 본 최종 체감 확인, 실제 게임(Monster.prefab)·Host/Client 적용은 범위 밖. TwistedHead 손에 든 끈이 허벅지 쪽과 이어져 늘어남, LongNeck 기존 Zombie Attack 찢어진 면 95개, FacilityStalker 기존 Fast Run 발 3.8cm 침투, SpiderCrab 원본 Clip 자체의 바닥 침투 약 4~6cm·전진 이동값 없음. HandCrawl은 서버 절차형이라 테스트 씬 미지원, CreepyCrawl은 OfficeGirl·FacilityStalker BLOCKED
+- 다음 작업: 사용자 Play 확인 결과 반영, 실제 게임 적용 여부 결정 후 정식 경로 이전
