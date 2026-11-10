@@ -35,6 +35,10 @@ namespace FactoryEscape.Monster
         private const float BoothStandTolerance = 0.4f;
         private const float BoothMemoryDistance = 3f;
 
+        // 추격 중 목표는 매 프레임 바뀌지만 경로 계산은 비싸다. 목표가 이만큼 움직였거나 이 시간이 지났을 때만 다시 요청한다.
+        private const float ChaseRepathDistance = 0.5f;
+        private const float ChaseRepathInterval = 0.2f;
+
         // 이보다 느리면 서 있던 것으로 보고 도주 방향을 쓰지 않는다. 앞선 지점은 이 거리 안에서만 걸을 수 있는 곳을 찾는다.
         private const float MinLeadSpeed = 0.5f;
         private const float LeadSampleDistance = 2f;
@@ -75,6 +79,8 @@ namespace FactoryEscape.Monster
 
         private MonsterTarget _chased;
         private float _lastSeenTime;
+        private Vector3 _chaseDestination;
+        private float _nextChaseRepathTime;
 
         // 놓쳤을 때 어느 쪽으로 도망갔는지 짐작하는 데 쓴다. 직전 목격과의 위치 차이로 잰다.
         private Vector3 _lastSeenVelocity;
@@ -760,7 +766,16 @@ namespace FactoryEscape.Monster
             }
 
             // 보이는 동안은 플레이어 위치, 놓친 뒤에는 마지막으로 보거나 들은 지점으로 간다.
-            _agent.SetDestination(_focus);
+            if (
+                Time.time >= _nextChaseRepathTime
+                || (_focus - _chaseDestination).sqrMagnitude
+                    > ChaseRepathDistance * ChaseRepathDistance
+            )
+            {
+                _chaseDestination = _focus;
+                _nextChaseRepathTime = Time.time + ChaseRepathInterval;
+                _agent.SetDestination(_focus);
+            }
         }
 
         // 쫓던 플레이어가 문을 닫은 부스 안에 있으면 문 앞에 서서 응시하며 기다렸다가 문을 연다.

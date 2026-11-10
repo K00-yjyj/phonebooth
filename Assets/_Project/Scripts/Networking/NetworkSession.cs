@@ -52,6 +52,8 @@ namespace FactoryEscape.Networking
         public static async Task StartHost(string roomName, string password)
         {
             await SignInAsync();
+            // 지역을 직접 넘기면 SDK는 QoS 선택을 건너뛴다. 측정 실패 시 미국 중부로 떨어지지 않게 여기서 고른다.
+            string region = await RelayRegionSelector.ChooseAsync();
             // 공개 방으로 만들어 채널 목록에 나오게 한다. 참가 코드는 그대로 발급된다.
             var options = new SessionOptions
             {
@@ -59,7 +61,7 @@ namespace FactoryEscape.Networking
                 Name = roomName.Trim(),
                 IsPrivate = false,
                 Password = string.IsNullOrEmpty(password) ? null : password,
-            }.WithRelayNetwork();
+            }.WithRelayNetwork(region);
             options.SessionProperties[ChannelPropertyKey] = new SessionProperty(
                 Channel,
                 VisibilityPropertyOptions.Public,
