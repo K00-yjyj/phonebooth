@@ -36,6 +36,7 @@ namespace FactoryEscape.Networking
 
         private static ISession _session;
         private static Task _signIn;
+        private static float _connectedAt;
 
         public static bool IsValidRoomName(string roomName)
         {
@@ -52,25 +53,28 @@ namespace FactoryEscape.Networking
         // 방 이름·비밀번호는 호출 전에 위 검사를 통과해야 한다. 비밀번호가 비어 있으면 누구나 들어올 수 있다.
         public static async Task StartHost(string roomName, string password)
         {
-            await SignInAsync();
-            // 지역을 직접 넘기면 SDK는 QoS 선택을 건너뛴다. 측정 실패 시 미국 중부로 떨어지지 않게 여기서 고른다.
-            string region = await RelayRegionSelector.ChooseAsync();
-            // 공개 방으로 만들어 채널 목록에 나오게 한다. 참가 코드는 그대로 발급된다.
-            var options = new SessionOptions
-            {
-                MaxPlayers = MaxPlayers,
-                Name = roomName.Trim(),
-                IsPrivate = false,
-                Password = string.IsNullOrEmpty(password) ? null : password,
-            }.WithRelayNetwork(region);
-            options.SessionProperties[ChannelPropertyKey] = new SessionProperty(
-                Channel,
-                VisibilityPropertyOptions.Public,
-                PropertyIndex.String1
-            );
+            float started = Time.realtimeSinceStartup;
+            string region;
             ISession session;
+            // 로그인·지역 선택·세션 생성 어디서 실패하든 접속 실패로 보고하고 예외는 그대로 메뉴에 넘긴다.
             try
             {
+                await SignInAsync();
+                // 지역을 직접 넘기면 SDK는 QoS 선택을 건너뛴다. 측정 실패 시 미국 중부로 떨어지지 않게 여기서 고른다.
+                region = await RelayRegionSelector.ChooseAsync();
+                // 공개 방으로 만들어 채널 목록에 나오게 한다. 참가 코드는 그대로 발급된다.
+                var options = new SessionOptions
+                {
+                    MaxPlayers = MaxPlayers,
+                    Name = roomName.Trim(),
+                    IsPrivate = false,
+                    Password = string.IsNullOrEmpty(password) ? null : password,
+                }.WithRelayNetwork(region);
+                options.SessionProperties[ChannelPropertyKey] = new SessionProperty(
+                    Channel,
+                    VisibilityPropertyOptions.Public,
+                    PropertyIndex.String1
+                );
                 session = await RelayProtocolFallback.Host(
                     options,
                     async sessionOptions =>
@@ -79,12 +83,17 @@ namespace FactoryEscape.Networking
             }
             catch (Exception exception)
             {
-                ErrorReporter.ReportConnection("host", exception);
+                ErrorReporter.ReportConnection(
+                    "host",
+                    exception,
+                    Time.realtimeSinceStartup - started
+                );
                 throw;
             }
 
             _session = session;
             JoinCode = session.Code;
+            Connected("host", region, started);
 
             PlayerSpawner.ClearRememberedMembers();
             // Relay 연결이 끊기면 방장도 멈춘 화면에 남지 않고 시작화면으로 돌아간다.
@@ -139,22 +148,58 @@ namespace FactoryEscape.Networking
             Func<JoinSessionOptions, Task<ISession>> join
         )
         {
-            await SignInAsync();
+            float started = Time.realtimeSinceStartup;
             ISession session;
             try
             {
+                await SignInAsync();
                 session = await RelayProtocolFallback.Join(options, join);
             }
             catch (Exception exception)
             {
-                ErrorReporter.ReportConnection("join", exception);
+                ErrorReporter.ReportConnection(
+                    "join",
+                    exception,
+                    Time.realtimeSinceStartup - started
+                );
                 throw;
             }
 
             _session = session;
             JoinCode = session.Code;
+            Connected("join", null, started);
             // 잘못된 코드로 실패한 시도마다 구독이 쌓이지 않도록 참가 성공 후에 구독한다.
             NetworkManager.Singleton.OnClientDisconnectCallback += ReturnToMenuOnDisconnect;
+        }
+
+        // 접속 성공을 보고하고, 이후 끊김 보고에 쓸 접속 시각과 Transport 실패 구독을 둔다.
+        private static void Connected(string stage, string region, float started)
+        {
+            _connectedAt = Time.realtimeSinceStartup;
+            ErrorReporter.ReportConnected(
+                stage,
+                RelayProtocolFallback.ProtocolName,
+                region,
+                _connectedAt - started
+            );
+            var manager = NetworkManager.Singleton;
+            manager.OnTransportFailure -= ReportTransportFailure;
+            manager.OnTransportFailure += ReportTransportFailure;
+        }
+
+        private static void ReportTransportFailure()
+        {
+            ErrorReporter.ReportTransportFailure(SecondsSinceConnected(), LastRtt());
+        }
+
+        private static float SecondsSinceConnected()
+        {
+            return Time.realtimeSinceStartup - _connectedAt;
+        }
+
+        private static int LastRtt()
+        {
+            return NetworkLatency.TryGetRtt(out ulong milliseconds) ? (int)milliseconds : -1;
         }
 
         // 게임 중에는 방을 잠가 목록·참가 코드로 새 참가자가 들어오지 못하게 한다. 로비로 돌아오면 다시 연다.
@@ -191,6 +236,7 @@ namespace FactoryEscape.Networking
             var manager = NetworkManager.Singleton;
             // 직접 나갈 때는 아래 끊김 처리가 다시 나가기를 부르지 않게 먼저 해제한다.
             manager.OnClientDisconnectCallback -= ReturnToMenuOnDisconnect;
+            manager.OnTransportFailure -= ReportTransportFailure;
             var session = _session;
             _session = null;
             JoinCode = null;
@@ -276,7 +322,11 @@ namespace FactoryEscape.Networking
             }
 
             Debug.LogWarning($"[NetworkSession] 연결이 끊겼습니다: {manager.DisconnectReason}");
-            ErrorReporter.ReportDisconnect(manager.DisconnectReason);
+            ErrorReporter.ReportDisconnect(
+                manager.DisconnectReason,
+                SecondsSinceConnected(),
+                LastRtt()
+            );
             try
             {
                 await LeaveGame();

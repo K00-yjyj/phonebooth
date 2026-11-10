@@ -124,7 +124,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-497 방 만들기 창(방 이름·비밀번호)과 비밀번호 방 참가, 에디터에서도 로그인 선택 창 표시
 - S15P31E107-530 공용 성능 설정: 최대 허용 타임스텝 0.33→0.1초, `runInBackground` 켬, 품질 6단계 밉맵 스트리밍 켬(텍스처 임포트 플래그는 별도), GPU 스키닝 켬·Ultra `skinWeights` 4(공용 설정이라 팀 공유)
 - S15P31E107-541 괴물 추격 속도를 단계별 강화에 포함(1단계 4.6, +0.3/단계, 4단계 5.5, 7단계부터 6.4 상한)하고 추격 모션 변형을 1단계부터 적용(`Monster.prefab` `_firstVariantStage` 1). 근거: 1.0.10 로그 1~2단계 추격 사망 46% vs 3단계 이상 28%
-- S15P31E107-548 게임 접속 실패·연결 끊김·런타임 예외를 서버로 보고(`ErrorReporter`, `MatchTelemetry.asset` `_errorUrl`, `NetworkSession` 접속 예외·끊김 사유 전달, 백엔드 `POST /telemetry/errors`·`telemetry/errors/<UTC 날짜>.jsonl`, 웹 Nginx IP 제한; Telemetry·백엔드·Nginx는 성웅 님 영역, 사전 공유)
+- S15P31E107-548 게임 접속 실패·성공(DTLS/WSS·지역·걸린 초)·Relay 판정 이상·연결 끊김·Transport 실패(접속 뒤 초·RTT)·런타임 예외를 서버로 보고(`ErrorReporter`, `MatchTelemetry.asset` `_errorUrl`, `NetworkSession`·`RelayProtocolFallback`·`RelayRegionSelector` 연결, 백엔드 `POST /telemetry/errors`·`telemetry/errors/<UTC 날짜>.jsonl`, 웹 Nginx IP 제한; Telemetry·백엔드·Nginx는 성웅 님 영역, 사전 공유)
 
 ## 작업 메모
 

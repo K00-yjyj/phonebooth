@@ -71,8 +71,16 @@ public class ErrorReportStore {
         requireLength("role", report.role(), 0, MAX_SHORT);
         requireLength("runId", report.runId(), 0, MAX_SHORT);
         requireLength("launchId", report.launchId(), 0, MAX_SHORT);
-        if (report.uptime() != null && (report.uptime() < 0 || report.uptime() > 1_000_000)) {
-            throw badRequest("uptime");
+        requireLength("protocol", report.protocol(), 0, 16);
+        requireLength("region", report.region(), 0, MAX_SHORT);
+        requireRange("uptime", report.uptime(), 1_000_000);
+        requireRange("seconds", report.seconds(), 1_000_000);
+        requireRange("rtt", report.rtt(), 600_000);
+    }
+
+    private static void requireRange(String name, Integer value, int max) {
+        if (value != null && (value < 0 || value > max)) {
+            throw badRequest(name);
         }
     }
 

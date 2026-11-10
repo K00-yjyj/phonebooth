@@ -42,7 +42,9 @@ class ErrorReportEndpointTests {
                                 + "\"scene\":\"opening\",\"role\":\"offline\",\"launchId\":\"abc\","
                                 + "\"uptime\":12}")
                 .andExpect(status().isCreated());
-        report("{\"kind\":\"exception\",\"message\":\"NullReferenceException\"}")
+        report(
+                        "{\"kind\":\"connected\",\"message\":\"host\",\"protocol\":\"WSS\","
+                                + "\"region\":\"asia-northeast1\",\"seconds\":4,\"rtt\":39}")
                 .andExpect(status().isCreated());
 
         List<Path> stored;
@@ -55,7 +57,15 @@ class ErrorReportEndpointTests {
         assertTrue(lines.get(0).contains("\"receivedAt\":"));
         assertTrue(lines.get(0).contains("\"kind\":\"connect\""));
         assertTrue(lines.get(0).contains("코드가 틀렸습니다\\n둘째 줄"));
-        assertTrue(lines.get(1).contains("\"kind\":\"exception\""));
+        assertTrue(lines.get(1).contains("\"kind\":\"connected\""));
+        assertTrue(lines.get(1).contains("\"protocol\":\"WSS\""));
+        assertTrue(lines.get(1).contains("\"rtt\":39"));
+    }
+
+    @Test
+    void negativeRttIsRejected() throws Exception {
+        report("{\"kind\":\"disconnect\",\"message\":\"x\",\"rtt\":-1}")
+                .andExpect(status().isBadRequest());
     }
 
     @Test

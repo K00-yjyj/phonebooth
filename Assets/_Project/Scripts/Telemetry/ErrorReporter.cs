@@ -11,12 +11,13 @@ using UnityEngine.SceneManagement;
 
 namespace FactoryEscape.Telemetry
 {
-    // 접속 실패·연결 끊김·런타임 예외를 백엔드에 한 건씩 보고한다. 플레이어 PC의 Player.log를 받지 않아도
-    // 어떤 오류가 어느 버전·씬에서 나는지 보려는 용도다. 같은 오류는 실행마다 한 번만 보내고, 실행당 상한을 둔다.
+    // 접속 결과·연결 끊김·런타임 예외를 백엔드에 한 건씩 보고한다. 플레이어 PC의 Player.log를 받지 않아도
+    // 어떤 오류가 어느 버전·씬·망에서 나는지 보려는 용도다. 로그·접속 실패·Relay 판정은 실행마다 한 번만 보내고,
+    // 접속 성공·끊김은 일어날 때마다 보낸다. 실행당 상한을 둔다.
     // 닉네임·플레이어 ID·IP는 넣지 않고 스택의 사용자 폴더 이름은 지운다. 에디터 판은 매치 로그처럼 기본으로 보내지 않는다.
     public static class ErrorReporter
     {
-        private const int MaxReportsPerLaunch = 30;
+        private const int MaxReportsPerLaunch = 40;
         private const int MaxMessageLength = 2000;
         private const int MaxStackLength = 8000;
         private const int TimeoutSeconds = 15;
@@ -62,36 +63,78 @@ namespace FactoryEscape.Telemetry
             Application.logMessageReceivedThreaded += OnLog;
         }
 
-        // 방 만들기·참가가 예외로 끝났을 때 NetworkSession이 부른다. 메뉴가 같은 예외를 LogException으로 다시 찍으므로
-        // 그 로그는 한 번 건너뛴다.
-        public static void ReportConnection(string stage, Exception exception)
+        // 방 만들기·참가가 예외로 끝났을 때 NetworkSession이 부른다. seconds는 시도부터 실패까지 걸린 시간이라
+        // 즉시 거절과 타임아웃을 가른다. 메뉴가 같은 예외를 LogException으로 다시 찍으므로 그 로그는 한 번 건너뛴다.
+        public static void ReportConnection(string stage, Exception exception, float seconds)
         {
             if (_settings == null)
             {
                 return;
             }
 
-            string message = $"{stage}: {exception.GetType().Name}: {exception.Message}";
             lock (_gate)
             {
                 _lastConnectMessage = exception.Message;
             }
 
-            Report("connect", message, exception.StackTrace ?? string.Empty);
+            Report(
+                "connect",
+                $"{stage}: {exception.GetType().Name}: {exception.Message}",
+                exception.StackTrace ?? string.Empty,
+                dedupe: true,
+                seconds: seconds
+            );
         }
 
-        // 연결이 끊겨 시작화면으로 돌아갈 때 NetworkSession이 부른다. 방장이 나간 정상 종료도 섞이므로 사유로 가른다.
-        public static void ReportDisconnect(string reason)
+        // 방 만들기·참가 성공. 실패율의 분모와 망(DTLS/WSS)·지역별 접속 시간을 보려고 남긴다. region은 방장만 안다.
+        public static void ReportConnected(
+            string stage,
+            string protocol,
+            string region,
+            float seconds
+        )
         {
-            if (_settings == null)
-            {
-                return;
-            }
+            Report(
+                "connected",
+                stage,
+                string.Empty,
+                dedupe: false,
+                protocol: protocol,
+                region: region,
+                seconds: seconds
+            );
+        }
 
+        // Relay 프로토콜 판정·QoS 지역 선택이 정상 경로를 벗어났을 때(UDP 막힘, 확인 불가, 측정 실패).
+        public static void ReportRelay(string message)
+        {
+            Report("relay", message, string.Empty, dedupe: true);
+        }
+
+        // 연결이 끊겨 시작화면으로 돌아갈 때. 방장이 나간 정상 종료도 섞이므로 사유로 가른다.
+        // seconds는 접속 뒤 지난 시간, rtt는 끊기기 직전 핑(ms, 모르면 -1)이다.
+        public static void ReportDisconnect(string reason, float seconds, int rtt)
+        {
             Report(
                 "disconnect",
                 string.IsNullOrEmpty(reason) ? "(사유 없음)" : reason,
-                string.Empty
+                string.Empty,
+                dedupe: false,
+                seconds: seconds,
+                rtt: rtt
+            );
+        }
+
+        // Transport가 죽어 Netcode가 스스로 끝날 때(UDP 61초 실패, WSS 3초 멈춤 등). 끊김 콜백이 안 올 수 있어 따로 받는다.
+        public static void ReportTransportFailure(float seconds, int rtt)
+        {
+            Report(
+                "transport",
+                "transport failure",
+                string.Empty,
+                dedupe: false,
+                seconds: seconds,
+                rtt: rtt
             );
         }
 
@@ -128,15 +171,29 @@ namespace FactoryEscape.Telemetry
                 _ => "error",
             };
             // 로그 콜백은 어느 스레드에서든 오고 Unity API를 부를 수 없어 메인 스레드로 넘긴다.
-            _mainThread.Post(_ => Report(kind, condition, stackTrace), null);
+            _mainThread.Post(_ => Report(kind, condition, stackTrace, dedupe: true), null);
         }
 
-        private static void Report(string kind, string message, string stack)
+        private static void Report(
+            string kind,
+            string message,
+            string stack,
+            bool dedupe,
+            string protocol = null,
+            string region = null,
+            float seconds = -1f,
+            int rtt = -1
+        )
         {
+            if (_settings == null)
+            {
+                return;
+            }
+
             string key = kind + "|" + FirstLine(message) + "|" + FirstLine(stack);
             lock (_gate)
             {
-                if (_sent >= MaxReportsPerLaunch || !_seen.Add(key))
+                if (_sent >= MaxReportsPerLaunch || (dedupe && !_seen.Add(key)))
                 {
                     return;
                 }
@@ -163,6 +220,28 @@ namespace FactoryEscape.Telemetry
             json.Append(',');
             AppendText(json, "launchId", _launchId);
             json.Append(",\"uptime\":").Append(Mathf.RoundToInt(Time.realtimeSinceStartup));
+            if (protocol != null)
+            {
+                json.Append(',');
+                AppendText(json, "protocol", protocol);
+            }
+
+            if (region != null)
+            {
+                json.Append(',');
+                AppendText(json, "region", region);
+            }
+
+            if (seconds >= 0f)
+            {
+                json.Append(",\"seconds\":").Append(Mathf.RoundToInt(seconds));
+            }
+
+            if (rtt >= 0)
+            {
+                json.Append(",\"rtt\":").Append(rtt);
+            }
+
             json.Append('}');
             Post(json.ToString());
         }
