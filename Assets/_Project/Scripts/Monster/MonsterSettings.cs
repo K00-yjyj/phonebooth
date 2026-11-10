@@ -14,7 +14,7 @@ namespace FactoryEscape.Monster
         private float _investigateSpeed = 3f;
 
         [SerializeField]
-        private float _chaseSpeed = 5.5f;
+        private float _chaseSpeed = 4.6f;
 
         [SerializeField]
         private float _searchSpeed = 3f;
@@ -228,6 +228,13 @@ namespace FactoryEscape.Monster
         [SerializeField]
         private float _chaseStaminaPerStage = 5f;
 
+        // 1단계는 플레이어 질주(5.5)보다 느려 뛰기만 하면 떨어진다. 4단계에 5.5, 상한에서 멈춘다.
+        [SerializeField]
+        private float _chaseSpeedPerStage = 0.3f;
+
+        [SerializeField]
+        private float _chaseSpeedMax = 6.4f;
+
         [SerializeField]
         private float _viewDistancePerStage = 1f;
 
@@ -254,7 +261,6 @@ namespace FactoryEscape.Monster
 
         public float PatrolSpeed => _patrolSpeed;
         public float InvestigateSpeed => _investigateSpeed;
-        public float ChaseSpeed => _chaseSpeed;
         public float ChaseStaminaDrainPerSecond => _chaseStaminaDrainPerSecond;
         public float ChaseStaminaRecoveryPerSecond => _chaseStaminaRecoveryPerSecond;
         public float ChaseStaminaToResume => _chaseStaminaToResume;
@@ -303,6 +309,14 @@ namespace FactoryEscape.Monster
         public float ChaseStaminaAt(int stage)
         {
             return _chaseStamina + _chaseStaminaPerStage * StrengthSteps(stage);
+        }
+
+        public float ChaseSpeedAt(int stage)
+        {
+            return Mathf.Min(
+                _chaseSpeed + _chaseSpeedPerStage * StrengthSteps(stage),
+                _chaseSpeedMax
+            );
         }
 
         public float ViewDistanceAt(int stage)
