@@ -5,6 +5,14 @@
 - 세 종류의 `ElevatorEntry_A`에서 탑승 범위 앞쪽 끝은 닫힌 문짝의 칸 안쪽 면에 맞춘다. 플레이어 발이 칸 바닥 높이에 있어도 탑승으로 판정한다.
 - 서버는 3초 출발 대기와 문 닫힘 완료를 모두 확인한 뒤 그 순간의 탑승 생존자를 탈출로 확정한다. 문이 닫히는 동안에는 열기 버튼으로 출발을 취소할 수 있다.
 
+## 숨는 드럼통 (S15P31E107-547)
+
+- 숨는 곳은 `IHidingSpot`(`Root`·`IsOpen`·`IsInside`·`OpenByMonster`)으로 묶고 `HidingSpots.All`에 등록한다. `MonsterBrain`(노려보다 열기·닫힌 곳 공격 금지)과 `MonsterVision`(손전등 새는 곳)은 캐비닛 목록 대신 이 목록을 본다. 캐비닛(`HidingCabinet`)과 드럼통(`HidingBarrel`)이 등록되며, 새 숨는 곳도 이 인터페이스로 넣는다.
+- 호러 맵의 드럼통(`RoomCatalog.HidingBarrelModel` = `plastic barrel`, 잡동사니와 방 프리팹 소품 모두)은 전부 숨는 통이다. `TempMapGenerator.KeepHidingBarrels`가 층마다 `RoomCatalog.HidingBarrelsPerFloor`개(호러 4, 오피스·기본 0)만 남기고(방 안 먼저, 그다음 복도, 같은 순위는 시드 순) 나머지 드럼통은 지운다. 남긴 통도 장식 모델을 지우고 그 자리에 `HidingBarrelSpawnPoint`를 남기면 Gameplay 씬 `HidingCabinetSpawner._barrelPrefab`이 서버에서 같은 모델의 숨는 통을 스폰한다. 모든 피어가 같은 시드·같은 계층 순서로 같은 통을 고른다. `TimedMissionBooths`는 이 자리도 피한다. 드럼통이 든 방 프리팹·잡동사니 목록을 바꾸면 숨는 통 위치도 바뀐다.
+- 드럼통은 E로 들어가고 나온다(`interactionBarrelHide`·`interactionBarrelExit`). 서버가 들어간 사람(`_occupant`)을 정하고, 소유자 피어는 `FirstPersonPlayerController.BeginHiding`으로 눈을 테두리 0.12 m 아래에 두고 충돌을 끈 채 이동·웅크리기를 막는다(위아래 8°). 화면은 위아래를 어둡게 가린 가운데 띠로 엿본다. 다른 피어에서는 숨은 사람 몸을 숨긴다. 통 캡슐 충돌체가 괴물 시야를 막는다.
+- 쫓기다 숨으면 괴물이 앞에서 노려본 뒤 `OpenByMonster`로 뚜껑을 날리고, 안에 있던 사람은 통 옆으로 밀려 나와 평소처럼 공격받는다. 뚜껑 소리는 모든 피어, 놀람 소리는 그 사람만 듣는다. 프리팹은 `Tools/PHONE BOOTH/Hiding/Build Hiding Barrel`로 만들고 같은 메뉴가 네트워크 프리팹 등록과 씬 연결까지 한다.
+- 숨는 통은 원본과 같은 파란 통이다. 비어 있을 때 모델 위쪽 조각(뚜껑)이 앞쪽으로 밀려 비뚤게 열려 있고, 사람이 들어가면 닫힌다. 안에서 E와 나오기 안내는 그 통을 직접 가리킨다(`BeginHiding`의 `exitTarget`).
+
 ## 보안실 CCTV·CRT 모니터 최적화 (S15P31E107-534)
 
 - `SecurityRoomCctvSystem`은 내 카메라(죽었으면 관전 카메라, 네트워크 없는 씬은 `Camera.main`)가 모니터 벽에서 같은 층(높이 차 4 m) 15 m 안이고 모니터 벽이 시야(프러스텀)에 있을 때만 자리 찾기·잡음·렌더를 한다. 그 밖에서는 0.25초마다 확인만 한다. 플레이어 카메라에는 `MainCamera` 태그가 없어 `IsOwner` 플레이어의 켜진 카메라를 쓴다.
