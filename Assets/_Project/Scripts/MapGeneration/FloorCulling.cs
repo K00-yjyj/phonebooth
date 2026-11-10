@@ -61,13 +61,16 @@ namespace FactoryEscape.MapGeneration
             foreach (var renderer in GetComponentsInChildren<Renderer>(true))
             {
                 // 여러 층에 걸친 것(계단·엘리베이터 통로)은 걸친 층 모두에 속한다.
-                // 층 경계의 얇은 바닥판처럼 위아래 0.5m를 빼면 뒤집히는 것은 가운데 높이의 층에 둔다.
+                // 층 경계의 얇은 판처럼 위아래 0.5m를 빼면 뒤집히는 것은 경계 위아래 두 층에 둔다.
+                // 위층 바닥과 아래층 천장이 같은 높이(예: 8.8~9m)라 높이만으로 어느 층 것인지 가릴 수 없다.
+                // 한 층에만 두면 바닥이 아래층으로 분류되어, 계단실로 내려다볼 때 꺼진 자리로 하늘이 비친다.
                 Bounds bounds = renderer.bounds;
                 int min = FloorOf(bounds.min.y + 0.5f);
                 int max = FloorOf(bounds.max.y - 0.5f);
                 if (max < min)
                 {
-                    min = max = FloorOf(bounds.center.y);
+                    min = FloorOf(bounds.center.y - 0.5f);
+                    max = FloorOf(bounds.center.y + 0.5f);
                 }
 
                 _parts.Add(
