@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using FactoryEscape.Telemetry;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -217,6 +218,10 @@ namespace FactoryEscape.Networking
             if (request.result != UnityWebRequest.Result.Success)
             {
                 Debug.LogWarning($"[PlayerAccount] 실행 코드 로그인 실패: {request.responseCode}");
+                ErrorReporter.ReportIssue(
+                    "account",
+                    $"실행 코드 로그인 실패 {request.responseCode} {request.error}"
+                );
                 yield break;
             }
 
@@ -243,6 +248,14 @@ namespace FactoryEscape.Networking
             {
                 PlayerPrefs.DeleteKey(TokenKey);
                 PlayerPrefs.Save();
+            }
+            else
+            {
+                // 만료(401)는 정상이고, 그 밖의 실패는 서버·망 문제라 남긴다. 이번 실행은 게스트로 간다.
+                ErrorReporter.ReportIssue(
+                    "account",
+                    $"토큰 확인 실패 {request.responseCode} {request.error}"
+                );
             }
         }
 

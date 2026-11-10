@@ -19,6 +19,7 @@ MonoBehaviour:
   _uploadUrl: https://k15e107.p.ssafy.io/api/telemetry/matches
   _resultUrl: https://k15e107.p.ssafy.io/api/game/results
   _resultKey: 52b2ed4c4fe47a8186dd77390f9e27b2
+  _errorUrl: https://k15e107.p.ssafy.io/api/telemetry/errors
   _uploadFromEditor: 0
   _maxUploadBytes: 1048576
   _maxPendingFiles: 20
