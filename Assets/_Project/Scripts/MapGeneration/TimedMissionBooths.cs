@@ -95,9 +95,12 @@ namespace FactoryEscape.MapGeneration
         private static bool TryFindSpot(Transform mission, List<Transform> booths, out Vector3 spot)
         {
             Vector3 center = mission.position;
-            // 재세동기 스테이션은 스폰 순서와 상관없이 자리가 겹치지 않게 표시 위치로 피한다(S15P31E107-432).
+            // 재세동기 스테이션·숨는 캐비닛은 스폰 순서와 상관없이 자리가 겹치지 않게 표시 위치로 피한다(S15P31E107-432, 529).
             var stations = SpawnMarkers
                 .Find(FactoryEscape.Items.DefibrillatorStationSpawner.SpawnMarkerName)
+                .Concat(
+                    SpawnMarkers.Find(FactoryEscape.Hiding.HidingCabinetSpawner.SpawnMarkerName)
+                )
                 .Select(s => s.position)
                 .ToList();
             var candidates = new List<Vector3>();

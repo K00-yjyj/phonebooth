@@ -1118,6 +1118,7 @@ GameObject:
   - component: {fileID: 2039824103}
   - component: {fileID: 2039824102}
   - component: {fileID: 2039824104}
+  - component: {fileID: 2039824105}
   m_Layer: 0
   m_Name: TelephoneSpawner
   m_TagString: Untagged
@@ -1181,6 +1182,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Telephone.TelephoneSpawner
   ShowTopMostFoldoutHeaderGroup: 1
   _boothPrefab: {fileID: 297352251668560587, guid: 9cec32dc31cb4fc48af4b728873b0241, type: 3}
+--- !u!114 &2039824105
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2039824101}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b7a147d0131905488a2b3e34d1ebcca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Hiding.HidingCabinetSpawner
+  ShowTopMostFoldoutHeaderGroup: 1
+  _cabinetPrefab: {fileID: 821162930675486497, guid: d3603f3d270c06842afd6361017a97a1, type: 3}
 --- !u!1 &2054766451
 GameObject:
   m_ObjectHideFlags: 0

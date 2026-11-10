@@ -59,6 +59,9 @@ public sealed class TempMapGenerator : MonoBehaviour
     private const string DefibrillatorStationKind = "DefibrillatorStationSpawnPoint";
     private static readonly string[] _stationRoomNames = { ConnectorRoomName, "LongCorridor_A" };
 
+    // 숨는 캐비닛 수. 층마다 이만큼, 남은 전화부스 자리(벽에 붙고 앞이 빈 자리)에만 둔다(S15P31E107-529).
+    private const int CabinetsPerFloor = 2;
+
     // 회복 아이템 포함 아이템 자리 수. 10×10칸 층 기준이고 층 넓이(가로×세로)에 비례해 늘린다.
     private const float ItemsPerBaseArea = 9f;
     private const int ItemBaseArea = 100;
@@ -70,6 +73,12 @@ public sealed class TempMapGenerator : MonoBehaviour
 
     // 잡동사니를 놓지 않는 길의 절반 폭. 플레이어·괴물이 나란히 지나갈 만큼 둔다.
     private const float ClutterLaneHalfWidth = 1.2f;
+
+    // 복도는 계속 지나다니는 곳이라 발에 걸리지 않게 잡동사니를 줄이고 벽에 붙여서만 둔다(S15P31E107-529).
+    // 개수 비율, 더 넓게 비우는 길 절반 폭, 벽(여백 포함)에서 이 거리 안에 들어와야 하는 잡동사니 가장자리 거리.
+    private const float CorridorClutterShare = 0.5f;
+    private const float CorridorLaneHalfWidth = 1.8f;
+    private const float CorridorWallHug = 0.3f;
 
     // 미션·전화부스·아이템·괴물 자리 둘레에 비워 둘 거리. 미션 장치와 부스가 들어설 만큼 둔다.
     private const float ClutterSpawnClearance = 2f;
@@ -2158,6 +2167,30 @@ public sealed class TempMapGenerator : MonoBehaviour
             Debug.LogWarning("[TempMapGenerator] 재세동기 스테이션 자리가 없어 놓지 않습니다.");
         }
 
+        // 숨는 캐비닛: 남은 전화부스 자리 중 앞이 빈 곳만 쓴다. 이미 고른 자리와 먼 곳부터 골라 층 안에 퍼뜨린다.
+        for (int level = 0; level < floors; level++)
+        {
+            var cabinetSpots = spawns
+                .Where(s =>
+                    s.Kind == "TelephoneSpawnPoint"
+                    && s.Level == level
+                    && !chosen.Any(c => c.Position == s.Position)
+                    && TelephoneFits(s.Position, root)
+                )
+                .Select(s => s.Position)
+                .ToList();
+            for (int i = 0; i < CabinetsPerFloor && cabinetSpots.Count > 0; i++)
+            {
+                var cabinet = cabinetSpots
+                    .OrderByDescending(c =>
+                        chosen.Count == 0 ? 0f : chosen.Min(p => Vector3.Distance(p.Position, c))
+                    )
+                    .First();
+                cabinetSpots.Remove(cabinet);
+                chosen.Add((FactoryEscape.Hiding.HidingCabinetSpawner.SpawnMarkerName, cabinet));
+            }
+        }
+
         // 미션 자리는 후보를 모두 넘기고 MissionDirector가 판마다 개수를 골라 쓴다. 아이템은 층 넓이에 비례한 수, 괴물 1마리 (후보가 모자라면 있는 만큼만)
         chosen.AddRange(
             spawns.Where(s => s.Kind == "MissionSpawnPoint").Select(s => (s.Kind, s.Position))
@@ -2277,6 +2310,9 @@ public sealed class TempMapGenerator : MonoBehaviour
         {
             BakeNavMesh(root, layout);
         }
+
+        // 카메라와 2층 이상 떨어진 층은 그리지 않는다(S15P31E107-538).
+        root.gameObject.AddComponent<FactoryEscape.MapGeneration.FloorCulling>();
     }
 
     // 소리 길 계산용으로 방 상자와 이어진 문(통로)을 넘긴다. 배치 계산 결과만 읽으므로 맵 모양에는 영향이 없다.
@@ -2564,7 +2600,14 @@ public sealed class TempMapGenerator : MonoBehaviour
 
             var start = first.Value;
             var goals = grid.NearestReached(start, targets);
-            int count = Mathf.RoundToInt(template.Width * template.Depth * catalog.ClutterPerCell);
+            bool corridor = roomName.Contains("Corridor");
+            float lane = corridor ? CorridorLaneHalfWidth : ClutterLaneHalfWidth;
+            int count = Mathf.RoundToInt(
+                template.Width
+                    * template.Depth
+                    * catalog.ClutterPerCell
+                    * (corridor ? CorridorClutterShare : 1f)
+            );
 
             for (int i = 0; i < count; i++)
             {
@@ -2593,7 +2636,7 @@ public sealed class TempMapGenerator : MonoBehaviour
                             .Range(1, Mathf.Max(0, doorsAround.Count - 1))
                             .Any(d =>
                                 DistanceToSegment(spot, doorsAround[d - 1], doorsAround[d])
-                                < ClutterLaneHalfWidth + radius
+                                < lane + radius
                             )
                         || doorsAround.Any(d =>
                             Vector2.Distance(d, spot) < ClutterSpawnClearance + radius
@@ -2602,6 +2645,11 @@ public sealed class TempMapGenerator : MonoBehaviour
                             Vector2.Distance(s, spot) < ClutterSpawnClearance + radius
                         )
                         || placed.Any(p => Vector2.Distance(p.Center, spot) < p.Radius + radius)
+                        || (
+                            corridor
+                            && Mathf.Min(spot.x - min, maxX - spot.x, spot.y - min, maxZ - spot.y)
+                                > CorridorWallHug
+                        )
                     )
                     {
                         continue;
@@ -2983,11 +3031,20 @@ public sealed class TempMapGenerator : MonoBehaviour
         }
     }
 
-    // 모델의 메시마다 외곽선용 복사본을 붙인다. 색은 아이템마다 달라서 PropertyBlock으로 넣는다.
+    // 색마다 하나씩 만든 외곽선 머티리얼. PropertyBlock은 SRP 배처·GPU Resident Drawer 묶음을 깨므로 머티리얼로 나눈다.
+    private static readonly Dictionary<(Material, Color), Material> _outlineMaterials =
+        new Dictionary<(Material, Color), Material>();
+
+    // 모델의 메시마다 외곽선을 붙인다. 서브메시가 하나면 원래 렌더러에 외곽선 머티리얼을 하나 더 얹어
+    // 렌더러를 늘리지 않는다(마지막 서브메시를 그 머티리얼로 한 번 더 그린다). 여러 개면 복사본을 붙인다.
     private static void AddOutline(GameObject item, Material outline, Color color)
     {
-        var block = new MaterialPropertyBlock();
-        block.SetColor("_Color", color);
+        if (!_outlineMaterials.TryGetValue((outline, color), out var material) || material == null)
+        {
+            material = new Material(outline) { name = $"{outline.name} {color}" };
+            material.SetColor("_Color", color);
+            _outlineMaterials[(outline, color)] = material;
+        }
 
         // LOD가 있는 모델은 가까운 단계(LOD0)에만 붙인다. 모든 단계에 붙이면 선이 겹쳐 그려진다.
         var farLods = new HashSet<Transform>();
@@ -3009,15 +3066,19 @@ public sealed class TempMapGenerator : MonoBehaviour
                 continue;
             }
 
+            int subMeshes = filter.sharedMesh.subMeshCount;
+            if (subMeshes == 1 && filter.TryGetComponent(out MeshRenderer original))
+            {
+                original.sharedMaterials = original.sharedMaterials.Append(material).ToArray();
+                continue;
+            }
+
             var shell = new GameObject("Outline");
             shell.transform.SetParent(filter.transform, false);
             shell.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
             var renderer = shell.AddComponent<MeshRenderer>();
-            renderer.sharedMaterials = Enumerable
-                .Repeat(outline, filter.sharedMesh.subMeshCount)
-                .ToArray();
+            renderer.sharedMaterials = Enumerable.Repeat(material, subMeshes).ToArray();
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.SetPropertyBlock(block);
         }
     }
 
@@ -3026,8 +3087,11 @@ public sealed class TempMapGenerator : MonoBehaviour
     private static void Marker(string kind, Vector3 position, Transform parent, RoomCatalog catalog)
     {
         // 괴물은 MonsterSpawner가 실제로 스폰하므로 모양 없이 위치만 남긴다. 이름으로 찾으니 이름은 그대로 둔다.
-        // 재세동기 스테이션도 DefibrillatorStationSpawner가 스폰하므로 바닥 위치만 남긴다.
-        if (kind == DefibrillatorStationKind)
+        // 재세동기 스테이션·숨는 캐비닛도 각자 스포너가 스폰하므로 바닥 위치만 남긴다.
+        if (
+            kind == DefibrillatorStationKind
+            || kind == FactoryEscape.Hiding.HidingCabinetSpawner.SpawnMarkerName
+        )
         {
             var station = new GameObject(kind).transform;
             station.SetParent(parent);

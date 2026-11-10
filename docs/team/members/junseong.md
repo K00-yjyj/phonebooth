@@ -13,6 +13,7 @@
 - 오피스 키트 맵: `Prefabs/Rooms/OfficeKit/`(부품·변환 방), `Data/Rooms/RoomCatalog_Office`, `Rooms/Editor/OfficeKitMapBuilder.cs`
 - 플레이어·괴물 캐릭터 외형 모델: `Art/Models/`의 `BaseWorker*`·`ToolBelt`·`RustyHook`, `Prefabs/Players/BaseWorkerFullGearBoots/` (프리팹 동작·컴포넌트는 각 담당 영역)
 - 튜토리얼: `Assets/_Project/Scripts/Tutorial/`, `Scenes/Tutorial/Tutorial.unity`, `TutorialSwitchboardMission`·`TutorialGeneratorMission` 프리팹, `Data/Missions/TutorialMissionSettings`
+- 숨는 캐비닛: `Assets/_Project/Scripts/Hiding/`, `Prefabs/Hiding/HidingCabinet`, `Art/Materials/Hiding/` (S15P31E107-529)
 
 ## 한 일
 
@@ -41,3 +42,5 @@
 - S15P31E107-460 엘리베이터 층 버튼판·호출판·탈출 버튼판이 벽에서 16~35 cm 떠 있던 것을 벽에 붙임(호러·오피스), 오피스 맵 조명 35% 낮춤
 - S15P31E107-481 8단계부터 나오는 순환형 맵(Ring 132x60m): 1층 좌우 분리·2층 가운데·3층을 계단 6개(양 끝 계단탑 포함)로만 이어 건물 전체를 고리로, 구역 출발점은 통로로 먼저 잇고 곧은 구간은 긴 복도로 채움, 맵 종류별 `MinStage`(성웅 님 영역 `MapSeedSync`가 단계 함께 동기화)
 - S15P31E107-515 백룸 모드 맵(기본 꺼짐, `Weight` 0): 1층 84x84m를 벽 걷은 밝은 홀로, 가장자리 순간이동·거울 복사본으로 끝없이 이어 보이게, PDA 신호 없음, 환풍구 끔, 떨어진 미션 자리는 40m 이상(미션팀 `MissionDirector.IsSeparated`), 모든 맵 탈출구 문 앞 4.5m 스폰 금지
+- S15P31E107-529 숨는 캐비닛(옷장, 층당 최대 2개, 가로 살 틈으로 밖이 조금 보임): 쫓기다 숨으면 괴물이 문 앞에서 노려보다 열고 잡음(봉민 님 영역 `MonsterBrain` 부스 포위 확장·닫힌 곳 공격 금지, `MonsterVision` 안에서 손전등 켜면 들킴), 복도 잡동사니 절반·벽에만
+- S15P31E107-538 맵 렌더링·에셋 최적화: 카메라와 2층 이상 떨어진 층 렌더러·조명 끄기(`FloorCulling`, CCTV는 카메라별), 그림자 거리 50→15m·방 조명 하드 그림자, 아이템 외곽선 공용 머티리얼, 키트 모델 Read/Write 101개·블렌드셰이프·애니메이션 임포트 끄기(메시 콜라이더 메시 제외), Wall Fan 박스 콜라이더, 빌드 목록에서 PhoneBoothTest 제외(ThirdParty 삭제는 보류)

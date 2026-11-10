@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FactoryEscape.Hiding;
 using FactoryEscape.Telephone;
 using UnityEngine;
 
@@ -111,12 +112,16 @@ namespace FactoryEscape.Monster
                 Vector3 body = target.Position + Vector3.up * (headHeight * BodyHeightRatio);
                 Vector3 toTarget = point - eye;
                 float distance = toTarget.magnitude;
+                bool lit = IsLitBy(target, toTarget, distance);
+                // 캐비닛 안에서 손전등을 괴물 쪽으로 켜면 문 살 틈으로 빛이 새어 나가므로 그 캐비닛 문은 가린 것으로 치지 않는다.
+                Transform leaking = lit ? CabinetHolding(target) : null;
                 if (
                     distance >= nearestDistance
-                    || !(
-                        IsInView(target, toTarget, distance) || IsLitBy(target, toTarget, distance)
+                    || !(IsInView(target, toTarget, distance) || lit)
+                    || (
+                        IsBlocked(eye, point, target, leaking)
+                        && IsBlocked(eye, body, target, leaking)
                     )
-                    || (IsBlocked(eye, point, target) && IsBlocked(eye, body, target))
                 )
                 {
                     continue;
@@ -148,9 +153,28 @@ namespace FactoryEscape.Monster
                     <= _settings.FlashlightAngle * 0.5f;
         }
 
+        private static Transform CabinetHolding(MonsterTarget target)
+        {
+            foreach (HidingCabinet cabinet in HidingCabinet.All)
+            {
+                if (cabinet.IsInside(target.Position))
+                {
+                    return cabinet.transform;
+                }
+            }
+
+            return null;
+        }
+
         // 플레이어 자신의 충돌체에 맞은 것은 가린 것으로 보지 않는다.
         // 유리처럼 비쳐 보이는 충돌체는 지나서 계속 본다. 안 그러면 문 닫은 전화부스 안이 어디서도 안 보인다.
-        private static bool IsBlocked(Vector3 eye, Vector3 point, MonsterTarget target)
+        // leaking은 손전등 빛이 새어 나가는 캐비닛으로, 그 충돌체도 지나서 본다.
+        private static bool IsBlocked(
+            Vector3 eye,
+            Vector3 point,
+            MonsterTarget target,
+            Transform leaking
+        )
         {
             Vector3 from = eye;
             for (int i = 0; i < MaxSeeThroughHits; i++)
@@ -173,7 +197,8 @@ namespace FactoryEscape.Monster
                     return false;
                 }
 
-                if (!IsSeeThrough(hit.collider))
+                bool leaks = leaking != null && hit.transform.IsChildOf(leaking);
+                if (!leaks && !IsSeeThrough(hit.collider))
                 {
                     return true;
                 }

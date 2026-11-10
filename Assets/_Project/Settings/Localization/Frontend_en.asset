@@ -19,6 +19,62 @@ MonoBehaviour:
     m_Items:
     - rid: 313224911569813585
   m_TableData:
+  - m_Id: 8577000000000000
+    m_Localized: "ANNOUNCE"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000001
+    m_Localized: "BROADCAST TO"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000002
+    m_Localized: "{0}F"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000003
+    m_Localized: "STANDBY"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000004
+    m_Localized: "ON AIR"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000005
+    m_Localized: "Speak into the handset."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000006
+    m_Localized: "Choose a floor to broadcast to."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000007
+    m_Localized: "Only teammates on {0}F will hear you."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000008
+    m_Localized: "START"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000009
+    m_Localized: "END"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000010
+    m_Localized: "Broadcasting to {0}F"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000011
+    m_Localized: "Up to {0}s"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000012
+    m_Localized: "SELECTED"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000013
+    m_Localized: "Broadcasting is available when the line is free."
+    m_Metadata:
+      m_Items: []
   - m_Id: 758845440
     m_Localized: CREATE ROOM
     m_Metadata:
@@ -1869,6 +1925,34 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 8576530523033602
     m_Localized: The send result could not be confirmed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8666505145540608
+    m_Localized: OPEN CABINET
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8666505262981120
+    m_Localized: CLOSE CABINET
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8676482611875840
+    m_Localized: Graphics quality
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8676482653818880
+    m_Localized: Low
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8676482653818881
+    m_Localized: Medium
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8676482653818882
+    m_Localized: High
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8676482658013184
+    m_Localized: Unavailable
     m_Metadata:
       m_Items: []
   references:

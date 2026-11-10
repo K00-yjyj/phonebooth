@@ -133,7 +133,7 @@ namespace FactoryEscape.MapGeneration.Rooms.Editor
                 LightColor = new Color(0.8f, 1f, 0.9f),
                 LightRange = 7f,
                 LightIntensity = 0.8f,
-                Shadows = LightShadows.Soft,
+                Shadows = LightShadows.Hard,
                 Points = new[]
                 {
                     ("MissionSpawnPoint_01", new Vector3(11.3f, 0f, 9f), 90f),
@@ -201,7 +201,7 @@ namespace FactoryEscape.MapGeneration.Rooms.Editor
                 LightColor = new Color(1f, 0.92f, 0.8f),
                 LightRange = 7f,
                 LightIntensity = 0.8f,
-                Shadows = LightShadows.Soft,
+                Shadows = LightShadows.Hard,
                 Points = new[]
                 {
                     ("TelephoneSpawnPoint_01", new Vector3(17.2f, 0f, 15.5f), 270f),

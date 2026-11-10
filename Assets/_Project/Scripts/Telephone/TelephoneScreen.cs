@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using FactoryEscape.Escape;
 using FactoryEscape.Player;
 using FactoryEscape.UI;
+using TMPro;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -34,6 +35,7 @@ namespace FactoryEscape.Telephone
         private TelephoneMemoView _memoPrefab;
 
         private TelephoneMemoView _memo;
+        private TelephoneBroadcastView _broadcast;
 
         public void ShowServiceNote(int code, int side, int floor)
         {
@@ -195,13 +197,21 @@ namespace FactoryEscape.Telephone
                     screenBounds.size.y / canvasRect.rect.height,
                     ScreenGap
                 );
-                SetLayer(_view.transform, gameObject.layer);
                 if (_memoPrefab != null)
                 {
                     _memo = Instantiate(_memoPrefab, _view.transform);
-                    SetLayer(_memo.transform, gameObject.layer);
                     _memo.BindMap(_view.Map.rectTransform);
                 }
+
+                var font =
+                    _memo != null ? _memo.Font : _view.GetComponentInChildren<TMP_Text>(true).font;
+                _broadcast = new TelephoneBroadcastView(
+                    (RectTransform)_view.transform,
+                    font,
+                    _booth,
+                    _memo
+                );
+                SetLayer(_view.transform, gameObject.layer);
             }
 
             if (_view != null)
@@ -213,8 +223,9 @@ namespace FactoryEscape.Telephone
                 _nextRefresh = 0f;
                 if (_memo != null)
                 {
-                    _memo.OpenPhone(_booth, _camera);
+                    _memo.OpenPhone(_booth);
                 }
+                _broadcast.Open();
             }
 
             _restLocalPosition = _camera.transform.localPosition;
@@ -293,7 +304,7 @@ namespace FactoryEscape.Telephone
 
         private void UpdateMap()
         {
-            if (_memo != null && _memo.HandleInput())
+            if (_broadcast.HandleInput(_camera))
             {
                 return;
             }

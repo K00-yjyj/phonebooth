@@ -42,6 +42,13 @@ namespace FactoryEscape.UI
         public KeyCode Key;
     }
 
+    public enum GraphicsQuality
+    {
+        Low,
+        Medium,
+        High,
+    }
+
     [Serializable]
     public sealed class GameSettingsData
     {
@@ -55,6 +62,7 @@ namespace FactoryEscape.UI
         public float MicrophoneVolume = 1f;
         public float Brightness = 0.5f;
         public int FrameRate = 60;
+        public GraphicsQuality Quality = GraphicsQuality.High;
         public int DiagnosticsDisplay = 1;
         public DiagnosticMetric DiagnosticsMetrics = DiagnosticMetric.Basic;
 
@@ -159,6 +167,10 @@ namespace FactoryEscape.UI
             }
 
             DisplayMode = Mathf.Clamp(DisplayMode, 0, 2);
+            if (Quality < GraphicsQuality.Low || Quality > GraphicsQuality.High)
+            {
+                Quality = GraphicsQuality.High;
+            }
             DiagnosticsDisplay = Mathf.Clamp(DiagnosticsDisplay, 0, 3);
             DiagnosticsMetrics &= DiagnosticMetric.All;
             if (

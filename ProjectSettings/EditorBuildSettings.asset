@@ -21,9 +21,6 @@ EditorBuildSettings:
     path: Assets/_Project/Scenes/Gameplay/Gameplay.unity
     guid: 8fd46f536466a004ab2eb41354cd1280
   - enabled: 1
-    path: Assets/_Project/Scenes/Sandbox/PhoneBoothTest.unity
-    guid: e68a6da83f7c84e4f92f2345efa55e13
-  - enabled: 1
     path: Assets/_Project/Scenes/Tutorial/Tutorial.unity
     guid: 972ad819536e8764ab71fce2d8911055
   m_configObjects:

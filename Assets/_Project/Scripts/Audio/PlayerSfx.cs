@@ -24,6 +24,16 @@ namespace FactoryEscape.Audio
         private const float RecoveredStaminaRatio = 0.45f;
         private const float BreathFadeSeconds = 2f;
 
+        // 사망음 원본(약 14초)은 소리 여러 개를 이어 붙인 파일이다. 첫 소리(0.6~3.5초)만 쓴다.
+        // 앞 0.6초 무음은 건너뛰고, 첫 소리가 스스로 잦아드는 2.3~2.9초 구간에서 줄여 끈다(들리는 길이 약 2.3초).
+        private const float DeathSoundStartSeconds = 0.6f;
+        private const float DeathFadeStartSeconds = 2.3f;
+        private const float DeathFadeEndSeconds = 2.9f;
+
+        // 사망음 원본이 다른 효과음보다 훨씬 커서 층 감쇠(층마다 0.35배)를 거쳐도 아래층에서 크게 들렸다.
+        // 이만큼(약 -8 dB) 줄여 다른 소리와 같은 거리·층 감쇠로 자연스럽게 잦아들게 한다.
+        private const float DeathVolume = 0.4f;
+
         // FirstPersonPlayerController 의 WalkNoiseDistance / RunNoiseDistance 와 같은 값.
         // 한쪽만 바꾸면 들리는 발소리와 괴물이 듣는 소음이 어긋난다.
         private const float WalkStrideDistance = 1.6f;
@@ -95,6 +105,8 @@ namespace FactoryEscape.Audio
         private AudioSource _localSource;
         private AudioSource _breathingSource;
         private AudioVolumeBinding _breathingVolume;
+        private AudioSource _deathSource;
+        private AudioVolumeBinding _deathVolume;
 
         private bool _wasDead;
         private bool _wasChased;
@@ -130,7 +142,17 @@ namespace FactoryEscape.Audio
             _localSource = CreateSource("PlayerSfxLocal", 0f);
             _breathingSource = CreateSource("PlayerSfxBreathing", 1f);
             _breathingVolume = _breathingSource.GetComponent<AudioVolumeBinding>();
-            foreach (var source in new[] { _worldSource, _footstepSource, _breathingSource })
+            _deathSource = CreateSource("PlayerSfxDeath", 1f);
+            _deathVolume = _deathSource.GetComponent<AudioVolumeBinding>();
+            foreach (
+                var source in new[]
+                {
+                    _worldSource,
+                    _footstepSource,
+                    _breathingSource,
+                    _deathSource,
+                }
+            )
             {
                 source.gameObject.AddComponent<OtherFloorMuffle>().Setup(_monsterSettings);
             }
@@ -160,6 +182,7 @@ namespace FactoryEscape.Audio
             UpdateFootsteps();
             UpdateFlashlight();
             UpdateBreathing();
+            UpdateDeathSound();
             FinishPendingInventoryLoss();
 
             if (_networkObject.IsOwner)
@@ -190,11 +213,47 @@ namespace FactoryEscape.Audio
             bool dead = _health.IsDead;
             if (dead && !_wasDead)
             {
-                PlayOneShot(_worldSource, _deathClip);
+                PlayDeathSound();
                 StopBreathing();
             }
 
             _wasDead = dead;
+        }
+
+        private void PlayDeathSound()
+        {
+            if (_deathClip == null)
+            {
+                return;
+            }
+
+            _deathVolume.ExternalMultiplier = DeathVolume;
+            _deathSource.clip = _deathClip;
+            _deathSource.time = DeathSoundStartSeconds;
+            _deathSource.Play();
+        }
+
+        // 재생 위치로 재서 프레임이 끊겨도 원본의 같은 지점에서 줄인다.
+        private void UpdateDeathSound()
+        {
+            if (!_deathSource.isPlaying)
+            {
+                return;
+            }
+
+            float fade = Mathf.InverseLerp(
+                DeathFadeStartSeconds,
+                DeathFadeEndSeconds,
+                _deathSource.time
+            );
+            if (fade >= 1f)
+            {
+                _deathSource.Stop();
+                _deathVolume.ExternalMultiplier = DeathVolume;
+                return;
+            }
+
+            _deathVolume.ExternalMultiplier = DeathVolume * (1f - fade);
         }
 
         // 걸은 거리를 재서 한 걸음마다 소리를 낸다. FirstPersonPlayerController 가 괴물 소음을
