@@ -720,7 +720,7 @@ MonoBehaviour:
   _exploreVolume: 0.5
   _chaseVolume: 0.8
   _chaseFadeInSeconds: 5
-  _chaseFadeOutSeconds: 3
+  _chaseFadeOutSeconds: 1
   _exploreFadeSeconds: 3
 --- !u!114 &3050000000000000001
 MonoBehaviour:
