@@ -348,6 +348,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Trailer.TrailerShot
   _director: {fileID: 754145085}
   _startOnEntryDoor: 0
+  _hideEntryEyes: 1
 --- !u!320 &754145085
 PlayableDirector:
   m_ObjectHideFlags: 0
@@ -972,6 +973,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Trailer.TrailerShot
   _director: {fileID: 1646829873}
   _startOnEntryDoor: 1
+  _hideEntryEyes: 0
 --- !u!320 &1646829873
 PlayableDirector:
   m_ObjectHideFlags: 0
@@ -1173,6 +1175,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Trailer.TrailerLauncher
   _seed: 1
   _hideHud: 1
+  _playAll: 1
+  _shots:
+  - {fileID: 754145084}
+  - {fileID: 1646829872}
   _shot: {fileID: 754145084}
 --- !u!4 &1843975849
 Transform:

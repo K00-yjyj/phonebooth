@@ -1,4 +1,5 @@
 using System.Collections;
+using FactoryEscape.Escape;
 using FactoryEscape.Networking;
 using Unity.Netcode;
 using UnityEngine;
@@ -9,7 +10,8 @@ namespace FactoryEscape.Trailer
     // 트레일러 촬영 씬(Trailer/Trailer.unity)용. 실제 Bootstrap을 띄운 뒤 로컬 호스트로 Gameplay를 연다.
     // 시드를 고정해 매번 같은 맵이 생성되므로 같은 카메라 동선으로 다시 녹화할 수 있다.
     // 게임 씬을 복사하지 않아 게임 요소가 바뀌어도 늘 최신 화면을 찍는다.
-    // 컷은 하나씩 따로 녹화해서 편집 프로그램에서 이어 붙인다. _shot에 고른 컷만 켠다(콘티 번호와 같게 이름 붙인다).
+    // 기본은 모든 컷을 콘티 순서대로 이어서 재생한다. 컷 하나만 다시 녹화할 때는 _playAll을 끄고 _shot에 고른다.
+    // 01 컷(6초)이 도는 동안 시작 엘리베이터 입장 연출(약 6.2초)이 뒤에서 진행되어, 이어지는 05 컷에서 바로 문이 열린다.
     public sealed class TrailerLauncher : MonoBehaviour
     {
         private const string BootstrapSceneName = "Bootstrap";
@@ -34,13 +36,24 @@ namespace FactoryEscape.Trailer
         [SerializeField]
         private bool _hideHud = true;
 
-        // 이 오브젝트 아래의 컷들. 촬영할 컷 하나만 고른다. 비우면 게임만 열고 컷은 재생하지 않는다.
+        // 켜면 _shots를 콘티 순서대로 이어서 재생한다. 끄면 _shot 하나만 재생한다(컷별 녹화용).
+        [SerializeField]
+        private bool _playAll = true;
+
+        // 이 오브젝트 아래의 컷들을 콘티 순서대로 둔다.
+        [SerializeField]
+        private TrailerShot[] _shots;
+
+        // _playAll을 끄면 이 컷 하나만 재생한다. 비우면 게임만 열고 컷은 재생하지 않는다.
         [SerializeField]
         private TrailerShot _shot;
+
+        private bool _entryDoorOpened;
 
         private IEnumerator Start()
         {
             DontDestroyOnLoad(gameObject);
+            ElevatorEntrySequence.EntryDoorOpened += OnEntryDoorOpened;
             MapSeedSync.SeedOverride = _seed;
             SceneManager.LoadScene(BootstrapSceneName);
 
@@ -78,15 +91,36 @@ namespace FactoryEscape.Trailer
                 }
             }
 
-            if (_shot != null)
+            if (!_playAll)
             {
-                _shot.Begin();
+                if (_shot != null)
+                {
+                    yield return _shot.Run(() => _entryDoorOpened);
+                }
+
+                yield break;
             }
+
+            // 마지막 컷은 끝 장면에 멈춰 둔다.
+            for (int i = 0; i < _shots.Length; i++)
+            {
+                yield return _shots[i].Run(() => _entryDoorOpened);
+                if (i < _shots.Length - 1)
+                {
+                    _shots[i].End();
+                }
+            }
+        }
+
+        private void OnEntryDoorOpened()
+        {
+            _entryDoorOpened = true;
         }
 
         // 에디터에서 Play를 끈 뒤 다른 씬에서 무작위 맵이 다시 나오도록 되돌린다.
         private void OnDestroy()
         {
+            ElevatorEntrySequence.EntryDoorOpened -= OnEntryDoorOpened;
             MapSeedSync.SeedOverride = 0;
         }
     }
