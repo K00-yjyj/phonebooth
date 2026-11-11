@@ -1992,6 +1992,18 @@ MonoBehaviour:
     m_Localized: Push teammate
     m_Metadata:
       m_Items: []
+  - m_Id: 9326679237681152
+    m_Localized: Graphics API (after restart)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9326679367704576
+    m_Localized: DirectX 11 (recommended)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9326679367704577
+    m_Localized: DirectX 12
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

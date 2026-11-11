@@ -2029,6 +2029,18 @@ MonoBehaviour:
     m_Localized: "팀원 밀기"
     m_Metadata:
       m_Items: []
+  - m_Id: 9326679237681152
+    m_Localized: "그래픽 API (재시작 후 적용)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9326679367704576
+    m_Localized: "DirectX 11 (권장)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9326679367704577
+    m_Localized: "DirectX 12"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
