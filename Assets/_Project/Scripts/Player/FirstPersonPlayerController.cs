@@ -1185,6 +1185,13 @@ namespace FactoryEscape.Player
                 return true;
             }
 
+            // 안내가 가리키는 대상을 먼저 실행하고, 없을 때만 발밑 시체를 잡는다.
+            // 끌던 시체가 있으면 E는 내려놓기가 먼저다.
+            if (!_isCarryingCorpse && TryInteractAimed())
+            {
+                return true;
+            }
+
             PlayerHealth nearbyCorpse = FindNearbyCorpse();
             if (nearbyCorpse != null)
             {
@@ -1192,6 +1199,11 @@ namespace FactoryEscape.Player
                 return true;
             }
 
+            return TryInteractAimed();
+        }
+
+        private bool TryInteractAimed()
+        {
             var interactable = FindInteractable();
             if (interactable == null)
             {
@@ -1279,7 +1291,12 @@ namespace FactoryEscape.Player
             {
                 Collider candidateCollider = _nearbyCorpseBuffer[index];
                 PlayerHealth candidate = candidateCollider.GetComponentInParent<PlayerHealth>();
-                if (candidate == null || !candidate.CanInteract(this))
+                // 끌던 시체가 아니면 발밑 가까이 있을 때만 바라보지 않고 잡는다.
+                if (
+                    candidate == null
+                    || !candidate.CanInteract(this)
+                    || (candidate.DraggerClientId != OwnerClientId && !candidate.IsUnderfoot(this))
+                )
                 {
                     continue;
                 }
