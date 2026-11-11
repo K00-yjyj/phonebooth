@@ -38,7 +38,7 @@ namespace FactoryEscape.MapGeneration
             public float Weight = 1f;
 
             // 0보다 크면 Weight와 상관없이 판마다 이 확률(0~1)로 먼저 뽑는다. 다른 맵 종류 수가 단계마다 달라도 확률이 그대로다.
-            // 뽑히지 않은 판에는 실패했을 때의 대체 후보에도 넣지 않는다.
+            // 뽑히지 않은 판에는 실패했을 때의 대체 후보에도 넣지 않는다. 확률 맵끼리는 구간을 나눠 써서 서로의 확률을 줄이지 않는다(합이 1 이하).
             [Range(0f, 1f)]
             public float Chance;
 
@@ -75,6 +75,12 @@ namespace FactoryEscape.MapGeneration
             // 백룸 모드. 1층 하나를 방으로 빈틈없이 채우고 방 벽을 모두 걷어 탁 트인 홀로 만든다.
             // 가장자리를 넘으면 반대편으로 이어지고(BackroomsMap), 조명은 그림자 없이 이상할 만큼 밝다. PDA 지도는 안 나온다.
             public bool Backrooms;
+
+            // 안개 맵. 배치는 일반 맵과 같고, 짙은 안개로 몇 m 앞만 보인다(FogMap).
+            public bool Fog;
+
+            // 정전 맵. 배치는 일반 맵과 같고, 방 조명이 꺼져 비상등 몇 개와 손전등만 남는다(BlackoutMap).
+            public bool Blackout;
 
             // 이 단계(완료한 판 수 + 1)부터 나온다. 어려운 맵을 뒤 단계에만 내보낼 때 올린다.
             [Min(1)]
