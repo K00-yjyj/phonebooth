@@ -1,5 +1,11 @@
 # 팀 합의 기록
 
+## 지도 소스는 하나가 아니다 (S15P31E107-566)
+
+- `PdaMapSource`는 판에 여러 개 있을 수 있다(PDA 것, 보안실 `CCTV` 것). 탐사 기록(`Explored`)은 `PdaController`가 자기 소스에만 적용한다.
+- 탐사 여부가 필요한 기능은 `FindFirstObjectByType<PdaMapSource>()`로 찾지 말고 `PdaController.Source`를 쓴다. 전화 화면이 보안실 소스를 잡아 부스 지도에 탐사한 방과 부스 마커가 안 뜨던 문제가 있었다.
+- 방·문 목록만 필요하면 어느 소스든 순서와 내용이 같다(`PlayerExploration`의 방 번호 기록).
+
 ## 보안실 팀원별 층 지도 (S15P31E107-562)
 
 - 보안 통제실(호러·오피스) 모니터 4대(위 2·아래 2, `MonitorSize` 1.4배)는 팀원 1명씩(`OwnerClientId` 순, 왼쪽 위부터) 그 팀원이 지금 있는 층의 지도를 띄운다. 왼쪽 위에 `1F`·`2F`·`3F`가 뜨고 팀원이 층을 옮기면 화면도 바뀐다. 팀원이 없는 화면은 잡음이다. 이름은 표시하지 않는다. 오피스는 천장 4 m에 맞추려고 랙 선반을 책상 바로 위(1.12 m)로 내리고 배율을 줄인다. 모니터 배치를 바꾸면 `SecurityControlRoomBuilder`의 두 메뉴를 다시 실행한다.
@@ -436,6 +442,7 @@
 | `Scripts/UI/LoginPanel.cs`, `opening` 씬 `LoginPanel`·`AccountSelector`·`AccountStatusLabel` | 계정 → 시작화면 | 시작화면(유정 님 영역)의 `MainMenuController`가 `PlayerAccount.NeedsLoginPrompt`를 보고 로그인 창을 띄우고, 계정 버튼(`OnAccountClicked`)으로 로그인 창 열기·로그아웃을 한다. 창 자체와 `PlayerAccount`의 로그인·로그아웃은 봉민 담당. 문구는 Frontend 표의 `login*`·`account*` 키. | 시작화면을 다시 만들면 `LoginPanel`과 계정 블록을 같이 옮기고 `MainMenuController`의 세 참조를 다시 연결한다. | S15P31E107-488 |
 | `Audio/Narration/TempTTS/`, `Audio/Narration/NarrationVoice_TempTTS.asset` | 성우 녹음 전까지 안내 방송에 쓰는 Windows TTS(Heami·Zira) 기계음 처리 음성. 배포 라이선스 미확인 | 성우 녹음이나 상업 이용이 허락된 음성으로 대본(`Settings/Resources/Narration`)의 Voice를 바꾸면 폴더째 삭제한다. 공개 배포 전에 반드시 교체한다. | S15P31E107-384, S15P31E107-406 |
 | `Assets/_Project/Sandbox/MonsterCreepyCrawl/`(MonsterCreepyCrawlTest 씬·스크립트·Animator Controller·Head Mask) | 3번 Creepy Crawl·4번 Fast Creepy Crawl 모션 확인 전용 테스트 씬. 실제 게임 코드와 연결하지 않고 빌드 설정에 넣지 않는다. | 3번, 4번 실제 Gameplay 추격 연동 및 Host/Client 검증을 완료하고, 테스트 씬이 더 이상 필요하지 않다고 확인된 후 별도 정리 작업에서 삭제한다. | S15P31E107-496, S15P31E107-499 |
+| `Assets/_Project/Sandbox/MonsterSixVariantsTest/`(MonsterSixVariantsTest 씬·테스트 컨트롤러·Editor 빌더·괴물 6종 테스트 모델·전용 Animation Clip·괴물별 Animator Controller) | 신규 괴물 6종(LongNeck·BigEyes·TwistedHead·SpiderCrab·FacilityStalker·OfficeGirl)의 리깅·Idle/Walk/Run/Attack·특수 공격·특수 추격을 눈으로 확인하는 전용 테스트 씬. BigEyes·TwistedHead는 원본에 Armature가 없어 Blender 복사본에서 새로 리깅한 `_Rigged.fbx`를 쓰고, 임포트 때 테스트 복사본의 Skin Weight를 보정한다(`MonsterSixVariantsTestModelImporter`·`WeightSmoother`, LongNeck·OfficeGirl·SpiderCrab). TwistedHead·LongNeck은 Blender에서 Weight를 다시 나눈 `Monster_TwistedHead_WeightFix_Rigged.fbx`·`Monster_LongNeck_WeightFix.fbx`를 쓴다. TwistedHead는 손·팔이 엉덩이·허벅지에 붙은 메시를 팔/몸 경계에서 갈라 막았으므로 위치로 정점을 합치는 임포트 보정에서 뺀다. 두 수정본의 `.meta`는 원본 Humanoid 매핑을 그대로 복사했고, 원본 FBX(`Monster_TwistedHead_Rigged.fbx`·`Monster_LongNeck.fbx`)는 테스트 씬에서 쓰지 않지만 비교용으로 남긴다. SpiderCrab의 Idle·Walk·Run·Chase는 FBX 임포트 설정에서 Loop Time을 켰다. Mixamo·HandCrawl 원본과 `Monster.prefab`·`Monster.controller`·Gameplay 씬에는 연결하지 않고 빌드 설정에 넣지 않는다. 씬·Clip·Controller는 `Factory Escape/Testing/Build Monster Six Variants Test` 메뉴로 다시 만든다. | 신규 괴물을 실제 게임에 적용하는 작업에서 필요한 모델·Clip을 정식 경로로 옮기고, 테스트 씬이 더 이상 필요하지 않다고 확인된 후 별도 정리 작업에서 삭제한다. | S15P31E107-542 |
 
 ## 전화부스 외형 통합 (S15P31E107-302)
 

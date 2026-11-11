@@ -175,8 +175,9 @@ namespace FactoryEscape.Telephone
             _screenBounds = _screen.GetComponent<MeshFilter>().sharedMesh.bounds;
             if (_mapSource == null)
             {
-                _mapSource = FindFirstObjectByType<PdaMapSource>();
                 _pda = FindFirstObjectByType<PdaController>();
+                // 탐사 기록은 PDA의 지도에만 적용된다. 보안실처럼 방 목록만 읽는 지도가 더 있을 수 있어 아무거나 찾지 않는다.
+                _mapSource = _pda != null ? _pda.Source : FindFirstObjectByType<PdaMapSource>();
                 _pause = FindFirstObjectByType<PauseMenu>();
             }
 

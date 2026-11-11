@@ -35,7 +35,7 @@ namespace FactoryEscape.MapGeneration
         private Transform _mirror;
         private MonsterBrain[] _monsters = System.Array.Empty<MonsterBrain>();
         private float _nextMonsterSearch;
-        private Settings _saved;
+        private RenderSettingsSnapshot _saved;
 
         public static BackroomsMap Current { get; private set; }
         public Transform Mirror => _mirror;
@@ -44,7 +44,7 @@ namespace FactoryEscape.MapGeneration
         {
             _size = size;
             Current = this;
-            _saved = Settings.Capture();
+            _saved = RenderSettingsSnapshot.Capture();
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = _ambientColor;
             RenderSettings.fog = true;
@@ -356,41 +356,6 @@ namespace FactoryEscape.MapGeneration
                     .Select(r => r.sharedMaterial)
                     .FirstOrDefault(m => m != null);
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            }
-        }
-
-        // 백룸 모드가 바꾼 환경광·안개. 맵이 사라지면 씬 원래 값으로 돌린다.
-        private sealed class Settings
-        {
-            private UnityEngine.Rendering.AmbientMode _ambientMode;
-            private Color _ambientLight;
-            private bool _fog;
-            private FogMode _fogMode;
-            private Color _fogColor;
-            private float _fogStart;
-            private float _fogEnd;
-
-            public static Settings Capture() =>
-                new Settings
-                {
-                    _ambientMode = RenderSettings.ambientMode,
-                    _ambientLight = RenderSettings.ambientLight,
-                    _fog = RenderSettings.fog,
-                    _fogMode = RenderSettings.fogMode,
-                    _fogColor = RenderSettings.fogColor,
-                    _fogStart = RenderSettings.fogStartDistance,
-                    _fogEnd = RenderSettings.fogEndDistance,
-                };
-
-            public void Restore()
-            {
-                RenderSettings.ambientMode = _ambientMode;
-                RenderSettings.ambientLight = _ambientLight;
-                RenderSettings.fog = _fog;
-                RenderSettings.fogMode = _fogMode;
-                RenderSettings.fogColor = _fogColor;
-                RenderSettings.fogStartDistance = _fogStart;
-                RenderSettings.fogEndDistance = _fogEnd;
             }
         }
     }
