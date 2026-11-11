@@ -20,76 +20,76 @@ MonoBehaviour:
     - rid: 313224911569813585
   m_TableData:
   - m_Id: 8577000000000018
-    m_Localized: "There are no other floors to broadcast to."
+    m_Localized: There are no other floors to broadcast to.
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000014
-    m_Localized: "ALL FLOORS"
+    m_Localized: ALL FLOORS
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000015
-    m_Localized: "Teammates on other floors will hear you."
+    m_Localized: Teammates on other floors will hear you.
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000016
-    m_Localized: "Broadcasting to other floors"
+    m_Localized: Broadcasting to other floors
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000017
-    m_Localized: "Spectating {playerName} \u00B7 Announcement on air"
+    m_Localized: "Spectating {playerName} \xB7 Announcement on air"
     m_Metadata:
       m_Items:
       - rid: 313224911569813585
   - m_Id: 8577000000000000
-    m_Localized: "ANNOUNCE"
+    m_Localized: ANNOUNCE
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000001
-    m_Localized: "BROADCAST TO"
+    m_Localized: BROADCAST TO
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000002
-    m_Localized: "{0}F"
+    m_Localized: '{0}F'
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000003
-    m_Localized: "STANDBY"
+    m_Localized: STANDBY
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000004
-    m_Localized: "ON AIR"
+    m_Localized: ON AIR
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000005
-    m_Localized: "Speak into the handset."
+    m_Localized: Speak into the handset.
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000006
-    m_Localized: "Choose a floor to broadcast to."
+    m_Localized: Choose a floor to broadcast to.
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000007
-    m_Localized: "Only teammates on {0}F will hear you."
+    m_Localized: Only teammates on {0}F will hear you.
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000008
-    m_Localized: "START"
+    m_Localized: START
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000009
-    m_Localized: "END"
+    m_Localized: END
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000010
-    m_Localized: "Broadcasting to {0}F"
+    m_Localized: Broadcasting to {0}F
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000012
-    m_Localized: "SELECTED"
+    m_Localized: SELECTED
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000013
-    m_Localized: "Broadcasting is available when the line is free."
+    m_Localized: Broadcasting is available when the line is free.
     m_Metadata:
       m_Items: []
   - m_Id: 758845440
@@ -1980,6 +1980,17 @@ MonoBehaviour:
     m_Localized: Unavailable
     m_Metadata:
       m_Items: []
+  - m_Id: 9311649146396672
+    m_Localized: THE MONSTER SENSES SOUND AND LIGHT. IT HEARS RUNNING AND VOICES,
+      AND A LIT FLASHLIGHT STANDS OUT FROM AFAR
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9311649238671360
+    m_Localized: 'PRESS THE CLOSE BUTTON WITH [{key}] TO LEAVE. IN THE GAME, YOU
+      DECIDE: LEAVE YOUR TEAMMATES BEHIND, OR WAIT FOR THEM TO THE END'
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
   references:
     version: 2
     RefIds:
@@ -2066,3 +2077,4 @@ MonoBehaviour:
         - id: 6761173016174592
         - id: 6761173053923328
         - id: 6761173053923330
+        - id: 9311649238671360
