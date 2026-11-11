@@ -144,7 +144,8 @@ namespace FactoryEscape.Missions
                 Mathf.RoundToInt(_pressure.Value)
             );
             _worker.Value = NoClient;
-            if (Mathf.Abs(_pressure.Value - _target.Value) <= _tolerance)
+            // 화면과 같은 반올림 정수로 판정한다. 소수값으로 보면 화면상 ±3이 실패할 수 있다.
+            if (Mathf.Abs(Mathf.RoundToInt(_pressure.Value) - _target.Value) <= _tolerance)
             {
                 Complete();
                 return;
