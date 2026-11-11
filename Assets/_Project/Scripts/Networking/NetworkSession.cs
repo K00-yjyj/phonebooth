@@ -37,6 +37,7 @@ namespace FactoryEscape.Networking
         private static ISession _session;
         private static Task _signIn;
         private static float _connectedAt;
+        private static RelayStallGuard _stallGuard;
 
         public static bool IsValidRoomName(string roomName)
         {
@@ -183,13 +184,43 @@ namespace FactoryEscape.Networking
                 _connectedAt - started
             );
             var manager = NetworkManager.Singleton;
-            manager.OnTransportFailure -= ReportTransportFailure;
-            manager.OnTransportFailure += ReportTransportFailure;
+            manager.OnTransportFailure -= ReturnToMenuOnTransportFailure;
+            manager.OnTransportFailure += ReturnToMenuOnTransportFailure;
+            if (RelayProtocolFallback.ProtocolName == "WSS" && _stallGuard == null)
+            {
+                _stallGuard = new GameObject(
+                    nameof(RelayStallGuard)
+                ).AddComponent<RelayStallGuard>();
+                UnityEngine.Object.DontDestroyOnLoad(_stallGuard.gameObject);
+            }
         }
 
-        private static void ReportTransportFailure()
+        // NGO는 Transport 실패 때 끊김 콜백을 방장에게만 보낸다. 참가자는 여기서 나가야 멈춘 화면에 남지 않고 로비 자리도 비운다.
+        private static async void ReturnToMenuOnTransportFailure()
         {
             ErrorReporter.ReportTransportFailure(SecondsSinceConnected(), LastRtt());
+            await LeaveAfterConnectionLost();
+        }
+
+        // RelayStallGuard가 WSS 접속 중 3초 이상 멈춘 프레임을 보면 부른다. 이미 끊긴 연결로 보고 방을 정리한다.
+        internal static async void OnRelayStalled(float seconds)
+        {
+            DestroyStallGuard();
+            Debug.LogWarning(
+                $"[NetworkSession] WSS 접속 중 {seconds:F1}초 멈춰 Relay 연결이 끊긴 것으로 보고 방을 나갑니다."
+            );
+            ErrorReporter.ReportIssue("relay-stall", $"WSS {seconds:F1}s 멈춤으로 방 나감");
+            await LeaveAfterConnectionLost();
+        }
+
+        private static void DestroyStallGuard()
+        {
+            if (_stallGuard != null)
+            {
+                UnityEngine.Object.Destroy(_stallGuard.gameObject);
+            }
+
+            _stallGuard = null;
         }
 
         private static float SecondsSinceConnected()
@@ -236,7 +267,8 @@ namespace FactoryEscape.Networking
             var manager = NetworkManager.Singleton;
             // 직접 나갈 때는 아래 끊김 처리가 다시 나가기를 부르지 않게 먼저 해제한다.
             manager.OnClientDisconnectCallback -= ReturnToMenuOnDisconnect;
-            manager.OnTransportFailure -= ReportTransportFailure;
+            manager.OnTransportFailure -= ReturnToMenuOnTransportFailure;
+            DestroyStallGuard();
             var session = _session;
             _session = null;
             JoinCode = null;
@@ -250,7 +282,8 @@ namespace FactoryEscape.Networking
             finally
             {
                 PlayerSpawner.ClearRememberedMembers();
-                if (manager.IsListening)
+                // Transport 실패 뒤에는 NGO가 이미 종료 중이다.
+                if (manager.IsListening && !manager.ShutdownInProgress)
                 {
                     manager.Shutdown();
                 }
@@ -327,6 +360,11 @@ namespace FactoryEscape.Networking
                 SecondsSinceConnected(),
                 LastRtt()
             );
+            await LeaveAfterConnectionLost();
+        }
+
+        private static async Task LeaveAfterConnectionLost()
+        {
             try
             {
                 await LeaveGame();

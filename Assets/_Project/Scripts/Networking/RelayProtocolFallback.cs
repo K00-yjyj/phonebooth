@@ -26,16 +26,21 @@ namespace FactoryEscape.Networking
     public static class RelayProtocolFallback
     {
         // 정상 망의 DTLS 핸드셰이크는 1초 안에 끝난다(측정 약 0.9초). 1초 간격 재전송을 몇 번 기다려도 안 되면 막힌 망으로 본다.
-        private const float DtlsTimeoutSeconds = 5f;
+        // 시간이 아니라 확인 횟수로 센다. 시작 때 씬 로딩으로 게임이 멈춘 시간까지 세면 정상 망도 막힌 망으로 잘못 본다.
+        private const int DtlsPollCount = 50;
         private const int PollMilliseconds = 100;
         private const string MarkerFileName = "relay-wss";
 
-        // 이번 실행에서 WSS를 쓸지. 처음 요청할 때 한 번만 확인한다.
-        private static Task<bool> _useWss;
+        // 이번 실행의 확실한 판정. 판정하지 못했으면(할당 실패 등) 비워 두고 다음 접속 때 다시 확인한다.
+        private static bool? _decided;
 
-        // 접속 보고용. 판정이 끝나기 전이나 실패했으면 기본 프로토콜이다.
-        public static string ProtocolName =>
-            _useWss != null && _useWss.IsCompletedSuccessfully && _useWss.Result ? "WSS" : "DTLS";
+        // 시작화면의 미리 확인과 방 만들기가 겹치면 같은 확인을 함께 기다린다.
+        private static Task<(bool useWss, bool certain)> _checking;
+
+        // 마지막으로 접속에 쓴 판정. 접속 보고용이다.
+        private static bool _lastUseWss;
+
+        public static string ProtocolName => _lastUseWss ? "WSS" : "DTLS";
 
         private static string MarkerPath =>
             Path.Combine(Application.persistentDataPath, MarkerFileName);
@@ -44,9 +49,34 @@ namespace FactoryEscape.Networking
             NetworkManager.Singleton.GetComponent<UnityTransport>();
 
         // 로그인한 뒤 부른다. 게임을 켤 때 미리 부르면 방에 들어갈 때는 결과만 쓴다.
-        public static Task<bool> CheckThisLaunch()
+        // 판정하지 못한 결과는 이번 접속에만 쓰고 다음 접속 때 다시 확인한다. 한 번의 실패가 실행 내내 고정되지 않게 한다.
+        public static async Task<bool> CheckThisLaunch()
         {
-            return _useWss ??= DecideProtocol();
+            if (_decided.HasValue)
+            {
+                _lastUseWss = _decided.Value;
+                return _decided.Value;
+            }
+
+            var checking = _checking ??= DecideProtocol();
+            try
+            {
+                var (useWss, certain) = await checking;
+                if (certain)
+                {
+                    _decided = useWss;
+                }
+
+                _lastUseWss = useWss;
+                return useWss;
+            }
+            finally
+            {
+                if (_checking == checking)
+                {
+                    _checking = null;
+                }
+            }
         }
 
         // 방장도 참가자와 같이 확인 결과를 따른다. 정상 망은 기존과 같은 DTLS다.
@@ -104,7 +134,7 @@ namespace FactoryEscape.Networking
             Transport.UseWebSockets = false;
         }
 
-        private static async Task<bool> DecideProtocol()
+        private static async Task<(bool useWss, bool certain)> DecideProtocol()
         {
             bool? reachable;
             try
@@ -126,7 +156,7 @@ namespace FactoryEscape.Networking
                     $"[RelayProtocolFallback] DTLS를 확인하지 못해 지난 결과({fallback})로 연결합니다."
                 );
                 ErrorReporter.ReportRelay($"DTLS 확인 불가, 지난 결과 {fallback} 사용");
-                return previous;
+                return (previous, false);
             }
 
             Debug.Log(
@@ -138,7 +168,7 @@ namespace FactoryEscape.Networking
             }
 
             SaveResult(!reachable.Value);
-            return !reachable.Value;
+            return (!reachable.Value, true);
         }
 
         // 게임이 쓰는 것과 같은 Transport 드라이버 생성 경로로 시험 할당에 붙어 본다. 확인하지 못하면 null이다.
@@ -196,8 +226,7 @@ namespace FactoryEscape.Networking
                     return null;
                 }
 
-                float deadline = Time.realtimeSinceStartup + DtlsTimeoutSeconds;
-                while (Time.realtimeSinceStartup < deadline)
+                for (int poll = 0; poll < DtlsPollCount; poll++)
                 {
                     driver.ScheduleUpdate().Complete();
                     if (driver.GetRelayConnectionStatus() == RelayConnectionStatus.Established)
@@ -214,7 +243,7 @@ namespace FactoryEscape.Networking
             }
 
             Debug.LogWarning(
-                $"[RelayProtocolFallback] DTLS로 {DtlsTimeoutSeconds}초 동안 Relay 서버와 연결되지 않았습니다. UDP가 막힌 망으로 봅니다."
+                $"[RelayProtocolFallback] DTLS로 {DtlsPollCount * PollMilliseconds / 1000f}초 동안 Relay 서버와 연결되지 않았습니다. UDP가 막힌 망으로 봅니다."
             );
             return false;
         }
@@ -232,7 +261,8 @@ namespace FactoryEscape.Networking
                     File.Delete(MarkerPath);
                 }
             }
-            catch (IOException exception)
+            catch (Exception exception)
+                when (exception is IOException || exception is UnauthorizedAccessException)
             {
                 // 기록하지 못해도 이번 실행은 확인 결과대로 연결한다.
                 Debug.LogWarning(
