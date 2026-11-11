@@ -97,6 +97,7 @@ MonoBehaviour:
   _layouts:
   - Name: Square
     Weight: 1
+    Chance: 0
     Width: 14
     Depth: 14
     MinRooms: 9
@@ -106,9 +107,12 @@ MonoBehaviour:
     TelephonesPerFloor: 3
     Ring: 0
     Backrooms: 0
+    Fog: 0
+    Blackout: 0
     MinStage: 1
   - Name: LargeSquare
     Weight: 1
+    Chance: 0
     Width: 16
     Depth: 16
     MinRooms: 12
@@ -118,9 +122,12 @@ MonoBehaviour:
     TelephonesPerFloor: 3
     Ring: 0
     Backrooms: 0
+    Fog: 0
+    Blackout: 0
     MinStage: 1
   - Name: Long
     Weight: 1
+    Chance: 0
     Width: 22
     Depth: 10
     MinRooms: 10
@@ -130,9 +137,12 @@ MonoBehaviour:
     TelephonesPerFloor: 3
     Ring: 0
     Backrooms: 0
+    Fog: 0
+    Blackout: 0
     MinStage: 1
   - Name: Ring
     Weight: 1
+    Chance: 0
     Width: 22
     Depth: 10
     MinRooms: 10
@@ -142,6 +152,8 @@ MonoBehaviour:
     TelephonesPerFloor: 3
     Ring: 1
     Backrooms: 0
+    Fog: 0
+    Blackout: 0
     MinStage: 8
   - Name: Backrooms
     Weight: 0
@@ -155,7 +167,39 @@ MonoBehaviour:
     TelephonesPerFloor: 3
     Ring: 0
     Backrooms: 1
+    Fog: 0
+    Blackout: 0
     MinStage: 1
+  - Name: Fog
+    Weight: 0
+    Chance: 0.1
+    Width: 14
+    Depth: 14
+    MinRooms: 9
+    MaxRooms: 13
+    MinLoops: 1
+    MaxLoops: 2
+    TelephonesPerFloor: 3
+    Ring: 0
+    Backrooms: 0
+    Fog: 1
+    Blackout: 0
+    MinStage: 3
+  - Name: Blackout
+    Weight: 0
+    Chance: 0.1
+    Width: 14
+    Depth: 14
+    MinRooms: 9
+    MaxRooms: 13
+    MinLoops: 1
+    MaxLoops: 2
+    TelephonesPerFloor: 3
+    Ring: 0
+    Backrooms: 0
+    Fog: 0
+    Blackout: 1
+    MinStage: 5
   _roomRules:
   - Room: {fileID: 5760368753881461890, guid: d29c7210a5587514d9179cbdf6e9ebe5, type: 3}
     Weight: 1
@@ -195,3 +239,5 @@ MonoBehaviour:
   _batteryItem: {fileID: 7180474826093858418, guid: 305be5e0fdd8efe4ba012079676d5c7c, type: 3}
   _batteryScale: 0.7
   _itemOutline: {fileID: 2100000, guid: f7233af0721f92a4a8638667db0e11af, type: 2}
+  _hidingBarrelsPerFloor: 0
+  _hidingBarrelModel: {fileID: 0}
