@@ -217,16 +217,38 @@ namespace FactoryEscape.Telephone
                 return false;
             }
 
-            int currentFloor = Floor;
             foreach (var booth in _all)
             {
-                int otherFloor = booth.Floor;
-                if (
-                    otherFloor != currentFloor
-                    && (floor == AllBroadcastFloors || floor == otherFloor)
-                )
+                if (BroadcastIncludesFloor(floor, booth.Floor))
                 {
                     return true;
+                }
+            }
+            return false;
+        }
+
+        private bool BroadcastIncludesFloor(int selection, int floor) =>
+            floor != Floor && (selection == AllBroadcastFloors || selection == floor);
+
+        internal bool IsBroadcastFloorBusy(int selection)
+        {
+            foreach (var destination in _all)
+            {
+                int floor = destination.Floor;
+                if (!BroadcastIncludesFloor(selection, floor))
+                {
+                    continue;
+                }
+                foreach (var booth in _all)
+                {
+                    if (
+                        booth != this
+                        && booth.IsBroadcasting
+                        && booth.BroadcastIncludesFloor(booth.BroadcastFloor, floor)
+                    )
+                    {
+                        return true;
+                    }
                 }
             }
             return false;
@@ -259,6 +281,7 @@ namespace FactoryEscape.Telephone
                 || NeedsBattery
                 || !CanUse(sender)
                 || !CanBroadcastTo(floor)
+                || IsBroadcastFloorBusy(floor)
             )
             {
                 return;
@@ -370,8 +393,7 @@ namespace FactoryEscape.Telephone
             }
 
             int floor = _monsterSettings.FloorOf(player.transform.position);
-            return floor != Floor
-                && (BroadcastFloor == AllBroadcastFloors || floor == BroadcastFloor);
+            return BroadcastIncludesFloor(BroadcastFloor, floor);
         }
 
         private bool CanHearBroadcast()
