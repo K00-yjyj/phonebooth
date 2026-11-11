@@ -11,9 +11,12 @@ namespace FactoryEscape.Testing.Editor
             "Assets/_Project/Sandbox/MonsterSixVariantsTest/Models/";
 
         // Rigid source weights tear these meshes at the joints; FacilityStalker and BigEyes already deform cleanly.
+        // Monster_TwistedHead_WeightFix_Rigged.fbx is split and joint-smoothed in Blender and must not be smoothed
+        // here: the smoother welds vertices by position, which would rejoin the arm and body surfaces along the cut.
         private static readonly string[] _smoothedModels =
         {
             "Monster_LongNeck.fbx",
+            "Monster_LongNeck_WeightFix.fbx",
             "Monster_OfficeGirl.fbx",
             "Monster_SpiderCrab.fbx",
             "Monster_TwistedHead_Rigged.fbx",
@@ -22,7 +25,7 @@ namespace FactoryEscape.Testing.Editor
         // Bump when the weight fix changes so cached imports are redone instead of reported as inconsistent.
         public override uint GetVersion()
         {
-            return 2;
+            return 10;
         }
 
         private void OnPostprocessModel(GameObject root)
@@ -57,6 +60,10 @@ namespace FactoryEscape.Testing.Editor
 
             if (
                 assetPath.EndsWith("Monster_LongNeck.fbx", System.StringComparison.Ordinal)
+                || assetPath.EndsWith(
+                    "Monster_LongNeck_WeightFix.fbx",
+                    System.StringComparison.Ordinal
+                )
                 || assetPath.EndsWith(
                     "Monster_FacilityStalker.fbx",
                     System.StringComparison.Ordinal

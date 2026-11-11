@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Unity.Collections;
@@ -16,10 +17,32 @@ namespace FactoryEscape.Testing.Editor
         public static void Apply(SkinnedMeshRenderer renderer)
         {
             var mesh = renderer.sharedMesh;
-            ApplySmoothedWeights(mesh, mesh, renderer.bones.Select(bone => bone.name).ToArray());
+            ApplySmoothedWeights(
+                mesh,
+                mesh,
+                renderer.bones.Select(bone => bone.name).ToArray(),
+                renderer.bones.Select(StrandAnchorName).ToArray()
+            );
         }
 
-        private static void ApplySmoothedWeights(Mesh source, Mesh target, string[] boneNames)
+        // A hair or tentacle chain hangs from one body bone (Head or UpperChest); every other bone is its own anchor.
+        private static string StrandAnchorName(Transform bone)
+        {
+            var current = bone;
+            while (current.parent != null && IsStrandBone(current.name))
+            {
+                current = current.parent;
+            }
+
+            return current.name;
+        }
+
+        private static void ApplySmoothedWeights(
+            Mesh source,
+            Mesh target,
+            string[] boneNames,
+            string[] anchorNames
+        )
         {
             var vertices = source.vertices;
             var count = vertices.Length;
@@ -27,10 +50,15 @@ namespace FactoryEscape.Testing.Editor
             var neighbours = BuildNeighbours(source.triangles, canonical, count);
             var weights = ReadWeights(source, count);
             MoveCrossSideLowerLegWeights(weights, vertices, boneNames, source.bindposes);
-            var regions = ClassifyRegions(weights, boneNames);
+            StripStrandWeightsFromBody(weights, boneNames);
+            HandSleeveToUpperArm(weights, vertices, boneNames, source.bindposes);
+            var regions = ClassifyRegions(weights, boneNames, anchorNames);
             for (var v = 0; v < count; v++)
             {
-                neighbours[v]?.RemoveAll(other => regions.Separates(v, other));
+                neighbours[v]
+                    ?.RemoveAll(other =>
+                        regions.Separates(v, other) || regions.Strand[v] != regions.Strand[other]
+                    );
             }
 
             RemoveBridgingTriangles(target, regions);
@@ -128,10 +156,93 @@ namespace FactoryEscape.Testing.Editor
             }
         }
 
+        // OfficeGirl's source rig weights 11-17% of the shoulder and sleeve skin to the side hair bones. Those bones
+        // never move, so lowering the arm leaves that share of the shoulder at T-pose height and the shoulder bulges up.
+        // Skin that belongs mostly to the body loses its hair/tentacle weights; strands keep theirs.
+        private static void StripStrandWeightsFromBody(
+            Dictionary<int, float>[] weights,
+            string[] boneNames
+        )
+        {
+            for (var v = 0; v < weights.Length; v++)
+            {
+                var strand = weights[v]
+                    .Where(pair => IsStrandBone(boneNames[pair.Key]))
+                    .Sum(pair => pair.Value);
+                var body = weights[v]
+                    .Where(pair => !IsStrandBone(boneNames[pair.Key]))
+                    .Sum(pair => pair.Value);
+                if (strand <= 0f || body < strand)
+                {
+                    continue;
+                }
+
+                weights[v] = weights[v]
+                    .Where(pair => !IsStrandBone(boneNames[pair.Key]))
+                    .ToDictionary(pair => pair.Key, pair => pair.Value / body);
+            }
+        }
+
+        // The puffed sleeve is split about 50/50 between the clavicle (Shoulder) and the UpperArm. Lowering the arm
+        // turns the UpperArm about 80 degrees while the clavicle barely moves, so those vertices land halfway and the
+        // sleeve top folds flat and the shoulders stay T-pose wide. Skin past the shoulder joint follows the UpperArm;
+        // the clavicle keeps its share only on a 6 cm ramp toward the neck.
+        private static void HandSleeveToUpperArm(
+            Dictionary<int, float>[] weights,
+            Vector3[] vertices,
+            string[] boneNames,
+            Matrix4x4[] bindPoses
+        )
+        {
+            const float Ramp = 0.06f;
+            foreach (var side in new[] { "Left", "Right" })
+            {
+                var shoulder = Array.IndexOf(boneNames, side + "Shoulder");
+                var upperArm = Array.IndexOf(boneNames, side + "UpperArm");
+                if (shoulder < 0 || upperArm < 0)
+                {
+                    continue;
+                }
+
+                var shoulderPosition = bindPoses[shoulder].inverse.MultiplyPoint3x4(Vector3.zero);
+                var jointPosition = bindPoses[upperArm].inverse.MultiplyPoint3x4(Vector3.zero);
+                var outward = (jointPosition - shoulderPosition).normalized;
+                for (var v = 0; v < weights.Length; v++)
+                {
+                    if (!weights[v].TryGetValue(shoulder, out var shoulderWeight))
+                    {
+                        continue;
+                    }
+
+                    var past = Vector3.Dot(vertices[v] - jointPosition, outward);
+                    var keep = Mathf.Clamp01(-past / Ramp);
+                    var moved = shoulderWeight * (1f - keep);
+                    if (moved <= 0f)
+                    {
+                        continue;
+                    }
+
+                    weights[v][shoulder] = shoulderWeight - moved;
+                    weights[v].TryGetValue(upperArm, out var armWeight);
+                    weights[v][upperArm] = armWeight + moved;
+                }
+            }
+        }
+
+        private static bool IsStrandBone(string name)
+        {
+            return name.StartsWith("Hair_", StringComparison.Ordinal)
+                || name.StartsWith("Tentacle_", StringComparison.Ordinal)
+                || name.StartsWith("SeeThroughBangs", StringComparison.Ordinal)
+                || name.StartsWith("Ribbon_", StringComparison.Ordinal);
+        }
+
         private sealed class Regions
         {
             public char[] LowerLegSide;
             public char[] Limb;
+            public bool[] Strand;
+            public string[] Anchor;
 
             // Faces between the two shoes (OfficeGirl) or between a lowered hand and the thigh (TwistedHead)
             // always stretch once the limbs part, whatever the weights are.
@@ -142,16 +253,26 @@ namespace FactoryEscape.Testing.Editor
                     && LowerLegSide[b] != '\0'
                     && LowerLegSide[a] != LowerLegSide[b];
                 var armToLeg = Limb[a] != '\0' && Limb[b] != '\0' && Limb[a] != Limb[b];
-                return feet || armToLeg;
+                // OfficeGirl's hair and tentacles are fused to the sleeves, the back and the head. A face from a
+                // strand to any body part other than the bone the strand hangs from stretches into a flat plank once
+                // that part moves (lowered arm, head leaning in the run).
+                var strandToOtherPart = Strand[a] != Strand[b] && Anchor[a] != Anchor[b];
+                return feet || armToLeg || strandToOtherPart;
             }
         }
 
-        private static Regions ClassifyRegions(Dictionary<int, float>[] weights, string[] boneNames)
+        private static Regions ClassifyRegions(
+            Dictionary<int, float>[] weights,
+            string[] boneNames,
+            string[] anchorNames
+        )
         {
             var regions = new Regions
             {
                 LowerLegSide = new char[weights.Length],
                 Limb = new char[weights.Length],
+                Strand = new bool[weights.Length],
+                Anchor = new string[weights.Length],
             };
             for (var v = 0; v < weights.Length; v++)
             {
@@ -164,11 +285,15 @@ namespace FactoryEscape.Testing.Editor
                         : SideOf(
                             boneNames[lowerLeg.OrderByDescending(pair => pair.Value).First().Key]
                         );
+                regions.Strand[v] =
+                    weights[v]
+                        .Where(pair => IsStrandBone(boneNames[pair.Key]))
+                        .Sum(pair => pair.Value) > 0.5f;
                 if (weights[v].Count > 0)
                 {
-                    regions.Limb[v] = LimbOf(
-                        boneNames[weights[v].OrderByDescending(pair => pair.Value).First().Key]
-                    );
+                    var dominant = weights[v].OrderByDescending(pair => pair.Value).First().Key;
+                    regions.Limb[v] = LimbOf(boneNames[dominant]);
+                    regions.Anchor[v] = anchorNames[dominant];
                 }
             }
 

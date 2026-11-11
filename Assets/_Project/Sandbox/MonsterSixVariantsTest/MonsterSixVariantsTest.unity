@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &66293578
+--- !u!1 &294409455
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,8 +127,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 66293580}
-  - component: {fileID: 66293579}
+  - component: {fileID: 294409457}
+  - component: {fileID: 294409456}
   m_Layer: 0
   m_Name: Monster Six Variants Test
   m_TagString: Untagged
@@ -136,13 +136,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &66293579
+--- !u!114 &294409456
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 66293578}
+  m_GameObject: {fileID: 294409455}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 271828e99709b4641815251ebb5414eb, type: 3}
@@ -150,7 +150,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Testing.MonsterSixVariantsTestController
   _variants:
   - DisplayName: LongNeck
-    ModelPrefab: {fileID: 919132149155446097, guid: 378fd6d068e756544a9b6353bd41d01f, type: 3}
+    ModelPrefab: {fileID: 919132149155446097, guid: f8239aa18fc64672b016a1a583b91753, type: 3}
     Controller: {fileID: 9100000, guid: 495a8c94e85ce5d4c9880319880a195a, type: 2}
     AlbedoTexture: {fileID: 2800000, guid: a48ca2f4e488f864b980ea06066db842, type: 3}
     RigDescription: "Humanoid (Avatar Valid, Bone 53\uAC1C)"
@@ -172,7 +172,7 @@ MonoBehaviour:
     IsOfficeGirl: 0
     IsSpiderCrab: 0
   - DisplayName: TwistedHead
-    ModelPrefab: {fileID: 919132149155446097, guid: 2fa40b98ef4d89841808c144dfcbe435, type: 3}
+    ModelPrefab: {fileID: 919132149155446097, guid: 674d425f62354c85badfb0b7a709387f, type: 3}
     Controller: {fileID: 9100000, guid: ebb4e02b0f0715243b295e5fd8186bc0, type: 2}
     AlbedoTexture: {fileID: 2800000, guid: b69690841f34a9d4bb768bbfb7dd2a0f, type: 3}
     RigDescription: "Humanoid (Avatar Valid, Bone 22\uAC1C)"
@@ -216,13 +216,13 @@ MonoBehaviour:
       \uC774 \uC52C\uC5D0\uC11C \uB3C5\uB9BD \uC7AC\uC0DD\uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4(\uBBF8\uC9C0\uC6D0)."
     IsOfficeGirl: 1
     IsSpiderCrab: 0
---- !u!4 &66293580
+--- !u!4 &294409457
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 66293578}
+  m_GameObject: {fileID: 294409455}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -235,4 +235,4 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 66293580}
+  - {fileID: 294409457}

@@ -30,7 +30,13 @@ namespace FactoryEscape.Testing.Editor
 
             var variants = new[]
             {
-                BuildHumanoidVariant("LongNeck", "Monster_LongNeck.fbx", true, true, string.Empty),
+                BuildHumanoidVariant(
+                    "LongNeck",
+                    "Monster_LongNeck_WeightFix.fbx",
+                    true,
+                    true,
+                    string.Empty
+                ),
                 BuildHumanoidVariant(
                     "BigEyes",
                     "Monster_BigEyes_Rigged.fbx",
@@ -40,7 +46,7 @@ namespace FactoryEscape.Testing.Editor
                 ),
                 BuildHumanoidVariant(
                     "TwistedHead",
-                    "Monster_TwistedHead_Rigged.fbx",
+                    "Monster_TwistedHead_WeightFix_Rigged.fbx",
                     true,
                     true,
                     "원본에 Armature가 없어 Blender 복사본에서 새로 리깅했습니다."
@@ -249,7 +255,8 @@ namespace FactoryEscape.Testing.Editor
             var textureName =
                 System
                     .IO.Path.GetFileNameWithoutExtension(modelFileName)
-                    .Replace("_Rigged", string.Empty) + "_Albedo.png";
+                    .Replace("_Rigged", string.Empty)
+                    .Replace("_WeightFix", string.Empty) + "_Albedo.png";
             return AssetDatabase.LoadAssetAtPath<Texture2D>($"{Models}/{textureName}");
         }
     }

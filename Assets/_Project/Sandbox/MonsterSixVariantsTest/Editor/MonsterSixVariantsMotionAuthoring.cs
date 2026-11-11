@@ -20,6 +20,9 @@ namespace FactoryEscape.Testing.Editor
 
         public static AnimationClip MixamoWalk => LoadClip(Mixamo + "Walking.fbx", "mixamo.com");
 
+        public static AnimationClip MixamoRun =>
+            LoadClip(Mixamo + "X Bot@Fast Run.fbx", "Fast Run");
+
         public static AnimationClip MixamoCrawl =>
             LoadClip(Mixamo + "Running Crawl.fbx", "mixamo.com");
 
@@ -32,12 +35,32 @@ namespace FactoryEscape.Testing.Editor
             switch (monster)
             {
                 case "OfficeGirl":
-                    var capture = OfficeGirlUncannyCapture(model);
+                    var officeIdle = OfficeGirlIdle();
+                    var officeRun = OfficeGirlLocomotion(
+                        MixamoRun,
+                        "OfficeGirl_Run",
+                        0.45f,
+                        0f,
+                        0.12f,
+                        RunForearmStretch,
+                        RunLegSpread
+                    );
                     return new Dictionary<string, AnimationClip>
                     {
-                        ["Attack"] = capture,
-                        ["SpecialAttack"] = capture,
-                        ["SpecialChase"] = OfficeGirlChase(model),
+                        ["Idle"] = officeIdle,
+                        ["Walk"] = OfficeGirlLocomotion(
+                            MixamoWalk,
+                            "OfficeGirl_Walk",
+                            0.6f,
+                            0f,
+                            0f,
+                            null,
+                            0f
+                        ),
+                        ["Run"] = officeRun,
+                        ["Attack"] = OfficeGirlSnatch(model, officeIdle),
+                        ["SpecialAttack"] = OfficeGirlUncannyCapture(model, officeIdle),
+                        ["SpecialChase"] = OfficeGirlChase(model, officeRun),
                     };
                 case "LongNeck":
                     return new Dictionary<string, AnimationClip>
@@ -84,54 +107,215 @@ namespace FactoryEscape.Testing.Editor
 
         // ---------- OfficeGirl ----------
 
-        // Fear comes from the head, neck, upper body, arms, fingers and tentacles; the legs keep the Idle stance
-        // (feet pinned by Foot IK) so the hips, knees and ankles never twist.
-        private static AnimationClip OfficeGirlUncannyCapture(GameObject model)
+        // Rest-pose arm targets found by searching muscle values on this model (HumanPoseHandler):
+        // upper arm about 15 deg out from the torso, elbow about 19 deg, hand beside the thigh, shoulders lowered.
+        // Her arms are short for her legs, so even a straight arm leaves the wrist above the hip joint.
+        private const float RestShoulderDownUp = -1.0f;
+        private const float RestArmDownUp = -0.35f;
+        private const float RestArmFrontBack = 0.3f;
+        private const float RestForearmStretch = 0.75f;
+        private const float RestHandInOut = -0.2f;
+
+        // Mixamo's run pumps the forearms up to about 90 degrees and twists them inward, which gathers both hands
+        // in front of the pelvis. The run keeps a moderate bend instead, with the hands passing beside the hips.
+        private const float RunForearmStretch = 0.5f;
+
+        // Fast Run plants each foot 5-7 cm past the body's centre line, so on her the legs scissor across.
+        // Opening both upper legs by this much lands the feet on the centre line instead (measured on the model).
+        private const float RunLegSpread = 0.15f;
+
+        // Holds both arms at the rest pose by weight; the right side differs slightly so the pose is not mirrored.
+        private static void RestArms(HumanoidSpec spec, Func<float, float> weight)
         {
-            Func<float, float> tilt = u => Pulse(u, 0.08f, 0.38f, 0.56f, 0.60f);
-            Func<float, float> lean = u => Pulse(u, 0.22f, 0.50f, 0.74f, 0.94f);
-            Func<float, float> reach = u => Pulse(u, 0.30f, 0.55f, 0.76f, 0.94f);
-            Func<float, float> grab = u => Pulse(u, 0.58f, 0.64f, 0.78f, 0.92f);
-            var spec = new HumanoidSpec(MixamoIdle, 3.6f, false);
-            spec.BendForward(model, spine => 0.45f * lean(spine));
-            spec.Add("Head Tilt Left-Right", u => 0.55f * tilt(u));
-            spec.Add("Neck Tilt Left-Right", u => 0.35f * tilt(u));
-            spec.Add("Head Turn Left-Right", u => 0.08f * Mathf.Sin(u * 40f) * tilt(u));
-            spec.Add("Neck Nod Down-Up", u => 0.30f * lean(u));
-            spec.Add("Head Nod Down-Up", u => 0.25f * lean(u));
-            ReachArms(spec, ArmPose.LowReach, reach);
-            AddFingers(
+            foreach (var (side, tweak) in new[] { ("Left", 0f), ("Right", -0.05f) })
+            {
+                spec.Blend($"{side} Shoulder Down-Up", RestShoulderDownUp + tweak, weight);
+                spec.Blend($"{side} Arm Down-Up", RestArmDownUp - tweak, weight);
+                spec.Blend($"{side} Arm Front-Back", RestArmFrontBack - tweak, weight);
+                spec.Blend($"{side} Forearm Stretch", RestForearmStretch + tweak, weight);
+                spec.Blend($"{side} Arm Twist In-Out", 0f, weight);
+                spec.Blend($"{side} Hand Down-Up", 0f, weight);
+                spec.Blend($"{side} Hand In-Out", RestHandInOut, weight);
+            }
+        }
+
+        // Relaxed fingers: long and slightly open, never hooked at rest.
+        private static void RelaxedFingers(HumanoidSpec spec, float weight)
+        {
+            AddHandFingers(spec, "LeftHand", u => -0.05f * weight, u => 0.20f * weight);
+            AddHandFingers(spec, "RightHand", u => -0.12f * weight, u => 0.12f * weight);
+        }
+
+        private static AnimationClip OfficeGirlIdle()
+        {
+            var idle = MixamoIdle;
+            var spec = new HumanoidSpec(idle, idle.length, true);
+            // 0.92 keeps a little of the idle breathing in the arms.
+            RestArms(spec, u => 0.92f);
+            RelaxedFingers(spec, 1f);
+            spec.Add("Head Tilt Left-Right", u => 0.06f);
+            return spec.Save("OfficeGirl_Idle");
+        }
+
+        // Walk and run keep their stride but swing the arms less, lower the shoulders and keep the wrists neutral.
+        private static AnimationClip OfficeGirlLocomotion(
+            AnimationClip source,
+            string name,
+            float swing,
+            float armForward,
+            float armDown,
+            float? forearmStretch,
+            float legSpread
+        )
+        {
+            var spec = new HumanoidSpec(source, source.length, true);
+            foreach (var side in new[] { "Left", "Right" })
+            {
+                spec.Add($"{side} Upper Leg In-Out", u => legSpread);
+                spec.Damp($"{side} Arm Front-Back", swing);
+                spec.Damp($"{side} Arm Down-Up", swing);
+                spec.Damp($"{side} Forearm Stretch", 0.7f);
+                // Fast Run keeps the arms pumping behind the body with the elbows flared; move the swing
+                // forward and in toward the body.
+                spec.Add($"{side} Arm Front-Back", u => -armForward);
+                spec.Add($"{side} Arm Down-Up", u => -armDown);
+                spec.Blend($"{side} Shoulder Down-Up", RestShoulderDownUp, u => 0.6f);
+                spec.Blend($"{side} Hand Down-Up", 0f, u => 0.8f);
+                spec.Blend($"{side} Hand In-Out", RestHandInOut, u => 0.8f);
+                if (forearmStretch.HasValue)
+                {
+                    spec.Blend($"{side} Forearm Stretch", forearmStretch.Value, u => 0.8f);
+                    spec.Blend($"{side} Arm Twist In-Out", 0f, u => 0.8f);
+                    // The run's arm pump also lifts the clavicles; hold them down harder than the walk.
+                    spec.Blend($"{side} Shoulder Down-Up", RestShoulderDownUp, u => 0.9f);
+                }
+            }
+
+            RelaxedFingers(spec, 1f);
+            return spec.Save(name);
+        }
+
+        // Attack: she folds over at the waist and both arms drop low and forward, the right one a beat ahead;
+        // the long fingers spread and close. Legs stay in the rest stance.
+        private static AnimationClip OfficeGirlSnatch(GameObject model, AnimationClip idle)
+        {
+            Func<float, float> bend = u => Pulse(u, 0.10f, 0.30f, 0.62f, 0.90f);
+            Func<float, float> rightReach = u => Pulse(u, 0.16f, 0.32f, 0.62f, 0.88f);
+            Func<float, float> leftReach = u => Pulse(u, 0.22f, 0.38f, 0.62f, 0.90f);
+            Func<float, float> close = u => Pulse(u, 0.40f, 0.48f, 0.62f, 0.84f);
+            Func<float, float> snap = u => Pulse(u, 0.30f, 0.33f, 0.60f, 0.80f);
+            var spec = new HumanoidSpec(idle, 2.2f, false);
+            spec.BendForward(model, spine => 0.40f * bend(spine));
+            spec.Add("Spine Twist Left-Right", u => -0.12f * bend(u));
+            spec.Add("Head Tilt Left-Right", u => -0.50f * snap(u));
+            spec.Add("Neck Tilt Left-Right", u => -0.25f * snap(u));
+            spec.Add("Neck Nod Down-Up", u => 0.35f * bend(u));
+            spec.Add("Head Nod Down-Up", u => 0.25f * bend(u));
+            spec.Blend("Right Arm Front-Back", -0.25f, rightReach);
+            spec.Blend("Right Arm Down-Up", -0.30f, rightReach);
+            spec.Blend("Right Forearm Stretch", 0.80f, rightReach);
+            spec.Blend("Left Arm Front-Back", -0.15f, leftReach);
+            spec.Blend("Left Arm Down-Up", -0.40f, leftReach);
+            spec.Blend("Left Forearm Stretch", 0.70f, leftReach);
+            AddHandFingers(
                 spec,
-                u => 0.55f * reach(u) - 1.35f * grab(u),
-                u => 0.7f * reach(u) - 0.7f * grab(u)
+                "RightHand",
+                u => 0.45f * rightReach(u) - 0.75f * close(u),
+                u => 0.7f * rightReach(u) - 0.5f * close(u)
+            );
+            AddHandFingers(
+                spec,
+                "LeftHand",
+                u => 0.40f * leftReach(u) - 0.65f * close(u),
+                u => 0.6f * leftReach(u) - 0.4f * close(u)
+            );
+            spec.BendTowardForward(
+                model,
+                name => name.StartsWith("Tentacle_", StringComparison.Ordinal),
+                u => 8f * bend(u)
+            );
+            return spec.Save("OfficeGirl_SnatchAttack");
+        }
+
+        // SpecialAttack: the upper body lurches in, the arms open low to the sides and then close around the
+        // victim at waist height, one hand a little ahead and higher than the other; the neck snaps at the catch.
+        private static AnimationClip OfficeGirlUncannyCapture(GameObject model, AnimationClip idle)
+        {
+            Func<float, float> tilt = u => Pulse(u, 0.04f, 0.26f, 0.52f, 0.55f);
+            Func<float, float> lunge = u => Pulse(u, 0.24f, 0.33f, 0.74f, 0.94f);
+            Func<float, float> open = u => Pulse(u, 0.24f, 0.36f, 0.44f, 0.54f);
+            Func<float, float> rightWrap = u => Pulse(u, 0.44f, 0.56f, 0.76f, 0.94f);
+            Func<float, float> leftWrap = u => Pulse(u, 0.48f, 0.60f, 0.76f, 0.94f);
+            Func<float, float> close = u => Pulse(u, 0.58f, 0.64f, 0.76f, 0.90f);
+            Func<float, float> snap = u => Pulse(u, 0.56f, 0.59f, 0.76f, 0.92f);
+            var spec = new HumanoidSpec(idle, 3.2f, false);
+            spec.BendForward(model, spine => 0.45f * lunge(spine));
+            spec.Add("Head Tilt Left-Right", u => 0.55f * tilt(u) - 0.35f * snap(u));
+            spec.Add("Neck Tilt Left-Right", u => 0.30f * tilt(u) - 0.20f * snap(u));
+            spec.Add(
+                "Head Turn Left-Right",
+                u => 0.10f * Mathf.Sin(u * 45f) * tilt(u) - 0.25f * snap(u)
+            );
+            spec.Add("Spine Twist Left-Right", u => 0.15f * lunge(u) - 0.20f * snap(u));
+            spec.Add("Neck Nod Down-Up", u => 0.35f * lunge(u));
+            spec.Add("Head Nod Down-Up", u => 0.25f * lunge(u));
+            foreach (var side in new[] { "Left", "Right" })
+            {
+                spec.Blend($"{side} Arm Front-Back", 0.35f, open);
+                spec.Blend($"{side} Arm Down-Up", -0.05f, open);
+                spec.Blend($"{side} Forearm Stretch", 0.80f, open);
+            }
+
+            spec.Blend("Right Arm Front-Back", -0.35f, rightWrap);
+            spec.Blend("Right Arm Down-Up", -0.15f, rightWrap);
+            spec.Blend("Right Forearm Stretch", 0.72f, rightWrap);
+            spec.Blend("Left Arm Front-Back", -0.28f, leftWrap);
+            spec.Blend("Left Arm Down-Up", -0.25f, leftWrap);
+            spec.Blend("Left Forearm Stretch", 0.78f, leftWrap);
+            AddHandFingers(
+                spec,
+                "RightHand",
+                u => 0.5f * Mathf.Max(open(u), rightWrap(u)) - 0.75f * close(u),
+                u => 0.7f * Mathf.Max(open(u), rightWrap(u)) - 0.5f * close(u)
+            );
+            AddHandFingers(
+                spec,
+                "LeftHand",
+                u => 0.5f * Mathf.Max(open(u), leftWrap(u)) - 0.65f * close(u),
+                u => 0.7f * Mathf.Max(open(u), leftWrap(u)) - 0.5f * close(u)
             );
             // Tentacles lean toward the victim; kept within 10 degrees so the hair and tentacle meshes stay intact.
             spec.BendTowardForward(
                 model,
                 name => name.StartsWith("Tentacle_", StringComparison.Ordinal),
-                u => 10f * reach(u)
+                u => 10f * lunge(u)
             );
             return spec.Save("OfficeGirl_UncannyCapture");
         }
 
-        private static AnimationClip OfficeGirlChase(GameObject model)
+        // SpecialChase: her calmer run, with the left shoulder sagging, the head jerking toward it
+        // and the upper body held twisted.
+        private static AnimationClip OfficeGirlChase(GameObject model, AnimationClip run)
         {
-            var walk = MixamoWalk;
-            var spec = new HumanoidSpec(walk, walk.length * 2f, true) { BaseCycles = 2f };
-            spec.BendForward(model, spine => 0.10f);
-            float[] tilts = { 0.45f, -0.25f, 0.55f, 0.05f, -0.4f, 0.3f, 0.45f };
-            spec.Add("Head Tilt Left-Right", u => Stepped(u, tilts, 0.18f));
-            spec.Add("Neck Turn Left-Right", u => 0.18f * Mathf.Sin(u * Mathf.PI * 2f * 3f));
-            spec.Add("Spine Twist Left-Right", u => 0.15f * Mathf.Sin(u * Mathf.PI * 2f));
-            spec.Add("Neck Nod Down-Up", u => 0.10f);
-            AddBothArms(
-                spec,
-                side =>
-                {
-                    spec.Scale($"{side} Arm Front-Back", 0.35f);
-                    spec.Add($"{side} Arm Front-Back", v => -0.12f);
-                }
+            var spec = new HumanoidSpec(run, run.length * 4f, true) { BaseCycles = 4f };
+            spec.BendForward(model, spine => 0.08f);
+            float[] tilts = { -0.45f, -0.20f, -0.55f, -0.10f, -0.50f, 0.15f, -0.35f, -0.45f };
+            spec.Add("Head Tilt Left-Right", u => Stepped(u, tilts, 0.15f));
+            spec.Add("Neck Tilt Left-Right", u => -0.20f);
+            spec.Add("Head Turn Left-Right", u => 0.15f * Mathf.Sin(u * Mathf.PI * 2f * 3f));
+            spec.Add(
+                "Spine Twist Left-Right",
+                u => 0.20f + 0.08f * Mathf.Sin(u * Mathf.PI * 2f * 4f)
             );
+            spec.Add("Spine Left-Right", u => -0.15f);
+            spec.Add("Left Shoulder Down-Up", u => -0.30f);
+            // With the body leaning, the run's bent elbows press the hands against the waist like hands on hips;
+            // the chase lets the arms hang loose beside the body instead.
+            foreach (var side in new[] { "Left", "Right" })
+            {
+                spec.Blend($"{side} Forearm Stretch", RestForearmStretch, u => 0.7f);
+            }
+
             return spec.Save("OfficeGirl_SpecialChase");
         }
 
@@ -472,17 +656,25 @@ namespace FactoryEscape.Testing.Editor
             Func<float, float> spread
         )
         {
-            foreach (var hand in new[] { "LeftHand", "RightHand" })
-            {
-                foreach (var finger in new[] { "Thumb", "Index", "Middle", "Ring", "Little" })
-                {
-                    for (var joint = 1; joint <= 3; joint++)
-                    {
-                        spec.Add($"{hand}.{finger}.{joint} Stretched", stretch);
-                    }
+            AddHandFingers(spec, "LeftHand", stretch, spread);
+            AddHandFingers(spec, "RightHand", stretch, spread);
+        }
 
-                    spec.Add($"{hand}.{finger}.Spread", spread);
+        private static void AddHandFingers(
+            HumanoidSpec spec,
+            string hand,
+            Func<float, float> stretch,
+            Func<float, float> spread
+        )
+        {
+            foreach (var finger in new[] { "Thumb", "Index", "Middle", "Ring", "Little" })
+            {
+                for (var joint = 1; joint <= 3; joint++)
+                {
+                    spec.Add($"{hand}.{finger}.{joint} Stretched", stretch);
                 }
+
+                spec.Add($"{hand}.{finger}.Spread", spread);
             }
         }
 
@@ -645,6 +837,7 @@ namespace FactoryEscape.Testing.Editor
             private readonly bool _loop;
             private readonly Dictionary<string, List<Func<float, float>>> _offsets = new();
             private readonly Dictionary<string, float> _scales = new();
+            private readonly Dictionary<string, float> _damps = new();
             private readonly Dictionary<
                 string,
                 List<(float Target, Func<float, float> Weight)>
@@ -721,6 +914,11 @@ namespace FactoryEscape.Testing.Editor
                 _scales[muscle] = scale;
             }
 
+            public void Damp(string muscle, float factor)
+            {
+                _damps[muscle] = factor;
+            }
+
             // Rotates extra (non-humanoid) bones so their tips swing toward the character's front.
             public void BendTowardForward(
                 GameObject model,
@@ -793,6 +991,10 @@ namespace FactoryEscape.Testing.Editor
                     var hasScale = _scales.ContainsKey(property);
                     _offsets.TryGetValue(property, out var offsets);
                     _blends.TryGetValue(property, out var blends);
+                    var hasDamp = _damps.TryGetValue(property, out var damp);
+                    var average = hasDamp
+                        ? Enumerable.Range(0, 30).Average(k => curve.Evaluate(baseLength * k / 30f))
+                        : 0f;
                     var rootComponent = property.StartsWith("RootQ.", StringComparison.Ordinal)
                         ? "xyzw".IndexOf(property[6])
                         : -1;
@@ -815,6 +1017,11 @@ namespace FactoryEscape.Testing.Editor
                                 if (hasScale)
                                 {
                                     value *= scale;
+                                }
+
+                                if (hasDamp)
+                                {
+                                    value = average + (value - average) * damp;
                                 }
 
                                 value += offsets?.Sum(offset => offset(u)) ?? 0f;

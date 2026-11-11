@@ -166,7 +166,8 @@ namespace FactoryEscape.Testing
             }
         }
 
-        // SpiderCrab clips import with Loop Time off. Replay here so the source model import settings stay untouched.
+        // Looping clips (including SpiderCrab's, whose import now sets Loop Time) repeat on their own.
+        // One-shot clips such as attacks are replayed here so they can be watched repeatedly.
         private void KeepClipLooping()
         {
             if (_animator == null || !_animator.enabled || _paused || _animator.IsInTransition(0))
@@ -174,7 +175,8 @@ namespace FactoryEscape.Testing
                 return;
             }
 
-            if (_animator.GetCurrentAnimatorStateInfo(0).normalizedTime >= 1f)
+            var state = _animator.GetCurrentAnimatorStateInfo(0);
+            if (!state.loop && state.normalizedTime >= 1f)
             {
                 _animator.Play(_animationNames[(int)_animationKind], 0, 0f);
             }
@@ -318,7 +320,7 @@ namespace FactoryEscape.Testing
         {
             var variant = _variants[_variantIndex];
             GUILayout.BeginArea(
-                new Rect(292f, 16f, Mathf.Max(360f, Screen.width - 594f), 190f),
+                new Rect(292f, 16f, Mathf.Max(360f, Screen.width - 594f), 236f),
                 GUI.skin.box
             );
             GUILayout.Label($"현재 모델: {variant.DisplayName}");
@@ -550,6 +552,13 @@ namespace FactoryEscape.Testing
             fillLight.intensity = 2.5f;
             fillObject.transform.position = new Vector3(-3f, 3f, -3f);
 
+            // Fills the screen behind the panels; the observation camera only draws the middle gap.
+            var backdrop = new GameObject("Observation Backdrop").AddComponent<Camera>();
+            backdrop.clearFlags = CameraClearFlags.SolidColor;
+            backdrop.backgroundColor = new Color(0.06f, 0.07f, 0.09f);
+            backdrop.cullingMask = 0;
+            backdrop.depth = -10f;
+
             var cameraObject = new GameObject("Observation Camera");
             _camera = cameraObject.AddComponent<Camera>();
             cameraObject.AddComponent<AudioListener>();
@@ -558,6 +567,7 @@ namespace FactoryEscape.Testing
             _camera.fieldOfView = 42f;
             _camera.nearClipPlane = 0.03f;
             cameraObject.tag = "MainCamera";
+            FitViewportBetweenPanels();
         }
 
         private void ApplyPreviewMaterials(Texture2D albedoTexture)
@@ -742,6 +752,24 @@ namespace FactoryEscape.Testing
             }
         }
 
+        // Draw the monster only in the gap between the side panels, the status box and the help box,
+        // so no panel covers the head or feet.
+        private void FitViewportBetweenPanels()
+        {
+            const float Left = 292f;
+            const float Right = 302f;
+            const float Top = 262f;
+            const float Bottom = 82f;
+            var width = Mathf.Max(1f, Screen.width - Left - Right);
+            var height = Mathf.Max(1f, Screen.height - Top - Bottom);
+            _camera.rect = new Rect(
+                Left / Screen.width,
+                Bottom / Screen.height,
+                width / Screen.width,
+                height / Screen.height
+            );
+        }
+
         private void UpdateCameraTransform()
         {
             if (_camera == null)
@@ -749,6 +777,7 @@ namespace FactoryEscape.Testing
                 return;
             }
 
+            FitViewportBetweenPanels();
             var target =
                 _activeModel != null
                     ? _activeModel.transform.position + _cameraTargetOffset
