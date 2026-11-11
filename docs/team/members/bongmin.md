@@ -126,6 +126,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-541 괴물 추격 속도를 단계별 강화에 포함(1단계 4.6, +0.3/단계, 4단계 5.5, 7단계부터 6.4 상한)하고 추격 모션 변형을 1단계부터 적용(`Monster.prefab` `_firstVariantStage` 1). 근거: 1.0.10 로그 1~2단계 추격 사망 46% vs 3단계 이상 28%
 - S15P31E107-548 게임 접속 실패·성공(DTLS/WSS·지역·걸린 초)·Relay 판정 이상·연결 끊김·Transport 실패(접속 뒤 초·RTT)·접속 중 1초 이상 멈춤·지난 실행 비정상 종료(상태 파일)·업데이트·계정 확인 실패·런타임 예외(직전 로그 20줄 포함)를 서버로 보고(`ErrorReporter`·`ErrorReporterRuntime`, `MatchTelemetry.asset` `_errorUrl`, `NetworkSession`·`RelayProtocolFallback`·`RelayRegionSelector` 연결, 백엔드 `POST /telemetry/errors`·`telemetry/errors/<UTC 날짜>.jsonl`, 웹 Nginx IP 제한; Telemetry·백엔드·Nginx는 성웅 님 영역, 사전 공유)
 - S15P31E107-553 쫓다 놓친 플레이어가 숨은 캐비닛·드럼통·부스를 열지 못하고 주변만 돌던 것 수정(`MonsterBrain`: 숨은 곳 안이면 추격 기억 유지, 수색·조사 중 `_lostTarget`이 마지막 목격 3 m 안 숨는 곳이면 다시 추격, 직접 본 위치로도 기억 판정, 포위 중 소리 무시, 노려보기 남은 시간 이어 세기)
+- S15P31E107-566 전화부스 지도에 탐사한 방·부스 마커가 안 뜨던 문제 수정(`TelephoneScreen`이 보안실 `PdaMapSource`를 잡던 것을 `PdaController.Source`로 변경; 전화는 유정 님 영역)
 
 ## 작업 메모
 
