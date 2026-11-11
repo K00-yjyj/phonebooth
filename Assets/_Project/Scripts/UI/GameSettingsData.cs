@@ -82,6 +82,9 @@ namespace FactoryEscape.UI
         public int ResolutionWidth;
         public int ResolutionHeight;
         public string MicrophoneDevice = "";
+
+        // 그래픽 API: 0 DirectX 11(기본), 1 DirectX 12. 실행할 때만 정해져 다음 실행부터 적용된다(GraphicsApiLauncher).
+        public int GraphicsApi;
         public KeyCode[] Keys =
         {
             KeyCode.W,

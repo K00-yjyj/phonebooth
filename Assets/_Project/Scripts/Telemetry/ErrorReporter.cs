@@ -27,6 +27,14 @@ namespace FactoryEscape.Telemetry
         private const int TimeoutSeconds = 15;
         private const string LogPrefix = "[ErrorReport]";
         private const string LaunchFileName = "error-report-launch.json";
+        private const string PreviousLogFileName = "Player-prev.log";
+        private const string CrashLogFileName = "error.log";
+
+        // 로그 끝부분은 이만큼만 읽는다. 보고 필드(8000자)보다 넉넉하면 된다.
+        private const int TailReadBytes = 64 * 1024;
+
+        // 지난 실행의 마지막 상태 저장 시각과 이만큼 안에 쓰인 로그·크래시 폴더만 그 실행의 것으로 본다.
+        private const double SameLaunchMinutes = 10;
 
         private static readonly Regex _userFolder = new Regex(
             @"[A-Za-z]:[\\/]Users[\\/][^\\/\s]+",
@@ -259,15 +267,121 @@ namespace FactoryEscape.Telemetry
                 return;
             }
 
+            // 상태는 5초마다 메인 스레드에서 저장해 멈춘 마지막 몇 초가 빠진다. Unity가 끝까지 쓴 지난 실행 로그와
+            // 엔진 크래시 기록(error.log)을 붙여 멈춤·강제 종료와 엔진 크래시를 가른다.
+            DateTime lastSaved = File.GetLastWriteTimeUtc(LaunchPath);
+            string engineCrash = ReadEngineCrashLog(lastSaved);
+            string logTail = ReadPreviousLogTail(lastSaved);
+            string cause =
+                engineCrash != null
+                    ? "엔진 크래시 기록 있음"
+                    : "엔진 크래시 기록 없음(강제 종료·멈춤·전원 꺼짐)";
             Report(
                 "crash",
-                $"지난 실행 비정상 종료: {previous.Version} {previous.Scene} {previous.Role} {previous.Uptime}s",
-                string.Empty,
+                $"지난 실행 비정상 종료: {previous.Version} {previous.Scene} {previous.Role} {previous.Uptime}s, {cause}",
+                engineCrash ?? string.Empty,
                 dedupe: false,
                 seconds: previous.Uptime,
-                breadcrumbs: previous.Breadcrumbs,
+                breadcrumbs: logTail ?? previous.Breadcrumbs,
                 launchId: previous.LaunchId
             );
+        }
+
+        // Unity가 새 실행을 시작하며 지난 Player.log를 Player-prev.log로 옮긴다.
+        private static string ReadPreviousLogTail(DateTime lastSaved)
+        {
+            string current = Application.consoleLogPath;
+            if (string.IsNullOrEmpty(current))
+            {
+                return null;
+            }
+
+            string path = Path.Combine(Path.GetDirectoryName(current), PreviousLogFileName);
+            return File.Exists(path) && IsSameLaunch(File.GetLastWriteTimeUtc(path), lastSaved)
+                ? ReadTail(path)
+                : null;
+        }
+
+        // 엔진이 죽으면 UnityCrashHandler가 %TEMP%\회사\제품\Crashes\Crash_*\error.log에 네이티브 스택을 남긴다.
+        private static string ReadEngineCrashLog(DateTime lastSaved)
+        {
+            string root = Path.Combine(
+                Path.GetTempPath(),
+                Application.companyName,
+                Application.productName,
+                "Crashes"
+            );
+            try
+            {
+                if (!Directory.Exists(root))
+                {
+                    return null;
+                }
+
+                DirectoryInfo newest = null;
+                foreach (var folder in new DirectoryInfo(root).GetDirectories())
+                {
+                    if (
+                        IsSameLaunch(folder.LastWriteTimeUtc, lastSaved)
+                        && (newest == null || folder.LastWriteTimeUtc > newest.LastWriteTimeUtc)
+                    )
+                    {
+                        newest = folder;
+                    }
+                }
+
+                if (newest == null)
+                {
+                    return null;
+                }
+
+                string log = Path.Combine(newest.FullName, CrashLogFileName);
+                return File.Exists(log) ? ReadTail(log) : $"({newest.Name}에 error.log 없음)";
+            }
+            catch (Exception exception)
+                when (exception is IOException || exception is UnauthorizedAccessException)
+            {
+                return null;
+            }
+        }
+
+        private static bool IsSameLaunch(DateTime writtenAt, DateTime lastSaved) =>
+            writtenAt >= lastSaved - TimeSpan.FromMinutes(1)
+            && writtenAt <= lastSaved + TimeSpan.FromMinutes(SameLaunchMinutes);
+
+        // 파일 끝에서 최대 TailReadBytes를 읽고, 보고 필드 길이에 맞게 줄 단위로 앞을 자른다.
+        private static string ReadTail(string path)
+        {
+            try
+            {
+                using var stream = new FileStream(
+                    path,
+                    FileMode.Open,
+                    FileAccess.Read,
+                    FileShare.ReadWrite
+                );
+                long start = Math.Max(0, stream.Length - TailReadBytes);
+                stream.Seek(start, SeekOrigin.Begin);
+                var buffer = new byte[stream.Length - start];
+                int read = stream.Read(buffer, 0, buffer.Length);
+                string text = _userFolder.Replace(
+                    Encoding.UTF8.GetString(buffer, 0, read),
+                    "<user>"
+                );
+                if (text.Length <= MaxStackLength)
+                {
+                    return text;
+                }
+
+                text = text.Substring(text.Length - MaxStackLength);
+                int lineStart = text.IndexOf('\n');
+                return lineStart >= 0 ? text.Substring(lineStart + 1) : text;
+            }
+            catch (Exception exception)
+                when (exception is IOException || exception is UnauthorizedAccessException)
+            {
+                return null;
+            }
         }
 
         private static void OnLog(string condition, string stackTrace, LogType type)

@@ -3,78 +3,81 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using FactoryEscape.Player;
+using FactoryEscape.UI;
 using UnityEngine;
-using UnityEngine.Rendering.Universal;
 
 namespace FactoryEscape.MapGeneration.Rooms
 {
     /// <summary>
-    /// Shows one teammate per SecurityControlRoom screen, filmed from the ceiling corner of the
-    /// room that teammate is in. Dead teammates stay on screen through their corpse. Screens without
-    /// a teammate show static. Room prefabs are never modified.
+    /// SecurityControlRoom 모니터 4대에 팀원 1명씩, 그 팀원이 있는 층의 PDA 같은 지도를 띄운다.
+    /// 왼쪽 위에 층(1F·2F·3F)이 뜨고 팀원이 층을 옮기면 화면도 그 층으로 바뀐다. 탐색 여부와 상관없이
+    /// 모든 방을 그리고, 그 팀원만 점으로 찍는다(산 사람 초록, 죽은 사람은 시체 자리에 큰 빨강).
+    /// 팀원이 없는 화면은 잡음이다. 미션·전화부스·이름은 그리지 않는다.
+    /// 방 정보는 PdaMapSource로 읽기만 하고 PDA 쪽은 건드리지 않는다.
     /// </summary>
     public sealed class SecurityRoomCctvSystem : MonoBehaviour
     {
-        private const string GeneratedMapName = "GeneratedMap";
-        private const int FeedWidth = 320;
-        private const int FeedHeight = 180;
+        private const int ScreenWidth = 384;
+        private const int ScreenHeight = 216;
+        private const float FloorHeight = 9f;
 
-        // 렌더 예산. 켜진 화면끼리 초당 30번을 나누고 화면 하나는 초당 15장을 넘기지 않는다.
-        // 내 카메라가 모니터 근처(같은 층 15 m)에서 모니터를 보고 있을 때만 그린다.
-        private const float MaxRendersPerSecond = 30f;
-        private const float MaxFeedFps = 15f;
+        // 내 카메라가 모니터 근처(같은 층 15 m)에서 모니터를 보고 있을 때만 다시 그린다.
+        private const float DrawIntervalSeconds = 0.1f;
         private const float IdleIntervalSeconds = 0.25f;
         private const float ViewerRange = 15f;
         private const float SameFloorHeight = 4f;
-        private const float FeedFarClip = 15f;
         private const float RefreshSeconds = 1f;
-        private const float MountCheckSeconds = 0.5f;
-        private const float AimSharpness = 8f;
-        private const float MaxFeedPitch = 75f;
-        private const int NoiseWidth = 96;
-        private const int NoiseHeight = 54;
         private const float NoiseIntervalSeconds = 0.08f;
 
-        // 벽 부착 자리 찾기. 높이는 비추는 팀원의 발밑 기준이다.
-        private const float WallProbeHeight = 1.6f;
-        private const float MinMountHeight = 2.2f;
-        private const float MaxMountHeight = 3.8f;
-        private const float CeilingGap = 0.35f;
-        private const float WallGap = 0.18f;
-        private const float MinWallDistance = 1f;
-        private const float MaxWallDistance = 30f;
-        private const float MaxCeilingDistance = 8f;
-        private const float MaxWallNormalY = 0.3f;
-        private const float DoorClearance = 1.5f;
-        private const float IdealViewDistance = 5f;
-        private const float BodyLookHeight = 1.1f;
-        private const float CorpseFloorOffset = 0.15f;
+        // 지도 칸. 위쪽 띠는 층 표시 자리다. 층마다 그 층 방에 맞춰 칸을 꽉 채운다.
+        private const int MapLeft = 12;
+        private const int MapTop = 42;
+        private const int MapRight = ScreenWidth - 12;
+        private const int MapBottom = ScreenHeight - 10;
+        private const int LabelScale = 4;
+        private const int RoomLineWidth = 2;
+        private const int AliveRadius = 6;
+        private const int DeadRadius = 11;
+        private const float PulseSeconds = 1.2f;
+
+        private static readonly Color32 _background = new Color32(6, 16, 10, 255);
+        private static readonly Color32 _roomFill = new Color32(18, 92, 52, 255);
+        private static readonly Color32 _roomLine = new Color32(120, 255, 175, 255);
+        private static readonly Color32 _labelColor = new Color32(200, 255, 225, 255);
+        private static readonly Color32 _aliveColor = new Color32(140, 255, 120, 255);
+        private static readonly Color32 _pulseColor = new Color32(90, 200, 80, 255);
+        private static readonly Color32 _deadColor = new Color32(255, 45, 35, 255);
+        private static readonly Color32 _dotEdge = new Color32(0, 0, 0, 255);
 
         [SerializeField]
         private Renderer[] _screenRenderers = Array.Empty<Renderer>();
 
-        private sealed class Feed
+        private sealed class MapScreen
         {
-            public Renderer Screen;
+            public Renderer Renderer;
             public Material OriginalMaterial;
-            public Material LiveMaterial;
+            public Material MapMaterial;
             public Material NoiseMaterial;
-            public RenderTexture Texture;
-            public Camera Camera;
-            public FirstPersonPlayerController Player;
-            public PlayerHealth Health;
-            public Transform Room;
-            public float NextMountCheck;
+            public Texture2D Texture;
+            public Color32[] Pixels;
         }
 
-        private readonly List<Feed> _feeds = new();
-        private readonly List<Feed> _liveFeeds = new();
-        private readonly Dictionary<Transform, Bounds> _roomBounds = new();
+        // 층 하나의 밑그림(방·문·층 표시)과 그 층 좌표를 화면으로 옮기는 값.
+        private sealed class FloorMap
+        {
+            public Color32[] Pixels;
+            public Rect World;
+            public float Scale;
+        }
+
+        private readonly List<MapScreen> _screens = new();
+        private readonly List<PlayerHealth> _players = new();
+        private readonly Dictionary<int, FloorMap> _floors = new();
         private readonly Plane[] _viewerPlanes = new Plane[6];
+        private PdaMapSource _source;
+        private int _drawnRevision = -1;
         private FirstPersonPlayerController _localPlayer;
         private Camera[] _localCameras = Array.Empty<Camera>();
-        private bool _viewerWasNear;
-        private Transform _map;
         private Texture2D _noise;
         private Color32[] _noisePixels;
         private Coroutine _routine;
@@ -91,7 +94,8 @@ namespace FactoryEscape.MapGeneration.Rooms
                 return;
             }
 
-            CreateFeeds();
+            _source = gameObject.AddComponent<PdaMapSource>();
+            CreateScreens();
             _routine = StartCoroutine(Run());
         }
 
@@ -103,46 +107,41 @@ namespace FactoryEscape.MapGeneration.Rooms
                 _routine = null;
             }
 
-            CleanupFeeds();
+            CleanupScreens();
+            if (_source != null)
+            {
+                Destroy(_source);
+                _source = null;
+            }
         }
 
         private IEnumerator Run()
         {
-            // 맵 생성기는 한 프레임에 방을 차례로 만든다. 한 프레임 기다리면 전체 맵을 한 번에 찾을 수 있다.
+            // 맵 생성기는 한 프레임에 방을 차례로 만든다. 한 프레임 기다리면 전체 맵을 한 번에 읽을 수 있다.
             yield return null;
 
             var nextRefresh = 0f;
             var nextNoise = 0f;
-            var renderIndex = 0;
-            var lastTick = Time.unscaledTime;
-            while (_feeds.Count > 0)
+            while (_screens.Count > 0)
             {
                 var now = Time.unscaledTime;
-                var tick = now - lastTick;
-                lastTick = now;
                 if (now >= nextRefresh)
                 {
                     nextRefresh = now + RefreshSeconds;
-                    RefreshRooms();
+                    _source.RefreshLayout();
                     RefreshPlayers();
                 }
 
-                // 아무도 모니터를 보지 않으면 자리 찾기·잡음·렌더를 모두 쉰다.
                 if (!IsViewerWatching())
                 {
-                    _viewerWasNear = false;
                     yield return new WaitForSecondsRealtime(IdleIntervalSeconds);
                     continue;
                 }
 
-                // 멀리 있는 동안 팀원이 방을 옮겼을 수 있으니 돌아오면 자리를 새로 찾는다.
-                if (!_viewerWasNear)
+                if (_drawnRevision != _source.Revision)
                 {
-                    _viewerWasNear = true;
-                    foreach (var feed in _feeds)
-                    {
-                        feed.Room = null;
-                    }
+                    _drawnRevision = _source.Revision;
+                    BuildFloorMaps();
                 }
 
                 if (now >= nextNoise)
@@ -151,27 +150,8 @@ namespace FactoryEscape.MapGeneration.Rooms
                     UpdateNoise();
                 }
 
-                _liveFeeds.Clear();
-                foreach (var feed in _feeds)
-                {
-                    UpdateFeed(feed, now, tick);
-                    if (feed.Player != null && feed.Room != null)
-                    {
-                        _liveFeeds.Add(feed);
-                    }
-                }
-
-                if (_liveFeeds.Count == 0)
-                {
-                    yield return new WaitForSecondsRealtime(IdleIntervalSeconds);
-                    continue;
-                }
-
-                // 잡음 화면은 차례에서 빼고 켜진 화면만 돌아가며 한 장씩 그린다.
-                RenderFeed(_liveFeeds[renderIndex % _liveFeeds.Count]);
-                renderIndex++;
-                var rate = Mathf.Min(MaxRendersPerSecond, MaxFeedFps * _liveFeeds.Count);
-                yield return new WaitForSecondsRealtime(1f / rate);
+                DrawScreens(now);
+                yield return new WaitForSecondsRealtime(DrawIntervalSeconds);
             }
         }
 
@@ -184,10 +164,10 @@ namespace FactoryEscape.MapGeneration.Rooms
                 return false;
             }
 
-            var wall = _feeds[0].Screen.bounds;
-            foreach (var feed in _feeds)
+            var wall = _screens[0].Renderer.bounds;
+            foreach (var screen in _screens)
             {
-                wall.Encapsulate(feed.Screen.bounds);
+                wall.Encapsulate(screen.Renderer.bounds);
             }
 
             var offset = viewer.transform.position - wall.center;
@@ -227,64 +207,6 @@ namespace FactoryEscape.MapGeneration.Rooms
             return null;
         }
 
-        private void CreateFeeds()
-        {
-            _noise = new Texture2D(NoiseWidth, NoiseHeight, TextureFormat.RGBA32, false)
-            {
-                name = "SecurityCCTV_Noise",
-                filterMode = FilterMode.Point,
-                wrapMode = TextureWrapMode.Repeat,
-            };
-            _noisePixels = new Color32[NoiseWidth * NoiseHeight];
-            UpdateNoise();
-
-            var count = Mathf.Min(4, _screenRenderers.Length);
-            for (var index = 0; index < count; index++)
-            {
-                var screen = _screenRenderers[index];
-                if (screen == null)
-                {
-                    continue;
-                }
-
-                var texture = CreateRenderTexture(index);
-                var feed = new Feed
-                {
-                    Screen = screen,
-                    OriginalMaterial = screen.sharedMaterial,
-                    Texture = texture,
-                    LiveMaterial = CreateScreenMaterial(screen, texture, $"Live_{index + 1:00}"),
-                    NoiseMaterial = CreateScreenMaterial(screen, _noise, $"Noise_{index + 1:00}"),
-                    Camera = CreateFeedCamera(index, texture),
-                };
-                screen.sharedMaterial = feed.NoiseMaterial;
-                _feeds.Add(feed);
-            }
-        }
-
-        private void RefreshRooms()
-        {
-            if (_map == null)
-            {
-                var map = GameObject.Find(GeneratedMapName);
-                _map = map != null ? map.transform : null;
-            }
-
-            if (_map == null || _map.childCount == _roomBounds.Count)
-            {
-                return;
-            }
-
-            // 방은 맵의 직속 자식이다. 보안실도 포함한다. 보안실에 있는 팀원도 비춰야 하기 때문이다.
-            foreach (Transform room in _map)
-            {
-                if (!_roomBounds.ContainsKey(room))
-                {
-                    _roomBounds[room] = CalculateRoomBounds(room);
-                }
-            }
-        }
-
         // 화면 순서는 접속 번호 순으로 고정한다. 누가 누구인지는 표시하지 않는다.
         private void RefreshPlayers()
         {
@@ -294,351 +216,325 @@ namespace FactoryEscape.MapGeneration.Rooms
                 _localPlayer != null
                     ? _localPlayer.GetComponentsInChildren<Camera>(true)
                     : Array.Empty<Camera>();
-            var players = all.OrderBy(player => player.OwnerClientId).Take(_feeds.Count).ToList();
-
-            for (var index = 0; index < _feeds.Count; index++)
+            _players.Clear();
+            foreach (var player in all.OrderBy(player => player.OwnerClientId))
             {
-                var feed = _feeds[index];
-                var player = index < players.Count ? players[index] : null;
-                if (feed.Player == player)
+                var health = player.GetComponent<PlayerHealth>();
+                if (health != null)
+                {
+                    _players.Add(health);
+                }
+            }
+        }
+
+        private void CreateScreens()
+        {
+            _noise = new Texture2D(96, 54, TextureFormat.RGBA32, false)
+            {
+                name = "SecurityMap_Noise",
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Repeat,
+            };
+            _noisePixels = new Color32[_noise.width * _noise.height];
+            UpdateNoise();
+
+            var count = Mathf.Min(4, _screenRenderers.Length);
+            for (var index = 0; index < count; index++)
+            {
+                var renderer = _screenRenderers[index];
+                if (renderer == null)
                 {
                     continue;
                 }
 
-                feed.Player = player;
-                feed.Health = player != null ? player.GetComponent<PlayerHealth>() : null;
-                feed.Room = null;
-                feed.NextMountCheck = 0f;
+                var texture = new Texture2D(ScreenWidth, ScreenHeight, TextureFormat.RGBA32, false)
+                {
+                    name = $"SecurityMap_{index + 1:00}",
+                    filterMode = FilterMode.Bilinear,
+                    wrapMode = TextureWrapMode.Clamp,
+                };
+                var screen = new MapScreen
+                {
+                    Renderer = renderer,
+                    OriginalMaterial = renderer.sharedMaterial,
+                    Texture = texture,
+                    Pixels = new Color32[ScreenWidth * ScreenHeight],
+                    MapMaterial = CreateScreenMaterial(renderer, texture, $"Map_{index + 1:00}"),
+                    NoiseMaterial = CreateScreenMaterial(renderer, _noise, $"Noise_{index + 1:00}"),
+                };
+                renderer.sharedMaterial = screen.NoiseMaterial;
+                _screens.Add(screen);
             }
         }
 
-        private void UpdateFeed(Feed feed, float now, float tick)
+        // 방 모양은 판 중에 바뀌지 않으니 층마다 한 번 그려 두고, 매번 그 위에 점만 찍는다.
+        // 층마다 그 층 방 범위에 맞춰 화면을 꽉 채운다.
+        private void BuildFloorMaps()
         {
-            if (feed.Player == null || _roomBounds.Count == 0)
+            _floors.Clear();
+            if (_source.Unavailable)
             {
-                ShowNoise(feed);
                 return;
             }
 
-            GetSubject(feed, out var floorY, out var lookTarget);
-            var room = FindRoom(lookTarget, feed.Room);
-            if (room == null)
+            foreach (var room in _source.Rooms)
             {
-                ShowNoise(feed);
-                return;
-            }
-
-            var cameraTransform = feed.Camera.transform;
-            var roomChanged = room != feed.Room;
-            if (roomChanged || now >= feed.NextMountCheck)
-            {
-                feed.NextMountCheck = now + MountCheckSeconds;
-                var keep =
-                    !roomChanged && CanSee(cameraTransform.position, lookTarget, feed.Player);
-                if (!keep)
+                if (!_floors.TryGetValue(room.Floor, out var map))
                 {
-                    feed.Room = room;
-                    cameraTransform.position = FindMount(room, floorY, lookTarget, feed.Player);
-                    cameraTransform.rotation = AimAt(cameraTransform.position, lookTarget);
-                    if (roomChanged)
+                    map = new FloorMap { World = room.Area };
+                    _floors[room.Floor] = map;
+                }
+
+                map.World = Rect.MinMaxRect(
+                    Mathf.Min(map.World.xMin, room.Area.xMin),
+                    Mathf.Min(map.World.yMin, room.Area.yMin),
+                    Mathf.Max(map.World.xMax, room.Area.xMax),
+                    Mathf.Max(map.World.yMax, room.Area.yMax)
+                );
+            }
+
+            foreach (var entry in _floors)
+            {
+                var map = entry.Value;
+                map.Scale = Mathf.Min(
+                    (MapRight - MapLeft) / Mathf.Max(map.World.width, 1f),
+                    (MapBottom - MapTop) / Mathf.Max(map.World.height, 1f)
+                );
+                map.Pixels = new Color32[ScreenWidth * ScreenHeight];
+                Array.Fill(map.Pixels, _background);
+                DrawFloor(map, entry.Key);
+                DrawText(map.Pixels, $"{entry.Key + 1}F", 10, 8, LabelScale, _labelColor);
+            }
+        }
+
+        private void DrawFloor(FloorMap map, int floor)
+        {
+            foreach (var room in _source.Rooms)
+            {
+                if (room.Floor != floor)
+                {
+                    continue;
+                }
+
+                var min = Project(map, room.Area.min);
+                var max = Project(map, room.Area.max);
+                var left = Mathf.RoundToInt(min.x);
+                var right = Mathf.RoundToInt(max.x);
+                var top = Mathf.RoundToInt(max.y);
+                var bottom = Mathf.RoundToInt(min.y);
+                const int Edge = RoomLineWidth - 1;
+                FillRect(map.Pixels, left, top, right, bottom, _roomFill);
+                FillRect(map.Pixels, left, top, right, top + Edge, _roomLine);
+                FillRect(map.Pixels, left, bottom - Edge, right, bottom, _roomLine);
+                FillRect(map.Pixels, left, top, left + Edge, bottom, _roomLine);
+                FillRect(map.Pixels, right - Edge, top, right, bottom, _roomLine);
+            }
+
+            // 문 자리는 선을 지워 방끼리 이어진 것이 보이게 한다(PDA와 같은 1 m 폭).
+            foreach (var door in _source.Doors)
+            {
+                if (door.Floor != floor)
+                {
+                    continue;
+                }
+
+                var center = Project(map, door.Position);
+                var half = door.Vertical
+                    ? new Vector2(RoomLineWidth + 1, map.Scale)
+                    : new Vector2(map.Scale, RoomLineWidth + 1);
+                FillRect(
+                    map.Pixels,
+                    Mathf.RoundToInt(center.x - half.x),
+                    Mathf.RoundToInt(center.y - half.y),
+                    Mathf.RoundToInt(center.x + half.x),
+                    Mathf.RoundToInt(center.y + half.y),
+                    _roomFill
+                );
+            }
+        }
+
+        // 화면 i는 접속 순서 i번째 팀원이다. 팀원이 없거나 그 층 지도가 없으면 잡음을 띄운다.
+        private void DrawScreens(float now)
+        {
+            for (var index = 0; index < _screens.Count; index++)
+            {
+                var screen = _screens[index];
+                var health = index < _players.Count ? _players[index] : null;
+                if (health == null)
+                {
+                    screen.Renderer.sharedMaterial = screen.NoiseMaterial;
+                    continue;
+                }
+
+                var dead = health.IsDead;
+                var position = dead ? health.CorpsePosition : health.transform.position;
+
+                // PDA와 같은 층 계산이다. 계단 중간에서는 발이 닿은 층으로 센다.
+                var floor = Mathf.FloorToInt((position.y + 0.5f) / FloorHeight);
+                if (!_floors.TryGetValue(floor, out var map))
+                {
+                    screen.Renderer.sharedMaterial = screen.NoiseMaterial;
+                    continue;
+                }
+
+                Array.Copy(map.Pixels, screen.Pixels, screen.Pixels.Length);
+                var center = Project(map, new Vector2(position.x, position.z));
+                if (dead)
+                {
+                    FillCircle(screen.Pixels, center, DeadRadius + 2, _dotEdge);
+                    FillCircle(screen.Pixels, center, DeadRadius, _deadColor);
+                }
+                else
+                {
+                    // 살아 있는 팀원은 퍼지는 고리로 눈에 띄게 한다.
+                    var pulse = (now % PulseSeconds) / PulseSeconds;
+                    var ring = AliveRadius + Mathf.RoundToInt(pulse * 10f);
+                    DrawRing(screen.Pixels, center, ring, _pulseColor);
+                    FillCircle(screen.Pixels, center, AliveRadius + 2, _dotEdge);
+                    FillCircle(screen.Pixels, center, AliveRadius, _aliveColor);
+                }
+
+                screen.Texture.SetPixels32(screen.Pixels);
+                screen.Texture.Apply(false);
+                screen.Renderer.sharedMaterial = screen.MapMaterial;
+            }
+        }
+
+        // 지도는 위가 +Z, 오른쪽이 +X다(PDA와 같은 방향). 화면 픽셀은 위에서부터 센다.
+        private static Vector2 Project(FloorMap map, Vector2 world)
+        {
+            var centerX = (MapLeft + MapRight) * 0.5f;
+            var centerY = (MapTop + MapBottom) * 0.5f;
+            return new Vector2(
+                centerX + ((world.x - map.World.center.x) * map.Scale),
+                centerY - ((world.y - map.World.center.y) * map.Scale)
+            );
+        }
+
+        private static void FillRect(
+            Color32[] pixels,
+            int left,
+            int top,
+            int right,
+            int bottom,
+            Color32 color
+        )
+        {
+            if (left > right)
+            {
+                (left, right) = (right, left);
+            }
+
+            if (top > bottom)
+            {
+                (top, bottom) = (bottom, top);
+            }
+
+            left = Mathf.Max(left, 0);
+            top = Mathf.Max(top, 0);
+            right = Mathf.Min(right, ScreenWidth - 1);
+            bottom = Mathf.Min(bottom, ScreenHeight - 1);
+            for (var y = top; y <= bottom; y++)
+            {
+                for (var x = left; x <= right; x++)
+                {
+                    pixels[(y * ScreenWidth) + x] = color;
+                }
+            }
+        }
+
+        private static void FillCircle(Color32[] pixels, Vector2 center, int radius, Color32 color)
+        {
+            PaintCircle(pixels, center, radius, -1, color);
+        }
+
+        private static void DrawRing(Color32[] pixels, Vector2 center, int radius, Color32 color)
+        {
+            PaintCircle(pixels, center, radius, radius - 2, color);
+        }
+
+        // inner보다 바깥, radius 안쪽만 칠한다. inner가 음수면 꽉 찬 원이다.
+        private static void PaintCircle(
+            Color32[] pixels,
+            Vector2 center,
+            int radius,
+            int inner,
+            Color32 color
+        )
+        {
+            var cx = Mathf.RoundToInt(center.x);
+            var cy = Mathf.RoundToInt(center.y);
+            for (var y = -radius; y <= radius; y++)
+            {
+                for (var x = -radius; x <= radius; x++)
+                {
+                    var distance = (x * x) + (y * y);
+                    var px = cx + x;
+                    var py = cy + y;
+                    if (
+                        distance <= radius * radius
+                        && (inner < 0 || distance > inner * inner)
+                        && px >= 0
+                        && px < ScreenWidth
+                        && py >= 0
+                        && py < ScreenHeight
+                    )
                     {
-                        Debug.Log(
-                            $"[SecurityRoomCCTV] {_feeds.IndexOf(feed) + 1}번 화면: {room.name}, "
-                                + $"카메라 높이 {cameraTransform.position.y - floorY:0.0}m",
-                            this
-                        );
+                        pixels[(py * ScreenWidth) + px] = color;
                     }
                 }
             }
-
-            // 렌더 간격마다 한 번 돌리므로 프레임이 아니라 지난 틱 이후 시간으로 따라간다.
-            var blend = 1f - Mathf.Exp(-AimSharpness * tick);
-            cameraTransform.rotation = Quaternion.Slerp(
-                cameraTransform.rotation,
-                AimAt(cameraTransform.position, lookTarget),
-                blend
-            );
-            feed.Screen.sharedMaterial = feed.LiveMaterial;
         }
 
-        private static void ShowNoise(Feed feed)
+        // 5x7 점 글꼴. 층 표시(1F~9F)에 쓰는 글자만 둔다.
+        private static readonly Dictionary<char, string[]> _glyphs = new()
         {
-            feed.Room = null;
-            feed.Screen.sharedMaterial = feed.NoiseMaterial;
-        }
+            ['F'] = new[] { "#####", "#    ", "#    ", "#### ", "#    ", "#    ", "#    " },
+            ['1'] = new[] { "  #  ", " ##  ", "  #  ", "  #  ", "  #  ", "  #  ", " ### " },
+            ['2'] = new[] { " ### ", "#   #", "    #", "   # ", "  #  ", " #   ", "#####" },
+            ['3'] = new[] { "#####", "   # ", "  #  ", "   # ", "    #", "#   #", " ### " },
+            ['4'] = new[] { "   # ", "  ## ", " # # ", "#  # ", "#####", "   # ", "   # " },
+            ['5'] = new[] { "#####", "#    ", "#### ", "    #", "    #", "#   #", " ### " },
+            ['6'] = new[] { "  ## ", " #   ", "#    ", "#### ", "#   #", "#   #", " ### " },
+            ['7'] = new[] { "#####", "    #", "   # ", "  #  ", " #   ", " #   ", " #   " },
+            ['8'] = new[] { " ### ", "#   #", "#   #", " ### ", "#   #", "#   #", " ### " },
+            ['9'] = new[] { " ### ", "#   #", "#   #", " ####", "    #", "   # ", " ##  " },
+        };
 
-        // 죽은 팀원은 래그돌 골반 위치를 비춘다. 시체를 끌고 가면 그 위치를 따라간다.
-        private static void GetSubject(Feed feed, out float floorY, out Vector3 lookTarget)
-        {
-            if (feed.Health != null && feed.Health.IsDead)
-            {
-                lookTarget = feed.Health.CorpsePosition;
-                floorY = lookTarget.y - CorpseFloorOffset;
-                return;
-            }
-
-            floorY = feed.Player.transform.position.y;
-            lookTarget = feed.Player.transform.position + (Vector3.up * BodyLookHeight);
-        }
-
-        // 방 범위는 벽이 맞닿은 곳에서 겹친다. 겹치면 더 작은 방(복도 안의 작은 방 등)을 고른다.
-        private Transform FindRoom(Vector3 point, Transform current)
-        {
-            Transform best = null;
-            var bestVolume = float.MaxValue;
-            foreach (var entry in _roomBounds)
-            {
-                if (entry.Key == null || !entry.Value.Contains(point))
-                {
-                    continue;
-                }
-
-                var size = entry.Value.size;
-                var volume = size.x * size.y * size.z;
-                if (volume < bestVolume)
-                {
-                    best = entry.Key;
-                    bestVolume = volume;
-                }
-            }
-
-            // 문틀 사이처럼 어느 방에도 안 들어가는 순간에는 화면이 튀지 않게 이전 방을 유지한다.
-            return best != null ? best : current;
-        }
-
-        // 팀원 위치에서 방 벽 쪽으로 쏴서 자리를 찾는다. 팀원에게서 보이는 벽이라 화면이 가리지 않는다.
-        // 실제 CCTV처럼 천장 바로 아래에 두고, 너무 멀지도 가깝지도 않은 자리를 고른다.
-        private Vector3 FindMount(
-            Transform room,
-            float floorY,
-            Vector3 lookTarget,
-            FirstPersonPlayerController player
+        private static void DrawText(
+            Color32[] pixels,
+            string text,
+            int left,
+            int top,
+            int scale,
+            Color32 color
         )
         {
-            Physics.SyncTransforms();
-            var origin = new Vector3(lookTarget.x, floorY + WallProbeHeight, lookTarget.z);
-            var right = Flatten(room.right);
-            var forward = Flatten(room.forward);
-            Vector3[] directions =
+            var x = left;
+            foreach (var character in text)
             {
-                (-right - forward).normalized,
-                (right - forward).normalized,
-                (-right + forward).normalized,
-                (right + forward).normalized,
-                -forward,
-                right,
-                forward,
-                -right,
-            };
-            var doors = CollectDoorPositions(room);
-            var bounds = _roomBounds[room];
-
-            var found = false;
-            var best = Vector3.zero;
-            var bestScore = float.MaxValue;
-            foreach (var direction in directions)
-            {
-                if (!TryHitWall(room, origin, direction, doors, out var mount))
+                if (_glyphs.TryGetValue(character, out var rows))
                 {
-                    continue;
+                    for (var row = 0; row < rows.Length; row++)
+                    {
+                        for (var column = 0; column < rows[row].Length; column++)
+                        {
+                            if (rows[row][column] == '#')
+                            {
+                                FillRect(
+                                    pixels,
+                                    x + (column * scale),
+                                    top + (row * scale),
+                                    x + (column * scale) + scale - 1,
+                                    top + (row * scale) + scale - 1,
+                                    color
+                                );
+                            }
+                        }
+                    }
                 }
 
-                var ceilingY = FindCeilingY(room, mount, out var hitCeiling);
-                if (!hitCeiling)
-                {
-                    ceilingY = bounds.max.y;
-                }
-
-                mount.y = Mathf.Clamp(
-                    ceilingY - CeilingGap,
-                    floorY + MinMountHeight,
-                    floorY + MaxMountHeight
-                );
-                var score = Mathf.Abs(Vector3.Distance(mount, lookTarget) - IdealViewDistance);
-                if (!CanSee(mount, lookTarget, player))
-                {
-                    score += 100f;
-                }
-
-                // 카메라는 15 m까지만 그린다. 그보다 먼 자리에서는 팀원이 안 보인다.
-                if (Vector3.Distance(mount, lookTarget) > FeedFarClip - 1f)
-                {
-                    score += 50f;
-                }
-
-                if (score < bestScore)
-                {
-                    found = true;
-                    best = mount;
-                    bestScore = score;
-                }
-            }
-
-            if (found)
-            {
-                return best;
-            }
-
-            // 벽을 못 찾으면 팀원 위쪽 방 안쪽에서 내려다본다.
-            var toCenter = Flatten(bounds.center - lookTarget);
-            return lookTarget + (toCenter * 2f) + (Vector3.up * (MinMountHeight - BodyLookHeight));
-        }
-
-        private static bool TryHitWall(
-            Transform room,
-            Vector3 origin,
-            Vector3 direction,
-            List<Vector3> doors,
-            out Vector3 mount
-        )
-        {
-            mount = default;
-            if (
-                !Physics.Raycast(
-                    origin,
-                    direction,
-                    out RaycastHit hit,
-                    MaxWallDistance,
-                    Physics.AllLayers,
-                    QueryTriggerInteraction.Ignore
-                )
-            )
-            {
-                return false;
-            }
-
-            // 문 구멍으로 빠져 옆 방 벽에 맞았거나, 가까운 소품·바닥에 맞은 경우는 버린다.
-            if (
-                !hit.transform.IsChildOf(room)
-                || hit.distance < MinWallDistance
-                || Mathf.Abs(hit.normal.y) > MaxWallNormalY
-            )
-            {
-                return false;
-            }
-
-            var candidate = hit.point + (Flatten(hit.normal) * WallGap);
-            foreach (var door in doors)
-            {
-                var offset = new Vector2(candidate.x - door.x, candidate.z - door.z);
-                if (offset.sqrMagnitude < DoorClearance * DoorClearance)
-                {
-                    return false;
-                }
-            }
-
-            mount = candidate;
-            return true;
-        }
-
-        // 비추는 팀원 자신의 충돌체(캡슐·래그돌)에 맞는 것은 가린 것으로 보지 않는다.
-        private static bool CanSee(Vector3 from, Vector3 target, FirstPersonPlayerController player)
-        {
-            return !Physics.Linecast(
-                    from,
-                    target,
-                    out RaycastHit hit,
-                    Physics.AllLayers,
-                    QueryTriggerInteraction.Ignore
-                ) || hit.transform.IsChildOf(player.transform);
-        }
-
-        // 천장에 걸리는 가장 가까운 자기 방 표면을 쓴다. 매달린 조명처럼 충돌체 없는 물체는 무시된다.
-        private static float FindCeilingY(Transform room, Vector3 below, out bool found)
-        {
-            var best = float.MaxValue;
-            foreach (
-                RaycastHit hit in Physics.RaycastAll(
-                    below,
-                    Vector3.up,
-                    MaxCeilingDistance,
-                    Physics.AllLayers,
-                    QueryTriggerInteraction.Ignore
-                )
-            )
-            {
-                if (hit.transform.IsChildOf(room) && hit.normal.y < -0.5f && hit.point.y < best)
-                {
-                    best = hit.point.y;
-                }
-            }
-
-            found = best < float.MaxValue;
-            return best;
-        }
-
-        private static List<Vector3> CollectDoorPositions(Transform room)
-        {
-            var doors = new List<Vector3>();
-            var points = room.Find("Points");
-            if (points == null)
-            {
-                return doors;
-            }
-
-            foreach (Transform point in points)
-            {
-                if (point.name.StartsWith("DoorPoint", StringComparison.Ordinal))
-                {
-                    doors.Add(point.position);
-                }
-            }
-
-            return doors;
-        }
-
-        private static Vector3 Flatten(Vector3 value)
-        {
-            value.y = 0f;
-            return value.sqrMagnitude > 0.0001f ? value.normalized : Vector3.forward;
-        }
-
-        private static Quaternion AimAt(Vector3 position, Vector3 target)
-        {
-            var direction = (target - position).normalized;
-            var horizontalLength = new Vector2(direction.x, direction.z).magnitude;
-            var yaw = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
-            var pitch = -Mathf.Atan2(direction.y, horizontalLength) * Mathf.Rad2Deg;
-            pitch = Mathf.Clamp(pitch, -MaxFeedPitch, MaxFeedPitch);
-            return Quaternion.Euler(pitch, yaw, 0f);
-        }
-
-        private static Bounds CalculateRoomBounds(Transform room)
-        {
-            var renderers = room.GetComponentsInChildren<Renderer>(true);
-            if (renderers.Length == 0)
-            {
-                return new Bounds(room.position + Vector3.up * 2.5f, new Vector3(6f, 5f, 6f));
-            }
-
-            var bounds = renderers[0].bounds;
-            for (var index = 1; index < renderers.Length; index++)
-            {
-                bounds.Encapsulate(renderers[index].bounds);
-            }
-
-            return bounds;
-        }
-
-        // 본인 몸은 1인칭이라 본인 화면에서 숨겨져 있다. 찍는 동안만 보이게 했다가 되돌린다.
-        private static void RenderFeed(Feed feed)
-        {
-            if (feed.Player == null || feed.Room == null)
-            {
-                return;
-            }
-
-            var hiddenBody = feed.Player.IsFirstPersonBodyShown;
-            if (hiddenBody)
-            {
-                feed.Player.SetCharacterVisible(true);
-            }
-
-            feed.Camera.Render();
-
-            if (hiddenBody)
-            {
-                feed.Player.SetCharacterVisible(false);
+                x += 6 * scale;
             }
         }
 
@@ -654,45 +550,6 @@ namespace FactoryEscape.MapGeneration.Rooms
             _noise.Apply(false);
         }
 
-        private Camera CreateFeedCamera(int feedIndex, RenderTexture texture)
-        {
-            var cameraObject = new GameObject($"SecurityCCTV_{feedIndex + 1:00}");
-            cameraObject.transform.SetParent(transform, false);
-
-            var camera = cameraObject.AddComponent<Camera>();
-            camera.enabled = false;
-            camera.targetTexture = texture;
-            camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = new Color(0.005f, 0.008f, 0.009f, 1f);
-            camera.fieldOfView = 66f;
-            camera.nearClipPlane = 0.08f;
-            // 팀원은 5 m 안팎에서 비춘다. 멀리까지 그리지 않고 UI 레이어도 뺀다.
-            camera.farClipPlane = FeedFarClip;
-            camera.cullingMask = ~(1 << LayerMask.NameToLayer("UI"));
-            camera.allowHDR = false;
-            camera.allowMSAA = false;
-            camera.useOcclusionCulling = true;
-            camera.depth = -20f;
-            var cameraData = camera.GetUniversalAdditionalCameraData();
-            cameraData.renderShadows = false;
-            cameraData.antialiasing = AntialiasingMode.None;
-            return camera;
-        }
-
-        private static RenderTexture CreateRenderTexture(int feedIndex)
-        {
-            var texture = new RenderTexture(FeedWidth, FeedHeight, 16, RenderTextureFormat.ARGB32)
-            {
-                name = $"SecurityCCTV_Feed_{feedIndex + 1:00}",
-                filterMode = FilterMode.Bilinear,
-                wrapMode = TextureWrapMode.Clamp,
-                useMipMap = false,
-                autoGenerateMips = false,
-            };
-            texture.Create();
-            return texture;
-        }
-
         private static Material CreateScreenMaterial(
             Renderer renderer,
             Texture texture,
@@ -704,30 +561,33 @@ namespace FactoryEscape.MapGeneration.Rooms
                 baseMaterial != null
                     ? new Material(baseMaterial)
                     : new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            material.name = $"SecurityCCTV_{label} (Runtime)";
+            material.name = $"SecurityMap_{label} (Runtime)";
             SetTextureIfSupported(material, "_BaseMap", texture);
             SetTextureIfSupported(material, "_MainTex", texture);
             SetTextureIfSupported(material, "_EmissionMap", texture);
 
             if (material.HasProperty("_BaseColor"))
             {
-                material.SetColor("_BaseColor", new Color(0.62f, 0.78f, 0.8f, 1f));
+                material.SetColor("_BaseColor", Color.white);
             }
 
             if (material.HasProperty("_Color"))
             {
-                material.SetColor("_Color", new Color(0.62f, 0.78f, 0.8f, 1f));
+                material.SetColor("_Color", Color.white);
             }
 
+            // 어두운 방에서도 지도가 읽히게 화면 자체가 빛난다.
             if (material.HasProperty("_EmissionColor"))
             {
                 material.EnableKeyword("_EMISSION");
-                material.SetColor("_EmissionColor", new Color(0.28f, 0.42f, 0.44f, 1f));
+                material.SetColor("_EmissionColor", Color.white);
             }
 
             return material;
         }
 
+        // 화면 판 UV는 위아래·좌우가 모두 뒤집혀 있다(플레이 화면에서 180도 돌아가 보였다).
+        // 좌우를 뒤집어 붙이면 픽셀 0행이 화면 맨 위, 0열이 왼쪽이 된다.
         private static void SetTextureIfSupported(
             Material material,
             string property,
@@ -737,33 +597,23 @@ namespace FactoryEscape.MapGeneration.Rooms
             if (material.HasProperty(property))
             {
                 material.SetTexture(property, texture);
-                material.SetTextureScale(property, new Vector2(1f, -1f));
-                material.SetTextureOffset(property, new Vector2(0f, 1f));
+                material.SetTextureScale(property, new Vector2(-1f, 1f));
+                material.SetTextureOffset(property, new Vector2(1f, 0f));
             }
         }
 
-        private void CleanupFeeds()
+        private void CleanupScreens()
         {
-            foreach (var feed in _feeds)
+            foreach (var screen in _screens)
             {
-                if (feed.Screen != null)
+                if (screen.Renderer != null)
                 {
-                    feed.Screen.sharedMaterial = feed.OriginalMaterial;
+                    screen.Renderer.sharedMaterial = screen.OriginalMaterial;
                 }
 
-                if (feed.Camera != null)
-                {
-                    Destroy(feed.Camera.gameObject);
-                }
-
-                if (feed.Texture != null)
-                {
-                    feed.Texture.Release();
-                    Destroy(feed.Texture);
-                }
-
-                Destroy(feed.LiveMaterial);
-                Destroy(feed.NoiseMaterial);
+                Destroy(screen.Texture);
+                Destroy(screen.MapMaterial);
+                Destroy(screen.NoiseMaterial);
             }
 
             if (_noise != null)
@@ -772,9 +622,10 @@ namespace FactoryEscape.MapGeneration.Rooms
                 _noise = null;
             }
 
-            _feeds.Clear();
-            _roomBounds.Clear();
-            _map = null;
+            _screens.Clear();
+            _players.Clear();
+            _floors.Clear();
+            _drawnRevision = -1;
         }
     }
 }

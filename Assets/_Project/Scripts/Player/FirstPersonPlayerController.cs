@@ -282,9 +282,6 @@ namespace FactoryEscape.Player
 
         public bool IsDead => _monsterTarget != null && !_monsterTarget.IsAlive;
 
-        // 본인 화면에서는 몸이 숨겨져 있다. 다른 카메라(보안실 CCTV)로 비출 때 잠깐 보이게 하는 데 쓴다.
-        public bool IsFirstPersonBodyShown => _firstPersonBodyShown;
-
         public bool IsMoving { get; private set; }
 
         public bool IsSprinting { get; private set; }
@@ -1185,6 +1182,13 @@ namespace FactoryEscape.Player
                 return true;
             }
 
+            // 안내가 가리키는 대상을 먼저 실행하고, 없을 때만 발밑 시체를 잡는다.
+            // 끌던 시체가 있으면 E는 내려놓기가 먼저다.
+            if (!_isCarryingCorpse && TryInteractAimed())
+            {
+                return true;
+            }
+
             PlayerHealth nearbyCorpse = FindNearbyCorpse();
             if (nearbyCorpse != null)
             {
@@ -1192,6 +1196,11 @@ namespace FactoryEscape.Player
                 return true;
             }
 
+            return TryInteractAimed();
+        }
+
+        private bool TryInteractAimed()
+        {
             var interactable = FindInteractable();
             if (interactable == null)
             {
@@ -1279,7 +1288,12 @@ namespace FactoryEscape.Player
             {
                 Collider candidateCollider = _nearbyCorpseBuffer[index];
                 PlayerHealth candidate = candidateCollider.GetComponentInParent<PlayerHealth>();
-                if (candidate == null || !candidate.CanInteract(this))
+                // 끌던 시체가 아니면 발밑 가까이 있을 때만 바라보지 않고 잡는다.
+                if (
+                    candidate == null
+                    || !candidate.CanInteract(this)
+                    || (candidate.DraggerClientId != OwnerClientId && !candidate.IsUnderfoot(this))
+                )
                 {
                     continue;
                 }

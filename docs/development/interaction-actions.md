@@ -61,6 +61,7 @@ public InteractionInstruction Instruction =>
 | `flashlight.toggle` | F | `Flashlights.ReadInput` |
 | `flashlight.reload` | R | `Flashlights.ReadInput` |
 | `pda.toggle` | Tab | `PdaController.Update` |
+| `player.shove` | Space | 다른 플레이어 자식 `ShoveTarget`의 `KeyInteraction` → `PlayerShove.Shove` |
 | `spectator.previous` | A | `FirstPersonPlayerController.UpdateSpectatorCamera` |
 | `spectator.next` | D | `FirstPersonPlayerController.UpdateSpectatorCamera` |
 | `spectator.monster` | F | `FirstPersonPlayerController.UpdateSpectatorCamera` |
