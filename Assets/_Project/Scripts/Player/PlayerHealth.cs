@@ -15,6 +15,10 @@ namespace FactoryEscape.Player
     public sealed class PlayerHealth : NetworkBehaviour, IInteractable, IElevatorCargo
     {
         private const float DragDistance = 1.375f;
+
+        // 바라보지 않고 E를 눌렀을 때 발밑 시체로 잡는 거리(발→가장 가까운 뼈).
+        // 넓으면 시체 옆에서 다른 걸 하려다 시체가 잡힌다. 바라보고 잡을 때는 DragDistance를 쓴다.
+        private const float UnderfootDistance = 0.8f;
         private const ulong NoDragger = ulong.MaxValue;
 
         // 재세동기를 시체에 대고 E를 누르고 있어야 하는 시간과, 서버가 허용하는 거리(지연·끌기 여유 포함).
@@ -335,6 +339,9 @@ namespace FactoryEscape.Player
             _corpseObstacle.carving = true;
             _corpseObstacle.enabled = _draggerClientId.Value == NoDragger;
         }
+
+        public bool IsUnderfoot(FirstPersonPlayerController player) =>
+            _ragdoll.DistanceToClosestGrabBody(player.transform.position) <= UnderfootDistance;
 
         public bool CanInteract(FirstPersonPlayerController player)
         {
