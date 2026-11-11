@@ -19,6 +19,27 @@ MonoBehaviour:
     m_Items:
     - rid: 313224911569813585
   m_TableData:
+  - m_Id: 8577000000000018
+    m_Localized: "There are no other floors to broadcast to."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000014
+    m_Localized: "ALL FLOORS"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000015
+    m_Localized: "Teammates on other floors will hear you."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000016
+    m_Localized: "Broadcasting to other floors"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8577000000000017
+    m_Localized: "Spectating {playerName} \u00B7 Announcement on air"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813585
   - m_Id: 8577000000000000
     m_Localized: "ANNOUNCE"
     m_Metadata:
@@ -61,10 +82,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 8577000000000010
     m_Localized: "Broadcasting to {0}F"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 8577000000000011
-    m_Localized: "Up to {0}s"
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000012
@@ -1935,6 +1952,14 @@ MonoBehaviour:
     m_Localized: CLOSE CABINET
     m_Metadata:
       m_Items: []
+  - m_Id: 8666505262981121
+    m_Localized: HIDE IN BARREL
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8666505262981122
+    m_Localized: GET OUT OF BARREL
+    m_Metadata:
+      m_Items: []
   - m_Id: 8676482611875840
     m_Localized: Graphics quality
     m_Metadata:
@@ -2017,6 +2042,7 @@ MonoBehaviour:
         - id: 2537484373921792
         - id: 3501622579367936
         - id: 3890963117969408
+        - id: 8577000000000017
         - id: 3997867051782148
         - id: 1721017172693000
         - id: 6407272643485696

@@ -52,7 +52,7 @@ services:
       - db_password
 
     # 게시글 이미지(uploads 볼륨, app.uploads.dir 기본값 ./uploads = /app/uploads)와
-    # 게임 호스트가 올린 매치 로그(괴물 AI 학습용, 서버 telemetry/<UTC 날짜>/).
+    # 게임 호스트가 올린 매치 로그(괴물 AI 학습용, 서버 telemetry/<UTC 날짜>/)와 게임 오류 보고(telemetry/errors/).
     volumes:
       - uploads:/app/uploads
       - ./telemetry:/app/data/telemetry

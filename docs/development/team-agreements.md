@@ -1,5 +1,18 @@
 # 팀 합의 기록
 
+## 탈출 엘리베이터 탑승과 출발 확정 (S15P31E107-544)
+
+- 세 종류의 `ElevatorEntry_A`에서 탑승 범위 앞쪽 끝은 닫힌 문짝의 칸 안쪽 면에 맞춘다. 플레이어 발이 칸 바닥 높이에 있어도 탑승으로 판정한다.
+- 서버는 3초 출발 대기와 문 닫힘 완료를 모두 확인한 뒤 그 순간의 탑승 생존자를 탈출로 확정한다. 문이 닫히는 동안에는 열기 버튼으로 출발을 취소할 수 있다.
+
+## 숨는 드럼통 (S15P31E107-547)
+
+- 숨는 곳은 `IHidingSpot`(`Root`·`IsOpen`·`IsInside`·`OpenByMonster`)으로 묶고 `HidingSpots.All`에 등록한다. `MonsterBrain`(노려보다 열기·닫힌 곳 공격 금지)과 `MonsterVision`(손전등 새는 곳)은 캐비닛 목록 대신 이 목록을 본다. 캐비닛(`HidingCabinet`)과 드럼통(`HidingBarrel`)이 등록되며, 새 숨는 곳도 이 인터페이스로 넣는다.
+- 호러 맵의 드럼통(`RoomCatalog.HidingBarrelModel` = `plastic barrel`, 잡동사니와 방 프리팹 소품 모두)은 전부 숨는 통이다. `TempMapGenerator.KeepHidingBarrels`가 층마다 `RoomCatalog.HidingBarrelsPerFloor`개(호러 4, 오피스·기본 0)만 남기고(방 안 먼저, 그다음 복도, 같은 순위는 시드 순) 나머지 드럼통은 지운다. 남긴 통도 장식 모델을 지우고 그 자리에 `HidingBarrelSpawnPoint`를 남기면 Gameplay 씬 `HidingCabinetSpawner._barrelPrefab`이 서버에서 같은 모델의 숨는 통을 스폰한다. 모든 피어가 같은 시드·같은 계층 순서로 같은 통을 고른다. `TimedMissionBooths`는 이 자리도 피한다. 드럼통이 든 방 프리팹·잡동사니 목록을 바꾸면 숨는 통 위치도 바뀐다.
+- 드럼통은 E로 들어가고 나온다(`interactionBarrelHide`·`interactionBarrelExit`). 서버가 들어간 사람(`_occupant`)을 정하고, 소유자 피어는 `FirstPersonPlayerController.BeginHiding`으로 눈을 테두리 0.12 m 아래에 두고 충돌을 끈 채 이동·웅크리기를 막는다(위아래 8°). 화면은 위아래를 어둡게 가린 가운데 띠로 엿본다. 다른 피어에서는 숨은 사람 몸을 숨긴다. 통 캡슐 충돌체가 괴물 시야를 막는다.
+- 쫓기다 숨으면 괴물이 앞에서 노려본 뒤 `OpenByMonster`로 뚜껑을 날리고, 안에 있던 사람은 통 옆으로 밀려 나와 평소처럼 공격받는다. 뚜껑 소리는 모든 피어, 놀람 소리는 그 사람만 듣는다. 프리팹은 `Tools/PHONE BOOTH/Hiding/Build Hiding Barrel`로 만들고 같은 메뉴가 네트워크 프리팹 등록과 씬 연결까지 한다.
+- 숨는 통은 원본과 같은 파란 통이다. 비어 있을 때 모델 위쪽 조각(뚜껑)이 앞쪽으로 밀려 비뚤게 열려 있고, 사람이 들어가면 닫힌다. 안에서 E와 나오기 안내는 그 통을 직접 가리킨다(`BeginHiding`의 `exitTarget`).
+
 ## 보안실 CCTV·CRT 모니터 최적화 (S15P31E107-534)
 
 - `SecurityRoomCctvSystem`은 내 카메라(죽었으면 관전 카메라, 네트워크 없는 씬은 `Camera.main`)가 모니터 벽에서 같은 층(높이 차 4 m) 15 m 안이고 모니터 벽이 시야(프러스텀)에 있을 때만 자리 찾기·잡음·렌더를 한다. 그 밖에서는 0.25초마다 확인만 한다. 플레이어 카메라에는 `MainCamera` 태그가 없어 `IsOwner` 플레이어의 켜진 카메라를 쓴다.
@@ -39,9 +52,9 @@
 
 ## 전화부스 층별 안내방송 (S15P31E107-526)
 
-- 정상 부스의 수화기를 들면 지도·전화와 안내방송 탭을 사용한다. 수리 메모 탭은 기존 메모 열람 조건을 따른다. 방송 중에도 탭을 바꿀 수 있으며, 다른 탭에서는 안내방송 탭에 송출 상태와 남은 시간이 표시된다. 새 전화 발신은 방송 종료 후 가능하다.
-- 서버가 수화기 소유·부스 내부·생존·대상 층을 검사한다. 방송은 시작부터 15초, 종료 버튼, 수화기 내려놓기, 부스 이탈, 사망 또는 접속 종료 중 먼저 발생한 조건에서 끝난다. 시작한 방송의 대상 층은 종료 전까지 고정된다.
-- `ProximityVoice`는 방송 중 기존 Opus 마이크 프레임을 방송 경로로 보낸다. 서버는 수화기를 든 사람을 제외하고 대상 층에 있는 살아 있는 팀원에게만 이 프레임을 전달한다. 수신은 음성 음량 설정과 전용 에코를 쓰며, 대상 층을 벗어나거나 방송이 종료되면 버퍼와 에코가 함께 정리된다.
+- 정상 부스의 수화기를 들면 안내방송 탭이 처음 열린다. 다른 층 하나 또는 전체 층을 선택한다. 전체 층을 선택해도 부스가 있는 층은 수신 대상에서 제외한다. 방송 중 지도·수리 메모로 이동할 수 있으며, 새 전화 발신은 방송 종료 후 가능하다.
+- 서버가 수화기 소유·부스 내부·생존·대상 층을 검사한다. 일반 방송은 시간 제한 없이 종료 버튼, 수화기 내려놓기, 부스 이탈 또는 접속 종료까지 유지된다. 송신자가 사망하면 마이크 송출을 끊고 기존 사망 효과음을 같은 에코로 내보낸다. 부스는 사망 후 10초가 지나면 방송을 끝내고 다시 사용 가능해진다.
+- `ProximityVoice`는 방송 중 기존 Opus 프레임을 방송 경로로 보낸다. `VoiceChannelState`는 사망 관전자의 유효한 생존 관전 대상을 서버에 알리고, 해당 팀원이 듣는 방송만 관전자에게도 전달한다. 송신자를 관전할 때는 송출 상태만 표시한다. 대상 층·관전 대상 변경으로 수신 조건이 사라지면 버퍼와 에코를 정리한다. 일반 근거리 음성과 전화 통화의 사망자 채널은 유지한다. (S15P31E107-546)
 
 ## 배전반 수리 메모 공유 (S15P31E107-518)
 
@@ -330,6 +343,7 @@
 | 매치 로그 `MatchRecorder`, `ElevatorSync.ResultsShown`, `POST /telemetry/matches` | 네트워크·백엔드 → 괴물 AI 학습 | 서버가 괴물 스폰 뒤 `MonsterBrain`의 `NoiseHeard`·`RoomChecked`·`ChaseStarted`·`TargetHit`·`TargetKilled`·`VentEntered`·`VentExited`와 `State`·`Chased`, `MonsterTarget.Active`, `NoiseEvents`, `MissionDirector.CompletedChanged`(목표 변경)·`MissionCompleted`(완료와 조작한 사람), `Mission.Touched`·`Failed`, `InfoExchangeMission.NextChange`·`Period`, `MonsterVoiceMimic.Mimicked`, `ItemPickup.PickedUp`, `TelephoneBooth.State`·`Holder`·`Peer`·`IsInside`, `ProximityVoice.IsSpeaking`·`TakeVoiceLevelDb`, `PlayerHealth.Hits`, `Inventories`, `Flashlights.GetCharge`, `MonsterVision.Awareness`·`Visible`·`VisibleDistance`, `MonsterBrain.PatrolChosen`·`PatrolCandidates`, `ElevatorSync.RequestAccepted`, `PlayerHealth.DraggerClientId`, `RoundContinuation.RunId`·`CompletedRounds`, 씬의 `GeneratedMap` 방 구조(`Structure`·`Points`)를 읽어 기록한다. 이 이벤트·속성의 이름이나 의미를 바꾸면 `MatchRecorder`도 함께 고친다. 형식·설정·서버 저장 위치는 `docs/development/match-telemetry.md`. | S15P31E107-370, S15P31E107-433, S15P31E107-434, S15P31E107-435, S15P31E107-438, S15P31E107-451 |
 | `Mission.Worked`·`ReportWork` (schema 6) | 미션 → 매치 로그 | 각 미션이 서버 검증을 통과한 조작 단계마다 `ReportWork(clientId, step, value)`를 부르고 `MatchRecorder`가 `work` 사건으로 남긴다. 새 미션을 만들면 조작 단계마다 같이 불러야 봇 학습 로그에 빠지지 않는다. 단계 이름은 `docs/development/match-telemetry.md`. | 미션 조작 방식이 바뀌면 단계 이름·값을 같이 고치고 문서를 갱신한다. | S15P31E107-491 |
 | `PlayerInputReporter` (NetworkPlayer 프리팹) | 플레이어 → 매치 로그 | 플레이어 본인이 이동 키·달리기·웅크리기·상호작용·PDA·조준 대상을 샘플 주기마다 서버 RPC로 보내고 `MatchRecorder`가 `pos`의 `ix`·`iz`·`keys`·`look`으로 남긴다. 조작 키를 바꾸면 `GameControlAction` 키 읽기를 같이 본다. | 플레이어 프리팹을 새로 만들면 이 컴포넌트를 같이 붙인다. 매치 로그를 접으면 뗀다. | S15P31E107-492 |
+| `ErrorReporter`, `POST /telemetry/errors` | 네트워크·백엔드 → 전원 | 게임이 켜져 있는 동안 Error·Exception·Assert 로그와 `NetworkSession`의 방 만들기·참가 실패·성공(프로토콜·지역·걸린 초), Relay 판정 이상(`RelayProtocolFallback`·`RelayRegionSelector`의 `ReportRelay`), 연결 끊김 사유·Transport 실패(접속 뒤 초·RTT), 접속 중 1초 이상 멈춤, 지난 실행의 비정상 종료(`persistentDataPath/error-report-launch.json`), Velopack 업데이트 실패, 계정 토큰 확인 실패를 백엔드 `telemetry/errors/<UTC 날짜>.jsonl`로 보낸다. 오류 보고에는 직전 Debug 로그 20줄이 붙으므로 Debug.Log에 닉네임·계정 정보를 찍지 않는다. 같은 오류는 실행마다 한 번, 실행당 40건까지다. 새 접속 경로를 만들면 실패 예외를 `ErrorReporter.ReportConnection(단계, 예외, 초)`로, 성공을 `ReportConnected`로 알리고, 자기 전송 실패를 Error로 찍는 코드는 메시지를 `[ErrorReport]`로 시작하지 않는다. 형식·설정·저장 위치는 `docs/development/match-telemetry.md`. | 실제 오류를 Warning으로 낮추면 서버에 안 남는다. | S15P31E107-548 |
 
 ### 상호작용 안내 자동 연동 (S15P31E107-259, S15P31E107-275)
 

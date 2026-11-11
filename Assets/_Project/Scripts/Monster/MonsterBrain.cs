@@ -868,20 +868,21 @@ namespace FactoryEscape.Monster
                 return null;
             }
 
-            foreach (HidingCabinet cabinet in HidingCabinet.All)
+            // 캐비닛·드럼통 등 숨는 곳(HidingSpots)을 같은 규칙으로 본다.
+            foreach (IHidingSpot spot in HidingSpots.All)
             {
-                if (!cabinet.IsInside(target.Position))
+                if (!spot.IsInside(target.Position))
                 {
                     continue;
                 }
 
-                if (cabinet.IsOpen || !Remembers(cabinet.transform.position))
+                if (spot.IsOpen || !Remembers(spot.Root.position))
                 {
                     return null;
                 }
 
-                open = cabinet.OpenByMonster;
-                return cabinet.transform;
+                open = spot.OpenByMonster;
+                return spot.Root;
             }
 
             foreach (TelephoneBooth booth in TelephoneBooth.All)
@@ -907,12 +908,10 @@ namespace FactoryEscape.Monster
         // 닫힌 캐비닛·부스 안은 문을 열기 전에는 닿지 않는다. 문 앞에 선 채 관심이 다른 소리로 옮겨 가도 문 너머로 때리지 않게 한다.
         private static bool IsShutIn(MonsterTarget target)
         {
-            foreach (HidingCabinet cabinet in HidingCabinet.All)
+            IHidingSpot spot = HidingSpots.Holding(target.Position);
+            if (spot != null)
             {
-                if (cabinet.IsInside(target.Position))
-                {
-                    return !cabinet.IsOpen;
-                }
+                return !spot.IsOpen;
             }
 
             foreach (TelephoneBooth booth in TelephoneBooth.All)

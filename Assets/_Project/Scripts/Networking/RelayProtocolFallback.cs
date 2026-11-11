@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
+using FactoryEscape.Telemetry;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using Unity.Networking.Transport;
@@ -31,6 +32,10 @@ namespace FactoryEscape.Networking
 
         // 이번 실행에서 WSS를 쓸지. 처음 요청할 때 한 번만 확인한다.
         private static Task<bool> _useWss;
+
+        // 접속 보고용. 판정이 끝나기 전이나 실패했으면 기본 프로토콜이다.
+        public static string ProtocolName =>
+            _useWss != null && _useWss.IsCompletedSuccessfully && _useWss.Result ? "WSS" : "DTLS";
 
         private static string MarkerPath =>
             Path.Combine(Application.persistentDataPath, MarkerFileName);
@@ -116,15 +121,22 @@ namespace FactoryEscape.Networking
             {
                 // 망 문제인지 알 수 없으면 지난 실행의 결과를 따른다.
                 bool previous = File.Exists(MarkerPath);
+                string fallback = previous ? "WSS" : "DTLS";
                 Debug.Log(
-                    $"[RelayProtocolFallback] DTLS를 확인하지 못해 지난 결과({(previous ? "WSS" : "DTLS")})로 연결합니다."
+                    $"[RelayProtocolFallback] DTLS를 확인하지 못해 지난 결과({fallback})로 연결합니다."
                 );
+                ErrorReporter.ReportRelay($"DTLS 확인 불가, 지난 결과 {fallback} 사용");
                 return previous;
             }
 
             Debug.Log(
                 $"[RelayProtocolFallback] DTLS 확인: {(reachable.Value ? "연결됨, DTLS 사용" : "연결 안 됨, WSS 사용")}"
             );
+            if (!reachable.Value)
+            {
+                ErrorReporter.ReportRelay("UDP 막힌 망, WSS 사용");
+            }
+
             SaveResult(!reachable.Value);
             return !reachable.Value;
         }
