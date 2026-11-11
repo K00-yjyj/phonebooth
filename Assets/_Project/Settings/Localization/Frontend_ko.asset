@@ -2021,6 +2021,14 @@ MonoBehaviour:
     m_Localized: "\uC0AC\uC6A9 \uBD88\uAC00"
     m_Metadata:
       m_Items: []
+  - m_Id: 9302584823472128
+    m_Localized: "밀기"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9302584890580992
+    m_Localized: "팀원 밀기"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

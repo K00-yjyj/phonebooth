@@ -1,5 +1,12 @@
 # 팀 합의 기록
 
+## 팀원 밀기 (S15P31E107-554)
+
+- 다른 팀원을 바라보고 `player.shove`(기본 Space)를 누르면 약 1.5 m 밀린다. 안내는 E 상호작용처럼 `[Space] 밀기`로 뜬다. 기존 플레이어 코드는 고치지 않고 `PlayerShove`(NetworkPlayer 루트)와 자식 `ShoveTarget`의 `KeyInteraction`으로 분리했다. 루트 `KeyInteraction`은 `item.use`가 쓴다.
+- `KeyInteraction._targetsOtherPlayer`를 켠 행동만 다른 플레이어 몸을 대상으로 고를 수 있다. 기본값은 꺼짐이라 기존 행동은 그대로다.
+- 서버가 미는 사람·밀린 사람 생존, 거리 3.5 m, 사람마다 1초 쿨타임을 확인한다. 밀린 사람 피어가 0.4초 동안 처음 빠르고 끝에서 천천히 멈추게(ease-out) `CharacterController.Move`로 옮겨 벽은 통과하지 않는다. 숨어 있거나 죽은 사람은 밀리지 않는다.
+- 밀기 모션은 `PlayerShove.Shoved`(미는 사람, 밀린 사람) 이벤트에 연결한다. 모든 피어에서 한 번 호출된다.
+
 ## 탈출 엘리베이터 탑승과 출발 확정 (S15P31E107-544)
 
 - 세 종류의 `ElevatorEntry_A`에서 탑승 범위 앞쪽 끝은 닫힌 문짝의 칸 안쪽 면에 맞춘다. 플레이어 발이 칸 바닥 높이에 있어도 탑승으로 판정한다.
