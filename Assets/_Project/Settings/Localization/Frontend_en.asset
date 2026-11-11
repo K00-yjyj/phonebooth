@@ -23,20 +23,16 @@ MonoBehaviour:
     m_Localized: "Another announcement is using a target floor."
     m_Metadata:
       m_Items: []
-  - m_Id: 8577000000000018
-    m_Localized: There are no other floors to broadcast to.
-    m_Metadata:
-      m_Items: []
   - m_Id: 8577000000000014
     m_Localized: ALL FLOORS
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000015
-    m_Localized: Teammates on other floors will hear you.
+    m_Localized: Teammates on all floors will hear you.
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000016
-    m_Localized: Broadcasting to other floors
+    m_Localized: Broadcasting to all floors
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000017
@@ -69,11 +65,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000006
-    m_Localized: Choose a floor to broadcast to.
+    m_Localized: Select one or more floors.
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000007
-    m_Localized: Only teammates on {0}F will hear you.
+    m_Localized: Teammates on these floors will hear you.
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000008
@@ -85,7 +81,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000010
-    m_Localized: Broadcasting to {0}F
+    m_Localized: On air on {0}
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000012
