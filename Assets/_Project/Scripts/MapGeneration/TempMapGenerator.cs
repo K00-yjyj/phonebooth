@@ -356,16 +356,19 @@ public sealed class TempMapGenerator : MonoBehaviour
     // 확률이 정해진 맵 종류(백룸 등)를 먼저 굴리고, 아니면 가중치로 고른다. 실패했을 때의 대체 후보가 뒤에 붙는다.
     private static List<RoomCatalog.MapLayout> LayoutOrder(RoomCatalog catalog, int stage, int seed)
     {
-        // 테마 선택(salt 0)과 겹치지 않게 다른 salt로 섞는다. 확률 맵이 여럿이면 순서대로 각자 굴린다.
+        // 테마 선택(salt 0)과 겹치지 않게 다른 salt로 한 번만 굴린다. 확률 맵이 여럿이면 [0,1)을 목록 순서대로
+        // 각자의 Chance만큼 나눠 가져서, 서로의 확률을 줄이지 않는다(백룸 0.1·안개 0.1이면 각각 정확히 10%).
         RoomCatalog.MapLayout chancePick = null;
-        uint salt = 0x6C8E9CF5u;
+        double roll = SeedFraction(seed, 0x6C8E9CF5u);
+        double upper = 0;
         foreach (
             var chanced in catalog.Layouts.Where(l =>
                 l != null && l.Chance > 0f && l.MinStage <= stage
             )
         )
         {
-            if (SeedFraction(seed, salt++) < chanced.Chance)
+            upper += chanced.Chance;
+            if (roll < upper)
             {
                 chancePick = chanced;
                 break;
@@ -2117,6 +2120,16 @@ public sealed class TempMapGenerator : MonoBehaviour
         else
         {
             ScatterClutter(catalog, rooms, instances, root, random);
+        }
+
+        if (layout.Fog)
+        {
+            root.gameObject.AddComponent<FactoryEscape.MapGeneration.FogMap>();
+        }
+
+        if (layout.Blackout)
+        {
+            root.gameObject.AddComponent<FactoryEscape.MapGeneration.BlackoutMap>();
         }
 
         // 스폰 지점 고르기. 지금은 규칙이 단순하다:
