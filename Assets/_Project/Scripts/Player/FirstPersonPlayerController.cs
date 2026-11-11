@@ -212,6 +212,9 @@ namespace FactoryEscape.Player
         private Renderer[] _characterRenderers;
         private ShadowCastingMode[] _characterShadowModes;
         private bool _firstPersonBodyShown;
+        private bool _hiding;
+        private float _hidingPitchLimit;
+        private Collider _hidingExit;
         private Transform _leftFoot;
         private Transform _rightFoot;
         private Transform _leftToes;
@@ -315,6 +318,9 @@ namespace FactoryEscape.Player
 
         // ESC 메뉴처럼 화면이 마우스·키보드를 쓰는 동안 켠다. 내 캐릭터는 시점·이동·상호작용을 멈추고 중력만 받는다.
         public static bool InputBlocked { get; set; }
+
+        // 드럼통 같은 숨는 곳 안. 이동·웅크리기를 막고 몸을 고정한 채 좁게 둘러보기만 한다.
+        public bool IsHiding => _hiding;
 
         private void Awake()
         {
@@ -477,6 +483,9 @@ namespace FactoryEscape.Player
                     if (!_deathApplied)
                     {
                         _deathApplied = true;
+                        // 숨은 채 죽으면 래그돌이 캐릭터 컨트롤러를 맡는다. 부활 때 래그돌이 다시 켠다.
+                        _hiding = false;
+                        _hidingExit = null;
                         _deathViewEndsAt = Time.unscaledTime + _deathViewSeconds;
                         SetCharacterVisible(true);
                         IsMoving = false;
@@ -514,10 +523,17 @@ namespace FactoryEscape.Player
                         SyncAimPitch();
                     }
 
-                    UpdateCrouchInput();
+                    if (!_hiding)
+                    {
+                        UpdateCrouchInput();
+                    }
                 }
 
-                UpdateMovement();
+                if (!_hiding)
+                {
+                    UpdateMovement();
+                }
+
                 UpdateAnimationState();
                 if (!IsEmoting && Input.GetKeyDown(GameSettings.GetKey(GameControlAction.Interact)))
                 {
@@ -1034,8 +1050,77 @@ namespace FactoryEscape.Player
             float pitchDelta = Input.GetAxisRaw("Mouse Y") * sensitivity;
 
             transform.Rotate(Vector3.up, yawDelta, Space.Self);
-            _pitch = Mathf.Clamp(_pitch - pitchDelta, _minimumPitch, _maximumPitch);
+            float minimum = _hiding ? -_hidingPitchLimit : _minimumPitch;
+            float maximum = _hiding ? _hidingPitchLimit : _maximumPitch;
+            _pitch = Mathf.Clamp(_pitch - pitchDelta, minimum, maximum);
             _cameraPivot.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
+        }
+
+        // 숨는 곳 안으로 들어간다. 눈(카메라)이 eyePosition에 오도록 몸을 옮기고 충돌을 끈다.
+        // 좌우는 다 돌아보되 위아래는 pitchLimit도까지만 본다. 숨는 곳이 소유자 피어에서 부른다.
+        // exitTarget은 안에서 E를 눌렀을 때 고를 대상이다. 눈이 통 벽 안쪽에 붙어 일반 대상 판정이 통을 못 고른다.
+        public void BeginHiding(Vector3 eyePosition, float pitchLimit, Collider exitTarget)
+        {
+            if (_hiding || IsDead)
+            {
+                return;
+            }
+
+            _hiding = true;
+            _hidingPitchLimit = pitchLimit;
+            _hidingExit = exitTarget;
+            _crouchRequested = false;
+            _localCrouching = false;
+            if (IsSpawned)
+            {
+                _networkCrouching.Value = false;
+            }
+
+            IsMoving = false;
+            IsSprinting = false;
+            _localDirection = NeutralDirection;
+            ApplyDirection(NeutralDirection);
+            if (IsSpawned)
+            {
+                _networkDirection.Value = NeutralDirection;
+            }
+
+            _characterController.enabled = false;
+            float eyeHeight =
+                _playerCamera != null
+                    ? _playerCamera.transform.position.y - transform.position.y
+                    : _standingHeight;
+            transform.position = new Vector3(
+                eyePosition.x,
+                eyePosition.y - eyeHeight,
+                eyePosition.z
+            );
+            _verticalVelocity = 0f;
+            _pitch = Mathf.Clamp(_pitch, -pitchLimit, pitchLimit);
+            if (_cameraPivot != null)
+            {
+                _cameraPivot.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
+            }
+        }
+
+        // 숨는 곳에서 나와 standPosition에 선다. 죽어서 끝난 경우에는 래그돌이 몸을 맡으므로 옮기지 않는다.
+        public void EndHiding(Vector3 standPosition)
+        {
+            if (!_hiding)
+            {
+                return;
+            }
+
+            _hiding = false;
+            _hidingExit = null;
+            if (IsDead)
+            {
+                return;
+            }
+
+            transform.position = standPosition;
+            _characterController.enabled = true;
+            _verticalVelocity = 0f;
         }
 
         private void SyncAimPitch()
@@ -1287,6 +1372,12 @@ namespace FactoryEscape.Player
             )
             {
                 return null;
+            }
+
+            // 숨어 있는 동안 E와 안내는 숨은 곳(나오기)만 가리킨다.
+            if (_hiding && _hidingExit != null)
+            {
+                return _hidingExit;
             }
 
             return _interactionTargeting.FindTarget(this, _playerCamera);

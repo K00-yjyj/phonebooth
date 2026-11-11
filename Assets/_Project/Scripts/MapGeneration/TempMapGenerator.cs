@@ -2189,6 +2189,8 @@ public sealed class TempMapGenerator : MonoBehaviour
                 cabinetSpots.Remove(cabinet);
                 chosen.Add((FactoryEscape.Hiding.HidingCabinetSpawner.SpawnMarkerName, cabinet));
             }
+
+            KeepHidingBarrels(catalog, root, level, random, chosen);
         }
 
         // 미션 자리는 후보를 모두 넘기고 MissionDirector가 판마다 개수를 골라 쓴다. 아이템은 층 넓이에 비례한 수, 괴물 1마리 (후보가 모자라면 있는 만큼만)
@@ -3048,9 +3050,17 @@ public sealed class TempMapGenerator : MonoBehaviour
 
         // LOD가 있는 모델은 가까운 단계(LOD0)에만 붙인다. 모든 단계에 붙이면 선이 겹쳐 그려진다.
         var farLods = new HashSet<Transform>();
+        var lod0 = new HashSet<Transform>();
         foreach (var group in item.GetComponentsInChildren<LODGroup>())
         {
-            foreach (var lod in group.GetLODs().Skip(1))
+            var lods = group.GetLODs();
+            lod0.UnionWith(
+                lods.Take(1)
+                    .SelectMany(l => l.renderers)
+                    .Where(r => r != null)
+                    .Select(r => r.transform)
+            );
+            foreach (var lod in lods.Skip(1))
             {
                 farLods.UnionWith(lod.renderers.Where(r => r != null).Select(r => r.transform));
             }
@@ -3066,8 +3076,14 @@ public sealed class TempMapGenerator : MonoBehaviour
                 continue;
             }
 
+            // LOD0 렌더러에 얹으면 LOD0이 보이는 아주 가까운 거리에서만 선이 보인다(회복 캔은 약 1 m).
+            // LOD 그룹에 속하지 않는 복사본은 단계와 관계없이 항상 그려진다.
             int subMeshes = filter.sharedMesh.subMeshCount;
-            if (subMeshes == 1 && filter.TryGetComponent(out MeshRenderer original))
+            if (
+                subMeshes == 1
+                && !lod0.Contains(filter.transform)
+                && filter.TryGetComponent(out MeshRenderer original)
+            )
             {
                 original.sharedMaterials = original.sharedMaterials.Append(material).ToArray();
                 continue;
@@ -3082,6 +3098,63 @@ public sealed class TempMapGenerator : MonoBehaviour
         }
     }
 
+    // 숨는 드럼통(S15P31E107-547): 맵의 드럼통(카탈로그 HidingBarrelModel, 잡동사니·방 프리팹 소품 모두)은 전부 들어가 숨을 수 있다.
+    // 층마다 HidingBarrelsPerFloor개만 남기고(방 안 통 먼저, 그다음 복도) 나머지 드럼통은 지운다.
+    // 남긴 통도 장식 모델은 지우고 그 자리에 표시를 남기면 서버가 같은 모델의 숨는 통(네트워크 물체)을 스폰한다.
+    // 모든 피어가 같은 시드·같은 계층 순서로 같은 통을 고른다. 오피스처럼 0이면 아무것도 바꾸지 않는다.
+    private static void KeepHidingBarrels(
+        RoomCatalog catalog,
+        Transform root,
+        int level,
+        System.Random random,
+        List<(string Kind, Vector3 Position)> chosen
+    )
+    {
+        var model = catalog.HidingBarrelModel;
+        if (model == null || catalog.HidingBarrelsPerFloor <= 0)
+        {
+            return;
+        }
+
+        var barrels = root.GetComponentsInChildren<Transform>(true)
+            .Where(t =>
+                t.name.StartsWith(model.name, System.StringComparison.Ordinal)
+                && (t.parent == null || !t.parent.name.StartsWith(model.name))
+                && Mathf.FloorToInt((t.position.y - root.position.y + 0.5f) / FloorHeight) == level
+            )
+            .Select(t => (Barrel: t, Corridor: InCorridor(t, root), Order: random.Next()))
+            .OrderBy(b => b.Corridor ? 1 : 0)
+            .ThenBy(b => b.Order)
+            .ToList();
+        for (int i = 0; i < barrels.Count; i++)
+        {
+            if (i < catalog.HidingBarrelsPerFloor)
+            {
+                chosen.Add(
+                    (
+                        FactoryEscape.Hiding.HidingCabinetSpawner.BarrelMarkerName,
+                        barrels[i].Barrel.position
+                    )
+                );
+            }
+
+            Object.DestroyImmediate(barrels[i].Barrel.gameObject);
+        }
+    }
+
+    private static bool InCorridor(Transform child, Transform root)
+    {
+        for (var t = child.parent; t != null && t != root; t = t.parent)
+        {
+            if (t.name.Contains("Corridor"))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     // 선택된 스폰 지점을 눈에 보이게 표시하는 임시 물체. 충돌체는 지워서 걸어 다닐 때 안 막히게 한다.
     // 파랑 상자 = 전화부스, 노랑 원기둥 = 미션, 초록 작은 상자 = 아이템, 캔 = 회복 아이템, 괴물 자리는 모양 없음
     private static void Marker(string kind, Vector3 position, Transform parent, RoomCatalog catalog)
@@ -3091,6 +3164,7 @@ public sealed class TempMapGenerator : MonoBehaviour
         if (
             kind == DefibrillatorStationKind
             || kind == FactoryEscape.Hiding.HidingCabinetSpawner.SpawnMarkerName
+            || kind == FactoryEscape.Hiding.HidingCabinetSpawner.BarrelMarkerName
         )
         {
             var station = new GameObject(kind).transform;

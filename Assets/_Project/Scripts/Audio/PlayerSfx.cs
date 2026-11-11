@@ -29,6 +29,7 @@ namespace FactoryEscape.Audio
         private const float DeathSoundStartSeconds = 0.6f;
         private const float DeathFadeStartSeconds = 2.3f;
         private const float DeathFadeEndSeconds = 2.9f;
+        internal const float DeathSoundDuration = DeathFadeEndSeconds - DeathSoundStartSeconds;
 
         // 사망음 원본이 다른 효과음보다 훨씬 커서 층 감쇠(층마다 0.35배)를 거쳐도 아래층에서 크게 들렸다.
         // 이만큼(약 -8 dB) 줄여 다른 소리와 같은 거리·층 감쇠로 자연스럽게 잦아들게 한다.
@@ -222,16 +223,30 @@ namespace FactoryEscape.Audio
 
         private void PlayDeathSound()
         {
-            if (_deathClip == null)
+            if (!PrepareDeathSound(_deathSource, 0f))
             {
                 return;
             }
 
             _deathVolume.ExternalMultiplier = DeathVolume;
-            _deathSource.clip = _deathClip;
-            _deathSource.time = DeathSoundStartSeconds;
             _deathSource.Play();
         }
+
+        internal bool PrepareDeathSound(AudioSource source, float elapsed)
+        {
+            float time = DeathSoundStartSeconds + Mathf.Max(0f, elapsed);
+            if (_deathClip == null || time >= _deathClip.length || time >= DeathFadeEndSeconds)
+            {
+                return false;
+            }
+            source.clip = _deathClip;
+            source.time = time;
+            return true;
+        }
+
+        internal static float DeathSoundGain(float clipTime) =>
+            DeathVolume
+            * (1f - Mathf.InverseLerp(DeathFadeStartSeconds, DeathFadeEndSeconds, clipTime));
 
         // 재생 위치로 재서 프레임이 끊겨도 원본의 같은 지점에서 줄인다.
         private void UpdateDeathSound()
@@ -241,19 +256,15 @@ namespace FactoryEscape.Audio
                 return;
             }
 
-            float fade = Mathf.InverseLerp(
-                DeathFadeStartSeconds,
-                DeathFadeEndSeconds,
-                _deathSource.time
-            );
-            if (fade >= 1f)
+            float gain = DeathSoundGain(_deathSource.time);
+            if (gain <= 0f)
             {
                 _deathSource.Stop();
                 _deathVolume.ExternalMultiplier = DeathVolume;
                 return;
             }
 
-            _deathVolume.ExternalMultiplier = DeathVolume * (1f - fade);
+            _deathVolume.ExternalMultiplier = gain;
         }
 
         // 걸은 거리를 재서 한 걸음마다 소리를 낸다. FirstPersonPlayerController 가 괴물 소음을

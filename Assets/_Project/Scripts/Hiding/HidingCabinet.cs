@@ -9,7 +9,7 @@ namespace FactoryEscape.Hiding
     // 플레이어가 걸어 들어가 문을 닫고 숨는 캐비닛. 닫힌 문 콜라이더가 괴물 시야(눈에서 머리까지 Linecast)를 막는다.
     // 쫓기다 숨으면 괴물이 문 앞에서 노려보다 연다. 판정은 MonsterBrain의 전화부스 포위와 같은 흐름이다.
     // 앞(+Z)이 문 쪽이다. 괴물은 앞쪽에 서서 연다.
-    public sealed class HidingCabinet : NetworkBehaviour, IInteractable
+    public sealed class HidingCabinet : NetworkBehaviour, IInteractable, IHidingSpot
     {
         private static readonly List<HidingCabinet> _all = new List<HidingCabinet>();
 
@@ -51,6 +51,8 @@ namespace FactoryEscape.Hiding
 
         public bool IsOpen => _open.Value;
 
+        public Transform Root => transform;
+
         public InteractionInstruction Instruction =>
             new(IsOpen ? "interactionCabinetClose" : "interactionCabinetOpen");
 
@@ -64,11 +66,13 @@ namespace FactoryEscape.Hiding
         private void OnEnable()
         {
             _all.Add(this);
+            HidingSpots.Register(this);
         }
 
         private void OnDisable()
         {
             _all.Remove(this);
+            HidingSpots.Unregister(this);
         }
 
         public override void OnNetworkSpawn()

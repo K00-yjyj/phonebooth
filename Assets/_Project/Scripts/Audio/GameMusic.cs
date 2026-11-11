@@ -29,7 +29,7 @@ namespace FactoryEscape.Audio
         private float _chaseFadeInSeconds = 5f;
 
         [SerializeField]
-        private float _chaseFadeOutSeconds = 3f;
+        private float _chaseFadeOutSeconds = 1f;
 
         [SerializeField]
         private float _exploreFadeSeconds = 3f;

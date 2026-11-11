@@ -37,6 +37,10 @@ namespace FactoryEscape.Telemetry
         [SerializeField]
         private string _resultKey;
 
+        // 접속 실패·예외 보고 주소(ErrorReporter). 비우면 보내지 않는다. 에디터 판은 아래 설정을 따른다.
+        [SerializeField]
+        private string _errorUrl = "https://k15e107.p.ssafy.io/api/telemetry/errors";
+
         // 에디터 테스트 판이 학습 데이터에 섞이지 않게 기본은 끈다. 파일은 에디터에서도 남는다.
         [SerializeField]
         private bool _uploadFromEditor;
@@ -56,6 +60,7 @@ namespace FactoryEscape.Telemetry
         public string UploadUrl => _uploadUrl;
         public string ResultUrl => _resultUrl;
         public string ResultKey => _resultKey;
+        public string ErrorUrl => _errorUrl;
         public bool UploadFromEditor => _uploadFromEditor;
         public int MaxUploadBytes => _maxUploadBytes;
         public int MaxPendingFiles => _maxPendingFiles;
