@@ -282,6 +282,7 @@ MonoBehaviour:
   _target: {fileID: 0}
   _requiresAim: 1
   _localEquipment: 1
+  _targetsOtherPlayer: 0
   _available: 0
   _showHint: 1
   _onPressed:
@@ -470,6 +471,7 @@ GameObject:
   - component: {fileID: 5044368565892860567}
   - component: {fileID: 3787416165328374883}
   - component: {fileID: 3582532801616104544}
+  - component: {fileID: 3820746769107313181}
   m_Layer: 0
   m_Name: NetworkPlayer
   m_TagString: Untagged
@@ -496,6 +498,7 @@ Transform:
   - {fileID: 5406866176010343842}
   - {fileID: 847256803714698361}
   - {fileID: 1197285945775184784}
+  - {fileID: 1205020347140621215}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1971267701340719665
@@ -770,6 +773,7 @@ MonoBehaviour:
   _target: {fileID: 0}
   _requiresAim: 1
   _localEquipment: 1
+  _targetsOtherPlayer: 0
   _available: 0
   _showHint: 1
   _onPressed:
@@ -819,6 +823,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Telemetry.PlayerInputReporter
   ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &3820746769107313181
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7450218996588036775}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d2e128d8c14e5d4082463bf586d9b3e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Player.PlayerShove
+  ShowTopMostFoldoutHeaderGroup: 1
+  _interaction: {fileID: 6876418103854138825}
 --- !u!1 &8014602438281085965
 GameObject:
   m_ObjectHideFlags: 0
@@ -980,6 +998,79 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!1 &8517569560262326337
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1205020347140621215}
+  - component: {fileID: 6876418103854138825}
+  m_Layer: 0
+  m_Name: ShoveTarget
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1205020347140621215
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8517569560262326337}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3510300012691987740}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6876418103854138825
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8517569560262326337}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac62d5cc35aa4d14aa261e09090a99d7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.UI.KeyInteraction
+  _action: {fileID: 11400000, guid: 3f46c23a7fd807943b8441d49f2c348f, type: 2}
+  _anchor: {fileID: 0}
+  _target: {fileID: 4582516587257516700}
+  _requiresAim: 1
+  _localEquipment: 0
+  _targetsOtherPlayer: 1
+  _available: 0
+  _showHint: 1
+  _onPressed:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 3820746769107313181}
+        m_TargetAssemblyTypeName: FactoryEscape.Player.PlayerShove, Assembly-CSharp
+        m_MethodName: Shove
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+  _onHeld:
+    m_PersistentCalls:
+      m_Calls: []
+  _onReleased:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1001 &7378862700555585729
 PrefabInstance:
   m_ObjectHideFlags: 0
