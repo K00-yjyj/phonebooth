@@ -42,8 +42,9 @@ namespace FactoryEscape.Telephone
             Outline Border,
             TMP_Text Number,
             TMP_Text Hint,
-            bool CanSelect
-        )> _floors = new List<(int, Image, Outline, TMP_Text, TMP_Text, bool)>();
+            bool CanSelect,
+            bool IsBusy
+        )> _floors = new List<(int, Image, Outline, TMP_Text, TMP_Text, bool, bool)>();
         private readonly TMP_Text _targetLabel;
         private readonly TMP_Text _target;
         private readonly TMP_Text _copy;
@@ -186,19 +187,25 @@ namespace FactoryEscape.Telephone
             var number = Label(
                 button.rectTransform,
                 "Floor",
-                new Rect(14, 0, all ? 260 : 120, 79),
+                new Rect(14, 0, all ? 145 : 120, 79),
                 all ? 33 : 44,
                 _green
             );
+            if (all)
+            {
+                number.enableAutoSizing = true;
+                number.fontSizeMin = 22;
+                number.fontSizeMax = 33;
+            }
             var hint = Label(
                 button.rectTransform,
                 "Floor status",
-                new Rect(126, 0, 149, 79),
+                new Rect(all ? 164 : 126, 0, all ? 111 : 149, 79),
                 25,
                 _dim,
                 TextAlignmentOptions.MidlineRight
             );
-            _floors.Add((floor, button, Border(button), number, hint, canSelect));
+            _floors.Add((floor, button, Border(button), number, hint, canSelect, false));
         }
 
         internal bool HandleInput(Camera camera)
@@ -246,7 +253,7 @@ namespace FactoryEscape.Telephone
             {
                 foreach (var floor in _floors)
                 {
-                    if (floor.CanSelect && Hit(floor.Button, point, camera))
+                    if (floor.CanSelect && !floor.IsBusy && Hit(floor.Button, point, camera))
                     {
                         _selectedFloor = floor.Floor;
                         _dirty = true;
@@ -276,12 +283,27 @@ namespace FactoryEscape.Telephone
 
         private void Refresh()
         {
+            for (int i = 0; i < _floors.Count; i++)
+            {
+                var floor = _floors[i];
+                bool busy = _booth.IsBroadcastFloorBusy(floor.Floor);
+                if (floor.IsBusy != busy)
+                {
+                    floor.IsBusy = busy;
+                    _floors[i] = floor;
+                    _dirty = true;
+                }
+            }
+
             bool live = _booth.IsBroadcasting;
             int target = live ? _booth.BroadcastFloor : _selectedFloor;
+            bool targetBusy = _booth.IsBroadcastFloorBusy(target);
             bool available = _memo?.IsAvailable == true;
             BoothState boothState = _booth.State;
             bool canStart =
-                target != TelephoneBooth.NoBroadcastFloor && boothState == BoothState.OffHook;
+                target != TelephoneBooth.NoBroadcastFloor
+                && boothState == BoothState.OffHook
+                && !targetBusy;
             var locale = LocalizationSettings.SelectedLocale;
             var interactKey = GameSettings.GetKey(GameControlAction.Interact);
             if (
@@ -290,6 +312,7 @@ namespace FactoryEscape.Telephone
                 && target == _shownFloor
                 && _memoAvailable == available
                 && _shownBoothState == boothState
+                && _canStart == canStart
                 && _locale == locale
                 && _interactKey == interactKey
             )
@@ -349,6 +372,10 @@ namespace FactoryEscape.Telephone
             {
                 _copy.text = Text("phonePaCallBusy");
             }
+            else if (targetBusy)
+            {
+                _copy.text = Text("phonePaTargetBusy");
+            }
             else
             {
                 _copy.text = target switch
@@ -384,11 +411,12 @@ namespace FactoryEscape.Telephone
 
             foreach (var floor in _floors)
             {
-                bool selected = floor.Floor == target;
+                bool selected = floor.Floor == target && !floor.IsBusy;
                 floor.Button.color = selected ? _selected : _surface;
                 floor.Border.effectColor = selected ? _green : _line;
                 floor.Number.color = !live || selected ? _green : _dim;
-                if (!floor.CanSelect)
+                floor.Hint.color = _dim;
+                if (!floor.CanSelect || floor.IsBusy)
                 {
                     floor.Button.color = _disabledSurface;
                     floor.Border.effectColor = _disabledLine;
@@ -398,7 +426,15 @@ namespace FactoryEscape.Telephone
                 floor.Number.text = all
                     ? Text("phonePaAllFloors")
                     : Format("phonePaFloor", floor.Floor + 1);
-                floor.Hint.text = !all && selected ? Text("phonePaSelected") : string.Empty;
+                floor.Hint.text = string.Empty;
+                if (floor.IsBusy)
+                {
+                    floor.Hint.text = Text("phonePaLive");
+                }
+                else if (!all && selected)
+                {
+                    floor.Hint.text = Text("phonePaSelected");
+                }
                 if (floor.Floor == _booth.Floor)
                 {
                     floor.Hint.text = Text("pdaCurrentFloor");
