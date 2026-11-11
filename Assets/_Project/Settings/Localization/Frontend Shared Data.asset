@@ -19,10 +19,6 @@ MonoBehaviour:
     m_Key: phonePaTargetBusy
     m_Metadata:
       m_Items: []
-  - m_Id: 8577000000000018
-    m_Key: phonePaNoOtherFloors
-    m_Metadata:
-      m_Items: []
   - m_Id: 8577000000000014
     m_Key: phonePaAllFloors
     m_Metadata:
