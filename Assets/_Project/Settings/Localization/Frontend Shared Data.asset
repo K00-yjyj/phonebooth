@@ -1803,6 +1803,18 @@ MonoBehaviour:
     m_Key: keyShove
     m_Metadata:
       m_Items: []
+  - m_Id: 9326679237681152
+    m_Key: graphicsApi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9326679367704576
+    m_Key: graphicsApiD3D11
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9326679367704577
+    m_Key: graphicsApiD3D12
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

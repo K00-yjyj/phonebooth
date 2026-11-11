@@ -39,6 +39,9 @@ namespace FactoryEscape.UI
         private TMP_Dropdown _graphicsQuality;
 
         [SerializeField]
+        private TMP_Dropdown _graphicsApi;
+
+        [SerializeField]
         private TMP_Dropdown _crouchMode;
 
         [SerializeField]
@@ -120,6 +123,7 @@ namespace FactoryEscape.UI
             _microphone.onValueChanged.AddListener(ChangeMicrophone);
             _frameRate.onValueChanged.AddListener(ChangeFrameRate);
             _graphicsQuality.onValueChanged.AddListener(ChangeGraphicsQuality);
+            _graphicsApi.onValueChanged.AddListener(ChangeGraphicsApi);
             _crouchMode.onValueChanged.AddListener(ChangeCrouchMode);
             _displayMode.onValueChanged.AddListener(ChangeDisplayMode);
             _resolution.onValueChanged.AddListener(ChangeResolution);
@@ -224,6 +228,7 @@ namespace FactoryEscape.UI
                 && !_microphone.IsExpanded
                 && !_frameRate.IsExpanded
                 && !_graphicsQuality.IsExpanded
+                && !_graphicsApi.IsExpanded
                 && !_crouchMode.IsExpanded
                 && !_displayMode.IsExpanded
                 && !_resolution.IsExpanded
@@ -558,6 +563,14 @@ namespace FactoryEscape.UI
             Refresh();
         }
 
+        // 실행할 때만 바뀌므로 저장만 하고 다음 실행에 적용된다(GraphicsApiLauncher).
+        private void ChangeGraphicsApi(int index)
+        {
+            _draft.GraphicsApi = index;
+            GameSettings.Preview(_draft);
+            Refresh();
+        }
+
         private void ChangeFrameRate(int index)
         {
             _draft.FrameRate = _frameRates[index];
@@ -795,6 +808,12 @@ namespace FactoryEscape.UI
             {
                 _graphicsQuality.AddOptions(new List<string> { Translate("graphicsUnavailable") });
             }
+
+            _graphicsApi.ClearOptions();
+            _graphicsApi.AddOptions(
+                new List<string> { Translate("graphicsApiD3D11"), Translate("graphicsApiD3D12") }
+            );
+            _graphicsApi.SetValueWithoutNotify(_draft.GraphicsApi);
 
             var diagnosticOptions = new List<string>
             {
