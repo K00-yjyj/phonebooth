@@ -19,6 +19,10 @@ MonoBehaviour:
     m_Items:
     - rid: 313224911569813585
   m_TableData:
+  - m_Id: 8577000000000019
+    m_Localized: "Another announcement is using a target floor."
+    m_Metadata:
+      m_Items: []
   - m_Id: 8577000000000018
     m_Localized: "There are no other floors to broadcast to."
     m_Metadata:
