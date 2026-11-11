@@ -71,6 +71,16 @@ namespace FactoryEscape.MapGeneration.Vents
         [SerializeField]
         private bool _auditNavAccess = true;
 
+        // 괴물이 방 바닥 밖(아래층 방 지붕 등)에 서 있으면 경고를 남기는 진단(S15P31E107-556). 서버·샌드박스만.
+        private const float MonsterWatchInterval = 2f;
+        private const float MonsterWatchRepeat = 10f;
+        private const float MonsterGroundProbe = 2f;
+
+        private Monster.MonsterBrain _watchedMonster;
+        private float _nextMonsterWatch;
+        private float _nextMonsterWarning;
+        private bool _monsterOutside;
+
         private Transform _placedInto;
         private bool _placedOnce;
         private float _nextPoll;
@@ -121,6 +131,8 @@ namespace FactoryEscape.MapGeneration.Vents
 
         private void Update()
         {
+            WatchMonster();
+
             // 첫 배치 전에는 매 프레임 확인한다.
             // MapSeedSync.OnNetworkSpawn 이 맵을 만든 직후부터
             // SceneManager.OnLoadEventCompleted 로 플레이어·괴물이 스폰되기까지가 기회 창이고,
@@ -208,6 +220,63 @@ namespace FactoryEscape.MapGeneration.Vents
             _placedInto = root;
             _placedOnce = true;
             Place(root, seed, source, null, networked);
+        }
+
+        // 괴물이 걸어 다니는 동안 2초마다 발밑이 그 층의 방 바닥인지 본다. 아니면(맵 밖 지붕 등) 위치·상태를
+        // 경고로 남기고, 계속 밖에 있으면 10초마다 다시 남긴다. 환풍구 안에 있을 때는 보지 않는다.
+        // NavMesh와 괴물 판단은 서버에만 있으므로 클라이언트는 하지 않는다.
+        private void WatchMonster()
+        {
+            if (_placedInto == null || Time.realtimeSinceStartup < _nextMonsterWatch)
+            {
+                return;
+            }
+
+            _nextMonsterWatch = Time.realtimeSinceStartup + MonsterWatchInterval;
+            NetworkManager network = NetworkManager.Singleton;
+            if (network != null && network.IsListening && !network.IsServer)
+            {
+                return;
+            }
+
+            if (_watchedMonster == null)
+            {
+                _watchedMonster = FindFirstObjectByType<Monster.MonsterBrain>();
+                if (_watchedMonster == null)
+                {
+                    return;
+                }
+            }
+
+            if (_watchedMonster.IsInVent)
+            {
+                return;
+            }
+
+            Vector3 position = _watchedMonster.transform.position;
+            bool outside = !VentPlacementPoint.IsOnRoomFloor(
+                position + Vector3.up * 0.5f,
+                _placedInto,
+                MonsterGroundProbe
+            );
+            if (!outside)
+            {
+                _monsterOutside = false;
+                return;
+            }
+
+            if (_monsterOutside && Time.realtimeSinceStartup < _nextMonsterWarning)
+            {
+                return;
+            }
+
+            _monsterOutside = true;
+            _nextMonsterWarning = Time.realtimeSinceStartup + MonsterWatchRepeat;
+            Debug.LogWarning(
+                $"{LogPrefix} 괴물이 방 밖에 있습니다: 위치 ({position.x:F1}, {position.y:F1}, {position.z:F1}), "
+                    + $"상태 {_watchedMonster.State}",
+                this
+            );
         }
 
         private void OnDestroy()
