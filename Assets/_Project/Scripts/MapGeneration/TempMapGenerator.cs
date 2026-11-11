@@ -251,7 +251,7 @@ public sealed class TempMapGenerator : MonoBehaviour
         }
 
         // 맵 종류는 시드로 고른다. 그 종류로 MaxAttempts번 모두 실패하면 다음 종류로 넘어가 맵이 빠지지 않게 한다.
-        foreach (var layout in LayoutOrder(catalog, stage, new System.Random(seed)))
+        foreach (var layout in LayoutOrder(catalog, stage, seed))
         {
             // 같은 시드면 같은 Random 순서가 나오므로 항상 같은 맵이 만들어진다.
             for (int attempt = 0; attempt < MaxAttempts; attempt++)
@@ -327,15 +327,7 @@ public sealed class TempMapGenerator : MonoBehaviour
             return _catalog;
         }
 
-        // 시드는 접속 시각이라 판마다 조금씩만 다르고, System.Random의 첫 값은 비슷한 시드끼리 비슷하게 나온다.
-        // 그대로 쓰면 테마가 번갈아 나오거나 한쪽으로 몰리므로 시드를 해시로 섞는다(murmur3 마무리 단계).
-        uint hash = unchecked((uint)seed * 0x9E3779B1u);
-        hash ^= hash >> 16;
-        hash = unchecked(hash * 0x85EBCA6Bu);
-        hash ^= hash >> 13;
-        hash = unchecked(hash * 0xC2B2AE35u);
-        hash ^= hash >> 16;
-        double pick = hash / 4294967296.0 * choices.Sum(c => c.Weight);
+        double pick = SeedFraction(seed, 0u) * choices.Sum(c => c.Weight);
         foreach (var choice in choices)
         {
             pick -= choice.Weight;
@@ -348,16 +340,57 @@ public sealed class TempMapGenerator : MonoBehaviour
         return choices[choices.Count - 1].Catalog;
     }
 
+    // 시드는 접속 시각이라 판마다 조금씩만 다르고, System.Random의 첫 값은 비슷한 시드끼리 비슷하게 나온다.
+    // 그대로 쓰면 한쪽으로 몰리므로 시드를 해시로 섞어 0~1 값을 만든다(murmur3 마무리 단계). salt가 다르면 서로 다른 값이 나온다.
+    private static double SeedFraction(int seed, uint salt)
+    {
+        uint hash = unchecked(((uint)seed ^ salt) * 0x9E3779B1u);
+        hash ^= hash >> 16;
+        hash = unchecked(hash * 0x85EBCA6Bu);
+        hash ^= hash >> 13;
+        hash = unchecked(hash * 0xC2B2AE35u);
+        hash ^= hash >> 16;
+        return hash / 4294967296.0;
+    }
+
+    // 확률이 정해진 맵 종류(백룸 등)를 먼저 굴리고, 아니면 가중치로 고른다. 실패했을 때의 대체 후보가 뒤에 붙는다.
+    private static List<RoomCatalog.MapLayout> LayoutOrder(RoomCatalog catalog, int stage, int seed)
+    {
+        // 테마 선택(salt 0)과 겹치지 않게 다른 salt로 섞는다. 확률 맵이 여럿이면 순서대로 각자 굴린다.
+        RoomCatalog.MapLayout chancePick = null;
+        uint salt = 0x6C8E9CF5u;
+        foreach (
+            var chanced in catalog.Layouts.Where(l =>
+                l != null && l.Chance > 0f && l.MinStage <= stage
+            )
+        )
+        {
+            if (SeedFraction(seed, salt++) < chanced.Chance)
+            {
+                chancePick = chanced;
+                break;
+            }
+        }
+
+        var order = WeightedLayoutOrder(catalog, stage, new System.Random(seed));
+        if (chancePick != null)
+        {
+            order.Insert(0, chancePick);
+        }
+
+        return order;
+    }
+
     // 가중치에 비례해 고른 맵 종류를 맨 앞에 두고, 나머지는 목록 순서대로 뒤에 둔다.
     // 아직 나올 단계가 아닌 맵 종류는 실패했을 때의 대체 후보에도 넣지 않는다.
-    private static List<RoomCatalog.MapLayout> LayoutOrder(
+    private static List<RoomCatalog.MapLayout> WeightedLayoutOrder(
         RoomCatalog catalog,
         int stage,
         System.Random random
     )
     {
         var layouts = catalog
-            .Layouts.Where(l => l != null && l.Weight > 0f && l.MinStage <= stage)
+            .Layouts.Where(l => l != null && l.Chance <= 0f && l.Weight > 0f && l.MinStage <= stage)
             .ToList();
         if (layouts.Count == 0)
         {

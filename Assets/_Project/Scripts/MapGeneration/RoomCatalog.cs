@@ -37,6 +37,11 @@ namespace FactoryEscape.MapGeneration
             [Min(0f)]
             public float Weight = 1f;
 
+            // 0보다 크면 Weight와 상관없이 판마다 이 확률(0~1)로 먼저 뽑는다. 다른 맵 종류 수가 단계마다 달라도 확률이 그대로다.
+            // 뽑히지 않은 판에는 실패했을 때의 대체 후보에도 넣지 않는다.
+            [Range(0f, 1f)]
+            public float Chance;
+
             // 층 하나의 크기(1칸 = 6m). 가로·세로를 다르게 두면 길쭉한 건물이 된다.
             [Min(6)]
             public int Width = 10;

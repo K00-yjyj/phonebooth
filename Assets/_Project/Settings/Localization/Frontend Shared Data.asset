@@ -1791,6 +1791,14 @@ MonoBehaviour:
     m_Key: graphicsUnavailable
     m_Metadata:
       m_Items: []
+  - m_Id: 9311649146396672
+    m_Key: tutorialMonsterInfo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9311649238671360
+    m_Key: tutorialElevatorClose
+    m_Metadata:
+      m_Items: []
   - m_Id: 9302584823472128
     m_Key: interactionShove
     m_Metadata:
