@@ -15,8 +15,8 @@ MonoBehaviour:
   m_TableCollectionName: Frontend
   m_TableCollectionNameGuidString: 2eae6abdaa9667347bcadfba0b5a015a
   m_Entries:
-  - m_Id: 8577000000000018
-    m_Key: phonePaNoOtherFloors
+  - m_Id: 8577000000000019
+    m_Key: phonePaTargetBusy
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000014
@@ -1785,6 +1785,34 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 8676482658013184
     m_Key: graphicsUnavailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9311649146396672
+    m_Key: tutorialMonsterInfo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9311649238671360
+    m_Key: tutorialElevatorClose
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9302584823472128
+    m_Key: interactionShove
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9302584890580992
+    m_Key: keyShove
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9326679237681152
+    m_Key: graphicsApi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9326679367704576
+    m_Key: graphicsApiD3D11
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9326679367704577
+    m_Key: graphicsApiD3D12
     m_Metadata:
       m_Items: []
   m_Metadata:

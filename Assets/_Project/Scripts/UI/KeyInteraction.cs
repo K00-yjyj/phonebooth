@@ -25,6 +25,14 @@ namespace FactoryEscape.UI
         [SerializeField, Tooltip("내 플레이어에 달린 장비용. 물체 접근 거리·차폐 판정을 생략한다.")]
         private bool _localEquipment;
 
+        [
+            SerializeField,
+            Tooltip(
+                "다른 플레이어 몸에 붙은 행동(팀원 밀기 등). 그 플레이어를 대상으로 고를 수 있다."
+            )
+        ]
+        private bool _targetsOtherPlayer;
+
         [SerializeField]
         private bool _available = true;
 
@@ -278,7 +286,17 @@ namespace FactoryEscape.UI
                 }
 
                 var owner = interaction.GetComponentInParent<NetworkObject>();
-                if (owner != null && (!owner.IsSpawned || (owner.IsPlayerObject && !owner.IsOwner)))
+                if (
+                    owner != null
+                    && (
+                        !owner.IsSpawned
+                        || (
+                            owner.IsPlayerObject
+                            && !owner.IsOwner
+                            && !interaction._targetsOtherPlayer
+                        )
+                    )
+                )
                 {
                     continue;
                 }

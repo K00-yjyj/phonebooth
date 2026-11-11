@@ -81,6 +81,9 @@ namespace FactoryEscape.Tutorial
         [SerializeField]
         private Transform _elevatorInside;
 
+        [SerializeField]
+        private TutorialElevatorButton _closeButton;
+
         [Header("Showcase")]
         [SerializeField]
         private TutorialMissionPractice _practice;
@@ -119,6 +122,10 @@ namespace FactoryEscape.Tutorial
         // 괴물과 눈이 마주친 뒤 달려오기까지 뜸 들이는 시간.
         [SerializeField]
         private float _staredSeconds = 0.8f;
+
+        // 안전문이 닫힌 뒤 괴물 정보를 읽을 시간. 그 뒤 엘리베이터 문이 열린다.
+        [SerializeField]
+        private float _monsterInfoSeconds = 6f;
 
         [SerializeField]
         private float _endDelay = 1.5f;
@@ -243,16 +250,31 @@ namespace FactoryEscape.Tutorial
             Show("tutorialReviveDone");
             yield return new WaitUntil(() => Passed(_ventTrigger));
             yield return ChaseLesson();
+            yield return ElevatorLesson();
+            _ = NetworkSession.LeaveGame();
+        }
 
+        // 게임에서는 닫기 버튼으로 출발한다. 혼자지만 팀원을 두고 갈지 기다릴지 고르는 순간임을 알려 준다.
+        private IEnumerator ElevatorLesson()
+        {
             _elevatorDoor.Open();
             Show("tutorialElevator");
             yield return new WaitUntil(() => Passed(_elevatorInside));
+
+            Show(
+                "tutorialElevatorClose",
+                ("key", () => GameSettings.GetKey(GameControlAction.Interact))
+            );
+            while (!_closeButton.Pressed)
+            {
+                _closeButton.Available = Passed(_elevatorInside);
+                yield return null;
+            }
 
             Hide();
             SetCaption("");
             _elevatorDoor.Close();
             yield return new WaitForSeconds(_endDelay);
-            _ = NetworkSession.LeaveGame();
         }
 
         private IEnumerator SwitchboardLesson()
@@ -422,10 +444,9 @@ namespace FactoryEscape.Tutorial
             _safeDoor.Close();
             yield return new WaitUntil(() => _safeDoor.IsClosed);
 
-            // 문이 닫히면 안내 없이 잠깐 숨을 돌리게 한 뒤 엘리베이터를 연다.
-            Hide();
-            SetCaption("");
-            yield return new WaitForSeconds(1.5f);
+            // 문이 막아 준 사이에 괴물이 무엇에 반응하는지 알려 준 뒤 엘리베이터를 연다.
+            Show("tutorialMonsterInfo");
+            yield return new WaitForSeconds(_monsterInfoSeconds);
         }
 
         private bool SeesChaser()

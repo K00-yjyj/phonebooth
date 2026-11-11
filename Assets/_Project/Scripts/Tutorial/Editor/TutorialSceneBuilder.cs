@@ -276,9 +276,19 @@ namespace FactoryEscape.Tutorial.Editor
                     "HOLD [{key}] AND RUN! GET THROUGH THE DOOR AHEAD",
                 },
                 {
+                    "tutorialMonsterInfo",
+                    "괴물은 소리와 빛을 감지합니다. 달리는 발소리와 목소리를 듣고 다가오고, 켜진 손전등은 멀리서도 눈에 띕니다",
+                    "THE MONSTER SENSES SOUND AND LIGHT. IT HEARS RUNNING AND VOICES, AND A LIT FLASHLIGHT STANDS OUT FROM AFAR",
+                },
+                {
                     "tutorialElevator",
                     "탈출 엘리베이터를 타고 탈출하세요",
                     "TAKE THE ESCAPE ELEVATOR OUT",
+                },
+                {
+                    "tutorialElevatorClose",
+                    "닫기 버튼을 [{key}]로 누르면 출발합니다. 실제 게임에서는 팀원을 두고 먼저 떠날지, 끝까지 기다릴지 직접 정해야 합니다",
+                    "PRESS THE CLOSE BUTTON WITH [{key}] TO LEAVE. IN THE GAME, YOU DECIDE: LEAVE YOUR TEAMMATES BEHIND, OR WAIT FOR THEM TO THE END",
                 },
             };
             for (int locale = 0; locale < 2; locale++)
@@ -462,6 +472,7 @@ namespace FactoryEscape.Tutorial.Editor
             var reviveDoor = Door("ReviveDoor", level, Chase + 30f, wall, doorAudio);
             var safeDoor = Door("SafeDoor", level, Chase + 52f, wall, doorAudio);
             var elevatorDoor = Door("ElevatorDoor", level, Chase + 62f, wall, doorAudio);
+            var closeButton = BuildCloseButton(level, Chase + 64.8f);
 
             // 손전등이 필요하도록 어둡게 둔다. 시작 자리와 탈출 엘리베이터만 조금 밝고, 나머지는 희미한 등이다.
             var warm = new Color(1f, 0.8f, 0.6f);
@@ -583,6 +594,7 @@ namespace FactoryEscape.Tutorial.Editor
             serialized.FindProperty("_corpse").objectReferenceValue = corpse;
             serialized.FindProperty("_safeDoor").objectReferenceValue = safeDoor;
             serialized.FindProperty("_elevatorDoor").objectReferenceValue = elevatorDoor;
+            serialized.FindProperty("_closeButton").objectReferenceValue = closeButton;
             serialized.FindProperty("_ventTrigger").objectReferenceValue = Mark(
                 "VentTrigger",
                 Chase + 40f
@@ -830,6 +842,35 @@ namespace FactoryEscape.Tutorial.Editor
             var mark = new GameObject(name).transform;
             mark.position = new Vector3(0f, 0f, z);
             return mark;
+        }
+
+        // 게임 탈출 엘리베이터의 조작판을 복사해 오른쪽 벽에 붙인다. 열기 버튼은 빼고 닫기 버튼만 튜토리얼 버튼으로 바꾼다.
+        private static TutorialElevatorButton BuildCloseButton(Transform parent, float z)
+        {
+            var source = AssetDatabase
+                .LoadAssetAtPath<GameObject>(ElevatorPath)
+                .GetComponentsInChildren<Transform>(true)
+                .First(found => found.name == "ControlPanel");
+            var panel = Object.Instantiate(source.gameObject, parent);
+            panel.name = "ElevatorControlPanel";
+            // 조작판 앞면은 로컬 +Z다. 오른쪽 벽(+X)에 붙여 복도 쪽(-X)을 보게 한다.
+            panel.transform.SetLocalPositionAndRotation(
+                new Vector3(Width * 0.5f - 0.03f, 1.3f, z),
+                Quaternion.Euler(0f, -90f, 0f)
+            );
+            foreach (var name in new[] { "OpenButton", "Label_OpenButton" })
+            {
+                Object.DestroyImmediate(panel.transform.Find(name).gameObject);
+            }
+
+            var button = panel.transform.Find("CloseButton").gameObject;
+            Object.DestroyImmediate(button.GetComponent<Escape.ElevatorEscapeButton>());
+            var tutorialButton = button.AddComponent<TutorialElevatorButton>();
+            var settings = new SerializedObject(tutorialButton);
+            settings.FindProperty("_lamp").objectReferenceValue =
+                button.GetComponent<Escape.ElevatorButtonLamp>();
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            return tutorialButton;
         }
 
         // 게임 괴물의 외형과 애니메이터만 남긴다. AI·네트워크·소리 컴포넌트는 지운다.

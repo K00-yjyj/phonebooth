@@ -9,6 +9,12 @@ namespace FactoryEscape.MapGeneration.Vents
     {
         private const float FloorTolerance = 0.15f;
 
+        // 맵 층 높이(TempMapGenerator.FloorHeight와 같다). 방이 차지하는 층을 셀 때 쓴다.
+        private const float FloorHeight = 9f;
+
+        // 방 범위 위아래 끝의 얇은 바닥판·천장판이 옆 층으로 넘어가 세어지지 않게 빼는 여유.
+        private const float LevelEdgeMargin = 0.5f;
+
         // NavMesh는 Agent Radius만큼 벽에서 물러나 생기므로, 이 거리 안에 NavMesh가 없으면 후보에서 뺀다.
         private const float NavSampleRadius = 0.3f;
 
@@ -116,8 +122,98 @@ namespace FactoryEscape.MapGeneration.Vents
                 return false;
             }
 
+            // 바닥이 있어도 아래층 방의 천장 윗면(지붕)이면 방 밖이다(S15P31E107-556).
+            if (!IsOnRoomFloor(probeOrigin, _obstacleRoot, _groundProbeDistance))
+            {
+                reason =
+                    $"환풍구 앞 {_navAccessDistance:0.##}m 지점이 방 바닥이 아니라 아래층 방 지붕입니다.";
+                return false;
+            }
+
             reason = string.Empty;
             return true;
+        }
+
+        // 위층 바닥과 아래층 천장이 같은 높이(층 높이 9 m)라, 위층에 방이 없는 칸은 아래층 방의 천장 윗면이
+        // 위층 바닥처럼 드러난다. 바닥·NavMesh 검사로는 방 안과 구별되지 않는다.
+        // 그래서 밟은 면이 속한 방(맵 바로 아래 자식)이 그 높이의 층까지 차지하는지 본다. 지붕은 아래층에만
+        // 있는 방의 것이라 떨어지고, 계단실처럼 여러 층에 걸친 방의 층참은 통과한다.
+        // 천장 높이(4~9 m)는 방마다 달라 위를 재는 방식으로는 가릴 수 없다. 괴물 위치 진단도 같은 기준을 쓴다.
+        // 맵 루트가 없으면(맵 없는 단독 테스트 씬) 검사하지 않는다.
+        public static bool IsOnRoomFloor(Vector3 origin, Transform mapRoot, float probeDistance)
+        {
+            if (mapRoot == null)
+            {
+                return true;
+            }
+
+            RaycastHit[] hits = Physics.RaycastAll(
+                origin,
+                Vector3.down,
+                probeDistance,
+                Physics.AllLayers,
+                QueryTriggerInteraction.Ignore
+            );
+            RaycastHit ground = default;
+            bool found = false;
+            foreach (RaycastHit hit in hits)
+            {
+                if (hit.transform.IsChildOf(mapRoot) && (!found || hit.distance < ground.distance))
+                {
+                    ground = hit;
+                    found = true;
+                }
+            }
+
+            if (!found)
+            {
+                return false;
+            }
+
+            Transform room = ground.transform;
+            while (room.parent != null && room.parent != mapRoot)
+            {
+                room = room.parent;
+            }
+
+            if (room.parent != mapRoot || !TryGetColliderBounds(room, out Bounds bounds))
+            {
+                return true;
+            }
+
+            int level = LevelOf(ground.point.y + LevelEdgeMargin, mapRoot);
+            return LevelOf(bounds.min.y + LevelEdgeMargin, mapRoot) <= level
+                && level <= LevelOf(bounds.max.y - LevelEdgeMargin, mapRoot);
+        }
+
+        private static int LevelOf(float y, Transform mapRoot)
+        {
+            return Mathf.FloorToInt((y - mapRoot.position.y) / FloorHeight);
+        }
+
+        private static bool TryGetColliderBounds(Transform room, out Bounds bounds)
+        {
+            bounds = default;
+            bool any = false;
+            foreach (Collider collider in room.GetComponentsInChildren<Collider>())
+            {
+                if (collider.isTrigger)
+                {
+                    continue;
+                }
+
+                if (any)
+                {
+                    bounds.Encapsulate(collider.bounds);
+                }
+                else
+                {
+                    bounds = collider.bounds;
+                    any = true;
+                }
+            }
+
+            return any;
         }
 
         private bool BelongsToMap(Transform candidate)

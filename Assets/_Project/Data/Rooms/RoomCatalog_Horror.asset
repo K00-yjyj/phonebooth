@@ -119,6 +119,7 @@ MonoBehaviour:
     MinStage: 8
   - Name: Backrooms
     Weight: 0
+    Chance: 0.1
     Width: 14
     Depth: 14
     MinRooms: 3
@@ -128,7 +129,7 @@ MonoBehaviour:
     TelephonesPerFloor: 3
     Ring: 0
     Backrooms: 1
-    MinStage: 5
+    MinStage: 1
   _roomRules:
   - Room: {fileID: 6801270262361958814, guid: da40e3b073cf7f94a80e25874a5b33c1, type: 3}
     Weight: 1

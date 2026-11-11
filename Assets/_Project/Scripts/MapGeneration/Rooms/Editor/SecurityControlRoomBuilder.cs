@@ -309,7 +309,7 @@ namespace FactoryEscape.EditorTools.Rooms
                     );
 
                     var liveCctv = cctvGroup.GetComponent<SecurityRoomCctvSystem>();
-                    Require(liveCctv != null, "실시간 CCTV 연결 컴포넌트 존재", failures);
+                    Require(liveCctv != null, "보안실 지도 화면 컴포넌트 존재", failures);
                 }
 
                 var sources = root.GetComponentsInChildren<AudioSource>(true);
@@ -466,10 +466,10 @@ namespace FactoryEscape.EditorTools.Rooms
             );
         }
 
-        // 모니터 4대는 모두 팀원 실시간 화면이다(SecurityRoomCctvSystem). 위 2대, 아래 2대로
+        // 모니터 4대는 팀원 1명씩 그 팀원이 있는 층의 지도다(SecurityRoomCctvSystem). 위 2대, 아래 2대로
         // 책상 위 가운데에 둔다. 빈 화면은 실행 중 잡음으로 바뀌므로 여기서는 기본 화면만 입힌다.
         // 크기는 예전 8대 벽(CRT 0.7배, 칸 2.15×1.35 m)의 MonitorSize배다. 뒷면은 같은 벽 자리에 둔다.
-        // 화면 판은 실시간 영상(320x180)과 같은 16:9로, CRT 앞면 테두리까지 덮어 크게 보이게 한다.
+        // 화면 판은 지도 텍스처(384x216)와 같은 16:9로, CRT 앞면 테두리까지 덮어 크게 보이게 한다.
         private const float MonitorSize = 1.4f;
         private const float RackShelfY = 1.78f;
         private const float WallCenterX = 5.98f;

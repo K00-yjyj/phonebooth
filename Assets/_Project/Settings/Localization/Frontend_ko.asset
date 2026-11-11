@@ -19,8 +19,8 @@ MonoBehaviour:
     m_Items:
     - rid: 313224911569813584
   m_TableData:
-  - m_Id: 8577000000000018
-    m_Localized: "\uBC29\uC1A1\uD560 \uC218 \uC788\uB294 \uB2E4\uB978 \uCE35\uC774 \uC5C6\uC2B5\uB2C8\uB2E4."
+  - m_Id: 8577000000000019
+    m_Localized: "\uB300\uC0C1 \uCE35\uC5D0\uC11C \uB2E4\uB978 \uC548\uB0B4\uBC29\uC1A1\uC774 \uC9C4\uD589 \uC911\uC785\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000014
@@ -28,15 +28,16 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000015
-    m_Localized: "\uD604\uC7AC \uCE35\uC744 \uC81C\uC678\uD55C \uD300\uC6D0\uC5D0\uAC8C \uC804\uB2EC\uB429\uB2C8\uB2E4."
+    m_Localized: "\uBAA8\uB4E0 \uCE35\uC758 \uD300\uC6D0\uC5D0\uAC8C \uC804\uB2EC\uB429\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000016
-    m_Localized: "\uD604\uC7AC \uCE35\uC744 \uC81C\uC678\uD558\uACE0 \uC1A1\uCD9C \uC911"
+    m_Localized: "\uC804\uCCB4 \uCE35\uC73C\uB85C \uC1A1\uCD9C \uC911"
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000017
-    m_Localized: "{playerName} \uAD00\uC804 \uC911 \u00B7 \uC548\uB0B4\uBC29\uC1A1 \uC1A1\uCD9C \uC911"
+    m_Localized: "{playerName} \uAD00\uC804 \uC911 \xB7 \uC548\uB0B4\uBC29\uC1A1
+      \uC1A1\uCD9C \uC911"
     m_Metadata:
       m_Items:
       - rid: 313224911569813584
@@ -65,11 +66,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000006
-    m_Localized: "\uBC29\uC1A1\uD560 \uCE35\uC744 \uC120\uD0DD\uD558\uC138\uC694."
+    m_Localized: "\uBC29\uC1A1\uD560 \uCE35\uC744 \uD558\uB098 \uC774\uC0C1 \uC120\uD0DD\uD558\uC138\uC694."
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000007
-    m_Localized: "{0}\uCE35\uC5D0 \uC788\uB294 \uD300\uC6D0\uC5D0\uAC8C \uC804\uB2EC\uB429\uB2C8\uB2E4."
+    m_Localized: "\uC120\uD0DD\uD55C \uCE35\uC758 \uD300\uC6D0\uC5D0\uAC8C \uC804\uB2EC\uB429\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000008
@@ -81,7 +82,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000010
-    m_Localized: "{0}\uCE35\uC73C\uB85C \uC1A1\uCD9C \uC911"
+    m_Localized: "{0}\uC5D0 \uC1A1\uCD9C \uC911"
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000012
@@ -89,7 +90,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000013
-    m_Localized: "\uC804\uD654 \uD1B5\uD654\uAC00 \uB05D\uB098\uBA74 \uBC29\uC1A1\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
+    m_Localized: "\uC804\uD654 \uD1B5\uD654\uAC00 \uB05D\uB098\uBA74 \uBC29\uC1A1\uD560
+      \uC218 \uC788\uC2B5\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 758845440
@@ -1990,11 +1992,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 8666505262981121
-    m_Localized: "드럼통에 숨기"
+    m_Localized: "\uB4DC\uB7FC\uD1B5\uC5D0 \uC228\uAE30"
     m_Metadata:
       m_Items: []
   - m_Id: 8666505262981122
-    m_Localized: "드럼통에서 나오기"
+    m_Localized: "\uB4DC\uB7FC\uD1B5\uC5D0\uC11C \uB098\uC624\uAE30"
     m_Metadata:
       m_Items: []
   - m_Id: 8676482611875840
@@ -2015,6 +2017,41 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 8676482658013184
     m_Localized: "\uC0AC\uC6A9 \uBD88\uAC00"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9311649146396672
+    m_Localized: "\uAD34\uBB3C\uC740 \uC18C\uB9AC\uC640 \uBE5B\uC744 \uAC10\uC9C0\uD569\uB2C8\uB2E4.
+      \uB2EC\uB9AC\uB294 \uBC1C\uC18C\uB9AC\uC640 \uBAA9\uC18C\uB9AC\uB97C \uB4E3\uACE0
+      \uB2E4\uAC00\uC624\uACE0, \uCF1C\uC9C4 \uC190\uC804\uB4F1\uC740 \uBA40\uB9AC\uC11C\uB3C4
+      \uB208\uC5D0 \uB755\uB2C8\uB2E4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9311649238671360
+    m_Localized: "\uB2EB\uAE30 \uBC84\uD2BC\uC744 [{key}]\uB85C \uB204\uB974\uBA74
+      \uCD9C\uBC1C\uD569\uB2C8\uB2E4. \uC2E4\uC81C \uAC8C\uC784\uC5D0\uC11C\uB294
+      \uD300\uC6D0\uC744 \uB450\uACE0 \uBA3C\uC800 \uB5A0\uB0A0\uC9C0, \uB05D\uAE4C\uC9C0
+      \uAE30\uB2E4\uB9B4\uC9C0 \uC9C1\uC811 \uC815\uD574\uC57C \uD569\uB2C8\uB2E4"
+    m_Metadata:
+      m_Items:
+      - rid: 313224911569813584
+  - m_Id: 9302584823472128
+    m_Localized: "밀기"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9302584890580992
+    m_Localized: "팀원 밀기"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9326679237681152
+    m_Localized: "그래픽 API (재시작 후 적용)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9326679367704576
+    m_Localized: "DirectX 11 (권장)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9326679367704577
+    m_Localized: "DirectX 12"
     m_Metadata:
       m_Items: []
   references:
@@ -2103,3 +2140,4 @@ MonoBehaviour:
         - id: 6761173016174592
         - id: 6761173053923328
         - id: 6761173053923330
+        - id: 9311649238671360

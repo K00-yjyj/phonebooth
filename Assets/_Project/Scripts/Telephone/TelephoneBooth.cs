@@ -26,8 +26,7 @@ namespace FactoryEscape.Telephone
     public class TelephoneBooth : NetworkBehaviour, IInteractable
     {
         public const ulong NoClient = ulong.MaxValue;
-        public const int AllBroadcastFloors = -2;
-        internal const int NoBroadcastFloor = -1;
+        public const ulong AllBroadcastFloors = ulong.MaxValue;
         private const int BroadcastDeathSeconds = 10;
 
         private const float RingSeconds = 30f;
@@ -107,9 +106,7 @@ namespace FactoryEscape.Telephone
         private readonly NetworkVariable<ulong> _holder = new NetworkVariable<ulong>(NoClient);
         private readonly NetworkVariable<NetworkObjectReference> _peer =
             new NetworkVariable<NetworkObjectReference>();
-        private readonly NetworkVariable<int> _broadcastFloor = new NetworkVariable<int>(
-            NoBroadcastFloor
-        );
+        private readonly NetworkVariable<ulong> _broadcastFloors = new NetworkVariable<ulong>();
         private readonly NetworkVariable<uint> _broadcastSession = new NetworkVariable<uint>();
         private readonly NetworkVariable<ulong> _broadcastSpeaker = new NetworkVariable<ulong>(
             NoClient
@@ -142,12 +139,12 @@ namespace FactoryEscape.Telephone
         public int Floor => _monsterSettings.FloorOf(transform.position);
         public bool IsBroadcasting =>
             IsSpawned
-            && BroadcastFloor != NoBroadcastFloor
+            && BroadcastFloors != 0
             && (
                 _broadcastDeadline.Value == 0d
                 || NetworkManager.ServerTime.Time < _broadcastDeadline.Value
             );
-        public int BroadcastFloor => _broadcastFloor.Value;
+        public ulong BroadcastFloors => _broadcastFloors.Value;
 
         public TelephoneBooth Peer =>
             _peer.Value.TryGet(out var peer) ? peer.GetComponent<TelephoneBooth>() : null;
@@ -210,33 +207,44 @@ namespace FactoryEscape.Telephone
             return null;
         }
 
-        internal bool CanBroadcastTo(int floor)
+        internal static ulong BroadcastFloorMask(int floor) => (uint)floor < 64 ? 1UL << floor : 0;
+
+        private static bool HasBroadcastFloors(ulong floors)
         {
-            if (floor < 0 && floor != AllBroadcastFloors)
+            if (floors == AllBroadcastFloors)
             {
-                return false;
+                return true;
             }
 
-            int currentFloor = Floor;
+            ulong available = 0;
             foreach (var booth in _all)
             {
-                int otherFloor = booth.Floor;
-                if (
-                    otherFloor != currentFloor
-                    && (floor == AllBroadcastFloors || floor == otherFloor)
-                )
-                {
-                    return true;
-                }
+                available |= BroadcastFloorMask(booth.Floor);
             }
-            return false;
+            return (floors & available) == floors;
         }
 
-        public void RequestBroadcast(int floor)
+        internal ulong BusyBroadcastFloors
+        {
+            get
+            {
+                ulong busy = 0;
+                foreach (var booth in _all)
+                {
+                    if (booth != this && booth.IsBroadcasting)
+                    {
+                        busy |= booth.BroadcastFloors;
+                    }
+                }
+                return busy;
+            }
+        }
+
+        public void RequestBroadcast(ulong floors)
         {
             if (IsSpawned && Holder == NetworkManager.LocalClientId && State == BoothState.OffHook)
             {
-                StartBroadcastRpc(floor);
+                StartBroadcastRpc(floors);
             }
         }
 
@@ -249,16 +257,18 @@ namespace FactoryEscape.Telephone
         }
 
         [Rpc(SendTo.Server)]
-        private void StartBroadcastRpc(int floor, RpcParams rpcParams = default)
+        private void StartBroadcastRpc(ulong floors, RpcParams rpcParams = default)
         {
             ulong sender = rpcParams.Receive.SenderClientId;
             if (
                 sender != Holder
                 || State != BoothState.OffHook
-                || BroadcastFloor != NoBroadcastFloor
+                || BroadcastFloors != 0
                 || NeedsBattery
                 || !CanUse(sender)
-                || !CanBroadcastTo(floor)
+                || floors == 0
+                || !HasBroadcastFloors(floors)
+                || (floors & BusyBroadcastFloors) != 0
             )
             {
                 return;
@@ -266,7 +276,7 @@ namespace FactoryEscape.Telephone
 
             _broadcastSession.Value++;
             _broadcastSpeaker.Value = sender;
-            _broadcastFloor.Value = floor;
+            _broadcastFloors.Value = floors;
             BroadcastRoutingChanged?.Invoke();
         }
 
@@ -281,13 +291,13 @@ namespace FactoryEscape.Telephone
 
         private void StopBroadcast()
         {
-            if (BroadcastFloor == NoBroadcastFloor)
+            if (BroadcastFloors == 0)
             {
                 return;
             }
 
             _broadcastDeadline.Value = 0d;
-            _broadcastFloor.Value = NoBroadcastFloor;
+            _broadcastFloors.Value = 0;
             _broadcastSpeaker.Value = NoClient;
             BroadcastRoutingChanged?.Invoke();
         }
@@ -370,8 +380,7 @@ namespace FactoryEscape.Telephone
             }
 
             int floor = _monsterSettings.FloorOf(player.transform.position);
-            return floor != Floor
-                && (BroadcastFloor == AllBroadcastFloors || floor == BroadcastFloor);
+            return (BroadcastFloors & BroadcastFloorMask(floor)) != 0;
         }
 
         private bool CanHearBroadcast()
