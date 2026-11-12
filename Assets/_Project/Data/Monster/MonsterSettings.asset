@@ -22,6 +22,8 @@ MonoBehaviour:
   _chaseStaminaToResume: 30
   _tiredChaseSpeed: 3
   _patrolPause: 2
+  _patrolRunChance: 0.3
+  _patrolRunSpeed: 4.6
   _exitPatrolChance: 0.58
   _exitPatrolFalloff: 15
   _mimicChance: 0.1

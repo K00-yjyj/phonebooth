@@ -43,6 +43,14 @@ namespace FactoryEscape.Monster
         [SerializeField]
         private float _patrolPause = 2f;
 
+        // 순찰할 다음 방으로 출발할 때마다 이 확률로 그 구간을 달린다. 늘 같은 걸음이면 발소리만으로 순찰인 것이 드러난다.
+        [SerializeField, Range(0f, 1f)]
+        private float _patrolRunChance = 0.3f;
+
+        // MonsterSounds가 추격 발소리(보폭·크기)로 바꾸는 기준 4 m/s보다 빨라야 추격처럼 들린다.
+        [SerializeField]
+        private float _patrolRunSpeed = 4.6f;
+
         // 탈출이 열리면 순찰 방을 고를 때마다 이 확률로 탈출구(시작 엘리베이터)가 있는 층의 방 중에서 고른다.
         // 1이면 그 층에만 머물러 탈출이 너무 어려워지므로 나머지는 평소 순찰(학습 결정 포함)에 맡긴다.
         [SerializeField, Range(0f, 1f)]
@@ -267,6 +275,8 @@ namespace FactoryEscape.Monster
         public float TiredChaseSpeed => _tiredChaseSpeed;
         public float SearchSpeed => _searchSpeed;
         public float PatrolPause => _patrolPause;
+        public float PatrolRunChance => _patrolRunChance;
+        public float PatrolRunSpeed => _patrolRunSpeed;
         public float ExitPatrolFalloff => _exitPatrolFalloff;
         public float MimicCooldown => _mimicCooldown;
         public float MimicListenerDistance => _mimicListenerDistance;
