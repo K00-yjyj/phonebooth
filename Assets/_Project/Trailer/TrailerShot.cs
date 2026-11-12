@@ -24,6 +24,17 @@ namespace FactoryEscape.Trailer
         [SerializeField]
         private bool _hideEntryEyes;
 
+        // 0보다 크면 Timeline 길이 대신 이만큼(초)만 보여 주고 다음 컷으로 넘어간다.
+        [SerializeField, Min(0f)]
+        private float _seconds;
+
+        // 0이 아니면 TrailerLauncher의 시드 대신 이 시드로 맵을 만든다. 다른 맵 종류(백룸 등)가 배경인 컷에 쓴다.
+        // 맵은 한 번만 만들므로 시드가 다른 컷은 따로 켜서 찍는다.
+        [SerializeField, Min(0)]
+        private int _seed;
+
+        public int Seed => _seed;
+
         public IEnumerator Run(Func<bool> entryDoorOpened)
         {
             gameObject.SetActive(true);
@@ -36,7 +47,7 @@ namespace FactoryEscape.Trailer
             }
 
             _director.Play();
-            float end = Time.time + (float)_director.duration;
+            float end = Time.time + (_seconds > 0f ? _seconds : (float)_director.duration);
             while (Time.time < end)
             {
                 HideEntryEyes();
