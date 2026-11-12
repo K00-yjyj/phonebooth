@@ -159,6 +159,10 @@ namespace FactoryEscape.Monster
         // 방 선택을 맡겨 두고 답을 기다리는 중인지. 시간 초과나 상태 변화로 접은 뒤 늦게 온 답을 걸러 낸다.
         public bool IsAwaitingRoomChoice => _awaitingRoom && State == MonsterState.Patrol;
 
+        // 이번 순찰 구간을 달리는 중인지. 방을 고르기 전에 이미 정해져 있어 학습 관측이 읽는다.
+        public bool IsPatrolRunning =>
+            State == MonsterState.Patrol && _agent.speed > _settings.PatrolSpeed;
+
         // 마지막으로 추격을 끝낸(놓치거나 접은) 시각. 학습 보상이 "놓친 직후 다시 쫓기"를 가려낼 때 쓴다.
         public float ChaseEndedTime { get; private set; } = float.NegativeInfinity;
 
@@ -1150,6 +1154,7 @@ namespace FactoryEscape.Monster
         }
 
         // 환풍구로 갈 때의 길이: 입구까지 + 출구에서 목적지까지 + 통과 시간만큼의 거리. 환풍구 경로가 없으면 -1.
+        // 통과 시간은 이번 순찰 구간의 속도로 환산한다. 달리는 구간에서는 관 안 6초가 그만큼 더 큰 손해다.
         public float VentRouteLength(Vector3 destination)
         {
             int targetFloor = _settings.FloorOf(destination);
@@ -1167,7 +1172,7 @@ namespace FactoryEscape.Monster
 
             return WalkLength(transform.position, entry.Position)
                 + WalkLength(exit.Position, destination)
-                + _settings.VentTravelTime * _settings.PatrolSpeed;
+                + _settings.VentTravelTime * _agent.speed;
         }
 
         // NavMesh 경로 길이. 끊겨 있으면 직선거리.

@@ -14,13 +14,17 @@ namespace FactoryEscape.Monster.Learning
 {
     // 괴물이 순찰할 다음 방을 고르는 학습 에이전트(v1). 조사·추격·수색·공격은 MonsterBrain 규칙 그대로다.
     // 맵마다 방 수가 달라서 후보를 고정 8칸으로 줄여 넣는다. 설계: docs/development/monster-learning.md
-    // Behavior Parameters: 이름 MonsterRoomChoice, 관측 76(후보 8칸 × 9 + 공통 4), 이산 행동 가지 [8, 3, 2, 3].
+    // Behavior Parameters: 이름 MonsterRoomChoice, 관측 77(후보 8칸 × 9 + 공통 5), 이산 행동 가지 [8, 3, 2, 3].
+    // 관측 크기는 Awake에서 ObservationSize로 맞춘다. 괴물 프리팹이 여러 개라 프리팹마다 손으로 맞추지 않는다.
     // Monster.prefab에 붙어 학습 씬(트레이너 연결)과 게임(서버에서 .onnx 추론)에 같이 쓰인다. 클라이언트에서는 꺼진다.
     // 보상 값은 학습 서버의 환경 파라미터(mission_penalty, hit_reward, kill_reward, escape_penalty, mission_obs)로 덮어쓸 수 있다.
     [RequireComponent(typeof(MonsterBrain), typeof(MonsterHearing))]
     public sealed class MonsterAgent : Agent, IPatrolRoomChooser
     {
         public const int Slots = 8;
+        private const int SlotObservations = 9;
+        private const int CommonObservations = 5;
+        public const int ObservationSize = Slots * SlotObservations + CommonObservations;
         private const int ByInterest = 4;
         private const int RecentPickMemory = 3;
 
@@ -72,6 +76,16 @@ namespace FactoryEscape.Monster.Learning
 
         [SerializeField]
         private float _killReward = 1f;
+
+        // 고른 방이 맞았을 때 준다: 그 방에 순찰로 도착했거나 가는 길에 추격이 시작된 순간, 고른 방과 같은 층 이 거리 안에
+        // 산 플레이어가 있으면 한 번. 방에 사람이 있으면 대개 도착 전에 먼저 보고 쫓으므로 추격 시작도 함께 본다.
+        // 추격·타격 보상은 방을 고른 뒤의 규칙에서 나와 무작위로 골라도 비슷하게 받는다(room-v005).
+        // 이 보상만 "어느 방을 골랐나"에 바로 달려 있다. 플레이어 위치는 보상 계산에만 쓰고 관측에는 넣지 않는다.
+        [SerializeField]
+        private float _roomHitReward = 0.5f;
+
+        [SerializeField]
+        private float _roomHitRadius = 10f;
 
         // 끄면 미션 관측 자리를 0으로 채운다(관측 크기는 그대로). 관측 유무의 효과를 비교할 때 쓴다.
         [SerializeField]
@@ -139,6 +153,7 @@ namespace FactoryEscape.Monster.Learning
         private NavMeshPath _path;
         private bool _initialized;
         private Action<PatrolChoice> _chosen;
+        private MonsterWaypoint _pickedRoom;
         private float _lastDecisionTime = -1f;
         private float _lastChaseTime = -1f;
         private bool _hadEarlyChase;
@@ -154,6 +169,7 @@ namespace FactoryEscape.Monster.Learning
         public int VentChoiceCount { get; private set; }
         public int WalkChoiceCount { get; private set; }
         public int RechaseCount { get; private set; }
+        public int RoomHitCount { get; private set; }
 
         public override void Initialize()
         {
@@ -176,6 +192,7 @@ namespace FactoryEscape.Monster.Learning
             _useVentChoice =
                 parameters.GetWithDefault("vent_choice", _useVentChoice ? 1f : 0f) > 0.5f;
             _rechaseScale = parameters.GetWithDefault("rechase_scale", _rechaseScale);
+            _roomHitReward = parameters.GetWithDefault("room_hit_reward", _roomHitReward);
 
             NetworkManager network = NetworkManager.Singleton;
 
@@ -202,6 +219,8 @@ namespace FactoryEscape.Monster.Learning
         protected override void Awake()
         {
             base.Awake();
+            GetComponent<BehaviorParameters>().BrainParameters.VectorObservationSize =
+                ObservationSize;
 
             NetworkManager network = NetworkManager.Singleton;
             bool client = network != null && network.IsListening && !network.IsServer;
@@ -440,7 +459,7 @@ namespace FactoryEscape.Monster.Learning
                 MonsterWaypoint room = _slots[i];
                 if (room == null)
                 {
-                    sensor.AddObservation(new float[9]);
+                    sensor.AddObservation(new float[SlotObservations]);
                     continue;
                 }
 
@@ -466,7 +485,8 @@ namespace FactoryEscape.Monster.Learning
                 sensor.AddObservation(_slotWalkable[i] ? 1f : 0f);
             }
 
-            // 공통 4개
+            // 공통 5개. 달리는 구간이면 같은 거리도 빨리 닿고 환풍구 6초가 상대적으로 비싸다.
+            sensor.AddObservation(_brain.IsPatrolRunning ? 1f : 0f);
             sensor.AddObservation(Mathf.Clamp01((Time.time - _brain.AppearedTime) / EpisodeScale));
             sensor.AddObservation(AliveTargets() / PlayerCount);
             sensor.AddObservation(
@@ -572,6 +592,7 @@ namespace FactoryEscape.Monster.Learning
                 AddReward(-_repeatPenalty);
             }
 
+            _pickedRoom = room;
             _recentPicks.Enqueue(room);
             if (_recentPicks.Count > RecentPickMemory)
             {
@@ -686,6 +707,7 @@ namespace FactoryEscape.Monster.Learning
 
             _lastChased = target;
             AddReward(reward);
+            RewardPickedRoom();
             // 흉내 뒤 곧 추격이 시작되면 흉내가 먹힌 것으로 본다. 한 번만 준다.
             if (Time.time - _lastMimicTime <= _mimicWindow)
             {
@@ -716,6 +738,49 @@ namespace FactoryEscape.Monster.Learning
         private void OnRoomChecked(MonsterWaypoint room)
         {
             _lastVisit[room] = Time.time;
+
+            // 조사·수색으로 들른 방은 고른 방이 아니다. 순찰로 도착한 고른 방만 본다.
+            if (room == _pickedRoom && _brain.State == MonsterState.Patrol)
+            {
+                RewardPickedRoom();
+            }
+        }
+
+        // 고른 방 하나에 한 번만 판정한다. 추격이 먼 곳에서 시작됐으면 그 방은 틀린 것으로 끝난다.
+        private void RewardPickedRoom()
+        {
+            if (_pickedRoom == null)
+            {
+                return;
+            }
+
+            if (HasAliveTargetNear(_pickedRoom.Position))
+            {
+                RoomHitCount++;
+                AddReward(_roomHitReward);
+            }
+
+            _pickedRoom = null;
+        }
+
+        private bool HasAliveTargetNear(Vector3 position)
+        {
+            int floor = _brain.Settings.FloorOf(position);
+            foreach (MonsterTarget target in MonsterTarget.Active)
+            {
+                Vector3 offset = target.Position - position;
+                offset.y = 0f;
+                if (
+                    target.IsAlive
+                    && _brain.Settings.FloorOf(target.Position) == floor
+                    && offset.sqrMagnitude <= _roomHitRadius * _roomHitRadius
+                )
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private int RecentNoiseCount(MonsterWaypoint room)

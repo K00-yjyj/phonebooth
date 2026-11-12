@@ -1,0 +1,45 @@
+# 괴물 순찰 방 선택 처음부터 다시 학습(room-v006, S15P31E107-570). room-v005는 Mean Reward가 무작위 선택과 같아(10.8 → 11.0) 방 선택을 배우지 못했다.
+# 바뀐 것: 고른 방 근처에서 플레이어를 찾으면 보상(room_hit_reward), 관측 77(이번 구간 달리기 여부 추가)이라 이전 모델에서 이어 학습할 수 없다.
+# 설정: beta 0.005 → 0.001(무작위 선택에 덜 묶이게), time_horizon 32 → 64(판당 결정이 10~20회라 한 판을 거의 통째로 본다).
+# 학습 속도 규칙: num-envs 32, threaded, num_epoch 5, time-scale 20. 환경 수가 4배라 buffer 1024 → 2048, batch 64 → 128.
+# 1단계는 방 선택만 배운다(매복·흉내·환풍구 선택 끔). 2단계는 --initialize-from=room-v006 으로 ambush·mimic을, 3단계는 vent_choice를 켠다.
+# 실행: mlagents-learn configs/room_v006_stage1.yaml --env=builds/room-v006/MonsterTraining.x86_64 \
+#   --run-id=room-v006 --no-graphics --num-envs=32 --time-scale=20 --torch-device cuda:0 --timeout-wait=600
+behaviors:
+  MonsterRoomChoice:
+    trainer_type: ppo
+    hyperparameters:
+      batch_size: 128
+      buffer_size: 2048
+      learning_rate: 3.0e-4
+      beta: 1.0e-3
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 5
+      learning_rate_schedule: linear
+    network_settings:
+      normalize: false
+      hidden_units: 128
+      num_layers: 2
+    reward_signals:
+      extrinsic:
+        gamma: 0.99
+        strength: 1.0
+    # room-v005는 환경 8개·배속 10에서 시간당 약 1만 스텝이었다. 환경 32개·배속 20이면 그보다 몇 배 빠르지만 실제 값은 첫 1만 스텝으로 잰다.
+    max_steps: 150000
+    time_horizon: 64
+    summary_freq: 2000
+    threaded: true
+
+environment_parameters:
+  mission_obs: 1.0
+  mission_penalty: 0.25
+  hit_reward: 0.5
+  kill_reward: 1.0
+  escape_penalty: 1.0
+  rechase_scale: 0.25
+  # 에디터 22판(규칙 선택) 기준 적중은 결정의 약 10%, 판당 1.3회다. 0.5면 판 보상 약 12 중 0.6이라 묻히므로 2.0으로 준다.
+  room_hit_reward: 2.0
+  ambush: 0.0
+  mimic: 0.0
+  vent_choice: 0.0

@@ -54,3 +54,22 @@ mlagents-learn configs/monster_room_choice.yaml --env=builds/room-v001/MonsterTr
 - `Ctrl+C` 뒤 다시 시작하기 전에 `pgrep -fc MonsterTraining`이 0인지 확인한다. 남은 Unity가 새 학습기에 붙으면 `'StrictVersion' object has no attribute 'version'`으로 멈춘다(`pkill -f MonsterTraining.x86_64`로 정리).
 
 - 결과 `results/room-v001/MonsterRoomChoice.onnx`를 `Assets/_Project/Data/Monster/Learning/`에 넣고 `MonsterTrainee.prefab`의 Behavior Parameters Model에 연결, Behavior Type을 `Inference Only`로 바꿔 학습 씬을 Play한다.
+
+## 괴물 방 선택 재학습 (room-v006, S15P31E107-570)
+
+- 설정 `configs/room_v006_stage1.yaml`. 관측이 77로 바뀌어 이전 모델에서 이어 학습하지 않는다. 괴물은 `Prefabs/Monsters/Monster.prefab`을 쓴다(`MonsterTrainee.prefab`은 없어졌다).
+- 학습 속도 규칙에 따라 `--num-envs=32`, `--time-scale=20`으로 돌린다(위의 8~16 제한보다 크므로 `htop`으로 공용 서버 부하를 확인하고, 다른 팀에 영향이 있으면 줄인다).
+
+```sh
+source /opt/tljh/user/bin/activate ~/envs/mlagents
+cd ~/monster-ai
+mkdir -p builds/room-v006 && python -m zipfile -e ~/MonsterTraining-linux-server.zip builds/room-v006
+chmod +x builds/room-v006/MonsterTraining.x86_64
+pgrep -fc MonsterTraining
+tmux new -s room6
+mlagents-learn configs/room_v006_stage1.yaml --env=builds/room-v006/MonsterTraining.x86_64 \
+  --run-id=room-v006 --no-graphics --num-envs=32 --time-scale=20 --torch-device cuda:0 --timeout-wait=600
+```
+
+- 볼 것: Mean Reward가 시작 값에서 오르는지, Policy Entropy가 2.079(8칸 무작위)에서 내려가는지, 판 종료 로그(`results/room-v006/run_logs/Player-N.log`)의 `고른 방 적중` 횟수가 늘어나는지.
+- 결과 모델은 같은 시드로 규칙 선택과 비교해 나을 때만 7개 괴물 프리팹(`Monster.prefab`, `Variants/` 6종)에 연결하고 `MonsterSettings._useLearnedRoomChoice`를 켠다.
