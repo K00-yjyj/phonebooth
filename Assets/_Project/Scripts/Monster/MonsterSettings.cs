@@ -158,10 +158,6 @@ namespace FactoryEscape.Monster
         [SerializeField]
         private float _hideoutNoiseSeconds = 3f;
 
-        // 쫓은 적 없는 사람이 숨은 곳 근처에서 소리가 이만큼 이어지면 그곳을 포위한다.
-        [SerializeField]
-        private float _hideoutNoiseSeconds = 3f;
-
         // 문 여는 동작 길이와 그중 문이 실제로 열리는 시점. Monster.controller의 OpenDoor 배속·구간과 맞춘다.
         [SerializeField]
         private float _boothDoorMotion = 1.8f;
