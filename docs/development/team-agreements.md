@@ -1,5 +1,11 @@
 # 팀 합의 기록
 
+## 괴물 학습 관측 77과 모델 연결 (S15P31E107-570)
+
+- 학습 에이전트 관측이 76 → 77로 바뀌었다(이번 순찰 구간 달리기 여부 추가). 크기는 `MonsterAgent.ObservationSize`가 기준이고 `Awake`에서 `BehaviorParameters`에 넣으므로 괴물 프리팹 7개(`Monster.prefab`, `Variants/` 6종)의 `Vector Observation Size` 값은 손대지 않아도 된다.
+- 옛 모델 `MonsterRoomChoice.onnx`(관측 76)는 더 이상 맞지 않는다. `Monster.prefab`에서는 연결을 뺐고 `Variants/` 6종(윤지 님 영역)에는 그대로 남아 있다. 게임은 `MonsterSettings._useLearnedRoomChoice`가 꺼져 있어 에이전트가 켜지지 않으므로 영향이 없다. 새 모델을 7개 프리팹에 모두 연결하기 전에는 이 설정을 켜지 않는다.
+- `MonsterBrain.VentRouteLength`는 관 안 시간을 이번 순찰 구간 속도로 환산한다. 순찰 달리기 수치(`PatrolRunSpeed`)를 바꾸면 학습 관측 값도 달라진다.
+
 ## 괴물 순찰 중 달리기 (S15P31E107-569)
 
 - 괴물은 순찰 방으로 출발할 때마다 `MonsterSettings.PatrolRunChance`(0.3) 확률로 그 구간을 `PatrolRunSpeed`(4.6 m/s)로 달린다. 발소리·숨소리로 "걷는 소리면 순찰"이라고 단정할 수 없게 하려는 것이다. 조사·추격·수색 속도는 그대로다.
