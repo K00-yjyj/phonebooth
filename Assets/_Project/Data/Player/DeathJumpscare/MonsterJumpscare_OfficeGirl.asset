@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 96ba4fd0e2b72524fb2eb6eb4af7ab39, type: 3}
+  m_Name: MonsterJumpscare_OfficeGirl
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Player.MonsterJumpscareProfile
+  _model: {fileID: 1399870566510256857, guid: 942206d05a18da94393c0e96b2cc7283, type: 3}
+  _modelFromKiller: 0
+  _planted: 1
+  _turnLead: 0
+  _neckWeights: {fileID: 0}
+  _neckBones: 
+  _albedo: {fileID: 0}
+  _controller: {fileID: 9100000, guid: a8c1ffc42fedf1e40961699d02309094, type: 2}
+  _poseState: Idle
+  _poseTime: 0.3
+  _poseSpeed: 0.25
+  _headBone: 
+  _modelScale: 1
+  _startOffset: {x: 0, y: -0.03, z: 2.6}
+  _endOffset: {x: 0, y: -0.065, z: 0.32}
+  _preRushSeconds: 1.1
+  _rushSeconds: 0.4
+  _pullViewer: 1
+  _rushSharpness: 2
+  _holdSeconds: 0.45
+  _holdLean: -0.1
+  _bodyEuler: {x: 0, y: 0, z: 0}
+  _boneMotions:
+  - Bones: Hair_Side_L_0*,Hair_Side_R_0*,Hair_Tail_L_0*,Hair_Tail_R_0*
+    Move: 0
+    Axis: {x: 1, y: 0, z: 0}
+    Degrees: 4
+    Frequency: 0.7
+    ChainPhase: 0.6
+    Start: 0
+    End: 3
+    Ramp: 0.3
+  _headAim: 0.8
+  _faceForward: {x: 0, y: 0, z: 1}
+  _faceAnchor: {x: -0.0028383126, y: 0.12316895, z: 0.017537832}
+  _faceNormal: {x: -2.4695548e-10, y: -0.000000059604645, z: 1}
+  _faceDistance: 0.4
+  _headEuler: {x: 0, y: 0, z: 8}
+  _headJitterDegrees: 1
+  _headJitterRate: 6
+  _shakeDegrees: 1.2
+  _fovKick: -10
+  _lightColor: {r: 1, g: 0.82, b: 0.7, a: 1}
+  _lightIntensity: 0.8
+  _scream: {fileID: 8300000, guid: 92debd05662443faa727a758d9742b2a, type: 3}
+  _screamPitch: 1.1
+  _screamVolume: 1

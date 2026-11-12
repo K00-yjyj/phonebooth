@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 96ba4fd0e2b72524fb2eb6eb4af7ab39, type: 3}
+  m_Name: MonsterJumpscare_BigEyes
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Player.MonsterJumpscareProfile
+  _model: {fileID: 919132149155446097, guid: 0706591728f0f13419ce21af3337624b, type: 3}
+  _modelFromKiller: 1
+  _planted: 0
+  _turnLead: 0.55
+  _neckWeights: {fileID: 0}
+  _neckBones: 
+  _albedo: {fileID: 2800000, guid: f19eea90dc48fd24fa4d2c6f67724e49, type: 3}
+  _controller: {fileID: 9100000, guid: 8bfd58951eee5b6429fe9d8dd740183a, type: 2}
+  _poseState: SpecialAttack
+  _poseTime: 0.5
+  _poseSpeed: 0.25
+  _headBone: 
+  _modelScale: 1
+  _startOffset: {x: 0, y: -1.1, z: 1.6}
+  _endOffset: {x: 0, y: -0.02, z: 0.48}
+  _preRushSeconds: 0
+  _rushSeconds: 0.28
+  _pullViewer: 0
+  _rushSharpness: 4
+  _holdSeconds: 1.2
+  _holdLean: 0.03
+  _bodyEuler: {x: 0, y: 0, z: 0}
+  _boneMotions: []
+  _headAim: 0.95
+  _faceForward: {x: 0, y: 0, z: 1}
+  _faceAnchor: {x: -0.00059008365, y: 0.13793947, z: 0.20438826}
+  _faceNormal: {x: -3.410604e-13, y: -0.00000007450578, z: 1}
+  _faceDistance: 0.45
+  _headEuler: {x: -10, y: 0, z: 0}
+  _headJitterDegrees: 1.5
+  _headJitterRate: 6
+  _shakeDegrees: 2
+  _fovKick: -8
+  _lightColor: {r: 1, g: 0.82, b: 0.7, a: 1}
+  _lightIntensity: 0.8
+  _scream: {fileID: 8300000, guid: 92debd05662443faa727a758d9742b2a, type: 3}
+  _screamPitch: 0.85
+  _screamVolume: 1

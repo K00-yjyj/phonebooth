@@ -43,7 +43,7 @@
 4. 프리팹을 `Assets/_Project/Prefabs/Missions/`에 만든다. 루트에 `NetworkObject`와 미션 컴포넌트를 둔다. 뒤판(+Z)이 벽을 보고 앞(-Z)에서 조작하게 만든다(`SpawnMarkers.FacingAwayFromWall`).
 5. 스캔에 닿으면 빛나게 하려면 루트에 `ScanGlow`를 붙이고 `Glow Meshes`에 겉모양 메시, `Glow Material`에 `Art/Materials/ScanGlow`를 넣는다.
 6. 프리팹을 `Assets/_Project/Settings/Networking/DefaultNetworkPrefabs.asset`에 등록한다. 빠지면 `MissionDirector`가 오류 로그를 남기고 목록에서 뺀다.
-7. `MissionSettings.asset`의 `Missions`에 항목을 추가한다(`Weight`, `MaxPerGame`, `MinPlayers`). 협동 미션은 `MinPlayers` 2.
+7. `MissionSettings.asset`의 `Missions`에 항목을 추가한다(`Weight`, `MaxPerGame`, `MinPlayers`, `MinStage`). 협동 미션은 `MinPlayers` 2. `MinStage`는 그 단계부터 나오며, 지금 해금 순서는 1단계 수리·전화 배터리, 2단계 발전기, 3단계 배전반, 4단계 밸브, 5단계 보안 키패드다.
 8. 로컬 호스트로 플레이해 배치·성공·실패·완료 집계를 확인한다. 콘솔의 `[MissionDirector]` 로그에 배치 수와 목표가 나온다.
 
 프리팹을 복사·재생성하면 저장된 `NetworkObject.GlobalObjectIdHash`와 씬 배치 플래그를 확인한다. `InfoTerminal`·`InfoTerminalValve`·`ValveStation`은 자체 에셋의 GlobalObjectId에 맞게 NGO 검증 후 저장하며, 임의 숫자를 넣거나 다른 프리팹의 ID를 복사하지 않는다. 등록 프리팹의 ID는 0이 아니고 서로 달라야 하며, Host/Client가 같은 목록·ID를 읽어야 한다. 중복이나 저장 전후 차이는 접속 시 `NetworkConfig mismatch`와 프리팹 등록 오류를 유발할 수 있다(S15P31E107-344).
