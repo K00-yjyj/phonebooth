@@ -120,10 +120,11 @@ namespace FactoryEscape.UI
         private void BuildBindings()
         {
             _bindings.Clear();
-            Add(GameControlAction.MoveLeft, null, "왼쪽", "Left", 1090, 1032, _movement, 110);
-            Add(GameControlAction.MoveForward, null, "앞", "Forward", 1205, 1032, _movement, 110);
-            Add(GameControlAction.MoveBackward, null, "뒤", "Back", 1320, 1032, _movement, 110);
-            Add(GameControlAction.MoveRight, null, "오른쪽", "Right", 1435, 1032, _movement, 110);
+            Add(GameControlAction.MoveLeft, null, "왼쪽", "Left", 991, 1032, _movement, 110);
+            Add(GameControlAction.MoveForward, null, "앞", "Forward", 1102, 1032, _movement, 110);
+            Add(GameControlAction.MoveBackward, null, "뒤", "Back", 1213, 1032, _movement, 110);
+            Add(GameControlAction.MoveRight, null, "오른쪽", "Right", 1324, 1032, _movement, 110);
+            Add(null, "player.shove", "팀원 밀기", "Push teammate", 1436, 1032, _movement, 202);
             Add(GameControlAction.Sprint, null, "달리기", "Sprint", 802, 825, _movement, 174);
             Add(GameControlAction.Crouch, null, "앉기", "Crouch", 802, 944, _movement, 174);
             Add(GameControlAction.Interact, null, "상호작용", "Interact", 1280, 487, _items, 215);
@@ -143,10 +144,10 @@ namespace FactoryEscape.UI
                 GameKeyAction.FlashlightToggle,
                 "손전등",
                 "Flashlight",
-                1600,
+                1652,
                 1032,
                 _light,
-                200
+                164
             );
             Add(null, "item.drop", "아이템 버리기", "Drop item", 1830, 1032, _items, 210);
             Add(null, "emote.wheel", "감정 표현", "Emotes", 1760, 487, _emote, 215);
@@ -990,7 +991,6 @@ namespace FactoryEscape.UI
             {
                 KeyCode.LeftShift => "SHIFT",
                 KeyCode.LeftControl => "CTRL",
-                KeyCode.Space => "",
                 KeyCode.BackQuote => "`",
                 KeyCode.Minus => "-",
                 KeyCode.Equals => "=",
