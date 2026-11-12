@@ -152,7 +152,11 @@ namespace FactoryEscape.Monster
             "전화부스: 쫓던 플레이어가 문을 닫고 숨으면 문 앞에서 응시하다가 문을 열고 공격한다"
         )]
         [SerializeField]
-        private float _boothStareSeconds = 10f;
+        private float _boothStareSeconds = 2f;
+
+        // 쫓은 적 없는 사람이 숨은 곳 근처에서 소리가 이만큼 이어지면 그곳을 포위한다.
+        [SerializeField]
+        private float _hideoutNoiseSeconds = 3f;
 
         // 쫓은 적 없는 사람이 숨은 곳 근처에서 소리가 이만큼 이어지면 그곳을 포위한다.
         [SerializeField]
