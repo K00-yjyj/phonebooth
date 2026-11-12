@@ -147,6 +147,14 @@ namespace FactoryEscape.Monster.Learning
                 ? new PlayerBotGoalModel(data)
                 : null;
             _cache[asset] = model;
+            // 실패 경고는 학습 빌드에서 꺼지므로, 읽혔다는 사실을 일반 로그로 남겨 서버 로그에서 확인한다.
+            if (model != null)
+            {
+                Debug.Log(
+                    $"[PlayerBotGoalModel] {asset.name}: 구간 {data.Segments}개로 만든 트리(노드 {data.Nodes.Length}개)를 읽었습니다."
+                );
+            }
+
             return model;
         }
 
