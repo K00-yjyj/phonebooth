@@ -129,6 +129,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-566 전화부스 지도에 탐사한 방·부스 마커가 안 뜨던 문제 수정(`TelephoneScreen`이 보안실 `PdaMapSource`를 잡던 것을 `PdaController.Source`로 변경; 전화는 유정 님 영역)
 - S15P31E107-572 캐비닛·드럼통에 숨었다가 괴물이 문·뚜껑을 여는 순간 즉사하게(`MonsterBrain.KillCaught`), 문 다시 닫기로 끝없이 버티던 문제 해결, 문 앞 노려보기 10초 → 2초(`_boothStareSeconds`)
 - S15P31E107-569 괴물이 순찰 방으로 출발할 때마다 30% 확률로 그 구간을 4.6 m/s로 달려 발소리만으로 순찰·추격을 가를 수 없게(`MonsterBrain`, `MonsterSettings` `_patrolRunChance`·`_patrolRunSpeed`)
+- S15P31E107-571 쫓은 적 없는 사람이 숨은 곳(캐비닛·드럼통·부스) 3 m 안에서 소리가 3초 이어지면 괴물이 그곳을 포위해 열게(`MonsterBrain.SuspectHideout`, `MonsterSettings` `_hideoutNoiseSeconds`), 짧게 내고 조용해지면 열지 않음
 - S15P31E107-570 괴물 방 선택 재학습 준비(room-v006): 고른 방 적중 보상, 관측 77(구간 달리기 여부)·환풍구 길이 구간 속도 환산, 학습 빌드 경고 로그 끄기, `room_v006_stage1.yaml`(32 env·20배속·threaded·epoch 5·beta 0.001), 20배속 길 막힘 비교, `Monster.prefab` 옛 모델 연결 해제
 
 ## 작업 메모
