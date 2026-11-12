@@ -471,7 +471,6 @@ namespace FactoryEscape.Monster
         {
             MarkChaseEnded();
             State = MonsterState.Patrol;
-            _agent.speed = _settings.PatrolSpeed;
             _chased = null;
             _lostTarget = null;
             MoveToNextWaypoint();
@@ -528,6 +527,12 @@ namespace FactoryEscape.Monster
         {
             _patrolPauseLeft = 0f;
             _awaitingRoom = false;
+
+            // 방 하나를 갈 때마다 걸을지 달릴지 새로 뽑는다. 발소리만으로 순찰과 추격을 가를 수 없게 한다.
+            _agent.speed =
+                Random.value < _settings.PatrolRunChance
+                    ? _settings.PatrolRunSpeed
+                    : _settings.PatrolSpeed;
             PatrolRoomPicking?.Invoke();
             if (TryPickExitRoom(out MonsterWaypoint exitRoom))
             {
