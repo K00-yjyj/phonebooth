@@ -31,7 +31,8 @@
 ## 연결과 타이밍
 
 - 프리팹: `Assets/_Project/Prefabs/Telephone/TelephoneBooth.prefab`.
-- `Visual/DoorPivot/DoorAudio`는 문 가운데에 붙고, 3D·로그 거리 감쇠(0.8~9 m), 기본 음량 0.75, Doppler 0, Loop/Play On Awake 꺼짐을 사용한다. `AudioVolumeBinding`의 Effects 설정을 따른다.
+- `Visual/DoorPivot/DoorAudio`는 문 가운데에 붙고, 3D 로그 거리 감쇠(0.8 m부터), 기본 음량 0.75, Doppler 0, Loop/Play On Awake 꺼짐을 사용한다. `AudioVolumeBinding`의 Effects 설정을 따른다.
+- 열림·경첩·닫힘 충격음은 활성 AudioListener가 부스와 같은 층에 있고 문 소리 위치에서 `Max Distance`(9 m) 이내일 때 들린다. 부스의 기존 층 판정을 쓰며 재생 시작 전과 재생 중에 청취 조건을 갱신한다.
 - 문은 기존 100° 회전을 초당 110°로 움직인다(약 0.909초). 열기 시작에는 `_openClip`, 닫기 시작에는 `_closingHingeClip`을 재생한다. 닫힌 각도와 오차 0.1° 미만이면 움직임 경첩음을 멈추고 `_closeClip`을 `PlayOneShot`으로 한 번 재생한다. 일부만 열었다 닫아도 경첩음이 닫힌 뒤에 남지 않는다. 열림 각도에서도 남은 재생을 멈춘다.
 - 방향 반전 시 기존 재생을 멈추고 새 방향의 클립을 시작한다. 닫는 중 다시 열면 대기 중인 닫힘 충격음을 취소한다. 빠른 반전에서도 열림의 앞쪽 기계음이 닫힘 구간에 섞이지 않는다.
 - 각 피어는 기존 `_open` NetworkVariable의 변경을 받아 자기 화면의 문 애니메이션과 소리를 실행한다. 효과음용 별도 RPC는 추가하지 않는다.
