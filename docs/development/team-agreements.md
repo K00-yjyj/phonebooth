@@ -1,5 +1,11 @@
 # 팀 합의 기록
 
+## 괴물 순찰 중 달리기 (S15P31E107-569)
+
+- 괴물은 순찰 방으로 출발할 때마다 `MonsterSettings.PatrolRunChance`(0.3) 확률로 그 구간을 `PatrolRunSpeed`(4.6 m/s)로 달린다. 발소리·숨소리로 "걷는 소리면 순찰"이라고 단정할 수 없게 하려는 것이다. 조사·추격·수색 속도는 그대로다.
+- 소리와 모션은 따로 만들지 않고 실제 속도(Animator `Speed`)를 따른다. `MonsterSounds`는 `Speed`가 4 m/s(`Monster.prefab`의 `_chaseSpeed` 5 × 0.8) 이상이면 추격 보폭·크기로 발소리를 낸다. `PatrolRunSpeed`를 이 기준 아래로 내리면 달려도 걷는 소리가 난다.
+- 추격 여부가 필요한 기능은 속도가 아니라 `MonsterBrain.State`를 본다(추격 음악 `MonsterChaseSync`, 기는 모션 `MonsterCreepyCrawl`·`MonsterHandCrawl`은 이미 그렇다). 기는 모션은 추격에서만 나오므로 달리는 순찰은 항상 서서 달린다.
+
 ## 지도 소스는 하나가 아니다 (S15P31E107-566)
 
 - `PdaMapSource`는 판에 여러 개 있을 수 있다(PDA 것, 보안실 `CCTV` 것). 탐사 기록(`Explored`)은 `PdaController`가 자기 소스에만 적용한다.
