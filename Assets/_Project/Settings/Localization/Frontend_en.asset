@@ -20,7 +20,7 @@ MonoBehaviour:
     - rid: 313224911569813585
   m_TableData:
   - m_Id: 8577000000000019
-    m_Localized: "Another announcement is using a target floor."
+    m_Localized: Another announcement is using a target floor.
     m_Metadata:
       m_Items: []
   - m_Id: 8577000000000014
@@ -2009,6 +2009,42 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 9326679367704577
     m_Localized: DirectX 12
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167191711744
+    m_Localized: WORK NOTICE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167283986432
+    m_Localized: NEW WORK NOTICE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167283986433
+    m_Localized: Hold on to broken devices to repair them. The noise carries far.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167283986434
+    m_Localized: Put a battery into the dead phone booth to bring it back.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167283986435
+    m_Localized: Gather the scattered parts, fit them into the generator, then start
+      it. It is loud.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167283986436
+    m_Localized: Read the note in a phone booth on another floor and connect the
+      wires.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167283986437
+    m_Localized: The target pressure shows on a terminal on another floor and keeps
+      changing. Call it in and match it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167283986438
+    m_Localized: The code shows on a terminal on another floor and keeps changing.
+      Call it in.
     m_Metadata:
       m_Items: []
   references:
