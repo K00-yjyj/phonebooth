@@ -472,6 +472,7 @@ GameObject:
   - component: {fileID: 3787416165328374883}
   - component: {fileID: 3582532801616104544}
   - component: {fileID: 3820746769107313181}
+  - component: {fileID: 2559002256715228479}
   m_Layer: 0
   m_Name: NetworkPlayer
   m_TagString: Untagged
@@ -646,6 +647,7 @@ MonoBehaviour:
   _spectatorFocusHeight: 1.6
   _spectatorPitch: 20
   _deathViewSeconds: 2
+  _deathViewAfterJumpscareSeconds: 1
   _aimSyncInterval: 0.05
   _aimSyncThreshold: 0.5
   _interactionDistance: 2.5
@@ -837,6 +839,28 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Player.PlayerShove
   ShowTopMostFoldoutHeaderGroup: 1
   _interaction: {fileID: 6876418103854138825}
+--- !u!114 &2559002256715228479
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7450218996588036775}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d516520395945e46ad67e35db44e4f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Player.PlayerDeathJumpscare
+  ShowTopMostFoldoutHeaderGroup: 1
+  _profiles:
+  - {fileID: 11400000, guid: fb33fbe9b7e77014a926a3a9a187c394, type: 2}
+  - {fileID: 11400000, guid: b45fc8f758a84f94c87bf3c322164c61, type: 2}
+  - {fileID: 11400000, guid: a7201dda93474724b9f9ed844298bf46, type: 2}
+  - {fileID: 11400000, guid: d4cf2937dd407df4caa92fe0b60641e0, type: 2}
+  - {fileID: 11400000, guid: 0e66cffb6ac90c444a7c1e32c683c2b4, type: 2}
+  - {fileID: 11400000, guid: 768d94d95b5ec114f8a3b6c51a37dbcf, type: 2}
+  - {fileID: 11400000, guid: 7f5a13879690ca6488caf495b1847d51, type: 2}
+  _signalWaitSeconds: 1
 --- !u!1 &8014602438281085965
 GameObject:
   m_ObjectHideFlags: 0
