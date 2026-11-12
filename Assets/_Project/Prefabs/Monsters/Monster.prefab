@@ -3709,7 +3709,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.MonsterChasePicker
   _firstVariantStage: 1
-  _runWeight: 40
-  _creepyCrawlWeight: 20
-  _fastCreepyCrawlWeight: 20
-  _handCrawlWeight: 20
+  _runWeight: 60
+  _creepyCrawlWeight: 13.33
+  _fastCreepyCrawlWeight: 13.33
+  _handCrawlWeight: 13.34
