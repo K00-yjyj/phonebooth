@@ -2132,6 +2132,15 @@ public sealed class TempMapGenerator : MonoBehaviour
             root.gameObject.AddComponent<FactoryEscape.MapGeneration.BlackoutMap>();
         }
 
+        // 출발 엘리베이터 벽에 이번 단계에 새로 풀린 작업 안내문을 붙인다.
+        foreach (var pair in instances)
+        {
+            if (pair.Key.Room.Prefab.name == StartRoomName)
+            {
+                pair.Value.AddComponent<FactoryEscape.MapGeneration.StageNoticeBoard>();
+            }
+        }
+
         // 스폰 지점 고르기. 지금은 규칙이 단순하다:
         // 모든 후보를 한 번 섞은 뒤 종류별로 정해진 개수만큼 앞에서부터 가져온다.
         // 괴물만 시작 위치와의 거리 규칙이 있고, 다른 종류의 거리·분산·미션에 필요한 아이템 같은 규칙은 아직 없다.

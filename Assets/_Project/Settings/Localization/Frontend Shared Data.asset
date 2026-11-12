@@ -1815,6 +1815,38 @@ MonoBehaviour:
     m_Key: graphicsApiD3D12
     m_Metadata:
       m_Items: []
+  - m_Id: 9677167191711744
+    m_Key: noticeTitleFirst
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167283986432
+    m_Key: noticeTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167283986433
+    m_Key: noticeMissionRepair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167283986434
+    m_Key: noticeMissionTelephoneBattery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167283986435
+    m_Key: noticeMissionGenerator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167283986436
+    m_Key: noticeMissionSwitchboard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167283986437
+    m_Key: noticeMissionValve
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167283986438
+    m_Key: noticeMissionSecurityCode
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

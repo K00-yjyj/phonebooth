@@ -41,6 +41,10 @@ namespace FactoryEscape.Missions
             // 이 인원 이상일 때만 나온다(협동 미션은 2).
             [Min(1)]
             public int MinPlayers = 1;
+
+            // 이 단계(MissionDirector.Difficulty)부터 나온다. 어려운 미션을 뒤 단계에 풀어 차근차근 익히게 한다.
+            [Min(1)]
+            public int MinStage = 1;
         }
 
         // 시작 스테이지. 1이 가장 쉽다. 탈출할 때마다 1씩 오르고 상한은 없다.
