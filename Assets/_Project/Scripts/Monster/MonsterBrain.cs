@@ -128,6 +128,13 @@ namespace FactoryEscape.Monster
         private readonly MonsterPlayerMemory _memory = new MonsterPlayerMemory();
         private int _chaseStartFloor;
 
+        // 숨는 버릇이 있는 사람을 놓쳤을 때 차례로 확인할 숨는 곳(S15P31E107-577). 맨 앞이 지금 가는 곳이다.
+        private readonly List<Transform> _hideoutChecks = new List<Transform>();
+        private Vector3 _checkStand;
+        private bool _checkStarted;
+        private float _checkWaitLeft;
+        private float _checkTimeLeft;
+
         // 알아채는 중에는 멈춰 서서 그쪽을 본다. 보고가 끊기면 잠시 뒤 하던 이동을 이어 간다.
         private Vector3 _starePoint;
         private float _stareTimeLeft;
@@ -509,7 +516,7 @@ namespace FactoryEscape.Monster
                     UpdateChase();
                     break;
                 case MonsterState.Search:
-                    if (!ResumeChaseIfHiding())
+                    if (!ResumeChaseIfHiding() && !UpdateHideoutChecks())
                     {
                         UpdateSweep(_settings.SearchRadius);
                     }
@@ -934,6 +941,7 @@ namespace FactoryEscape.Monster
                 );
                 _focus = LeadLastSeen();
                 EnterSweep(MonsterState.Search, _settings.SearchSpeed);
+                PlanHideoutChecks();
                 return;
             }
 
@@ -1054,6 +1062,196 @@ namespace FactoryEscape.Monster
             if (!_chased.IsAlive)
             {
                 TargetKilled?.Invoke();
+            }
+        }
+
+        // 놓친 사람이 숨는 버릇이 있으면 마지막 목격 지점 근처 숨는 곳을 확인할 차례에 넣는다.
+        // 전에 눈앞에서 쓴 종류를 먼저, 그다음 가까운 순이다. 버릇이 없는 사람은 평소처럼 수색한다.
+        private void PlanHideoutChecks()
+        {
+            if (_lostTarget == null || !_memory.Of(_lostTarget).IsHider)
+            {
+                return;
+            }
+
+            if (HideoutsNear(_lastSeenPosition, _hideoutChecks) == 0)
+            {
+                return;
+            }
+
+            MonsterPlayerMemory.Hideout? preferred = _memory.Of(_lostTarget).PreferredHideout;
+            Vector3 origin = _lastSeenPosition;
+            _hideoutChecks.Sort(
+                (a, b) =>
+                {
+                    bool first = preferred.HasValue && HideoutKind(a) == preferred.Value;
+                    bool second = preferred.HasValue && HideoutKind(b) == preferred.Value;
+                    if (first != second)
+                    {
+                        return first ? -1 : 1;
+                    }
+
+                    return (a.position - origin).sqrMagnitude.CompareTo(
+                        (b.position - origin).sqrMagnitude
+                    );
+                }
+            );
+            if (_hideoutChecks.Count > _settings.HideoutCheckCount)
+            {
+                _hideoutChecks.RemoveRange(
+                    _settings.HideoutCheckCount,
+                    _hideoutChecks.Count - _settings.HideoutCheckCount
+                );
+            }
+
+            _checkStarted = false;
+        }
+
+        // 같은 층, 확인 반경 안의 숨는 곳(캐비닛·드럼통) 수. found가 있으면 거기에 담는다.
+        // 전화부스는 유리라 안이 보여 숨는 곳으로 치지 않는다.
+        private int HideoutsNear(Vector3 position, List<Transform> found)
+        {
+            found?.Clear();
+            int count = 0;
+            int floor = _settings.FloorOf(position);
+            float limit = _settings.HideoutCheckRadius * _settings.HideoutCheckRadius;
+            foreach (IHidingSpot spot in HidingSpots.All)
+            {
+                if (IsHideoutNear(spot.Root, position, floor, limit))
+                {
+                    count++;
+                    found?.Add(spot.Root);
+                }
+            }
+
+            return count;
+        }
+
+        private bool IsHideoutNear(Transform hideout, Vector3 position, int floor, float limit)
+        {
+            Vector3 offset = hideout.position - position;
+            offset.y = 0f;
+            return offset.sqrMagnitude <= limit && _settings.FloorOf(hideout.position) == floor;
+        }
+
+        // 차례의 숨는 곳 앞으로 가서 잠깐 살핀다. 안에 사람이 있으면 그 사람을 쫓아 문 앞 포위로 넘어가고,
+        // 비어 있으면 닫힌 문을 열어 본 뒤 다음 곳으로 간다. 다 보면 평소 수색으로 돌아간다.
+        private bool UpdateHideoutChecks()
+        {
+            if (_hideoutChecks.Count == 0)
+            {
+                return false;
+            }
+
+            Transform hideout = _hideoutChecks[0];
+            if (hideout == null)
+            {
+                NextHideoutCheck();
+                return true;
+            }
+
+            if (!_checkStarted)
+            {
+                _checkStarted = true;
+                _checkStand = BoothStandPoint(hideout);
+                _checkWaitLeft = _settings.HideoutCheckSeconds;
+                _checkTimeLeft = _settings.HideoutCheckTimeout;
+                _agent.isStopped = false;
+                _agent.SetDestination(_checkStand);
+            }
+
+            Vector3 toStand = _checkStand - transform.position;
+            toStand.y = 0f;
+            if (toStand.sqrMagnitude > BoothStandTolerance * BoothStandTolerance)
+            {
+                _checkTimeLeft -= Time.deltaTime;
+                if (_checkTimeLeft <= 0f)
+                {
+                    NextHideoutCheck();
+                }
+
+                return true;
+            }
+
+            _agent.isStopped = true;
+            FaceTowards(hideout.position);
+            _checkWaitLeft -= Time.deltaTime;
+            if (_checkWaitLeft > 0f)
+            {
+                return true;
+            }
+
+            _agent.isStopped = false;
+            MonsterTarget hider = HiderIn(hideout);
+            if (hider == null)
+            {
+                OpenEmptyHideout(hideout);
+                NextHideoutCheck();
+                return true;
+            }
+
+            _hideoutChecks.Clear();
+            _chased = hider;
+            _lostTarget = null;
+            _lastSeenTime = Time.time;
+            _focus = hideout.position;
+            _waitedBooth = null;
+            _stareBooth = null;
+            BeginChase();
+            return true;
+        }
+
+        private void NextHideoutCheck()
+        {
+            _hideoutChecks.RemoveAt(0);
+            _checkStarted = false;
+            _agent.isStopped = false;
+            if (_hideoutChecks.Count > 0)
+            {
+                return;
+            }
+
+            if (_reachedFocus)
+            {
+                WanderAround(_focus, _settings.SearchRadius);
+            }
+            else
+            {
+                _agent.SetDestination(_focus);
+            }
+        }
+
+        private static MonsterTarget HiderIn(Transform hideout)
+        {
+            foreach (MonsterTarget target in MonsterTarget.Active)
+            {
+                if (
+                    target.IsAlive
+                    && HideoutHolding(target, out bool isOpen, out _) == hideout
+                    && !isOpen
+                )
+                {
+                    return target;
+                }
+            }
+
+            return null;
+        }
+
+        // 빈 캐비닛은 문이 닫혀 있으면 열어 본다. 빈 드럼통은 이미 뚜껑이 열려 있어 그대로 둔다.
+        private static void OpenEmptyHideout(Transform hideout)
+        {
+            foreach (IHidingSpot spot in HidingSpots.All)
+            {
+                if (spot.Root == hideout)
+                {
+                    if (!spot.IsOpen)
+                    {
+                        spot.OpenByMonster();
+                    }
+
+                    return;
+                }
             }
         }
 
@@ -1226,6 +1424,7 @@ namespace FactoryEscape.Monster
         private void EnterSweep(MonsterState state, float speed)
         {
             MarkChaseEnded();
+            _hideoutChecks.Clear();
             _awaitingRoom = false;
             State = state;
             _agent.speed = speed;
@@ -1262,6 +1461,17 @@ namespace FactoryEscape.Monster
             _sweepTimeLeft -= Time.deltaTime;
             if (_sweepTimeLeft <= 0f)
             {
+                // 숨는 곳이 가까운 자리에서 놓치고 끝내 못 찾았으면, 안 보이는 데서 숨은 것으로 기억한다.
+                if (
+                    State == MonsterState.Search
+                    && _lostTarget != null
+                    && _lostTarget.IsAlive
+                    && HideoutsNear(_lastSeenPosition, null) > 0
+                )
+                {
+                    _memory.Vanished(_lostTarget);
+                }
+
                 EnterPatrol();
                 return;
             }
