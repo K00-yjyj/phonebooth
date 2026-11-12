@@ -5,6 +5,7 @@ using System.IO;
 using System.Text;
 using System.Threading.Tasks;
 using FactoryEscape.Audio;
+using FactoryEscape.Hiding;
 using FactoryEscape.Items;
 using FactoryEscape.Missions;
 using FactoryEscape.Monster;
@@ -423,6 +424,17 @@ namespace FactoryEscape.Telemetry
             }
         }
 
+        // 닫힌 캐비닛이나 드럼통 안에 있으면 hid에 종류를 남긴다(c 캐비닛, d 드럼통). 숨지 않았으면 키가 없다.
+        // 사람이 언제 어디에 숨는지 보고 학습 봇의 숨는 행동을 만드는 데 쓴다(S15P31E107-578).
+        private void AppendHiding(Vector3 position)
+        {
+            IHidingSpot spot = HidingSpots.Holding(position);
+            if (spot != null && !spot.IsOpen)
+            {
+                AppendText("hid", spot is HidingBarrel ? "d" : "c");
+            }
+        }
+
         private void SamplePositions()
         {
             var targets = MonsterTarget.Active;
@@ -453,6 +465,7 @@ namespace FactoryEscape.Telemetry
                 AppendNumber("light", target.IsFlashlightOn ? 1 : 0);
                 AppendNumber("crouch", target.IsCrouching ? 1 : 0);
                 AppendNumber("booth", IsInAnyBooth(target.Position) ? 1 : 0);
+                AppendHiding(target.Position);
                 AppendMotion(track, target.transform.position);
                 AppendView(track);
                 AppendInput(track);
