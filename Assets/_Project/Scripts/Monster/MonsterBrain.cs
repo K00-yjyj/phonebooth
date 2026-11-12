@@ -124,6 +124,10 @@ namespace FactoryEscape.Monster
         private float _suspicion;
         private float _suspectHeardTime;
 
+        // 이번 판에서 플레이어마다 보고 겪은 것. 추격을 시작한 층은 놓쳤을 때 다른 층으로 달아났는지 가리는 데 쓴다.
+        private readonly MonsterPlayerMemory _memory = new MonsterPlayerMemory();
+        private int _chaseStartFloor;
+
         // 알아채는 중에는 멈춰 서서 그쪽을 본다. 보고가 끊기면 잠시 뒤 하던 이동을 이어 간다.
         private Vector3 _starePoint;
         private float _stareTimeLeft;
@@ -164,6 +168,7 @@ namespace FactoryEscape.Monster
 
         public MonsterState State { get; private set; }
         public MonsterTarget Chased => _chased;
+        public MonsterPlayerMemory PlayerMemory => _memory;
         public int Floor => _settings.FloorOf(transform.position);
         public bool IsInVent => _ventTravel == VentTravel.Inside;
 
@@ -402,15 +407,24 @@ namespace FactoryEscape.Monster
                 return;
             }
 
+            _memory.Seen(target);
             _ventTravel = VentTravel.None;
             _lastSeenVelocity =
                 _chased == target && Time.time > _lastSeenTime
                     ? (target.Position - _focus) / (Time.time - _lastSeenTime)
                     : Vector3.zero;
+            // 쫓는 중에 다른 사람이 보여 대상이 바뀌면 그 사람을 새로 쫓기 시작한 것으로 센다.
+            bool switched = State == MonsterState.Chase && _chased != target;
             _chased = target;
             _lastSeenTime = Time.time;
             _focus = target.Position;
             _lastSeenPosition = target.Position;
+            if (switched)
+            {
+                _chaseStartFloor = _settings.FloorOf(target.Position);
+                _memory.ChaseStarted(target);
+            }
+
             if (State != MonsterState.Chase)
             {
                 _waitedBooth = null;
@@ -427,6 +441,12 @@ namespace FactoryEscape.Monster
             _attackWindupLeft = 0f;
             _attackPauseLeft = 0f;
             _agent.isStopped = false;
+            if (_chased != null)
+            {
+                _chaseStartFloor = _settings.FloorOf(_chased.Position);
+                _memory.ChaseStarted(_chased);
+            }
+
             ChaseStarted?.Invoke();
         }
 
@@ -545,6 +565,15 @@ namespace FactoryEscape.Monster
             }
 
             return true;
+        }
+
+        // 판이 끝나 괴물이 사라질 때 플레이어별 기억을 남긴다. 클라이언트는 기억이 비어 있어 찍지 않는다.
+        private void OnDestroy()
+        {
+            if (_memory.Known.Count > 0)
+            {
+                Debug.Log($"[MonsterMemory] {_memory.Summary()}");
+            }
         }
 
         private void MarkChaseEnded()
@@ -852,6 +881,7 @@ namespace FactoryEscape.Monster
                 )
                 {
                     _chased.ReceiveAttack();
+                    _memory.Hit(_chased);
                     TargetHit?.Invoke();
                     if (!_chased.IsAlive)
                     {
@@ -897,6 +927,11 @@ namespace FactoryEscape.Monster
             if (Time.time - _lastSeenTime > _settings.ChaseMemory)
             {
                 _lostTarget = _chased;
+                _memory.Escaped(
+                    _chased,
+                    _lastSeenPosition,
+                    _settings.FloorOf(_lastSeenPosition) != _chaseStartFloor
+                );
                 _focus = LeadLastSeen();
                 EnterSweep(MonsterState.Search, _settings.SearchSpeed);
                 return;
@@ -974,6 +1009,7 @@ namespace FactoryEscape.Monster
                 // 포위가 잠깐 풀렸다 같은 곳에 다시 붙으면 남은 시간을 이어 센다.
                 if (booth != _stareBooth)
                 {
+                    _memory.Hid(_chased, HideoutKind(booth));
                     _stareBooth = booth;
                     _boothStareLeft = booth == _waitedBooth ? 0f : _settings.BoothStareSeconds;
                 }
@@ -1013,11 +1049,24 @@ namespace FactoryEscape.Monster
                 _chased.ReceiveAttack();
             }
 
+            _memory.Hit(_chased);
             TargetHit?.Invoke();
             if (!_chased.IsAlive)
             {
                 TargetKilled?.Invoke();
             }
+        }
+
+        private static MonsterPlayerMemory.Hideout HideoutKind(Transform hideout)
+        {
+            if (hideout.GetComponent<HidingBarrel>() != null)
+            {
+                return MonsterPlayerMemory.Hideout.Barrel;
+            }
+
+            return hideout.GetComponent<TelephoneBooth>() != null
+                ? MonsterPlayerMemory.Hideout.Booth
+                : MonsterPlayerMemory.Hideout.Cabinet;
         }
 
         private void EndBoothSiege()
