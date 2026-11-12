@@ -35,6 +35,9 @@ namespace FactoryEscape.Monster
         private const float BoothStandTolerance = 0.4f;
         private const float BoothMemoryDistance = 3f;
 
+        // 놓친 순간 위아래로 이보다 빨리 움직이고 있었으면 계단을 타던 것으로 본다.
+        private const float StairClimbSpeed = 0.5f;
+
         // 숨은 곳에서 잡힌 사람을 죽일 때까지 때리는 횟수의 상한. 플레이어 체력(맞아야 죽는 횟수)보다 넉넉히 둔다.
         private const int CaughtKillHits = 10;
 
@@ -127,6 +130,13 @@ namespace FactoryEscape.Monster
         // 이번 판에서 플레이어마다 보고 겪은 것. 추격을 시작한 층은 놓쳤을 때 다른 층으로 달아났는지 가리는 데 쓴다.
         private readonly MonsterPlayerMemory _memory = new MonsterPlayerMemory();
         private int _chaseStartFloor;
+
+        // 숨는 버릇이 있는 사람을 놓쳤을 때 차례로 확인할 숨는 곳(S15P31E107-577). 맨 앞이 지금 가는 곳이다.
+        private readonly List<Transform> _hideoutChecks = new List<Transform>();
+        private Vector3 _checkStand;
+        private bool _checkStarted;
+        private float _checkWaitLeft;
+        private float _checkTimeLeft;
 
         // 알아채는 중에는 멈춰 서서 그쪽을 본다. 보고가 끊기면 잠시 뒤 하던 이동을 이어 간다.
         private Vector3 _starePoint;
@@ -509,7 +519,7 @@ namespace FactoryEscape.Monster
                     UpdateChase();
                     break;
                 case MonsterState.Search:
-                    if (!ResumeChaseIfHiding())
+                    if (!ResumeChaseIfHiding() && !UpdateHideoutChecks())
                     {
                         UpdateSweep(_settings.SearchRadius);
                     }
@@ -927,13 +937,22 @@ namespace FactoryEscape.Monster
             if (Time.time - _lastSeenTime > _settings.ChaseMemory)
             {
                 _lostTarget = _chased;
+                // 이번에 놓친 것은 기억에 넣기 전에 본다. 처음 한 번은 통하고 두 번째부터 대응한다.
+                bool stairRunner = _memory.Of(_chased).EscapedOtherFloor > 0;
+                bool onStairs = Mathf.Abs(_lastSeenVelocity.y) > StairClimbSpeed;
                 _memory.Escaped(
                     _chased,
                     _lastSeenPosition,
-                    _settings.FloorOf(_lastSeenPosition) != _chaseStartFloor
+                    onStairs || _settings.FloorOf(_lastSeenPosition) != _chaseStartFloor
                 );
                 _focus = LeadLastSeen();
                 EnterSweep(MonsterState.Search, _settings.SearchSpeed);
+                PlanHideoutChecks();
+                if (stairRunner && onStairs)
+                {
+                    HeadToNextFloor(_lastSeenVelocity.y > 0f ? 1 : -1);
+                }
+
                 return;
             }
 
@@ -1054,6 +1073,260 @@ namespace FactoryEscape.Monster
             if (!_chased.IsAlive)
             {
                 TargetKilled?.Invoke();
+            }
+        }
+
+        // 계단으로 층을 바꿔 달아나는 버릇이 있는 사람을 계단에서 놓치면, 놓친 자리 주변을 뒤지지 않고
+        // 그 사람이 향하던 층으로 바로 가서 수색한다(S15P31E107-577). 걸어가는 길과 환풍구 길 중 짧은 쪽을 쓴다.
+        private void HeadToNextFloor(int floorStep)
+        {
+            int floor = _settings.FloorOf(_lastSeenPosition) + floorStep;
+            MonsterWaypoint ahead = null;
+            float nearest = float.MaxValue;
+            foreach (MonsterWaypoint waypoint in MonsterWaypoint.Active)
+            {
+                if (_settings.FloorOf(waypoint.Position) != floor)
+                {
+                    continue;
+                }
+
+                Vector3 offset = waypoint.Position - _lastSeenPosition;
+                offset.y = 0f;
+                if (offset.sqrMagnitude < nearest)
+                {
+                    nearest = offset.sqrMagnitude;
+                    ahead = waypoint;
+                }
+            }
+
+            if (ahead == null)
+            {
+                return;
+            }
+
+            _hideoutChecks.Clear();
+            _focus = ahead.Position;
+            float walk = WalkLength(_focus);
+            float vent = VentRouteLength(_focus);
+            if (vent >= 0f && (walk < 0f || vent < walk))
+            {
+                MoveTo(_focus, VentPreference.Vent);
+            }
+            else
+            {
+                _agent.SetDestination(_focus);
+            }
+        }
+
+        // 걸어서 가는 길이. 길이 끊겨 있으면 -1.
+        private float WalkLength(Vector3 destination)
+        {
+            var path = new NavMeshPath();
+            if (
+                !NavMesh.CalculatePath(transform.position, destination, NavMesh.AllAreas, path)
+                || path.status != NavMeshPathStatus.PathComplete
+            )
+            {
+                return -1f;
+            }
+
+            float length = 0f;
+            Vector3[] corners = path.corners;
+            for (int i = 1; i < corners.Length; i++)
+            {
+                length += Vector3.Distance(corners[i - 1], corners[i]);
+            }
+
+            return length;
+        }
+
+        // 놓친 사람이 숨는 버릇이 있으면 마지막 목격 지점 근처 숨는 곳을 확인할 차례에 넣는다.
+        // 전에 눈앞에서 쓴 종류를 먼저, 그다음 가까운 순이다. 버릇이 없는 사람은 평소처럼 수색한다.
+        private void PlanHideoutChecks()
+        {
+            if (_lostTarget == null || !_memory.Of(_lostTarget).IsHider)
+            {
+                return;
+            }
+
+            if (HideoutsNear(_lastSeenPosition, _hideoutChecks) == 0)
+            {
+                return;
+            }
+
+            MonsterPlayerMemory.Hideout? preferred = _memory.Of(_lostTarget).PreferredHideout;
+            Vector3 origin = _lastSeenPosition;
+            _hideoutChecks.Sort(
+                (a, b) =>
+                {
+                    bool first = preferred.HasValue && HideoutKind(a) == preferred.Value;
+                    bool second = preferred.HasValue && HideoutKind(b) == preferred.Value;
+                    if (first != second)
+                    {
+                        return first ? -1 : 1;
+                    }
+
+                    return (a.position - origin).sqrMagnitude.CompareTo(
+                        (b.position - origin).sqrMagnitude
+                    );
+                }
+            );
+            if (_hideoutChecks.Count > _settings.HideoutCheckCount)
+            {
+                _hideoutChecks.RemoveRange(
+                    _settings.HideoutCheckCount,
+                    _hideoutChecks.Count - _settings.HideoutCheckCount
+                );
+            }
+
+            _checkStarted = false;
+        }
+
+        // 같은 층, 확인 반경 안의 숨는 곳(캐비닛·드럼통) 수. found가 있으면 거기에 담는다.
+        // 전화부스는 유리라 안이 보여 숨는 곳으로 치지 않는다.
+        private int HideoutsNear(Vector3 position, List<Transform> found)
+        {
+            found?.Clear();
+            int count = 0;
+            int floor = _settings.FloorOf(position);
+            float limit = _settings.HideoutCheckRadius * _settings.HideoutCheckRadius;
+            foreach (IHidingSpot spot in HidingSpots.All)
+            {
+                if (IsHideoutNear(spot.Root, position, floor, limit))
+                {
+                    count++;
+                    found?.Add(spot.Root);
+                }
+            }
+
+            return count;
+        }
+
+        private bool IsHideoutNear(Transform hideout, Vector3 position, int floor, float limit)
+        {
+            Vector3 offset = hideout.position - position;
+            offset.y = 0f;
+            return offset.sqrMagnitude <= limit && _settings.FloorOf(hideout.position) == floor;
+        }
+
+        // 차례의 숨는 곳 앞으로 가서 잠깐 살핀다. 안에 사람이 있으면 그 사람을 쫓아 문 앞 포위로 넘어가고,
+        // 비어 있으면 닫힌 문을 열어 본 뒤 다음 곳으로 간다. 다 보면 평소 수색으로 돌아간다.
+        private bool UpdateHideoutChecks()
+        {
+            if (_hideoutChecks.Count == 0)
+            {
+                return false;
+            }
+
+            Transform hideout = _hideoutChecks[0];
+            if (hideout == null)
+            {
+                NextHideoutCheck();
+                return true;
+            }
+
+            if (!_checkStarted)
+            {
+                _checkStarted = true;
+                _checkStand = BoothStandPoint(hideout);
+                _checkWaitLeft = _settings.HideoutCheckSeconds;
+                _checkTimeLeft = _settings.HideoutCheckTimeout;
+                _agent.isStopped = false;
+                _agent.SetDestination(_checkStand);
+            }
+
+            Vector3 toStand = _checkStand - transform.position;
+            toStand.y = 0f;
+            if (toStand.sqrMagnitude > BoothStandTolerance * BoothStandTolerance)
+            {
+                _checkTimeLeft -= Time.deltaTime;
+                if (_checkTimeLeft <= 0f)
+                {
+                    NextHideoutCheck();
+                }
+
+                return true;
+            }
+
+            _agent.isStopped = true;
+            FaceTowards(hideout.position);
+            _checkWaitLeft -= Time.deltaTime;
+            if (_checkWaitLeft > 0f)
+            {
+                return true;
+            }
+
+            _agent.isStopped = false;
+            MonsterTarget hider = HiderIn(hideout);
+            if (hider == null)
+            {
+                OpenEmptyHideout(hideout);
+                NextHideoutCheck();
+                return true;
+            }
+
+            _hideoutChecks.Clear();
+            _chased = hider;
+            _lostTarget = null;
+            _lastSeenTime = Time.time;
+            _focus = hideout.position;
+            _waitedBooth = null;
+            _stareBooth = null;
+            BeginChase();
+            return true;
+        }
+
+        private void NextHideoutCheck()
+        {
+            _hideoutChecks.RemoveAt(0);
+            _checkStarted = false;
+            _agent.isStopped = false;
+            if (_hideoutChecks.Count > 0)
+            {
+                return;
+            }
+
+            if (_reachedFocus)
+            {
+                WanderAround(_focus, _settings.SearchRadius);
+            }
+            else
+            {
+                _agent.SetDestination(_focus);
+            }
+        }
+
+        private static MonsterTarget HiderIn(Transform hideout)
+        {
+            foreach (MonsterTarget target in MonsterTarget.Active)
+            {
+                if (
+                    target.IsAlive
+                    && HideoutHolding(target, out bool isOpen, out _) == hideout
+                    && !isOpen
+                )
+                {
+                    return target;
+                }
+            }
+
+            return null;
+        }
+
+        // 빈 캐비닛은 문이 닫혀 있으면 열어 본다. 빈 드럼통은 이미 뚜껑이 열려 있어 그대로 둔다.
+        private static void OpenEmptyHideout(Transform hideout)
+        {
+            foreach (IHidingSpot spot in HidingSpots.All)
+            {
+                if (spot.Root == hideout)
+                {
+                    if (!spot.IsOpen)
+                    {
+                        spot.OpenByMonster();
+                    }
+
+                    return;
+                }
             }
         }
 
@@ -1226,6 +1499,7 @@ namespace FactoryEscape.Monster
         private void EnterSweep(MonsterState state, float speed)
         {
             MarkChaseEnded();
+            _hideoutChecks.Clear();
             _awaitingRoom = false;
             State = state;
             _agent.speed = speed;
@@ -1262,6 +1536,17 @@ namespace FactoryEscape.Monster
             _sweepTimeLeft -= Time.deltaTime;
             if (_sweepTimeLeft <= 0f)
             {
+                // 숨는 곳이 가까운 자리에서 놓치고 끝내 못 찾았으면, 안 보이는 데서 숨은 것으로 기억한다.
+                if (
+                    State == MonsterState.Search
+                    && _lostTarget != null
+                    && _lostTarget.IsAlive
+                    && HideoutsNear(_lastSeenPosition, null) > 0
+                )
+                {
+                    _memory.Vanished(_lostTarget);
+                }
+
                 EnterPatrol();
                 return;
             }
