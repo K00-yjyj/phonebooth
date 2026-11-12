@@ -1,3 +1,4 @@
+using FactoryEscape.Audio;
 using FactoryEscape.Player;
 using FactoryEscape.UI;
 using Unity.Netcode;
@@ -29,6 +30,7 @@ namespace FactoryEscape.Telephone
         private AudioClip _closeClip;
 
         private readonly NetworkVariable<bool> _open = new NetworkVariable<bool>();
+        private TelephoneBooth _booth;
         private Quaternion _closedRotation;
         private Quaternion _openedRotation;
         private bool _closeSoundPending;
@@ -39,6 +41,7 @@ namespace FactoryEscape.Telephone
 
         private void Awake()
         {
+            _booth = GetComponentInParent<TelephoneBooth>();
             _closedRotation = transform.localRotation;
             _openedRotation = Quaternion.Inverse(transform.parent.rotation) * _openPose.rotation;
         }
@@ -62,6 +65,7 @@ namespace FactoryEscape.Telephone
             _doorAudio.Stop();
             _closeSoundPending = !opened;
             _doorAudio.clip = opened ? _openClip : _closingHingeClip;
+            UpdateDoorAudioMute();
             _doorAudio.Play();
         }
 
@@ -86,6 +90,7 @@ namespace FactoryEscape.Telephone
             {
                 _closeSoundPending = false;
                 _doorAudio.Stop();
+                UpdateDoorAudioMute();
                 _doorAudio.PlayOneShot(_closeClip);
             }
             else if (
@@ -96,6 +101,31 @@ namespace FactoryEscape.Telephone
             {
                 _doorAudio.Stop();
             }
+        }
+
+        private void LateUpdate()
+        {
+            if (IsSpawned && _doorAudio.isPlaying)
+            {
+                UpdateDoorAudioMute();
+            }
+        }
+
+        private void UpdateDoorAudioMute()
+        {
+            var listener = ActiveAudioListener.Current;
+            if (listener == null)
+            {
+                _doorAudio.mute = true;
+                return;
+            }
+
+            Vector3 listenerPosition = listener.transform.position;
+            float range = _doorAudio.maxDistance;
+            // Logarithmic rolloff leaves the sound audible beyond Max Distance.
+            _doorAudio.mute =
+                (listenerPosition - _doorAudio.transform.position).sqrMagnitude > range * range
+                || !_booth.IsOnSameFloor(listenerPosition);
         }
 
         // 괴물이 문 여는 동작 중에 서버에서 부른다. 열림은 NetworkVariable로 모든 피어에 퍼진다.
