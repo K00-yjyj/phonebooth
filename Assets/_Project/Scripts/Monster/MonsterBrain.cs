@@ -35,6 +35,12 @@ namespace FactoryEscape.Monster
         private const float BoothStandTolerance = 0.4f;
         private const float BoothMemoryDistance = 3f;
 
+        // 숨은 곳에서 잡힌 사람을 죽일 때까지 때리는 횟수의 상한. 플레이어 체력(맞아야 죽는 횟수)보다 넉넉히 둔다.
+        private const int CaughtKillHits = 10;
+
+        // 이 간격 안에 이어서 들린 소리는 끊기지 않은 소리로 센다. 음성 소음은 0.5초마다 난다.
+        private const float HideoutNoiseGap = 1f;
+
         // 추격 중 목표는 매 프레임 바뀌지만 경로 계산은 비싸다. 목표가 이만큼 움직였거나 이 시간이 지났을 때만 다시 요청한다.
         private const float ChaseRepathDistance = 0.5f;
         private const float ChaseRepathInterval = 0.2f;
@@ -112,6 +118,11 @@ namespace FactoryEscape.Monster
         private float _boothStareLeft;
         private float _boothDoorLeft;
         private bool _boothDoorOpened;
+
+        // 쫓은 적 없는 사람이 숨어서 내는 소리. 같은 숨는 곳 근처에서 이어서 들린 시간을 쌓는다.
+        private Transform _suspectHideout;
+        private float _suspicion;
+        private float _suspectHeardTime;
 
         // 알아채는 중에는 멈춰 서서 그쪽을 본다. 보고가 끊기면 잠시 뒤 하던 이동을 이어 간다.
         private Vector3 _starePoint;
@@ -276,11 +287,17 @@ namespace FactoryEscape.Monster
                 return;
             }
 
+            Vector3 guess = GuessNoisePosition(position);
+            if (SuspectHideout(guess))
+            {
+                return;
+            }
+
             // 벽 쪽 전화부스처럼 걸을 수 없는 위치의 소리는 가장 가까운 걸을 수 있는 지점을 조사한다.
             // 짐작한 지점 근처가 막혀 있으면 실제 소리 위치로, 거기도 없으면 갈 수 없는 소리로 보고 무시한다.
             if (
                 !NavMesh.SamplePosition(
-                    GuessNoisePosition(position),
+                    guess,
                     out NavMeshHit reachable,
                     _settings.NoiseReachDistance,
                     NavMesh.AllAreas
@@ -298,6 +315,73 @@ namespace FactoryEscape.Monster
 
             _focus = reachable.position;
             EnterSweep(MonsterState.Investigate, _settings.InvestigateSpeed);
+        }
+
+        // 본 적 없는 사람이라도 닫힌 숨는 곳 근처에서 소리가 이어지면 그 안에 있다고 보고 문 앞 포위로 넘어간다.
+        // 실제 위치가 아니라 짐작한 소리 위치로 고르므로 멀리서는 어느 곳인지 자주 빗나간다. 조용해지면 잊는다.
+        private bool SuspectHideout(Vector3 guess)
+        {
+            MonsterTarget hider = null;
+            Transform hideout = null;
+            float nearest = BoothMemoryDistance * BoothMemoryDistance;
+            foreach (MonsterTarget target in MonsterTarget.Active)
+            {
+                if (!target.IsAlive)
+                {
+                    continue;
+                }
+
+                Transform spot = HideoutHolding(target, out bool isOpen, out _);
+                if (spot == null || isOpen)
+                {
+                    continue;
+                }
+
+                float sqr = (guess - spot.position).sqrMagnitude;
+                if (sqr <= nearest)
+                {
+                    nearest = sqr;
+                    hider = target;
+                    hideout = spot;
+                }
+            }
+
+            if (hideout == null)
+            {
+                return false;
+            }
+
+            float gap = Time.time - _suspectHeardTime;
+            _suspectHeardTime = Time.time;
+            if (hideout != _suspectHideout)
+            {
+                _suspectHideout = hideout;
+                _suspicion = 0f;
+            }
+            else if (gap <= HideoutNoiseGap)
+            {
+                _suspicion += gap;
+            }
+            else
+            {
+                _suspicion = Mathf.Max(0f, _suspicion - gap);
+            }
+
+            if (_suspicion < _settings.HideoutNoiseSeconds)
+            {
+                return false;
+            }
+
+            _suspicion = 0f;
+            _ventTravel = VentTravel.None;
+            _chased = hider;
+            _lostTarget = null;
+            _lastSeenTime = Time.time;
+            _focus = hideout.position;
+            _waitedBooth = null;
+            _stareBooth = null;
+            BeginChase();
+            return true;
         }
 
         private Vector3 GuessNoisePosition(Vector3 position)
@@ -853,8 +937,17 @@ namespace FactoryEscape.Monster
                 )
                 {
                     _boothDoorOpened = true;
+                    // 여는 순간 드럼통은 사람을 밖으로 내보내므로 열기 전에 안에 있었는지 본다.
+                    bool caught =
+                        _chased != null
+                        && _chased.IsAlive
+                        && HidingSpots.Holding(_chased.Position) != null;
                     _siegeOpen();
                     _waitedBooth = _siegeBooth;
+                    if (caught)
+                    {
+                        KillCaught();
+                    }
                 }
 
                 if (_boothDoorLeft > 0f)
@@ -909,6 +1002,22 @@ namespace FactoryEscape.Monster
             _boothDoorOpened = false;
             BoothDoorOpening?.Invoke();
             return true;
+        }
+
+        // 캐비닛·드럼통에 숨었다가 문이 열린 사람은 남은 체력과 상관없이 죽는다.
+        // 열린 문을 바로 다시 닫으며 끝없이 버티지 못하게 한다. 전화부스는 해당하지 않는다.
+        private void KillCaught()
+        {
+            for (int i = 0; i < CaughtKillHits && _chased.IsAlive; i++)
+            {
+                _chased.ReceiveAttack();
+            }
+
+            TargetHit?.Invoke();
+            if (!_chased.IsAlive)
+            {
+                TargetKilled?.Invoke();
+            }
         }
 
         private void EndBoothSiege()
