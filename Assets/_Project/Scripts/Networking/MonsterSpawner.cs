@@ -19,8 +19,11 @@ namespace FactoryEscape.Networking
         // 표시는 바닥보다 높이 떠 있으므로 이 거리 안에서 걸을 수 있는 바닥을 찾는다.
         private const float NavMeshSearchDistance = 3f;
 
+        // 라운드 비율표(Resources/MonsterRoster)가 없을 때 쓰는 기본 괴물.
         [SerializeField]
         private NetworkObject _monsterPrefab;
+
+        private static readonly System.Random _random = new();
 
         public override void OnNetworkSpawn()
         {
@@ -67,9 +70,27 @@ namespace FactoryEscape.Networking
                 return;
             }
 
-            var monster = Instantiate(_monsterPrefab, ground.position, Quaternion.identity);
+            var monster = Instantiate(PickMonster(), ground.position, Quaternion.identity);
             monster.Spawn(destroyWithScene: true);
             MatchRecorder.Begin(monster.GetComponent<MonsterBrain>());
+        }
+
+        // 라운드 시작(씬 로드 완료) 때 서버가 한 번만 고른다. 라운드가 끝날 때까지 다시 고르지 않는다.
+        // 맵 생성이 UnityEngine.Random 시드를 정하므로 맵과 엮이지 않게 따로 둔 난수를 쓴다.
+        private NetworkObject PickMonster()
+        {
+            var roster = MonsterRoster.Load();
+            int completedRounds = RoundContinuation.CompletedRounds;
+            int index =
+                roster != null ? roster.PickIndex(completedRounds, _random.NextDouble()) : -1;
+            if (index < 0)
+            {
+                return _monsterPrefab;
+            }
+
+            var prefab = roster[index].Prefab;
+            Debug.Log($"[MonsterSpawner] {completedRounds + 1}라운드 괴물: {prefab.name}");
+            return prefab;
         }
     }
 }

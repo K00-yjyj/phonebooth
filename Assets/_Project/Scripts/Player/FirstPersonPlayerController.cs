@@ -156,6 +156,10 @@ namespace FactoryEscape.Player
         [SerializeField, Min(0f)]
         private float _deathViewSeconds = 2f;
 
+        // 사망 점프스케어가 끝난 뒤 자기 몸 수직 시점을 더 보여 주는 시간. 그다음 관전으로 넘어간다.
+        [SerializeField, Min(0f)]
+        private float _deathViewAfterJumpscareSeconds = 1f;
+
         [Header("Aim Sync")]
         [SerializeField]
         private float _aimSyncInterval = 0.05f;
@@ -241,6 +245,7 @@ namespace FactoryEscape.Player
         private FirstPersonPlayerController _spectatedPlayer;
         private float _spectatorYaw;
         private float _deathViewEndsAt;
+        private PlayerDeathJumpscare _deathJumpscare;
         private Camera _spectatorCamera;
 
         // 전화기 화면 확대 같은 일시 효과를 관전 카메라가 이어받지 않도록 처음 시야각을 기억한다.
@@ -281,6 +286,8 @@ namespace FactoryEscape.Player
                 : null;
 
         public bool IsDead => _monsterTarget != null && !_monsterTarget.IsAlive;
+
+        public Camera PlayerCamera => _playerCamera;
 
         public bool IsMoving { get; private set; }
 
@@ -331,6 +338,7 @@ namespace FactoryEscape.Player
             _characterController = GetComponent<CharacterController>();
             _monsterTarget = GetComponent<MonsterTarget>();
             _health = GetComponent<PlayerHealth>();
+            _deathJumpscare = GetComponent<PlayerDeathJumpscare>();
             if (_playerCamera == null)
             {
                 _playerCamera = GetComponentInChildren<Camera>(true);
@@ -652,6 +660,14 @@ namespace FactoryEscape.Player
                 cameraObject.tag = "MainCamera";
                 SetLocalViewEnabled(false);
                 cameraObject.AddComponent<AudioListener>();
+            }
+
+            if (_deathJumpscare != null && _deathJumpscare.IsPlaying)
+            {
+                _deathViewEndsAt = Mathf.Max(
+                    _deathViewEndsAt,
+                    Time.unscaledTime + _deathViewAfterJumpscareSeconds
+                );
             }
 
             if (Time.unscaledTime < _deathViewEndsAt)

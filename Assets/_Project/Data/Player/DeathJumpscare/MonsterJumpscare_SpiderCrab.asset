@@ -1,0 +1,70 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 96ba4fd0e2b72524fb2eb6eb4af7ab39, type: 3}
+  m_Name: MonsterJumpscare_SpiderCrab
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Player.MonsterJumpscareProfile
+  _model: {fileID: 919132149155446097, guid: 75d0fcbfdc1e00f489663d7239ad0a16, type: 3}
+  _modelFromKiller: 1
+  _planted: 0
+  _turnLead: 0.55
+  _neckWeights: {fileID: 0}
+  _neckBones: 
+  _albedo: {fileID: 2800000, guid: 58f45677903bf564781dc754cad5ad1a, type: 3}
+  _controller: {fileID: 9100000, guid: 38b30519a7137074bbd76ba00dc08f03, type: 2}
+  _poseState: SpecialAttack
+  _poseTime: 0.45
+  _poseSpeed: 0.25
+  _headBone: Head
+  _modelScale: 1
+  _startOffset: {x: 0, y: -0.3, z: 2.4}
+  _endOffset: {x: 0, y: -0.08, z: 1.05}
+  _preRushSeconds: 0
+  _rushSeconds: 0.28
+  _pullViewer: 0
+  _rushSharpness: 3
+  _holdSeconds: 1.1
+  _holdLean: 0.06
+  _bodyEuler: {x: -25, y: 0, z: 0}
+  _boneMotions:
+  - Bones: Mandible_L,Mandible_R
+    Move: 3
+    Axis: {x: 0, y: 1, z: 0}
+    Degrees: 28
+    Frequency: 12
+    ChainPhase: 0
+    Start: 0
+    End: 2
+    Ramp: 0.05
+  - Bones: Jaw_Main
+    Move: 3
+    Axis: {x: 1, y: 0, z: 0}
+    Degrees: 14
+    Frequency: 8
+    ChainPhase: 0
+    Start: 0.1
+    End: 2
+    Ramp: 0.1
+  _headAim: 0.6
+  _faceForward: {x: 0, y: 0, z: 1}
+  _faceAnchor: {x: -0.001962526, y: 0.42600372, z: -0.012165578}
+  _faceNormal: {x: -2.4695485e-10, y: 0.99227786, z: 0.1240347}
+  _faceDistance: 0.75
+  _headEuler: {x: 0, y: 0, z: 0}
+  _headJitterDegrees: 6
+  _headJitterRate: 40
+  _shakeDegrees: 3.5
+  _fovKick: -10
+  _lightColor: {r: 1, g: 0.82, b: 0.7, a: 1}
+  _lightIntensity: 0.8
+  _scream: {fileID: 8300000, guid: 92debd05662443faa727a758d9742b2a, type: 3}
+  _screamPitch: 1.4
+  _screamVolume: 1
