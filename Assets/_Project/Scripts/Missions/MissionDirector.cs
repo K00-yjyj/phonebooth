@@ -320,7 +320,13 @@ namespace FactoryEscape.Missions
             var entries = new List<MissionSettings.Entry>();
             foreach (var entry in _settings.Missions)
             {
-                if (entry == null || entry.Prefab == null || entry.Weight <= 0f)
+                // 아직 풀리지 않은 단계의 미션은 설정 실수가 아니므로 알리지 않고 뺀다.
+                if (
+                    entry == null
+                    || entry.Prefab == null
+                    || entry.Weight <= 0f
+                    || entry.MinStage > Difficulty
+                )
                 {
                     continue;
                 }
