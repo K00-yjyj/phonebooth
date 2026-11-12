@@ -12,6 +12,13 @@
 - 옛 모델 `MonsterRoomChoice.onnx`(관측 76)는 더 이상 맞지 않는다. `Monster.prefab`에서는 연결을 뺐고 `Variants/` 6종(윤지 님 영역)에는 그대로 남아 있다. 게임은 `MonsterSettings._useLearnedRoomChoice`가 꺼져 있어 에이전트가 켜지지 않으므로 영향이 없다. 새 모델을 7개 프리팹에 모두 연결하기 전에는 이 설정을 켜지 않는다.
 - `MonsterBrain.VentRouteLength`는 관 안 시간을 이번 순찰 구간 속도로 환산한다. 순찰 달리기 수치(`PatrolRunSpeed`)를 바꾸면 학습 관측 값도 달라진다.
 
+## 괴물의 플레이어별 기억 (S15P31E107-576)
+
+- `MonsterBrain.PlayerMemory`가 판 동안 플레이어(`MonsterTarget`)마다 쫓긴 횟수, 맞은 횟수, 숨은 곳 종류별 횟수, 놓쳤을 때 달아난 방식, 보인 시간 중 달리기·혼자 있던 비율을 쌓는다. 서버에서만 쌓이고 괴물이 사라지면 없어진다.
+- 이 값은 괴물이 직접 보고 겪은 것만으로 만든다. 플레이어별 대응 행동이나 학습 입력을 추가할 때 플레이어의 실제 위치·상태를 따로 읽지 말고 이 기록을 쓴다.
+- 지금은 괴물 행동을 바꾸지 않는다. 판이 끝나면 `[MonsterMemory]` 로그 한 줄이 남는다.
+- 새 숨는 곳 종류를 추가하면 `MonsterBrain.HideoutKind`와 `MonsterPlayerMemory.Hideout`에 함께 넣는다. 넣지 않으면 캐비닛으로 센다.
+
 ## 숨은 곳에서 잡히면 즉사 (S15P31E107-572)
 
 - 괴물이 캐비닛 문이나 드럼통 뚜껑을 여는 순간 그 안에 있던 쫓던 플레이어는 남은 체력과 상관없이 죽는다(`MonsterBrain.KillCaught`). 전에는 문이 열린 뒤 괴물이 동작을 마치기 전에 문을 다시 닫으면 서로 열고 닫기를 끝없이 반복할 수 있었다.
