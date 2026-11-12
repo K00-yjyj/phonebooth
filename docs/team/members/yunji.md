@@ -67,6 +67,7 @@ Jira 상태와 코드 구현·Unity 검증 상태는 서로 다른 정보다. Ji
 | S15P31E107-406 | 게임 중 생존자 보고 안내방송 음성 재생 오류 수정 | 진행 중 | 생존 인원 안내(`AliveCount`) 1~4명 임시 TTS 음성 8개를 만들어 성우 에셋에 연결. 기존 음성 재생성 비교·GUID 연결·텍스트 일치 확인. Unity Play·Host/Client 미검증. |
 | S15P31E107-429 | 시체 운반 시 Ragdoll 신체 늘어남 수정 | 진행 중 | 운반 중 몸통 회전 고정·관절 projection, 운반 중 걷기·달리기 모션과 팔 운반 레이어, 줍기 거리 1.375m. 컴파일·MPPM Host/Client 운반 상태·거리 판정 측정 확인. 늘어남·팔 자세 육안 확인은 사용자 확인. |
 | S15P31E107-542 | 괴물 종류 및 모션 추가 | 진행 중 | 신규 괴물 6종 테스트 씬(`Sandbox/MonsterSixVariantsTest`)에 리깅 보정·전용 공격/추격 Clip 12개·괴물별 Controller 6개 추가. 컴파일·UnityLint·Play 모드 UI 경로·프레임별 자세 측정 확인. 실제 게임 적용 전(테스트 씬 전용). |
+| S15P31E107-563 | 괴물 사망 점프스케어·신규 괴물 Gameplay 통합 | 진행 중 | 7종 Gameplay 등장(1라운드 Worker 100%, 2라운드부터 Worker 20%·6종 각 13.33%)·추격·공격 연결, 실제 괴물에서 이어지는 사망 점프스케어. Host 사망 7종·방향 재검증 PASS 5종, Client 사망은 Worker만 확인. TwistedHead 얼굴 미식별·FacilityStalker 얼굴 가림은 알려진 문제. |
 
 ## 4. 구현된 기능 및 검증 상태
 
@@ -292,3 +293,10 @@ Jira 번호 미정 항목은 Task가 생성되고 담당 범위가 확인되기 
 - 수행한 테스트와 결과: Unity 컴파일 오류 0·콘솔 경고 0, UnityLint 296개 오류 0. Play 모드에서 6종 선택·지원 동작 전부 재생(상태 진입·진행·Bone 회전 확인), 정면·측면·후면 카메라와 텍스처·단일 표시 캡처 확인. 41개 동작 프레임별 측정: OfficeGirl UncannyCapture 골반 회전 2° 이하·무릎 앞 방향·발 높이 0.094~0.107m·양발 간격 32cm 이상·찢어진 면 4개·촉수 10.0°. SpiderCrab 8개 다리 모두 회전(Walk 16°·Scuttle 36°)·다리별 들림 시점 상이, PincerStrike 앞다리 48°
 - 미검증 사항 및 알려진 문제: 사람이 Game 창으로 본 최종 체감 확인, 실제 게임(Monster.prefab)·Host/Client 적용은 범위 밖. TwistedHead 손에 든 끈이 허벅지 쪽과 이어져 늘어남, LongNeck 기존 Zombie Attack 찢어진 면 95개, FacilityStalker 기존 Fast Run 발 3.8cm 침투, SpiderCrab 원본 Clip 자체의 바닥 침투 약 4~6cm·전진 이동값 없음. HandCrawl은 서버 절차형이라 테스트 씬 미지원, CreepyCrawl은 OfficeGirl·FacilityStalker BLOCKED
 - 다음 작업: 사용자 Play 확인 결과 반영, 실제 게임 적용 여부 결정 후 정식 경로 이전
+
+### 2026-11-12, S15P31E107-563
+- 구현한 기능: 신규 괴물 6종을 실제 Gameplay에 통합(`MonsterRoster` 라운드별 등장 확률, `MonsterVariantMotion` 특수 추격 40%·특수 공격 35%, Worker 3단계 이상 추격 Run 60%·크롤 3종 40%). 괴물에게 죽은 플레이어 본인 화면에만 그 괴물의 점프스케어(실제 괴물 인스턴스 복사, 마지막 화면·공격 자세에서 이어짐, 측면·후면이면 시점 회전, 메시에서 구운 얼굴 기준점으로 얼굴 구도, LongNeck 목 늘이기·상체 펴기, OfficeGirl 전용 모델·머리카락 끌어오기). OfficeGirl 부드러운 노멀이 Play에서 Read/Write 오류로 적용되지 않던 문제를 GPU 정점 버퍼 쓰기로 수정
+- 변경한 파일: `Scripts/Player/DeathJumpscare/`, `Scripts/Monster/`(`MonsterRoster`·`MonsterVariantMotion`·`Editor/`), `Scripts/Networking/MonsterSpawner.cs`, `Scripts/Player/FirstPersonPlayerController.cs`, `Data/Player/DeathJumpscare/`, `Data/Monster/Resources/`, `Prefabs/Monsters/`(Variants 6종·`Monster.prefab` 추격 비율), `Prefabs/Players/NetworkPlayer.prefab`, `Settings/Networking/DefaultNetworkPrefabs.asset`, `Art/`(Variants Controller·머티리얼·셰이더), `Sandbox/MonsterDeathJumpscare/`, `docs/development/team-agreements.md`, 이 파일
+- 수행한 테스트와 결과: Unity 컴파일 오류 0·UnityLint 오류 0. 고정 시드 20만 회 확률(1라운드 Worker 100%, 2·5라운드 Worker 20.11%·6종 13.27~13.35%, 특수 추격 40.03%·특수 공격 35.06%, Worker 추격 Run 59.89%). Host/Client 2인 Gameplay 행동 16회(감지·추격 속도·공격 거리·타격 0.25초·체력 0→1, 콘솔 오류 0). Host 사망 7종 정면·TwistedHead 측면(90°)·후면(179°)·BigEyes 후면(-179°)·FacilityStalker 후면(-163°), 첫 프레임 위치·회전·크기·뼈 오차 0
+- 미검증 사항 및 알려진 문제: Client 사망은 Worker만 PASS, 나머지 6종 미검증(테스트에서 괴물이 Client를 추격하지 않음). 사망자가 아닌 생존자 쪽에서 점프스케어 객체가 1회씩 감지된 원인 미확인. TwistedHead 마지막 얼굴 미식별, FacilityStalker 얼굴이 머리카락에 가림(디자인). 끌려가는 카메라 벽 판정 없음. 빌드(Player)에서 GPU 노멀 쓰기·목 가중치 적용 미검증
+- 다음 작업: 리뷰 반영, Client 사망 6종·생존자 점프스케어 감지 원인 확인

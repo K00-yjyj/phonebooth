@@ -102,10 +102,32 @@ namespace FactoryEscape.Testing
 
             // 혼자 테스트하면 사망 3초 뒤 판이 끝나 다음 방향을 이어 볼 수 없다. 부활할 때까지 전원 사망 판정만 멈춘다.
             HoldRound(true);
-            monster
-                .GetComponent<MonsterBrain>()
-                .ReportTargetVisible(player.GetComponent<MonsterTarget>());
+            // 스폰한 프레임에 추격을 걸면 다음 프레임 MonsterBrain.Start가 초기 상태로 되돌린다.
+            // 초기화가 끝난 뒤 추격이 시작될 때까지 대상을 알려 준다(공격 위치·판정은 AI 그대로).
+            var helper = new GameObject(
+                "JumpscareArrangeHelper"
+            ).AddComponent<JumpscareGameplayProbe>();
+            helper.StartCoroutine(
+                helper.ReportUntilChasing(
+                    monster.GetComponent<MonsterBrain>(),
+                    player.GetComponent<MonsterTarget>()
+                )
+            );
             return $"{prefab.name} {relative} {Vector3.Distance(origin, spot):F2}m";
+        }
+
+        private IEnumerator ReportUntilChasing(MonsterBrain brain, MonsterTarget target)
+        {
+            yield return null;
+            yield return null;
+            float until = Time.time + 2f;
+            while (brain != null && brain.State != MonsterState.Chase && Time.time < until)
+            {
+                brain.ReportTargetVisible(target);
+                yield return null;
+            }
+
+            Destroy(gameObject);
         }
 
         // 서버: 실제 부활 경로(PlayerHealth.Revive)로 되살린다. 다음 방향 테스트와 부활 확인에 쓴다.

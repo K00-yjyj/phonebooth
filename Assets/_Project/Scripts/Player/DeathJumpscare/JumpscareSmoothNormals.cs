@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace FactoryEscape.Player
 {
@@ -52,8 +53,56 @@ namespace FactoryEscape.Player
 
             var copy = Instantiate(source);
             copy.name = source.name + "_SmoothNormals";
-            copy.SetNormals(normals);
+            if (copy.isReadable)
+            {
+                copy.SetNormals(normals);
+            }
+            else
+            {
+                // 원본 FBX는 Read/Write가 꺼져 있어 SetNormals가 막힌다(Play에서 오류). 원본 설정을 바꾸지 않고
+                // 복사본의 GPU 정점 버퍼에서 노멀 자리만 바꿔 쓴다. 원본 메시당 한 번이다.
+                WriteNormalsOnGpu(copy, normals);
+            }
+
             return copy;
+        }
+
+        private static void WriteNormalsOnGpu(Mesh mesh, Vector3[] normals)
+        {
+            const VertexAttribute Normal = VertexAttribute.Normal;
+            if (
+                !mesh.HasVertexAttribute(Normal)
+                || mesh.GetVertexAttributeFormat(Normal) != VertexAttributeFormat.Float32
+                || mesh.GetVertexAttributeDimension(Normal) != 3
+            )
+            {
+                Debug.LogWarning(
+                    $"[JumpscareSmoothNormals] 노멀 형식이 달라 원본 노멀을 씁니다: {mesh.name}"
+                );
+                return;
+            }
+
+            int stream = mesh.GetVertexAttributeStream(Normal);
+            int offset = mesh.GetVertexAttributeOffset(Normal);
+            int stride = mesh.GetVertexBufferStride(stream);
+            mesh.vertexBufferTarget |= GraphicsBuffer.Target.Raw;
+            using var buffer = mesh.GetVertexBuffer(stream);
+            var data = new byte[stride * mesh.vertexCount];
+            buffer.GetData(data);
+            for (int i = 0; i < normals.Length; i++)
+            {
+                int at = (i * stride) + offset;
+                WriteFloat(data, at, normals[i].x);
+                WriteFloat(data, at + 4, normals[i].y);
+                WriteFloat(data, at + 8, normals[i].z);
+            }
+
+            buffer.SetData(data);
+        }
+
+        private static void WriteFloat(byte[] data, int at, float value)
+        {
+            System.Buffer.BlockCopy(System.BitConverter.GetBytes(value), 0, data, at, 4);
         }
     }
 }

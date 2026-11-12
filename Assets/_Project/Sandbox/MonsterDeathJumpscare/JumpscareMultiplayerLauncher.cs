@@ -17,7 +17,12 @@ namespace FactoryEscape.Testing
         private const ushort LocalPort = 7777;
         private const float SettleSeconds = 0.5f;
 
-        // 호스트가 Gameplay를 연 뒤 클라이언트가 붙을 때까지 기다리는 시간.
+        // 호스트가 Gameplay를 열기 전에 기다릴 접속 인원(호스트 포함)과 최대 대기 시간.
+        // 가상 플레이어가 없으면 시간이 지나 혼자 시작한다.
+        private const int ExpectedPlayers = 2;
+        private const float ClientWaitSeconds = 30f;
+
+        // 클라이언트가 호스트 시작을 기다렸다가 접속하는 시간.
         [SerializeField, Min(0f)]
         private float _clientDelaySeconds = 6f;
 
@@ -42,7 +47,21 @@ namespace FactoryEscape.Testing
                     yield break;
                 }
 
-                yield return null;
+                // Client가 게임 중에 들어오면 관전자(사망 상태)로 시작해 Client 사망 연출을 볼 수 없다.
+                // 테스트 씬에서만 Client 접속을 기다렸다가 Gameplay를 연다(실제 중도 참가 처리는 그대로다).
+                float waitUntil = Time.realtimeSinceStartup + ClientWaitSeconds;
+                while (
+                    network.ConnectedClients.Count < ExpectedPlayers
+                    && Time.realtimeSinceStartup < waitUntil
+                )
+                {
+                    yield return null;
+                }
+
+                Debug.Log(
+                    $"[JumpscareMultiplayer] 접속 {network.ConnectedClients.Count}/{ExpectedPlayers}명으로 Gameplay 시작"
+                );
+                yield return new WaitForSecondsRealtime(SettleSeconds);
                 network.SceneManager.LoadScene(NetworkSession.GameSceneName, LoadSceneMode.Single);
             }
             else
