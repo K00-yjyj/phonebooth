@@ -35,6 +35,9 @@ namespace FactoryEscape.Monster
         private const float BoothStandTolerance = 0.4f;
         private const float BoothMemoryDistance = 3f;
 
+        // 숨은 곳에서 잡힌 사람을 죽일 때까지 때리는 횟수의 상한. 플레이어 체력(맞아야 죽는 횟수)보다 넉넉히 둔다.
+        private const int CaughtKillHits = 10;
+
         // 추격 중 목표는 매 프레임 바뀌지만 경로 계산은 비싸다. 목표가 이만큼 움직였거나 이 시간이 지났을 때만 다시 요청한다.
         private const float ChaseRepathDistance = 0.5f;
         private const float ChaseRepathInterval = 0.2f;
@@ -853,8 +856,17 @@ namespace FactoryEscape.Monster
                 )
                 {
                     _boothDoorOpened = true;
+                    // 여는 순간 드럼통은 사람을 밖으로 내보내므로 열기 전에 안에 있었는지 본다.
+                    bool caught =
+                        _chased != null
+                        && _chased.IsAlive
+                        && HidingSpots.Holding(_chased.Position) != null;
                     _siegeOpen();
                     _waitedBooth = _siegeBooth;
+                    if (caught)
+                    {
+                        KillCaught();
+                    }
                 }
 
                 if (_boothDoorLeft > 0f)
@@ -909,6 +921,22 @@ namespace FactoryEscape.Monster
             _boothDoorOpened = false;
             BoothDoorOpening?.Invoke();
             return true;
+        }
+
+        // 캐비닛·드럼통에 숨었다가 문이 열린 사람은 남은 체력과 상관없이 죽는다.
+        // 열린 문을 바로 다시 닫으며 끝없이 버티지 못하게 한다. 전화부스는 해당하지 않는다.
+        private void KillCaught()
+        {
+            for (int i = 0; i < CaughtKillHits && _chased.IsAlive; i++)
+            {
+                _chased.ReceiveAttack();
+            }
+
+            TargetHit?.Invoke();
+            if (!_chased.IsAlive)
+            {
+                TargetKilled?.Invoke();
+            }
         }
 
         private void EndBoothSiege()

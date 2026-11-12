@@ -48,7 +48,7 @@ MonoBehaviour:
   _attackHitRange: 1.8
   _attackWindup: 0.25
   _attackRecovery: 2
-  _boothStareSeconds: 10
+  _boothStareSeconds: 2
   _boothDoorMotion: 1.8
   _boothDoorPull: 1.1
   _boothStandDistance: 1.15

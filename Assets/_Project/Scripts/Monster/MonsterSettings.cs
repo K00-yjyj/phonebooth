@@ -152,7 +152,7 @@ namespace FactoryEscape.Monster
             "전화부스: 쫓던 플레이어가 문을 닫고 숨으면 문 앞에서 응시하다가 문을 열고 공격한다"
         )]
         [SerializeField]
-        private float _boothStareSeconds = 10f;
+        private float _boothStareSeconds = 2f;
 
         // 문 여는 동작 길이와 그중 문이 실제로 열리는 시점. Monster.controller의 OpenDoor 배속·구간과 맞춘다.
         [SerializeField]
