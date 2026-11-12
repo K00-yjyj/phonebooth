@@ -35,6 +35,9 @@ namespace FactoryEscape.Monster
         private const float BoothStandTolerance = 0.4f;
         private const float BoothMemoryDistance = 3f;
 
+        // 놓친 순간 위아래로 이보다 빨리 움직이고 있었으면 계단을 타던 것으로 본다.
+        private const float StairClimbSpeed = 0.5f;
+
         // 숨은 곳에서 잡힌 사람을 죽일 때까지 때리는 횟수의 상한. 플레이어 체력(맞아야 죽는 횟수)보다 넉넉히 둔다.
         private const int CaughtKillHits = 10;
 
@@ -934,14 +937,22 @@ namespace FactoryEscape.Monster
             if (Time.time - _lastSeenTime > _settings.ChaseMemory)
             {
                 _lostTarget = _chased;
+                // 이번에 놓친 것은 기억에 넣기 전에 본다. 처음 한 번은 통하고 두 번째부터 대응한다.
+                bool stairRunner = _memory.Of(_chased).EscapedOtherFloor > 0;
+                bool onStairs = Mathf.Abs(_lastSeenVelocity.y) > StairClimbSpeed;
                 _memory.Escaped(
                     _chased,
                     _lastSeenPosition,
-                    _settings.FloorOf(_lastSeenPosition) != _chaseStartFloor
+                    onStairs || _settings.FloorOf(_lastSeenPosition) != _chaseStartFloor
                 );
                 _focus = LeadLastSeen();
                 EnterSweep(MonsterState.Search, _settings.SearchSpeed);
                 PlanHideoutChecks();
+                if (stairRunner && onStairs)
+                {
+                    HeadToNextFloor(_lastSeenVelocity.y > 0f ? 1 : -1);
+                }
+
                 return;
             }
 
@@ -1063,6 +1074,70 @@ namespace FactoryEscape.Monster
             {
                 TargetKilled?.Invoke();
             }
+        }
+
+        // 계단으로 층을 바꿔 달아나는 버릇이 있는 사람을 계단에서 놓치면, 놓친 자리 주변을 뒤지지 않고
+        // 그 사람이 향하던 층으로 바로 가서 수색한다(S15P31E107-577). 걸어가는 길과 환풍구 길 중 짧은 쪽을 쓴다.
+        private void HeadToNextFloor(int floorStep)
+        {
+            int floor = _settings.FloorOf(_lastSeenPosition) + floorStep;
+            MonsterWaypoint ahead = null;
+            float nearest = float.MaxValue;
+            foreach (MonsterWaypoint waypoint in MonsterWaypoint.Active)
+            {
+                if (_settings.FloorOf(waypoint.Position) != floor)
+                {
+                    continue;
+                }
+
+                Vector3 offset = waypoint.Position - _lastSeenPosition;
+                offset.y = 0f;
+                if (offset.sqrMagnitude < nearest)
+                {
+                    nearest = offset.sqrMagnitude;
+                    ahead = waypoint;
+                }
+            }
+
+            if (ahead == null)
+            {
+                return;
+            }
+
+            _hideoutChecks.Clear();
+            _focus = ahead.Position;
+            float walk = WalkLength(_focus);
+            float vent = VentRouteLength(_focus);
+            if (vent >= 0f && (walk < 0f || vent < walk))
+            {
+                MoveTo(_focus, VentPreference.Vent);
+            }
+            else
+            {
+                _agent.SetDestination(_focus);
+            }
+        }
+
+        // 걸어서 가는 길이. 길이 끊겨 있으면 -1.
+        private float WalkLength(Vector3 destination)
+        {
+            var path = new NavMeshPath();
+            if (
+                !NavMesh.CalculatePath(transform.position, destination, NavMesh.AllAreas, path)
+                || path.status != NavMeshPathStatus.PathComplete
+            )
+            {
+                return -1f;
+            }
+
+            float length = 0f;
+            Vector3[] corners = path.corners;
+            for (int i = 1; i < corners.Length; i++)
+            {
+                length += Vector3.Distance(corners[i - 1], corners[i]);
+            }
+
+            return length;
         }
 
         // 놓친 사람이 숨는 버릇이 있으면 마지막 목격 지점 근처 숨는 곳을 확인할 차례에 넣는다.

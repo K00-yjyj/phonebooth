@@ -127,7 +127,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-548 게임 접속 실패·성공(DTLS/WSS·지역·걸린 초)·Relay 판정 이상·연결 끊김·Transport 실패(접속 뒤 초·RTT)·접속 중 1초 이상 멈춤·지난 실행 비정상 종료(상태 파일)·업데이트·계정 확인 실패·런타임 예외(직전 로그 20줄 포함)를 서버로 보고(`ErrorReporter`·`ErrorReporterRuntime`, `MatchTelemetry.asset` `_errorUrl`, `NetworkSession`·`RelayProtocolFallback`·`RelayRegionSelector` 연결, 백엔드 `POST /telemetry/errors`·`telemetry/errors/<UTC 날짜>.jsonl`, 웹 Nginx IP 제한; Telemetry·백엔드·Nginx는 성웅 님 영역, 사전 공유)
 - S15P31E107-553 쫓다 놓친 플레이어가 숨은 캐비닛·드럼통·부스를 열지 못하고 주변만 돌던 것 수정(`MonsterBrain`: 숨은 곳 안이면 추격 기억 유지, 수색·조사 중 `_lostTarget`이 마지막 목격 3 m 안 숨는 곳이면 다시 추격, 직접 본 위치로도 기억 판정, 포위 중 소리 무시, 노려보기 남은 시간 이어 세기)
 - S15P31E107-566 전화부스 지도에 탐사한 방·부스 마커가 안 뜨던 문제 수정(`TelephoneScreen`이 보안실 `PdaMapSource`를 잡던 것을 `PdaController.Source`로 변경; 전화는 유정 님 영역)
-- S15P31E107-577 숨는 곳 근처에서 놓치고 못 찾은 사람을 숨는 사람으로 기억해, 다시 놓치면 근처 숨는 곳(캐비닛·드럼통)을 최대 2곳 확인(안에 있으면 포위, 비었으면 문을 열어 봄)하게(`MonsterBrain.PlanHideoutChecks`·`UpdateHideoutChecks`, `MonsterSettings` `_hideoutCheck*`)
+- S15P31E107-577 숨는 곳 근처에서 놓치고 못 찾은 사람을 숨는 사람으로 기억해, 다시 놓치면 근처 숨는 곳(캐비닛·드럼통)을 최대 2곳 확인(안에 있으면 포위, 비었으면 문을 열어 봄)하게(`MonsterBrain.PlanHideoutChecks`·`UpdateHideoutChecks`, `MonsterSettings` `_hideoutCheck*`), 계단에서 다시 놓친 사람은 향하던 층으로 바로 가서 수색(`HeadToNextFloor`)
 - S15P31E107-576 괴물이 판 안에서 플레이어별로 쫓긴 횟수·숨은 곳 종류·달아난 방식·달리기와 혼자 있던 비율을 기억(`MonsterPlayerMemory`, `MonsterBrain.PlayerMemory`), 행동 변화 없이 `[MonsterMemory]` 로그로 남김
 - S15P31E107-572 캐비닛·드럼통에 숨었다가 괴물이 문·뚜껑을 여는 순간 즉사하게(`MonsterBrain.KillCaught`), 문 다시 닫기로 끝없이 버티던 문제 해결, 문 앞 노려보기 10초 → 2초(`_boothStareSeconds`)
 - S15P31E107-569 괴물이 순찰 방으로 출발할 때마다 30% 확률로 그 구간을 4.6 m/s로 달려 발소리만으로 순찰·추격을 가를 수 없게(`MonsterBrain`, `MonsterSettings` `_patrolRunChance`·`_patrolRunSpeed`)
