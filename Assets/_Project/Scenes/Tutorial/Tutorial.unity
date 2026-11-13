@@ -13368,9 +13368,9 @@ MonoBehaviour:
   _showcaseRange: 2.5
   _mapArea:
     serializedVersion: 2
-    x: -2.5
+    x: -6
     y: -1
-    width: 5
+    width: 12
     height: 115
   _moveDistance: 2.5
   _sprintSeconds: 0.3
