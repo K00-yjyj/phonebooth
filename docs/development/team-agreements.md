@@ -1,5 +1,11 @@
 # 팀 합의 기록
 
+## TwistedHead 약점 (S15P31E107-602)
+
+- 기믹만큼 약점도 둔다는 팀 원칙에 따라 TwistedHead만 전용 설정 `Data/Monster/MonsterSettings_TwistedHead.asset`(공용 `MonsterSettings` 복사본)을 쓴다. 외눈이라 시야각 110° → 70°, 시야 거리 14 m → 10 m(단계별 +1 m는 그대로), 뒤틀린 몸이라 추격 속도 4.6 → 4.0, 단계별 최고 추격 속도 6.4 → 5.6, 순찰 중 달리기 4.6 → 4.0이다. 나머지 수치는 공용과 같다.
+- 공용 `MonsterSettings.asset`을 바꿔도 TwistedHead에는 반영되지 않는다. 모든 괴물에 적용할 값은 두 에셋 모두 바꾼다.
+- `MonsterBrain`·`MonsterVision`의 `_settings`를 `TwistedHeadScreamSetup.Apply`가 연결하므로 `MonsterVariantPrefabBuilder`로 다시 만들어도 유지된다.
+
 ## 엘리베이터에 갇힌 괴물 (S15P31E107-600)
 
 - 괴물은 층 이동 엘리베이터를 타지 못한다. 문이 닫히면 `ElevatorDoor`가 문간을 NavMesh에서 잘라 내므로, 플레이어가 타고 떠난 층의 빈 칸에 괴물이 남으면 갇힌다.
