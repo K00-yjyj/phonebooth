@@ -1,5 +1,14 @@
 # 팀 합의 기록
 
+## FacilityStalker 소리 미행·돌진 (S15P31E107-584)
+
+- FacilityStalker만 전용 설정을 쓴다: `Data/Monster/FacilityStalker/`의 `MonsterSettings_FacilityStalker`(시야 3.5 m·단계별 시야 증가 0, 손전등 반응 없음, 소리 위치 오차 5%·최대 1 m), `NoiseSettings_FacilityStalker`(걷기 14 m·달리기 30 m 등 넓은 청각), `StalkerSettings_FacilityStalker`(미행 속도 3.5 m/s·20초에 걸쳐 좁히는 미행 거리·돌진 수치). 공용 `MonsterSettings`·`NoiseSettings`는 바꾸지 않았다.
+- 공용 `MonsterSettings.asset`을 바꿔도 FacilityStalker에는 반영되지 않는다(TwistedHead와 같음). 공용과 다른 값은 시야·소리 위치 오차 외에 때린 뒤 경직 `_attackRecovery` 4초(공용 2초), 추격 중 소리로 쫓던 지점 갱신 `_chaseNoiseDistance` 0 m(공용 3 m)다.
+- `MonsterBrain`·`MonsterHearing`·`MonsterVision`은 고치지 않았다. `MonsterStalker`가 미행·멈칫·돌진·지침 동안 `MonsterBrain.enabled`를 꺼 두고 직접 움직이며, 붙잡을 거리(`AttackRange`)나 짧은 시야에 들어오면 다시 켜고 `ReportTargetVisible`로 기존 추격·공격에 넘긴다. 놓치거나 지친 뒤에는 `HearNoise(자기 자리)`로 주변 조사를 시킨다. 이 세 공개 동작(`enabled`, `ReportTargetVisible`, `HearNoise`)과 `TargetHit` 이벤트의 의미가 바뀌면 FacilityStalker도 같이 확인한다.
+- FacilityStalker의 `MonsterBrain.State`는 미행 중 꺼지기 전 값에 멈춰 있다. 괴물 상태를 읽는 기능(매치 로그·학습 관측 등)은 `MonsterStalker.Mode`가 `Idle`이 아니면 미행 중으로 본다.
+- `MonsterVariantPrefabBuilder.AddStalker`가 위 설정 연결과 `MonsterStalker`·`StalkerCues` 추가를 맡으므로, 빌더를 다시 돌려도 유지된다.
+- 표적 전용 신호(`StalkerCues`)는 서버가 표적 클라이언트 ID만 보내고 그 피어에서만 늦은 발소리(작업자 괴물 발소리 클립)와 5 m 안 숨소리(`MonsterBreathLoop`)를 낸다.
+
 ## TwistedHead 약점 (S15P31E107-602)
 
 - 기믹만큼 약점도 둔다는 팀 원칙에 따라 TwistedHead만 전용 설정 `Data/Monster/MonsterSettings_TwistedHead.asset`(공용 `MonsterSettings` 복사본)을 쓴다. 외눈이라 시야각 110° → 70°, 시야 거리 14 m → 10 m(단계별 +1 m는 그대로), 뒤틀린 몸이라 추격 속도 4.6 → 4.0, 단계별 최고 추격 속도 6.4 → 5.6, 순찰 중 달리기 4.6 → 4.0이다. 나머지 수치는 공용과 같다.
