@@ -347,6 +347,7 @@ GameObject:
   - component: {fileID: 1164267036360937254}
   - component: {fileID: 34119019821286056}
   - component: {fileID: 758789314860218389}
+  - component: {fileID: 5228391531208705175}
   m_Layer: 0
   m_Name: Monster_TwistedHead
   m_TagString: Untagged
@@ -481,7 +482,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 176107713
+  GlobalObjectIdHash: 3352654671
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -688,6 +689,8 @@ MonoBehaviour:
   _missionPenalty: 0.25
   _hitReward: 0.5
   _killReward: 1
+  _roomHitReward: 0.5
+  _roomHitRadius: 10
   _useMissionObservations: 1
   _useAmbush: 1
   _ambushSeconds:
@@ -745,6 +748,32 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Player.MonsterJumpscareSource
   _profile: {fileID: 11400000, guid: d4cf2937dd407df4caa92fe0b60641e0, type: 2}
+--- !u!114 &5228391531208705175
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4191618276881270961}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3895082341575a479290458e3bb73f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.TwistedHeadScream
+  ShowTopMostFoldoutHeaderGroup: 1
+  _triggerDistance: 12
+  _telegraphSeconds: 1
+  _screamSeconds: 1.5
+  _blackoutSeconds: 3
+  _blackoutRadius: 10
+  _cooldownSeconds: 30
+  _blackoutHearingScale: 2
+  _blackoutSenseDistance: 2
+  _flashlightFlicker: {x: 0.03, y: 0.2}
+  _headTiltDegrees: 40
+  _screamClip: {fileID: 8300000, guid: 6d095f65e9d721f4f89d79cc554a60ee, type: 3}
+  _screamVolume: 1
+  _noiseSettings: {fileID: 11400000, guid: c8497fecf223bc749a60e6c9c96b5eda, type: 2}
 --- !u!1 &4544641985288912789
 GameObject:
   m_ObjectHideFlags: 0
