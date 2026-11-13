@@ -1,5 +1,17 @@
 # 팀 합의 기록
 
+## 캐비닛 사용 중 표시 (S15P31E107-598)
+
+- 문이 닫힌 캐비닛(`HidingCabinet`, 준성 님 영역) 안에 다른 산 사람이 있으면, 밖에서 바라볼 때 `[E] 열기` 대신 `interactionCabinetOccupied`("누군가 숨어 있음" / "SOMEONE IS HIDING")를 키 없는 정보 안내로 띄운다. 닉네임은 표시하지 않는다. 드럼통(S15P31E107-596)과 같은 사용 불가 사유 경로다.
+- 드럼통처럼 이때는 밖에서 문을 열 수 없다. `CanInteract`가 거짓이 되고, 서버 `ToggleRpc`도 같은 `CanInteract`로 막는다. 안에 있는 본인은 그대로 열 수 있고, 괴물이 여는 동작(`OpenByMonster`)은 바뀌지 않는다.
+- 캐비닛에는 점유 값이 없어 `MonsterTarget.Active`(플레이어 프리팹, 모든 피어) 위치가 `IsInside`인지로 판단한다. 플레이어 위치는 모든 피어에 동기화되므로 서버와 클라이언트가 같은 답을 낸다.
+
+## 드럼통 사용 중 표시 (S15P31E107-596)
+
+- 다른 사람이 들어 있는 숨는 드럼통(`HidingBarrel`)을 바라보면 `[E] 숨기` 대신 `interactionBarrelOccupied`("누군가 숨어 있음" / "SOMEONE IS HIDING")를 키 없는 정보 안내로 띄운다. 닉네임은 표시하지 않는다(보안실 지도·CCTV와 같은 익명 원칙).
+- 공통 상호작용의 사용 불가 사유(`Instruction.UnavailableEntry`)를 쓰므로 HUD 코드는 바꾸지 않았고, 안내 중에는 `CanInteract`가 거짓이라 E가 실행되지 않는다. 판단은 모든 피어에 동기화된 `_occupant`로 하므로 들어가고 나올 때 모두에게 같이 바뀐다. 안에 든 본인은 그대로 `[E] 나오기`를 본다.
+- 캐비닛(`HidingCabinet`, 준성 님 영역)에는 아직 붙이지 않았다. 같은 방식(`Instruction`의 `unavailableEntry`)으로 붙일 수 있다.
+
 ## TwistedHead 정찰 쌍둥이 (S15P31E107-590)
 
 - `Monster_TwistedHead`의 `TwistedHeadSplit`이 5단계(`MonsterBrain.Stage`)부터 순찰 중 60~90초마다 갈라진다. 1.2초 멈춰 서는 동안(정면 `ReportSuspicion`) 보라색 번개·살점 효과(`TwistedHeadSplitEffect`, 머티리얼 `Art/Materials/Monsters/Variants/TwistedHeadSplitSpark.mat`은 `faisca1` 복사본)와 쌍둥이 비명이 나고, 본체는 0.8배로 작아지며 옆에 0.8배 정찰 쌍둥이(`Prefabs/Monsters/Variants/Monster_TwistedHeadTwin.prefab`)가 서버에서 소환된다. 추격·환풍구·비명·머리 돌리기 중에는 하지 않는다. 본체 `NetworkTransform`은 크기를 보내지 않아 크기는 Rpc로 맞춘다.

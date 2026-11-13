@@ -1767,6 +1767,14 @@ MonoBehaviour:
     m_Key: interactionBarrelExit
     m_Metadata:
       m_Items: []
+  - m_Id: 8666505262981123
+    m_Key: interactionBarrelOccupied
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8666505262981124
+    m_Key: interactionCabinetOccupied
+    m_Metadata:
+      m_Items: []
   - m_Id: 8676482611875840
     m_Key: graphicsQuality
     m_Metadata:
