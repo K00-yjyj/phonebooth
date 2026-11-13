@@ -1122,10 +1122,47 @@ namespace FactoryEscape.Telemetry
             }
         }
 
+        // 괴물이 이번 판에서 플레이어마다 기억한 것을 한 줄씩 남긴다(S15P31E107-579). 사람들의 성향 분포를 모으는 데 쓴다.
+        // 괴물 오브젝트가 먼저 사라졌어도 기억은 일반 객체라 읽을 수 있다. 위치 샘플이 한 번도 없던 대상은 건너뛴다.
+        private void WriteMonsterMemory()
+        {
+            if (ReferenceEquals(_monster, null))
+            {
+                return;
+            }
+
+            MonsterPlayerMemory memory = _monster.PlayerMemory;
+            foreach (MonsterTarget target in memory.Known)
+            {
+                if (!_tracks.TryGetValue(target, out var track))
+                {
+                    continue;
+                }
+
+                MonsterPlayerMemory.Record record = memory.Of(target);
+                BeginEvent("memory");
+                AppendText("who", track.Id);
+                AppendNumber("chases", record.Chases);
+                AppendNumber("hits", record.Hits);
+                AppendNumber("hidC", record.HidCabinet);
+                AppendNumber("hidD", record.HidBarrel);
+                AppendNumber("hidB", record.HidBooth);
+                AppendNumber("vanished", record.VanishedNearHideout);
+                AppendNumber("escOther", record.EscapedOtherFloor);
+                AppendNumber("escMate", record.EscapedToMate);
+                AppendNumber("escSame", record.EscapedSameFloor);
+                AppendNumber("seen", Mathf.RoundToInt(record.SeenSeconds * 1000f));
+                AppendNumber("run", Mathf.RoundToInt(record.RunSeconds * 1000f));
+                AppendNumber("alone", Mathf.RoundToInt(record.AloneSeconds * 1000f));
+                EndLine();
+            }
+        }
+
         private void End(string reason, ulong[] escaped)
         {
             _ended = true;
             Unsubscribe();
+            WriteMonsterMemory();
             BeginEvent("end");
             AppendText("reason", reason);
             _lines.Append(",\"escaped\":[");
