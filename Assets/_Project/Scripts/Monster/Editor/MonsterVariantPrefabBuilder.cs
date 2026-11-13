@@ -313,6 +313,11 @@ namespace FactoryEscape.Monster.Editor
                     AddSmoothNormals(root);
                 }
 
+                if (variant.Name == "FacilityStalker")
+                {
+                    AddStalker(root);
+                }
+
                 var animator = root.GetComponent<Animator>();
                 animator.avatar = avatar;
                 animator.runtimeAnimatorController = controller;
@@ -403,6 +408,65 @@ namespace FactoryEscape.Monster.Editor
                 AssetDatabase.LoadAssetAtPath<TextAsset>(
                     $"{Jumpscares}/OfficeGirlModel/Monster_OfficeGirl_Jumpscare_Normals.bytes"
                 );
+            data.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // FacilityStalker는 눈이 거의 멀고 귀가 예민한 전용 설정을 쓰고, 소리로 미행·돌진하는 MonsterStalker와 표적 전용 신호를 붙인다(S15P31E107-584).
+        // 신호 소리는 작업자에게서 복사해 온 괴물 발소리·숨소리를 그대로 쓴다.
+        internal static void AddStalker(GameObject root)
+        {
+            const string Folder = "Assets/_Project/Data/Monster/FacilityStalker";
+            var settings = AssetDatabase.LoadAssetAtPath<MonsterSettings>(
+                $"{Folder}/MonsterSettings_FacilityStalker.asset"
+            );
+            var noise = AssetDatabase.LoadAssetAtPath<FactoryEscape.Audio.NoiseSettings>(
+                $"{Folder}/NoiseSettings_FacilityStalker.asset"
+            );
+            var stalkerSettings = AssetDatabase.LoadAssetAtPath<StalkerSettings>(
+                $"{Folder}/StalkerSettings_FacilityStalker.asset"
+            );
+
+            SetReference(root.GetComponent<MonsterBrain>(), "_settings", settings);
+            SetReference(root.GetComponent<MonsterVision>(), "_settings", settings);
+            SetReference(root.GetComponent<MonsterHearing>(), "_noiseSettings", noise);
+
+            var stalker = root.GetComponent<MonsterStalker>();
+            if (stalker == null)
+            {
+                stalker = root.AddComponent<MonsterStalker>();
+            }
+
+            SetReference(stalker, "_settings", stalkerSettings);
+            SetReference(stalker, "_noiseSettings", noise);
+
+            var cues = root.GetComponent<StalkerCues>();
+            if (cues == null)
+            {
+                cues = root.AddComponent<StalkerCues>();
+            }
+
+            var sounds = new SerializedObject(root.GetComponent<MonsterSounds>());
+            var cueData = new SerializedObject(cues);
+            var steps = sounds.FindProperty("_footstepClips");
+            var echoes = cueData.FindProperty("_echoSteps");
+            echoes.arraySize = steps.arraySize;
+            for (int i = 0; i < steps.arraySize; i++)
+            {
+                echoes.GetArrayElementAtIndex(i).objectReferenceValue = steps
+                    .GetArrayElementAtIndex(i)
+                    .objectReferenceValue;
+            }
+
+            var breath = (AudioSource)sounds.FindProperty("_breath").objectReferenceValue;
+            cueData.FindProperty("_closeBreath").objectReferenceValue =
+                breath != null ? breath.clip : null;
+            cueData.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetReference(Object component, string field, Object value)
+        {
+            var data = new SerializedObject(component);
+            data.FindProperty(field).objectReferenceValue = value;
             data.ApplyModifiedPropertiesWithoutUndo();
         }
 
