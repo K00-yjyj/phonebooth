@@ -1,5 +1,11 @@
 # 팀 합의 기록
 
+## 캐비닛 사용 중 표시 (S15P31E107-598)
+
+- 문이 닫힌 캐비닛(`HidingCabinet`, 준성 님 영역) 안에 다른 산 사람이 있으면, 밖에서 바라볼 때 `[E] 열기` 대신 `interactionCabinetOccupied`("누군가 숨어 있음" / "SOMEONE IS HIDING")를 키 없는 정보 안내로 띄운다. 닉네임은 표시하지 않는다. 드럼통(S15P31E107-596)과 같은 사용 불가 사유 경로다.
+- 드럼통처럼 이때는 밖에서 문을 열 수 없다. `CanInteract`가 거짓이 되고, 서버 `ToggleRpc`도 같은 `CanInteract`로 막는다. 안에 있는 본인은 그대로 열 수 있고, 괴물이 여는 동작(`OpenByMonster`)은 바뀌지 않는다.
+- 캐비닛에는 점유 값이 없어 `MonsterTarget.Active`(플레이어 프리팹, 모든 피어) 위치가 `IsInside`인지로 판단한다. 플레이어 위치는 모든 피어에 동기화되므로 서버와 클라이언트가 같은 답을 낸다.
+
 ## 드럼통 사용 중 표시 (S15P31E107-596)
 
 - 다른 사람이 들어 있는 숨는 드럼통(`HidingBarrel`)을 바라보면 `[E] 숨기` 대신 `interactionBarrelOccupied`("누군가 숨어 있음" / "SOMEONE IS HIDING")를 키 없는 정보 안내로 띄운다. 닉네임은 표시하지 않는다(보안실 지도·CCTV와 같은 익명 원칙).
