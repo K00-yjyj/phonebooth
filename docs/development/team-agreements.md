@@ -1,5 +1,13 @@
 # 팀 합의 기록
 
+## TwistedHead 정찰 쌍둥이 (S15P31E107-590)
+
+- `Monster_TwistedHead`의 `TwistedHeadSplit`이 5단계(`MonsterBrain.Stage`)부터 순찰 중 60~90초마다 갈라진다. 1.2초 멈춰 서는 동안(정면 `ReportSuspicion`) 보라색 번개·살점 효과(`TwistedHeadSplitEffect`, 머티리얼 `Art/Materials/Monsters/Variants/TwistedHeadSplitSpark.mat`은 `faisca1` 복사본)와 쌍둥이 비명이 나고, 본체는 0.8배로 작아지며 옆에 0.8배 정찰 쌍둥이(`Prefabs/Monsters/Variants/Monster_TwistedHeadTwin.prefab`)가 서버에서 소환된다. 추격·환풍구·비명·머리 돌리기 중에는 하지 않는다. 본체 `NetworkTransform`은 크기를 보내지 않아 크기는 Rpc로 맞춘다.
+- 정찰 쌍둥이(`TwistedHeadTwin`)는 `MonsterBrain`을 쓰지 않는 전용 AI다. 본체에서 15~30 m 떨어진 같은 층 `MonsterWaypoint` 중 길이 이어진 곳으로 가서 살피고, 앞쪽 12 m·반각 60° 안에서 보이는 산 사람(문 닫힌 숨는 곳 안 제외)을 보면 소리를 지르고 본체에 `HearNoise`로 알린다(4초 간격). 공격하지 않는다. 20초가 지나거나 본체가 추격을 시작하면 본체로 돌아가 1.6 m 안에서(못 오면 8초 뒤) 합쳐진다.
+- 쌍둥이 프리팹은 본체를 복사해 `FactoryEscape`·ML-Agents 컴포넌트를 모두 빼고 모델·애니메이터·`NavMeshAgent`·네트워크 컴포넌트만 남긴 것이다. 그래서 `MonsterBrain`·`MonsterVentSync`로 "괴물 한 마리"를 찾는 기능(매치 로그·관전·추격 음악·점프스케어)에는 잡히지 않는다. 괴물을 찾는 방식을 바꾸면 쌍둥이가 섞이지 않는지 확인한다.
+- `Tools/PHONE BOOTH/Monster/Add TwistedHead Gimmicks`가 쌍둥이 프리팹을 다시 만들고(네트워크 ID 재발급) `DefaultNetworkPrefabs`에 등록한 뒤 본체에 비명·머리 돌리기·갈라지기를 붙인다. 본체 기믹을 바꾸면 이 메뉴를 다시 실행한다.
+- 플레이 중 Inspector에서 `TwistedHeadSplit` 우클릭 → `Test Split`으로 단계와 상관없이 바로 갈라지게 할 수 있다(호스트 전용).
+
 ## 오피스녀 지나간 자리 조명 끄기 (S15P31E107-583)
 
 - 오피스녀(`Monster_OfficeGirl`)의 `OfficeGirlLightsOut`이 작동 중일 때 괴물 등 뒤 10 m 안, 같은 층(발 기준 -1~+7 m)의 `GeneratedMap` 조명을 벽 너머까지 한 번에 끄고 60초 뒤 0.6초 깜빡이며 다시 켠다. 30초 주기 중 10초만 작동하고 추격 중·환풍구 안에서는 끄지 않는다. 수치는 프리팹 인스펙터에서 바꾼다.
@@ -18,7 +26,7 @@
 
 ## TwistedHead 머리 돌리기 (S15P31E107-588)
 
-- `Monster_TwistedHead` 프리팹의 `TwistedHeadLookBack`(서버 판정, 연출은 모든 피어)이 순찰(`MonsterState.Patrol`) 중 10~20초마다 멈춰 서서 고개를 0.12 m 꺼뜨리고, 목을 끊기며 70° → 140° → 200° → 180°로 돌려 1.5초 동안 뒤를 본 뒤 끊기며 돌아온다(약 3.6초). 몸은 그대로 두고 목(35%)·머리(65%) 뼈만 `LateUpdate`에서 몸 위쪽 축으로 돌린다. 끊길 때마다 `TwistedHeadNeckCrack.wav`를 높낮이 0.85~1.15로 낸다. 추격·환풍구·비명(`TwistedHeadScream.IsScreaming`) 중에는 하지 않는다.
+- `Monster_TwistedHead` 프리팹의 `TwistedHeadLookBack`(서버 판정, 연출은 모든 피어)이 순찰(`MonsterState.Patrol`) 중 10~20초마다 멈춰 서서 고개를 0.12 m 꺼뜨리고, 목을 끊기며 70° → 140° → 200° → 180°로 돌려 1.5초 동안 뒤를 본 뒤 끊기며 돌아온다(약 3.6초). 몸은 그대로 두고 목(35%)·머리(65%) 뼈만 `LateUpdate`에서 몸 위쪽 축으로 돌린다. 끊길 때마다 `TwistedHeadNeckCrack.wav`를 높낮이 0.85~1.15로 낸다(2 m까지 최대, 12 m 밖은 안 들림, S15P31E107-590에서 25 m → 12 m). 추격·환풍구·비명(`TwistedHeadScream.IsScreaming`) 중에는 하지 않는다.
 - 뒤를 보는 1.5초 동안 등 뒤 반각 60°, 10 m 안에서 벽에 가리지 않은 산 사람을 `ReportTargetVisible`로 넘긴다. 멈춤은 몸 정면 2 m 지점에 매 프레임 `ReportSuspicion`을 걸어 몸이 돌지 않게 한다. 괴물 AI는 고치지 않는다.
 - 플레이 중 Inspector에서 `TwistedHeadLookBack` 우클릭 → `Test Look Back`으로 바로 확인할 수 있다(호스트 전용).
 - 목 꺾임 소리 `Audio/SFX/Monster/TwistedHeadNeckCrack.wav`는 Freesound "BreakingNeck"(cinevid, CC0, https://freesound.org/people/cinevid/sounds/144159/)이다.
