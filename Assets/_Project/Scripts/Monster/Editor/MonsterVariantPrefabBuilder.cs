@@ -326,6 +326,12 @@ namespace FactoryEscape.Monster.Editor
                     root.AddComponent<MonsterVariantMotion>();
                 }
 
+                // 괴물별 대표 기술. 다시 만들어도 빠지지 않게 여기서 붙인다(S15P31E107-586).
+                if (variant.Name == "TwistedHead")
+                {
+                    TwistedHeadScreamSetup.Apply(root);
+                }
+
                 var source = root.GetComponent<MonsterJumpscareSource>();
                 if (source == null)
                 {
