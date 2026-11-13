@@ -348,6 +348,7 @@ GameObject:
   - component: {fileID: 34119019821286056}
   - component: {fileID: 758789314860218389}
   - component: {fileID: 5228391531208705175}
+  - component: {fileID: 4761287417858117257}
   m_Layer: 0
   m_Name: Monster_TwistedHead
   m_TagString: Untagged
@@ -774,6 +775,35 @@ MonoBehaviour:
   _screamClip: {fileID: 8300000, guid: 6d095f65e9d721f4f89d79cc554a60ee, type: 3}
   _screamVolume: 1
   _noiseSettings: {fileID: 11400000, guid: c8497fecf223bc749a60e6c9c96b5eda, type: 2}
+--- !u!114 &4761287417858117257
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4191618276881270961}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a8330656312aef444bc4a5b4563347eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.TwistedHeadLookBack
+  ShowTopMostFoldoutHeaderGroup: 1
+  _intervalSeconds: {x: 10, y: 20}
+  _sinkSeconds: 0.3
+  _sinkDepth: 0.12
+  _turnSnaps:
+  - 70
+  - 140
+  - 200
+  _lookAngle: 180
+  _snapSeconds: 0.06
+  _snapPauseSeconds: 0.16
+  _holdSeconds: 1.5
+  _lookHalfAngle: 60
+  _lookDistance: 10
+  _crackClip: {fileID: 8300000, guid: a3dd7bb6f42fef0419f328d1cf9fd645, type: 3}
+  _crackPitch: {x: 0.85, y: 1.15}
+  _crackVolume: 1
 --- !u!1 &4544641985288912789
 GameObject:
   m_ObjectHideFlags: 0
