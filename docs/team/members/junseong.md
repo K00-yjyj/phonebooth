@@ -14,6 +14,7 @@
 - 플레이어·괴물 캐릭터 외형 모델: `Art/Models/`의 `BaseWorker*`·`ToolBelt`·`RustyHook`, `Prefabs/Players/BaseWorkerFullGearBoots/` (프리팹 동작·컴포넌트는 각 담당 영역)
 - 튜토리얼: `Assets/_Project/Scripts/Tutorial/`, `Scenes/Tutorial/Tutorial.unity`, `TutorialSwitchboardMission`·`TutorialGeneratorMission` 프리팹, `Data/Missions/TutorialMissionSettings`
 - 숨는 캐비닛: `Assets/_Project/Scripts/Hiding/`, `Prefabs/Hiding/HidingCabinet`, `Art/Materials/Hiding/` (S15P31E107-529)
+- FacilityStalker 괴물 기믹: `Scripts/Monster/MonsterStalker.cs`·`StalkerCues.cs`·`StalkerSettings.cs`, `Data/Monster/FacilityStalker/` (공용 괴물 AI는 봉민 님 영역, S15P31E107-584)
 
 ## 한 일
 
@@ -45,3 +46,4 @@
 - S15P31E107-529 숨는 캐비닛(옷장, 층당 최대 2개, 가로 살 틈으로 밖이 조금 보임): 쫓기다 숨으면 괴물이 문 앞에서 노려보다 열고 잡음(봉민 님 영역 `MonsterBrain` 부스 포위 확장·닫힌 곳 공격 금지, `MonsterVision` 안에서 손전등 켜면 들킴), 복도 잡동사니 절반·벽에만
 - S15P31E107-538 맵 렌더링·에셋 최적화: 카메라와 2층 이상 떨어진 층 렌더러·조명 끄기(`FloorCulling`, CCTV는 카메라별), 그림자 거리 50→15m·방 조명 하드 그림자, 아이템 외곽선 공용 머티리얼, 키트 모델 Read/Write 101개·블렌드셰이프·애니메이션 임포트 끄기(메시 콜라이더 메시 제외), Wall Fan 박스 콜라이더, 빌드 목록에서 PhoneBoothTest 제외(ThirdParty 삭제는 보류)
 - S15P31E107-543 층 컬링 바닥 분류 수정: 위층 바닥이 같은 높이의 아래층 천장과 함께 한 층 아래로 분류되어 계단실로 내려다보면 계단·너머 방 바닥이 꺼지고 갈색 하늘이 보이던 문제, 층 경계의 얇은 판은 위아래 두 층에 모두 속하게(`FloorCulling`)
+- S15P31E107-584 FacilityStalker 기믹: 눈 3.5 m·넓은 청각, 소리 낸 사람을 발소리만 따라 8~12 m에서 20초에 걸쳐 점점 좁혀 오며 미행(다 붙으면 덮침), 큰 소리 15 m 안이면 0.7초 멈칫 뒤 8.5 m/s 3.5초 돌진, 돌진 끝·타격 뒤 6초 못 들음, 표적에게만 늦은 발소리·숨소리(`MonsterBrain` 수정 없음)

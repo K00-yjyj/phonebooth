@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using FactoryEscape.Core;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Localization;
@@ -397,7 +398,20 @@ namespace FactoryEscape.UI
             {
                 _draft.Brightness = defaults.Brightness;
                 _draft.FrameRate = defaults.FrameRate;
-                _draft.Quality = defaults.Quality;
+                _draft.DisplayMode = defaults.DisplayMode;
+                if (_resolution.interactable)
+                {
+                    _draft.ResolutionWidth = defaults.ResolutionWidth;
+                    _draft.ResolutionHeight = defaults.ResolutionHeight;
+                }
+                if (_graphicsQuality.interactable)
+                {
+                    _draft.Quality = defaults.Quality;
+                }
+                if (_graphicsApi.interactable)
+                {
+                    _draft.GraphicsApi = defaults.GraphicsApi;
+                }
             }
             else
             {
@@ -550,6 +564,11 @@ namespace FactoryEscape.UI
 
         private void ChangeMicrophone(int index)
         {
+            if (!_microphone.interactable || index < 0 || index > _devices.Length)
+            {
+                return;
+            }
+
             StopMicrophone();
             _draft.MicrophoneDevice = index == 0 ? "" : _devices[index - 1];
             GameSettings.Preview(_draft);
@@ -621,7 +640,6 @@ namespace FactoryEscape.UI
             Refresh();
         }
 
-        // 에디터·일부 환경은 Screen.resolutions가 비어 있다. 그때는 저장된 값만 목록에 둔다.
         private void CollectResolutions()
         {
             _resolutions.Clear();
@@ -632,6 +650,11 @@ namespace FactoryEscape.UI
                 {
                     _resolutions.Add(size);
                 }
+            }
+
+            if (_resolutions.Count == 0)
+            {
+                return;
             }
 
             var saved = new Vector2Int(_draft.ResolutionWidth, _draft.ResolutionHeight);
@@ -760,22 +783,31 @@ namespace FactoryEscape.UI
                 new List<string> { Translate("crouchHold"), Translate("crouchToggle") }
             );
             _crouchMode.SetValueWithoutNotify(_draft.ToggleCrouch ? 1 : 0);
-            var options = new List<string> { Translate("systemDefault") };
+            bool hasMicrophone = _devices.Length > 0;
+            var options = new List<string>
+            {
+                Translate(hasMicrophone ? "systemDefault" : "microphoneNone"),
+            };
             options.AddRange(_devices);
             _microphone.ClearOptions();
             _microphone.AddOptions(options);
             var microphoneIndex = Array.IndexOf(_devices, _draft.MicrophoneDevice);
             _microphone.SetValueWithoutNotify(microphoneIndex + 1);
-            _microphoneTest.interactable = _devices.Length > 0;
+            SetDropdownAvailability(_microphone, hasMicrophone);
+            _microphoneTest.interactable = hasMicrophone;
             _microphoneTest.GetComponentInChildren<TMP_Text>().text = Translate(
                 _microphoneClip != null ? "stopTest" : "testMic"
             );
-            var microphoneMessage = string.IsNullOrEmpty(_microphoneMessage)
-                ? "micLocalTest"
-                : _microphoneMessage;
-            if (_devices.Length == 0)
+            var microphoneMessage = _microphoneMessage;
+            if (!hasMicrophone)
             {
                 microphoneMessage = "noMicrophone";
+            }
+            else if (string.IsNullOrEmpty(microphoneMessage))
+            {
+                microphoneMessage = _microphoneTest.gameObject.activeSelf
+                    ? "micLocalTest"
+                    : "micTestMainMenuOnly";
             }
 
             _microphoneHint.text = Translate(microphoneMessage);
@@ -790,9 +822,10 @@ namespace FactoryEscape.UI
             _frameRate.AddOptions(frames);
             _frameRate.SetValueWithoutNotify(Array.IndexOf(_frameRates, _draft.FrameRate));
 
+            bool hasQualityPresets = GameSettingsRuntime.TryGetQualityLevels(out _);
             _graphicsQuality.ClearOptions();
-            _graphicsQuality.interactable = GameSettingsRuntime.TryGetQualityLevels(out _);
-            if (_graphicsQuality.interactable)
+            SetDropdownAvailability(_graphicsQuality, hasQualityPresets);
+            if (hasQualityPresets)
             {
                 _graphicsQuality.AddOptions(
                     new List<string>
@@ -809,11 +842,22 @@ namespace FactoryEscape.UI
                 _graphicsQuality.AddOptions(new List<string> { Translate("graphicsUnavailable") });
             }
 
+            bool hasGraphicsApiChoice = GraphicsApiLauncher.IsSupported;
             _graphicsApi.ClearOptions();
+            SetDropdownAvailability(_graphicsApi, hasGraphicsApiChoice);
             _graphicsApi.AddOptions(
-                new List<string> { Translate("graphicsApiD3D11"), Translate("graphicsApiD3D12") }
+                hasGraphicsApiChoice
+                    ? new List<string>
+                    {
+                        Translate("graphicsApiD3D11"),
+                        Translate("graphicsApiD3D12"),
+                    }
+                    : new List<string> { Translate("graphicsApiWindowsOnly") }
             );
-            _graphicsApi.SetValueWithoutNotify(_draft.GraphicsApi);
+            if (hasGraphicsApiChoice)
+            {
+                _graphicsApi.SetValueWithoutNotify(_draft.GraphicsApi);
+            }
 
             var diagnosticOptions = new List<string>
             {
@@ -850,7 +894,11 @@ namespace FactoryEscape.UI
             _displayMode.AddOptions(modes);
             _displayMode.SetValueWithoutNotify(_draft.DisplayMode);
 
-            var sizes = new List<string> { Translate("resolutionDefault") };
+            bool hasResolutions = _resolutions.Count > 0;
+            var sizes = new List<string>
+            {
+                Translate(hasResolutions ? "resolutionDefault" : "resolutionUnavailable"),
+            };
             foreach (var size in _resolutions)
             {
                 sizes.Add(size.x + " × " + size.y);
@@ -858,6 +906,7 @@ namespace FactoryEscape.UI
 
             _resolution.ClearOptions();
             _resolution.AddOptions(sizes);
+            SetDropdownAvailability(_resolution, hasResolutions);
             _resolution.SetValueWithoutNotify(
                 _resolutions.IndexOf(
                     new Vector2Int(_draft.ResolutionWidth, _draft.ResolutionHeight)
@@ -869,6 +918,13 @@ namespace FactoryEscape.UI
             _keyHint.text = string.IsNullOrEmpty(_keyMessage)
                 ? Translate("bindingHint")
                 : Translate(_keyMessage);
+        }
+
+        private static void SetDropdownAvailability(TMP_Dropdown dropdown, bool available)
+        {
+            dropdown.interactable = available;
+            dropdown.captionText.alpha = available ? 1f : 0.75f;
+            dropdown.transform.Find("Chevron").gameObject.SetActive(available);
         }
 
         private static string Translate(string key)
