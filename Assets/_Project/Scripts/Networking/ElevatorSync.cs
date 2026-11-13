@@ -282,7 +282,7 @@ namespace FactoryEscape.Networking
             _awaitingNextRound = escaped.Length > 0;
             if (_awaitingNextRound)
             {
-                RoundContinuation.Capture();
+                RoundContinuation.Capture(escaped);
             }
             else
             {
