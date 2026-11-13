@@ -26,7 +26,7 @@
 
 ## TwistedHead 머리 돌리기 (S15P31E107-588)
 
-- `Monster_TwistedHead` 프리팹의 `TwistedHeadLookBack`(서버 판정, 연출은 모든 피어)이 순찰(`MonsterState.Patrol`) 중 10~20초마다 멈춰 서서 고개를 0.12 m 꺼뜨리고, 목을 끊기며 70° → 140° → 200° → 180°로 돌려 1.5초 동안 뒤를 본 뒤 끊기며 돌아온다(약 3.6초). 몸은 그대로 두고 목(35%)·머리(65%) 뼈만 `LateUpdate`에서 몸 위쪽 축으로 돌린다. 끊길 때마다 `TwistedHeadNeckCrack.wav`를 높낮이 0.85~1.15로 낸다(2 m까지 최대, 12 m 밖은 안 들림, S15P31E107-590에서 25 m → 12 m). 추격·환풍구·비명(`TwistedHeadScream.IsScreaming`) 중에는 하지 않는다.
+- `Monster_TwistedHead` 프리팹의 `TwistedHeadLookBack`(서버 판정, 연출은 모든 피어)이 순찰(`MonsterState.Patrol`) 중 30~45초마다(S15P31E107-595에서 10~20초 → 30~45초) 멈춰 서서 고개를 0.12 m 꺼뜨리고, 목을 끊기며 70° → 140° → 200° → 180°로 돌려 1.5초 동안 뒤를 본 뒤 끊기며 돌아온다(약 3.6초). 몸은 그대로 두고 목(35%)·머리(65%) 뼈만 `LateUpdate`에서 몸 위쪽 축으로 돌린다. 끊길 때마다 `TwistedHeadNeckCrack.wav`를 높낮이 0.85~1.15로 낸다(2 m까지 최대, 12 m 밖은 안 들림, S15P31E107-590에서 25 m → 12 m). 추격·환풍구·비명(`TwistedHeadScream.IsScreaming`) 중에는 하지 않는다.
 - 뒤를 보는 1.5초 동안 등 뒤 반각 60°, 10 m 안에서 벽에 가리지 않은 산 사람을 `ReportTargetVisible`로 넘긴다. 멈춤은 몸 정면 2 m 지점에 매 프레임 `ReportSuspicion`을 걸어 몸이 돌지 않게 한다. 괴물 AI는 고치지 않는다.
 - 플레이 중 Inspector에서 `TwistedHeadLookBack` 우클릭 → `Test Look Back`으로 바로 확인할 수 있다(호스트 전용).
 - 목 꺾임 소리 `Audio/SFX/Monster/TwistedHeadNeckCrack.wav`는 Freesound "BreakingNeck"(cinevid, CC0, https://freesound.org/people/cinevid/sounds/144159/)이다.
