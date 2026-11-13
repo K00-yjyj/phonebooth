@@ -2025,7 +2025,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 8676482658013184
-    m_Localized: "\uC0AC\uC6A9 \uBD88\uAC00"
+    m_Localized: "\uD488\uC9C8 \uD504\uB9AC\uC14B \uC5C6\uC74C"
     m_Metadata:
       m_Items: []
   - m_Id: 9311649146396672
@@ -2056,7 +2056,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 9326679367704576
-    m_Localized: "DirectX 11 (\uAD8C\uC7A5)"
+    m_Localized: DirectX 11
     m_Metadata:
       m_Items: []
   - m_Id: 9326679367704577
@@ -2102,6 +2102,22 @@ MonoBehaviour:
     m_Localized: "\uCF54\uB4DC\uB294 \uB2E4\uB978 \uCE35 \uB2E8\uB9D0\uAE30\uC5D0
       \uB728\uACE0 \uACC4\uC18D \uBC14\uB01D\uB2C8\uB2E4. \uC804\uD654\uB85C \uBD88\uB7EC
       \uC8FC\uC138\uC694."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167283986439
+    m_Localized: "\uB9C8\uC774\uD06C \uC5C6\uC74C"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167283986440
+    m_Localized: "\uB9C8\uC774\uD06C\uB294 \uBA54\uC778 \uBA54\uB274\uC758 \uC124\uC815\uC5D0\uC11C \uD14C\uC2A4\uD2B8\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167283986441
+    m_Localized: "Windows \uBE4C\uB4DC \uC804\uC6A9"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167283986442
+    m_Localized: "\uD574\uC0C1\uB3C4 \uBAA9\uB85D \uC5C6\uC74C"
     m_Metadata:
       m_Items: []
   references:
