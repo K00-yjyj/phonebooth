@@ -154,6 +154,9 @@ namespace FactoryEscape.Telephone
 
         public bool HasMissedCall => MissedFrom != null;
 
+        internal bool IsOnSameFloor(Vector3 position) =>
+            Floor == _monsterSettings.FloorOf(position);
+
         public override void OnNetworkSpawn()
         {
             if (IsServer && _all.Count == 0)

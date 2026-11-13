@@ -152,7 +152,25 @@ namespace FactoryEscape.Monster
             "전화부스: 쫓던 플레이어가 문을 닫고 숨으면 문 앞에서 응시하다가 문을 열고 공격한다"
         )]
         [SerializeField]
-        private float _boothStareSeconds = 10f;
+        private float _boothStareSeconds = 2f;
+
+        // 쫓은 적 없는 사람이 숨은 곳 근처에서 소리가 이만큼 이어지면 그곳을 포위한다.
+        [SerializeField]
+        private float _hideoutNoiseSeconds = 3f;
+
+        // 숨는 버릇이 있는 사람을 놓쳤을 때 마지막 목격 지점에서 이 거리 안의 숨는 곳을 이만큼까지 확인한다.
+        [SerializeField]
+        private float _hideoutCheckRadius = 12f;
+
+        [SerializeField]
+        private int _hideoutCheckCount = 2;
+
+        // 숨는 곳 앞에 서서 살피는 시간과, 한 곳까지 가는 데 쓰는 최대 시간(길이 막혀 못 가면 다음 곳으로).
+        [SerializeField]
+        private float _hideoutCheckSeconds = 1f;
+
+        [SerializeField]
+        private float _hideoutCheckTimeout = 8f;
 
         // 문 여는 동작 길이와 그중 문이 실제로 열리는 시점. Monster.controller의 OpenDoor 배속·구간과 맞춘다.
         [SerializeField]
@@ -299,6 +317,11 @@ namespace FactoryEscape.Monster
         public float AttackWindup => _attackWindup;
         public float AttackRecovery => _attackRecovery;
         public float BoothStareSeconds => _boothStareSeconds;
+        public float HideoutNoiseSeconds => _hideoutNoiseSeconds;
+        public float HideoutCheckRadius => _hideoutCheckRadius;
+        public int HideoutCheckCount => _hideoutCheckCount;
+        public float HideoutCheckSeconds => _hideoutCheckSeconds;
+        public float HideoutCheckTimeout => _hideoutCheckTimeout;
         public float BoothDoorMotion => _boothDoorMotion;
         public float BoothDoorPull => _boothDoorPull;
         public float BoothStandDistance => _boothStandDistance;

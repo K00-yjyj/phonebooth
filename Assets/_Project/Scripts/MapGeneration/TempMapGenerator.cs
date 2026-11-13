@@ -125,6 +125,9 @@ public sealed class TempMapGenerator : MonoBehaviour
     // 백룸 모드에서 칸 경계 중 벽을 세울 비율. 낮을수록 탁 트인다.
     private const float BackroomsWallShare = 0.12f;
 
+    // 백룸 벽 두께(m). 벽 프리팹(공장 0.08m, 오피스 약 0.26m)은 얇아 탁 트인 홀에서 종이처럼 보인다.
+    private const float BackroomsWallThickness = 0.3f;
+
     // 방 프리팹 안의 문 하나. 위치·방향은 방 기준(로컬) 좌표다.
     private sealed class Door
     {
@@ -2576,16 +2579,73 @@ public sealed class TempMapGenerator : MonoBehaviour
             var position = edge.AlongZ
                 ? new Vector3((edge.X + 1) * Tile, wallY, edge.Z * Tile)
                 : new Vector3(edge.X * Tile, wallY, (edge.Z + 1) * Tile);
-            Object.Instantiate(
-                catalog.PlainWall,
-                position,
-                Quaternion.Euler(0f, edge.AlongZ ? 0f : 90f, 0f),
-                walls
-            );
+            var wall = Object.Instantiate(catalog.PlainWall, position, Quaternion.identity, walls);
+            ThickenWall(wall.transform);
+            wall.transform.rotation = Quaternion.Euler(0f, edge.AlongZ ? 0f : 90f, 0f);
             target--;
         }
 
         return walls;
+    }
+
+    // 백룸 벽을 BackroomsWallThickness 두께로 늘리고, 꺾이는 모서리에 틈이 없게 양 끝도 그 절반씩 늘린다.
+    // 벽 프리팹은 일반 맵의 막힌 문 자리에도 쓰므로 프리팹은 두고 여기서만 바꾼다. 회전하기 전(기준 좌표 = 벽 좌표)에 부른다.
+    // 오피스 벽은 앞뒤 두 장이라 각 장을 가운데까지 채워 사이가 비지 않게 한다.
+    private static void ThickenWall(Transform wall)
+    {
+        float half = BackroomsWallThickness / 2f;
+        foreach (var renderer in wall.GetComponentsInChildren<MeshRenderer>())
+        {
+            var part = renderer.transform;
+            var min = renderer.bounds.min;
+            var max = renderer.bounds.max;
+            float x = wall.position.x;
+            float centerX = (min.x + max.x) / 2f - x;
+            float fromX = x + (centerX > 0.001f ? 0f : -half);
+            float toX = x + (centerX < -0.001f ? 0f : half);
+            FitAxis(part, Vector3.right, min.x, max.x, fromX, toX);
+            FitAxis(part, Vector3.forward, min.z, max.z, min.z - half, max.z + half);
+        }
+    }
+
+    // part를 월드 axis 방향으로 늘려 [oldMin, oldMax] 구간을 [newMin, newMax]로 맞춘다. part의 로컬 축 중 axis와 나란한 것을 늘린다.
+    private static void FitAxis(
+        Transform part,
+        Vector3 axis,
+        float oldMin,
+        float oldMax,
+        float newMin,
+        float newMax
+    )
+    {
+        if (oldMax - oldMin < 0.0001f)
+        {
+            return;
+        }
+
+        var scale = part.localScale;
+        float factor = (newMax - newMin) / (oldMax - oldMin);
+        float right = Mathf.Abs(Vector3.Dot(part.right, axis));
+        float up = Mathf.Abs(Vector3.Dot(part.up, axis));
+        float forward = Mathf.Abs(Vector3.Dot(part.forward, axis));
+        if (right >= up && right >= forward)
+        {
+            scale.x *= factor;
+        }
+        else if (up >= forward)
+        {
+            scale.y *= factor;
+        }
+        else
+        {
+            scale.z *= factor;
+        }
+
+        // 기준점이 가운데가 아닐 수 있어, 늘린 뒤 기준점에서 구간 가운데까지의 거리도 같은 배율로 늘어난 것을 되돌린다.
+        float pivot = Vector3.Dot(part.position, axis);
+        float scaledCenter = pivot + ((oldMin + oldMax) / 2f - pivot) * factor;
+        part.localScale = scale;
+        part.position += axis * ((newMin + newMax) / 2f - scaledCenter);
     }
 
     // 방 바닥에 잡동사니를 흩어 놓는다. 벽가뿐 아니라 가운데에도 두되, 문과 문을 잇는 길과 문·스폰 자리

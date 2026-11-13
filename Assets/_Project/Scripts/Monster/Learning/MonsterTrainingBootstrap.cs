@@ -49,8 +49,45 @@ namespace FactoryEscape.Monster.Learning
         private TrainingMatch _match;
         private int _episode;
 
+        // 학습 빌드에서 경고를 버린다. 환경 수십 개가 같은 경고(조명 수 제한, 스폰 전 NetworkVariable 쓰기)를
+        // 판마다 되풀이해 로그가 커지고 판 종료 줄을 찾기 어렵다. 판 로그와 오류·예외는 그대로 남긴다.
+        private sealed class WarningFilter : ILogHandler
+        {
+            private readonly ILogHandler _inner;
+
+            public WarningFilter(ILogHandler inner)
+            {
+                _inner = inner;
+            }
+
+            public void LogFormat(
+                LogType logType,
+                Object context,
+                string format,
+                params object[] args
+            )
+            {
+                if (logType != LogType.Warning)
+                {
+                    _inner.LogFormat(logType, context, format, args);
+                }
+            }
+
+            public void LogException(System.Exception exception, Object context)
+            {
+                _inner.LogException(exception, context);
+            }
+        }
+
         private IEnumerator Start()
         {
+            // 에디터에서는 경고를 봐야 하므로 배치 모드(학습 서버 빌드)에서만 건다. 호출 스택도 로그 줄마다 붙지 않게 끈다.
+            if (Application.isBatchMode)
+            {
+                Debug.unityLogger.logHandler = new WarningFilter(Debug.unityLogger.logHandler);
+                Application.SetStackTraceLogType(LogType.Log, StackTraceLogType.None);
+            }
+
             // 서버에서 특정 판을 재현할 때: MonsterTraining.x86_64 --seed 652301636
             string[] args = System.Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length - 1; i++)
@@ -146,7 +183,7 @@ namespace FactoryEscape.Monster.Learning
             {
                 monster =
                     $"결정 {agent.DecisionCount}회, 추격 {agent.ChaseCount}회(재추격 {agent.RechaseCount}회), 타격 {agent.HitCount}회, "
-                    + $"처치 {agent.KillCount}명, 미션 패널티 {agent.MissionPenaltyCount}회, "
+                    + $"처치 {agent.KillCount}명, 고른 방 적중 {agent.RoomHitCount}회, 미션 패널티 {agent.MissionPenaltyCount}회, "
                     + $"매복 {agent.AmbushCount}회, 흉내 {agent.MimicCount}회, 환풍구 선택 {agent.VentChoiceCount}회, "
                     + $"걷기 선택 {agent.WalkChoiceCount}회, 누적 보상 {agent.GetCumulativeReward():F2}, ";
             }

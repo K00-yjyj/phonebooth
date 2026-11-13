@@ -11,17 +11,22 @@ namespace FactoryEscape.MapGeneration
     // 백룸 모드 맵(GeneratedMap)에 TempMapGenerator가 붙인다. 맵 가장자리를 넘은 플레이어·괴물을 반대편으로 옮겨
     // 끝없이 이어진 것처럼 보이게 한다. 맵 자체는 유한하므로 미션·아이템·탈출은 다른 맵과 같다.
     //   - 가장자리 너머에 맵 가장자리 부분의 메시·충돌체만 복사해 둔다(Mirror). 순간이동 전후 화면이 같아 이음새가 안 보인다.
-    //     복사본에는 네트워크 오브젝트(플레이어·괴물·미션·아이템)가 없어서, 이음새 너머의 다른 사람은 안 보인다.
+    //     복사본에는 네트워크 오브젝트(플레이어·괴물·미션·아이템)가 없다. 대신 매 프레임 그 메시만 가까운 복사 위치에 그린다(DrawImages).
+    //     안 그리면 눈앞 아이템이 이음새를 넘는 순간 사라지고, 이음새 너머 괴물이 안 보이다가 넘어오자마자 때린다.
     //   - 플레이어는 소유자 PC가, 괴물은 서버가 옮긴다. 다른 PC에서 미끄러져 보이지 않게 NetworkTransform.Teleport를 쓴다.
     //   - 괴물(서버)은 목적지를 가장 가까운 복사 위치로 바꿔, 이음새를 넘는 길이 더 짧으면 그쪽으로 간다.
     //   - 조명은 방 조명 대신 그림자 없는 밝은 환경광과 옅은 안개를 쓴다. 맵이 사라지면 원래 값으로 돌린다.
     public sealed class BackroomsMap : MonoBehaviour
     {
-        // 복사해 둘 가장자리 폭(칸). 안개가 다 덮는 거리(FogEnd)보다 넓어야 복사본 끝이 안 보인다.
-        public const int MirrorCells = 4;
+        // 복사해 둘 가장자리 폭(칸). 복사본 끝(둘레 판)이 안개에 다 덮여야 끝없이 이어진 것처럼 보인다.
+        public const int MirrorCells = 5;
         private const float Tile = 6f;
-        private const float FogStart = 6f;
-        private const float FogEnd = MirrorCells * Tile - 2f;
+        private const float MirrorBand = MirrorCells * Tile;
+
+        // URP 안개는 카메라와의 직선거리가 아니라 앞쪽 깊이로 잰다. 화면 모서리(가로 시야 약 90도)에서는
+        // 직선거리의 0.65배쯤만 깊이로 잡혀, 복사본 폭만큼 안개를 두면 옆쪽 둘레 판이 덜 가려진 벽으로 보인다.
+        private const float FogStart = 4f;
+        private const float FogEnd = MirrorBand * 0.6f;
         private const float MonsterSearchInterval = 1f;
 
         // 1층뿐이라 "다른 층"에 둬야 하는 미션 자리(정보 단말기 등)를 이만큼 떨어진 곳으로 대신한다.
@@ -36,6 +41,14 @@ namespace FactoryEscape.MapGeneration
         private MonsterBrain[] _monsters = System.Array.Empty<MonsterBrain>();
         private float _nextMonsterSearch;
         private RenderSettingsSnapshot _saved;
+        private readonly List<Renderer> _renderers = new List<Renderer>();
+        private readonly HashSet<Renderer> _farLods = new HashSet<Renderer>();
+        private readonly Dictionary<SkinnedMeshRenderer, Mesh> _baked =
+            new Dictionary<SkinnedMeshRenderer, Mesh>();
+        private readonly Dictionary<SkinnedMeshRenderer, int> _bakedFrame =
+            new Dictionary<SkinnedMeshRenderer, int>();
+        private NetworkObject[] _networkObjects = System.Array.Empty<NetworkObject>();
+        private float _nextObjectSearch;
 
         public static BackroomsMap Current { get; private set; }
         public Transform Mirror => _mirror;
@@ -55,7 +68,7 @@ namespace FactoryEscape.MapGeneration
 
             // GeneratedMap 아래에 두면 방 목록을 읽는 다른 기능(PDA·환풍구·기록)이 복사본을 방으로 착각한다.
             _mirror = new GameObject("BackroomsMirror").transform;
-            float band = MirrorCells * Tile;
+            float band = MirrorBand;
             var region = Rect.MinMaxRect(-band, -band, size.x + band, size.y + band);
             foreach (var source in sources)
             {
@@ -78,6 +91,11 @@ namespace FactoryEscape.MapGeneration
             {
                 Destroy(_mirror.gameObject);
             }
+
+            foreach (var mesh in _baked.Values)
+            {
+                Destroy(mesh);
+            }
         }
 
         private void Update()
@@ -99,7 +117,13 @@ namespace FactoryEscape.MapGeneration
         private void LateUpdate()
         {
             var network = NetworkManager.Singleton;
-            if (network == null || !network.IsListening || !network.IsServer)
+            if (network == null || !network.IsListening)
+            {
+                return;
+            }
+
+            DrawImages(network);
+            if (!network.IsServer)
             {
                 return;
             }
@@ -201,6 +225,163 @@ namespace FactoryEscape.MapGeneration
             {
                 agent.SetDestination(hit.position);
             }
+        }
+
+        // 네트워크 오브젝트의 메시를 보는 사람 근처의 복사 위치에 그린다. 그림일 뿐이라 충돌·상호작용은 없다(넘어가야 집을 수 있다).
+        // 움직임·애니메이션이 매 프레임 바뀌므로 복사해 두지 않고 그때그때 그린다. 스킨 메시(플레이어·괴물)는 그 프레임 모양을 굳혀 그린다.
+        private void DrawImages(NetworkManager network)
+        {
+            var camera = Camera.main;
+            var viewer = network.LocalClient?.PlayerObject;
+            if (camera == null && viewer == null)
+            {
+                return;
+            }
+
+            var eye = camera != null ? camera.transform.position : viewer.transform.position;
+            if (Time.time >= _nextObjectSearch)
+            {
+                _nextObjectSearch = Time.time + MonsterSearchInterval;
+                RefreshNetworkObjects(network);
+            }
+
+            foreach (var networkObject in _networkObjects)
+            {
+                if (networkObject == null || !networkObject.IsSpawned)
+                {
+                    continue;
+                }
+
+                var position = networkObject.transform.position;
+                bool collected = false;
+                foreach (var offset in NearbyOffsets(position, eye))
+                {
+                    if (!collected)
+                    {
+                        networkObject.GetComponentsInChildren(_renderers);
+                        collected = true;
+                    }
+
+                    foreach (var renderer in _renderers)
+                    {
+                        DrawImage(renderer, offset);
+                    }
+                }
+            }
+        }
+
+        private void RefreshNetworkObjects(NetworkManager network)
+        {
+            _networkObjects = network.SpawnManager.SpawnedObjectsList.ToArray();
+            _farLods.Clear();
+            foreach (var networkObject in _networkObjects)
+            {
+                if (networkObject == null)
+                {
+                    continue;
+                }
+
+                foreach (var group in networkObject.GetComponentsInChildren<LODGroup>())
+                {
+                    foreach (var lod in group.GetLODs().Skip(1))
+                    {
+                        _farLods.UnionWith(lod.renderers.Where(renderer => renderer != null));
+                    }
+                }
+            }
+        }
+
+        // 보는 사람과 MirrorBand 안으로 가까운 복사 위치(원래 자리 제외).
+        private IEnumerable<Vector3> NearbyOffsets(Vector3 position, Vector3 eye)
+        {
+            var from = new Vector2(eye.x, eye.z);
+            for (int x = -1; x <= 1; x++)
+            {
+                for (int z = -1; z <= 1; z++)
+                {
+                    var offset = new Vector3(x * _size.x, 0f, z * _size.y);
+                    var image = new Vector2(position.x + offset.x, position.z + offset.z);
+                    if ((x != 0 || z != 0) && Vector2.Distance(image, from) < MirrorBand)
+                    {
+                        yield return offset;
+                    }
+                }
+            }
+        }
+
+        private void DrawImage(Renderer renderer, Vector3 offset)
+        {
+            if (!renderer.enabled || renderer.forceRenderingOff || _farLods.Contains(renderer))
+            {
+                return;
+            }
+
+            Mesh mesh;
+            Matrix4x4 matrix;
+            switch (renderer)
+            {
+                case MeshRenderer:
+                    var filter = renderer.GetComponent<MeshFilter>();
+                    mesh = filter != null ? filter.sharedMesh : null;
+                    matrix = renderer.localToWorldMatrix;
+                    break;
+                case SkinnedMeshRenderer skinned:
+                    mesh = Bake(skinned);
+                    var pose = skinned.transform;
+                    matrix = Matrix4x4.TRS(pose.position, pose.rotation, Vector3.one);
+                    break;
+                default:
+                    return;
+            }
+
+            if (mesh == null || mesh.subMeshCount == 0)
+            {
+                return;
+            }
+
+            matrix = Matrix4x4.Translate(offset) * matrix;
+            var materials = renderer.sharedMaterials;
+            for (int i = 0; i < materials.Length; i++)
+            {
+                if (materials[i] == null)
+                {
+                    continue;
+                }
+
+                var parameters = new RenderParams(materials[i])
+                {
+                    layer = renderer.gameObject.layer,
+                    shadowCastingMode = renderer.shadowCastingMode,
+                    receiveShadows = renderer.receiveShadows,
+                };
+                // 외곽선처럼 서브메시 수보다 많이 붙인 재질은 마지막 서브메시를 한 번 더 그린다(Unity와 같은 규칙).
+                Graphics.RenderMesh(parameters, mesh, Mathf.Min(i, mesh.subMeshCount - 1), matrix);
+            }
+        }
+
+        // 한 프레임에 여러 복사 위치에 그려도 한 번만 굳힌다.
+        private Mesh Bake(SkinnedMeshRenderer skinned)
+        {
+            if (skinned.sharedMesh == null)
+            {
+                return null;
+            }
+
+            if (!_baked.TryGetValue(skinned, out var mesh) || mesh == null)
+            {
+                mesh = new Mesh { name = skinned.name + " (Backrooms image)" };
+                mesh.MarkDynamic();
+                _baked[skinned] = mesh;
+                _bakedFrame[skinned] = -1;
+            }
+
+            if (_bakedFrame[skinned] != Time.frameCount)
+            {
+                skinned.BakeMesh(mesh, true);
+                _bakedFrame[skinned] = Time.frameCount;
+            }
+
+            return mesh;
         }
 
         private static void Teleport(Transform target, Vector3 position)
