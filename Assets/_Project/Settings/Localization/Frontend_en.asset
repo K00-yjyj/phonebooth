@@ -1757,7 +1757,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 6842289425719309
-    m_Localized: PASSWORD (OPTIONAL, 8+ CHARS)
+    m_Localized: PASSWORD (8+ CHARS)
     m_Metadata:
       m_Items: []
   - m_Id: 6842289425719310
