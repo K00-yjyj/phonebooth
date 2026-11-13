@@ -1847,6 +1847,22 @@ MonoBehaviour:
     m_Key: noticeMissionSecurityCode
     m_Metadata:
       m_Items: []
+  - m_Id: 9677167283986439
+    m_Key: microphoneNone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167283986440
+    m_Key: micTestMainMenuOnly
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167283986441
+    m_Key: graphicsApiWindowsOnly
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167283986442
+    m_Key: resolutionUnavailable
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
