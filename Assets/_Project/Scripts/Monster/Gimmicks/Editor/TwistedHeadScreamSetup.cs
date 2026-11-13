@@ -21,6 +21,11 @@ namespace FactoryEscape.Monster.Editor
         private const string SplitClipPath =
             "Assets/_Project/Audio/SFX/Monster/TwistedHeadSplitScreech.mp3";
 
+        // 기믹만큼 약점도 둔다(S15P31E107-602): 외눈이라 시야가 좁고 짧으며, 뒤틀린 몸이라 추격이 느리다.
+        // 공용 MonsterSettings를 복사한 전용 에셋이라 다른 괴물 수치는 그대로다.
+        private const string SettingsPath =
+            "Assets/_Project/Data/Monster/MonsterSettings_TwistedHead.asset";
+
         // 효과 머티리얼은 프로젝트의 URP 가산(Additive) 파티클 머티리얼을 복사해 쓴다.
         private const string EffectSourcePath =
             "Assets/ThirdParty/IC Interactive/Common/Materials/particles/faisca1.mat";
@@ -50,6 +55,10 @@ namespace FactoryEscape.Monster.Editor
 
         public static void Apply(GameObject root)
         {
+            var settings = AssetDatabase.LoadAssetAtPath<MonsterSettings>(SettingsPath);
+            UseSettings(root.GetComponent<MonsterBrain>(), settings);
+            UseSettings(root.GetComponent<MonsterVision>(), settings);
+
             var scream = root.GetComponent<TwistedHeadScream>();
             if (scream == null)
             {
@@ -98,6 +107,18 @@ namespace FactoryEscape.Monster.Editor
             splitData.FindProperty("_splitClip").objectReferenceValue =
                 AssetDatabase.LoadAssetAtPath<AudioClip>(SplitClipPath);
             splitData.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void UseSettings(Component component, MonsterSettings settings)
+        {
+            if (component == null || settings == null)
+            {
+                return;
+            }
+
+            var data = new SerializedObject(component);
+            data.FindProperty("_settings").objectReferenceValue = settings;
+            data.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // 본체 프리팹을 복사해 괴물 AI·기믹 컴포넌트를 모두 빼고 정찰 쌍둥이 AI만 붙인다.
