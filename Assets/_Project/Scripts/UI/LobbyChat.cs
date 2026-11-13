@@ -48,7 +48,7 @@ namespace FactoryEscape.UI
     {
         public const int CharacterLimit = 120;
         public const int HistoryLimit = 50;
-        private const double SendInterval = .25;
+        private const double SendInterval = 1;
 
         private readonly Dictionary<ulong, double> _lastSent = new();
         private NetworkList<LobbyChatMessage> _messages;
