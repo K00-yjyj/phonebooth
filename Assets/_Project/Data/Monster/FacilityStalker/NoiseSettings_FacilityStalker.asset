@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4084aaea9936de4a8fff034bb502108, type: 3}
+  m_Name: NoiseSettings_FacilityStalker
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Audio.NoiseSettings
+  _walkRadius: 14
+  _runRadius: 30
+  _phoneRingRadius: 45
+  _phoneCallRadius: 20
+  _elevatorRadius: 40
+  _machineRadius: 25
+  _voiceRadius: 25
+  _voiceQuietDb: -75
+  _voiceQuietRadius: 10
+  _voiceNormalDb: -55
+  _voiceLoudDb: -35
+  _voiceLoudRadius: 35
+  _alarmRadius: 60
+  _floorAttenuation: 0.35
