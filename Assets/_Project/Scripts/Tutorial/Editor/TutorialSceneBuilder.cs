@@ -65,6 +65,9 @@ namespace FactoryEscape.Tutorial.Editor
         private const string SwitchboardMarker = "TutorialSwitchboard";
 
         private const float Width = 5f;
+
+        // PDA 지도의 튜토리얼 방 폭. 복도 폭 그대로면 길이에 맞춘 축척에서 방이 너무 좁아 전화부스 아이콘이 절반 크기로 줄어든다.
+        private const float MapWidth = 12f;
         private const float Height = 3f;
         private const float Start = -1f;
         private const float End = 114f;
@@ -627,9 +630,9 @@ namespace FactoryEscape.Tutorial.Editor
             }
 
             serialized.FindProperty("_mapArea").rectValue = new Rect(
-                -Width * 0.5f,
+                -MapWidth * 0.5f,
                 Start,
-                Width,
+                MapWidth,
                 length
             );
             serialized.ApplyModifiedPropertiesWithoutUndo();
