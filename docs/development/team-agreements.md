@@ -1,5 +1,11 @@
 # 팀 합의 기록
 
+## 게임 exe 하나만 실행 (S15P31E107-599)
+
+- 배포 빌드는 한 PC(같은 Windows 사용자)에서 하나만 켜진다. 이미 켜진 게임이 있으면 새로 켠 exe는 "게임이 이미 실행 중입니다" 오류 알림 창(한국어·영어 함께)을 띄우고, 확인을 누르면 기존 창을 앞으로 가져오며 끝난다(`SingleInstance`, 이름 있는 뮤텍스 `Local\PhoneBooth.S15P31E107`).
+- 개발 빌드(Development Build)와 에디터는 막지 않는다. 한 PC에서 빌드 여러 개로 멀티플레이를 시험하려면 개발 빌드로 만든다.
+- 검사는 `VelopackStartup`(SubsystemRegistration)의 설치·업데이트·제거 처리 뒤(BeforeSplashScreen)에 한다. Velopack 처리보다 앞에서 실행을 막지 않는다.
+
 ## 캐비닛 사용 중 표시 (S15P31E107-598)
 
 - 문이 닫힌 캐비닛(`HidingCabinet`, 준성 님 영역) 안에 다른 산 사람이 있으면, 밖에서 바라볼 때 `[E] 열기` 대신 `interactionCabinetOccupied`("누군가 숨어 있음" / "SOMEONE IS HIDING")를 키 없는 정보 안내로 띄운다. 닉네임은 표시하지 않는다. 드럼통(S15P31E107-596)과 같은 사용 불가 사유 경로다.
