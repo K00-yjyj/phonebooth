@@ -330,6 +330,7 @@ namespace FactoryEscape.Monster.Editor
                 if (variant.Name == "OfficeGirl")
                 {
                     AddSmoothNormals(root);
+                    UseHeelFootsteps(root);
                 }
 
                 var animator = root.GetComponent<Animator>();
@@ -348,6 +349,12 @@ namespace FactoryEscape.Monster.Editor
                 if (variant.Name == "LongNeck")
                 {
                     AddNeckLunge(root);
+                }
+
+                // 괴물별 대표 기술. 다시 만들어도 빠지지 않게 여기서 붙인다(S15P31E107-586).
+                if (variant.Name == "TwistedHead")
+                {
+                    TwistedHeadScreamSetup.Apply(root);
                 }
 
                 var source = root.GetComponent<MonsterJumpscareSource>();
@@ -534,6 +541,22 @@ namespace FactoryEscape.Monster.Editor
             }
 
             return avatar;
+        }
+
+        // 작업자 괴물 발소리 대신 하이힐 한 걸음만 쓰고, 음을 낮추지 않아 날카롭게 낸다.
+        // 거리 감쇠·걷기/추격 크기는 MonsterSounds 그대로다.
+        private static void UseHeelFootsteps(GameObject root)
+        {
+            var sounds = new SerializedObject(root.GetComponent<MonsterSounds>());
+            var clips = sounds.FindProperty("_footstepClips");
+            clips.arraySize = 1;
+            clips.GetArrayElementAtIndex(0).objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<AudioClip>(
+                    "Assets/_Project/Audio/SFX/Monster/OfficeGirl_HeelStep.wav"
+                );
+            sounds.FindProperty("_footstepPitchMinimum").floatValue = 1f;
+            sounds.FindProperty("_footstepPitchMaximum").floatValue = 1f;
+            sounds.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // OfficeGirl 원본 노멀은 크게 갈라져 조명에서 얼굴이 각진 면으로 깨진다. 점프스케어용으로 구운 부드러운 노멀을 같이 쓴다.
