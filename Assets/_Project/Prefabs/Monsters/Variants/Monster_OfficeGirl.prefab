@@ -1032,6 +1032,7 @@ GameObject:
   - component: {fileID: 9055352730572983305}
   - component: {fileID: 1483076443983760029}
   - component: {fileID: 4493442662233872686}
+  - component: {fileID: 5511891743876003725}
   m_Layer: 0
   m_Name: Monster_OfficeGirl
   m_TagString: Untagged
@@ -1443,6 +1444,23 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Player.MonsterJumpscareSource
   _profile: {fileID: 11400000, guid: 7f5a13879690ca6488caf495b1847d51, type: 2}
+--- !u!114 &5511891743876003725
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1965552003729185210}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e8b1a62af6986b14db6c09efb0b99d4c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.OfficeGirlLightsOut
+  ShowTopMostFoldoutHeaderGroup: 1
+  _cycleSeconds: 30
+  _activeSeconds: 10
+  _reach: 10
+  _darkSeconds: 60
 --- !u!1 &2056585725676363490
 GameObject:
   m_ObjectHideFlags: 0
