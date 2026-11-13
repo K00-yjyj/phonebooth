@@ -10,9 +10,22 @@ namespace FactoryEscape.Trailer
         [SerializeField]
         private FlashlightModel _model;
 
+        // 게임 세기에 곱하는 배율. 괴물이 렌즈 코앞까지 오는 컷에서 밝은 몸이 하얗게 타지 않게 낮춘다.
+        // 잔량을 낮추는 방식은 게임의 배터리 부족 깜빡임이 섞여서 세기만 따로 줄인다.
+        [SerializeField, Range(0f, 1f)]
+        private float _brightness = 1f;
+
+        private Light _beam;
+
         private void LateUpdate()
         {
             _model.Apply(true, 1f, 0f);
+            if (_beam == null)
+            {
+                _beam = _model.GetComponentInChildren<Light>(true);
+            }
+
+            _beam.intensity *= _brightness;
         }
 
         private void OnDisable()
