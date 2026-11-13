@@ -349,6 +349,7 @@ GameObject:
   - component: {fileID: 758789314860218389}
   - component: {fileID: 5228391531208705175}
   - component: {fileID: 4761287417858117257}
+  - component: {fileID: 4930093488629505534}
   m_Layer: 0
   m_Name: Monster_TwistedHead
   m_TagString: Untagged
@@ -804,6 +805,30 @@ MonoBehaviour:
   _crackClip: {fileID: 8300000, guid: a3dd7bb6f42fef0419f328d1cf9fd645, type: 3}
   _crackPitch: {x: 0.85, y: 1.15}
   _crackVolume: 1
+--- !u!114 &4930093488629505534
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4191618276881270961}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bf05ee4a28c36c74799ce59b7a2781e4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.TwistedHeadSplit
+  ShowTopMostFoldoutHeaderGroup: 1
+  _minStage: 5
+  _intervalSeconds: {x: 60, y: 90}
+  _scoutSeconds: 20
+  _splitPauseSeconds: 1.2
+  _splitScale: 0.8
+  _effectHeight: 2.2
+  _twinPrefab: {fileID: 8354787882009614120, guid: 7f360ba774adf7746ad342e04d00157f, type: 3}
+  _effectMaterial: {fileID: 2100000, guid: 9fb4cc5f43157f241b27317b6757ecac, type: 2}
+  _splitClip: {fileID: 8300000, guid: 61ab78f143be8aa4497f0a15dbb77ace, type: 3}
+  _splitSegment: {x: 0, y: 2.5}
+  _splitVolume: 1
 --- !u!1 &4544641985288912789
 GameObject:
   m_ObjectHideFlags: 0
