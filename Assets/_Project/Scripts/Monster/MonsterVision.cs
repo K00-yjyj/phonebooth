@@ -61,7 +61,8 @@ namespace FactoryEscape.Monster
             }
 
             // 쫓는 중이면 게이지 없이 바로 반응한다. 놓친 뒤 찾는 중이면 더 빨리 알아챈다.
-            if (_brain.State == MonsterState.Chase)
+            // 목을 뻗는 괴물(LongNeck)은 목이 닿는 거리 안에서 보면 바로 반응한다.
+            if (_brain.State == MonsterState.Chase || _brain.LungesOnSight(seen))
             {
                 _awareness = 1f;
                 _brain.ReportTargetVisible(seen);
