@@ -234,9 +234,15 @@ namespace FactoryEscape.UI
 
             bool hasWarning =
                 FindFirstObjectByType<FrontendWarning>(FindObjectsInactive.Include) != null;
-            // Transitioning은 경고가 사라진 뒤에도 true로 남으므로 Acknowledged(사라짐 완료)만 본다.
+            TryGetComponent<FrontendBrandIntro>(out var brandIntro);
             yield return new WaitUntil(() =>
-                PlayerAccount.SignInFinished && (!hasWarning || FrontendWarning.Acknowledged)
+                PlayerAccount.SignInFinished
+                && (!hasWarning || FrontendWarning.Acknowledged)
+                && (
+                    brandIntro == null
+                    || !brandIntro.isActiveAndEnabled
+                    || FrontendBrandIntro.IsComplete
+                )
             );
             if (PlayerAccount.NeedsLoginPrompt && !_joinCodePanel.activeSelf)
             {
