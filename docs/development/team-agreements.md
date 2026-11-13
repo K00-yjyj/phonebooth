@@ -7,12 +7,19 @@
 - `MonsterVariantPrefabBuilder`로 변형 괴물을 다시 만들면 오피스녀에 클립과 음높이 1을 다시 넣는다.
 - 원본 음원 라이선스(CC0 여부)는 배포 전에 Freesound 페이지에서 확인한다.
 
+## TwistedHead 머리 돌리기 (S15P31E107-588)
+
+- `Monster_TwistedHead` 프리팹의 `TwistedHeadLookBack`(서버 판정, 연출은 모든 피어)이 순찰(`MonsterState.Patrol`) 중 10~20초마다 멈춰 서서 고개를 0.12 m 꺼뜨리고, 목을 끊기며 70° → 140° → 200° → 180°로 돌려 1.5초 동안 뒤를 본 뒤 끊기며 돌아온다(약 3.6초). 몸은 그대로 두고 목(35%)·머리(65%) 뼈만 `LateUpdate`에서 몸 위쪽 축으로 돌린다. 끊길 때마다 `TwistedHeadNeckCrack.wav`를 높낮이 0.85~1.15로 낸다. 추격·환풍구·비명(`TwistedHeadScream.IsScreaming`) 중에는 하지 않는다.
+- 뒤를 보는 1.5초 동안 등 뒤 반각 60°, 10 m 안에서 벽에 가리지 않은 산 사람을 `ReportTargetVisible`로 넘긴다. 멈춤은 몸 정면 2 m 지점에 매 프레임 `ReportSuspicion`을 걸어 몸이 돌지 않게 한다. 괴물 AI는 고치지 않는다.
+- 플레이 중 Inspector에서 `TwistedHeadLookBack` 우클릭 → `Test Look Back`으로 바로 확인할 수 있다(호스트 전용).
+- 목 꺾임 소리 `Audio/SFX/Monster/TwistedHeadNeckCrack.wav`는 Freesound "BreakingNeck"(cinevid, CC0, https://freesound.org/people/cinevid/sounds/144159/)이다.
+
 ## TwistedHead 외눈 비명 (S15P31E107-586)
 
 - `Monster_TwistedHead` 프리팹의 `TwistedHeadScream`(서버 판정, 연출은 모든 피어)이 대표 기술을 맡는다. 12 m 안에서 손전등 빛이 괴물에 닿으면(각도는 `MonsterSettings.FlashlightAngle`, 가림 판정 포함) 예고 1초(고개 젖히기·숨 들이쉬기) → 비명 1.5초 → 정전 3초가 이어진다. 쿨타임은 발동부터 30초다. 수치는 컴포넌트 필드에 있다.
 - 괴물 AI는 고치지 않는다. 예고·비명 동안의 멈춤은 매 프레임 `MonsterBrain.ReportSuspicion`(기존 응시)으로, 정전 중 눈 막기는 `MonsterVision.enabled = false`로 한다. 그동안 `MonsterVision.Visible`(매치 로그)은 마지막 값으로 남는다. 비명이 끝나면 비춘 자리를 `HearNoise`로 넘기고, 정전 중에는 2배 거리 소리(`NoiseSettings.CanHear`에 듣는 자리를 소리 쪽으로 당겨 판정), 2 m 안의 사람, 다시 괴물을 비춘 사람을 `ReportTargetVisible`로 넘긴다. 응시·청각·시야 동작을 바꾸면 이 기술도 확인한다.
 - 정전은 비명 시작부터 반경 10 m(발동 순간 괴물 위치 기준) 안 `GeneratedMap` 조명의 세기를 0으로 두고 끝나면 되돌린다. `enabled`는 층 컬링이 쓰므로 건드리지 않는다. 손전등(`FlashlightModel`)은 `Flashlights`가 세기를 정한 뒤 `LateUpdate`에서 3~20%로 깜빡이게 줄인다(켜짐 상태는 그대로).
-- `MonsterVariantPrefabBuilder`가 TwistedHead를 만들 때 `TwistedHeadScreamSetup.Apply`를 불러 컴포넌트를 유지한다. 지금 프리팹에는 `Tools/PHONE BOOTH/Monster/Add TwistedHead Scream`으로 붙인다.
+- `MonsterVariantPrefabBuilder`가 TwistedHead를 만들 때 `TwistedHeadScreamSetup.Apply`를 불러 컴포넌트를 유지한다. 지금 프리팹에는 `Tools/PHONE BOOTH/Monster/Add TwistedHead Gimmicks`으로 붙인다.
 - 비명 소리 `Audio/SFX/Monster/TwistedHeadScream.mp3`는 Freesound "Creepy scream"(scprice, CC0, https://freesound.org/people/scprice/sounds/517832/)이다. 샴 쌍둥이 기믹용 `TwistedHeadSplitScreech.mp3`는 Freesound "High Quality Monster Screech"(NaturesTemper, CC0, https://freesound.org/people/NaturesTemper/sounds/518297/)로, 아직 쓰는 곳이 없다.
 
 ## 숨은 곳 근처 소리로 포위 (S15P31E107-571)
