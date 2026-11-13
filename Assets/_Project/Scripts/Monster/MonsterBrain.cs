@@ -110,6 +110,15 @@ namespace FactoryEscape.Monster
         private float _attackWindupLeft;
         private float _attackPauseLeft;
 
+        // 목 뻗기 공격은 MonsterNeckLunge가 붙은 괴물(LongNeck)만 한다. _lunging은 지금 공격이 목 뻗기인 동안 켜진다.
+        private bool _canLunge;
+        private MonsterVision _vision;
+        private bool _lunging;
+
+        // 추격을 시작한 뒤 이 시각까지는 목을 뻗지 않고 서서 대상을 본다.
+        private float _lungeHoldUntil;
+        private bool _holdingLunge;
+
         // 쫓던 플레이어가 숨은 전화부스나 캐비닛. 이번 추격에서 한 번 기다린 곳은 다시 닫혀도 바로 연다.
         private Transform _siegeBooth;
         private System.Action _siegeOpen;
@@ -151,6 +160,9 @@ namespace FactoryEscape.Monster
         // 공격 연출(애니메이션·소리)을 붙이는 곳.
         public event System.Action AttackStarted;
 
+        // 목 뻗기 공격을 시작할 때의 대상. 같은 프레임의 AttackStarted보다 먼저 온다. 목 연출(MonsterNeckLunge)이 받는다.
+        public event System.Action<MonsterTarget> LungeStarted;
+
         // 전화부스 문을 여는 동작을 시작할 때. 애니메이션이 받는다.
         public event System.Action BoothDoorOpening;
 
@@ -181,6 +193,15 @@ namespace FactoryEscape.Monster
         public MonsterPlayerMemory PlayerMemory => _memory;
         public int Floor => _settings.FloorOf(transform.position);
         public bool IsInVent => _ventTravel == VentTravel.Inside;
+
+        // 목 뻗기 공격의 선딜레이부터 후딜레이가 끝날 때까지.
+        public bool IsLunging => _lunging;
+
+        // 목을 뻗는 괴물은 닿는 거리 안에서 본 사람을 알아채는 시간 없이 바로 쫓아, 그 자리에서 목을 뻗는다.
+        public bool LungesOnSight(MonsterTarget target)
+        {
+            return _canLunge && IsWithin(target, _settings.LungeRange);
+        }
 
         // 방 선택을 맡겨 두고 답을 기다리는 중인지. 시간 초과나 상태 변화로 접은 뒤 늦게 온 답을 걸러 낸다.
         public bool IsAwaitingRoomChoice => _awaitingRoom && State == MonsterState.Patrol;
@@ -219,6 +240,8 @@ namespace FactoryEscape.Monster
         {
             _agent = GetComponent<NavMeshAgent>();
             _renderers = GetComponentsInChildren<Renderer>();
+            _vision = GetComponent<MonsterVision>();
+            _canLunge = GetComponent<MonsterNeckLunge>() != null;
         }
 
         private void Start()
@@ -450,6 +473,9 @@ namespace FactoryEscape.Monster
             _stareTimeLeft = 0f;
             _attackWindupLeft = 0f;
             _attackPauseLeft = 0f;
+            _lunging = false;
+            _lungeHoldUntil = Time.time + _settings.LungeSightDelay;
+            _holdingLunge = false;
             _agent.isStopped = false;
             if (_chased != null)
             {
@@ -880,14 +906,25 @@ namespace FactoryEscape.Monster
                 _attackWindupLeft -= Time.deltaTime;
                 if (_attackWindupLeft > 0f)
                 {
+                    // 목은 몸이 보는 쪽으로 뻗는다. 뻗는 동안 대상을 향해 돈다(대상이 죽으면 점프스케어가 이 방향에서 이어진다).
+                    if (_lunging && _chased != null)
+                    {
+                        FaceTowards(_chased.Position);
+                    }
+
                     return;
                 }
 
+                // 뻗은 목은 타격 순간에도 대상이 가려지지 않고 보여야 닿는다.
                 if (
                     _chased != null
                     && _chased.IsAlive
-                    && IsWithin(_chased, _settings.AttackHitRange)
+                    && IsWithin(
+                        _chased,
+                        _lunging ? _settings.LungeHitRange : _settings.AttackHitRange
+                    )
                     && !IsShutIn(_chased)
+                    && (!_lunging || _vision.Visible == _chased)
                 )
                 {
                     _chased.ReceiveAttack();
@@ -899,7 +936,7 @@ namespace FactoryEscape.Monster
                     }
                 }
 
-                _attackPauseLeft = _settings.AttackRecovery;
+                _attackPauseLeft = _lunging ? _settings.LungeRecovery : _settings.AttackRecovery;
             }
 
             // 휘두른 뒤 잠깐 멈춰 플레이어가 도망칠 틈을 준다. 없으면 붙은 채로 바로 두 번째 타격이 들어간다.
@@ -912,6 +949,7 @@ namespace FactoryEscape.Monster
                 }
 
                 _agent.isStopped = false;
+                _lunging = false;
             }
 
             if (UpdateBoothSiege())
@@ -956,10 +994,33 @@ namespace FactoryEscape.Monster
                 return;
             }
 
-            if (IsWithin(_chased, _settings.AttackRange) && !IsShutIn(_chased))
+            bool lunge = CanLunge(_chased);
+            // 서서 보기 시작했으면 그 사이 잠깐 시야가 끊겨도 끝까지 서 있는다.
+            if ((lunge || _holdingLunge) && Time.time < _lungeHoldUntil)
             {
+                _holdingLunge = true;
+                _agent.isStopped = true;
+                FaceTowards(_chased.Position);
+                return;
+            }
+
+            // 서서 보는 사이 대상이 목이 닿지 않는 곳으로 갔으면 다시 쫓는다.
+            if (_holdingLunge)
+            {
+                _holdingLunge = false;
+                _agent.isStopped = false;
+            }
+
+            if (lunge || (IsWithin(_chased, _settings.AttackRange) && !IsShutIn(_chased)))
+            {
+                _lunging = lunge;
+                if (lunge)
+                {
+                    LungeStarted?.Invoke(_chased);
+                }
+
                 AttackStarted?.Invoke();
-                _attackWindupLeft = _settings.AttackWindup;
+                _attackWindupLeft = lunge ? _settings.LungeWindup : _settings.AttackWindup;
                 _agent.isStopped = true;
                 return;
             }
@@ -1486,6 +1547,16 @@ namespace FactoryEscape.Monster
             )
                 ? hit.position
                 : _focus;
+        }
+
+        // 일반 공격 거리 밖에서 가려지지 않고 보이는 대상에게만 목을 뻗는다. 일반 공격 거리 안은 다른 괴물과 같은 공격이다.
+        private bool CanLunge(MonsterTarget target)
+        {
+            return _canLunge
+                && !IsWithin(target, _settings.AttackRange)
+                && IsWithin(target, _settings.LungeRange)
+                && !IsShutIn(target)
+                && _vision.Visible == target;
         }
 
         private bool IsWithin(MonsterTarget target, float range)

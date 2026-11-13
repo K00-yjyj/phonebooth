@@ -43,6 +43,16 @@
 - 옛 모델 `MonsterRoomChoice.onnx`(관측 76)는 더 이상 맞지 않는다. `Monster.prefab`에서는 연결을 뺐고 `Variants/` 6종(윤지 님 영역)에는 그대로 남아 있다. 게임은 `MonsterSettings._useLearnedRoomChoice`가 꺼져 있어 에이전트가 켜지지 않으므로 영향이 없다. 새 모델을 7개 프리팹에 모두 연결하기 전에는 이 설정을 켜지 않는다.
 - `MonsterBrain.VentRouteLength`는 관 안 시간을 이번 순찰 구간 속도로 환산한다. 순찰 달리기 수치(`PatrolRunSpeed`)를 바꾸면 학습 관측 값도 달라진다.
 
+## LongNeck 목 뻗기 공격 (S15P31E107-581)
+
+- `MonsterNeckLunge`가 붙은 괴물(LongNeck)만 한다. 쫓는 대상이 일반 공격 거리(1.3 m) 밖, 5 m 안에서 가려지지 않고 보이면 목을 뻗는다. 선딜레이 0.6초 뒤 6 m 안에서 여전히 보이면 한 대 맞고, 후딜레이는 일반(2초)의 2배인 4초다. 일반 공격 거리 안에서는 다른 괴물과 같은 공격·후딜레이다.
+- 순찰·조사·수색 중에도 5 m 안에서 보면 알아채는 시간(게이지) 없이 바로 추격으로 넘어간다(`MonsterBrain.LungesOnSight`, `MonsterVision`). 추격을 시작한 뒤 0.5초는 그 자리에 서서 대상을 보고 나서 뻗는다. 5 m 밖에서는 다른 괴물과 같이 알아챈다.
+- 수치는 `MonsterSettings`의 `_lungeRange`·`_lungeHitRange`·`_lungeWindup`·`_lungeRecovery`·`_lungeSightDelay`다. `_lungeWindup`을 바꾸면 특수 공격 모션 배속이 달라지므로 변종 괴물을 다시 빌드한다.
+- 판정은 서버의 `MonsterBrain`(`CanLunge`, `LungeStarted`)이 하고, `MonsterNeckLunge`는 RPC로 모든 화면에서 연출한다. LongNeck은 특수 공격 모션(`AttackKind` 1)을 무작위로 쓰지 않고 목 뻗기 때만 쓴다(`MonsterVariantMotion._specialAttackCount` 0).
+- 이 모델은 헬멧 뒤쪽이 목 뼈에, 얼굴·헬멧 앞쪽이 가슴 뼈(`spine.003`)에 묶여 있어 목 뼈를 벌리면 머리가 목을 따라 늘어난다. 그래서 뼈를 움직이지 않고, 뻗는 동안만 머리를 뺀 몸 메시로 바꾼 뒤 떼어 둔 머리 메시를 옮기고 그 사이를 목 통으로 잇는다. 어느 삼각형이 머리인지(`_headTriangles`)와 기준점은 `MonsterVariantPrefabBuilder.AddNeckLunge`가 프리팹에 넣고, 메시는 괴물이 등장할 때 한 번 나눈다. 그래서 `Sandbox/MonsterSixVariantsTest/Models/Monster_LongNeck_WeightFix.fbx`는 임포트 설정의 Read/Write를 켜 둔다(끄면 빌드에서 메시를 읽지 못한다). 프리팹을 손으로 고치거나 LongNeck 모델을 바꾸면 변종 괴물을 다시 빌드한다.
+- 목은 몸이 보는 쪽으로 뻗는다. 괴물은 서서 보는 0.5초와 선딜레이 동안 대상을 향해 돈다(초당 `_stareTurnSpeed` 120°).
+- 사망 점프스케어(윤지 님 영역, `DeathJumpscarePresenter`)는 괴물을 복사하기 전에 `MonsterNeckLunge.Cancel()`로 원래 모습으로 되돌린다. 목을 늘이는 괴물이 1.8 m보다 멀리서(목 뻗기) 죽였거나 0.9 m보다 바짝 붙어 죽였으면 몸을 카메라 1 m 앞에 세운다(`PlantedPosition`). 바짝 붙으면 카메라가 몸에 파묻힌다. 목을 1 m 넘게 늘이면 점프스케어의 목 가중치로도 머리가 일그러지기 때문이다. 또 이 괴물이 카메라에서 30° 넘게 돌아선 채 죽였으면 구도를 잡기 전에 몸을 카메라 쪽으로 돌려 세운다(`PlantedRotation`). 얼굴이 가슴 뼈에 묶여 있어 몸이 돌아서 있으면 옆모습만 보인다.
+
 ## 숨는 버릇이 있는 사람 대응 (S15P31E107-577)
 
 - 괴물은 숨는 곳이 가까운 자리에서 놓치고 끝내 못 찾은 사람을 "숨는 사람"으로 기억한다. 같은 판에서 그 사람을 다시 놓치면 주변을 돌아다니기 전에 마지막 목격 지점 12 m 안의 숨는 곳(캐비닛·드럼통)을 최대 2곳 확인한다. 전화부스는 유리라 안이 보여 숨는 곳으로 치지 않는다. 처음 한 번은 통하고 두 번째부터는 안 통하는 구조다.
