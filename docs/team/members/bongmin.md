@@ -137,6 +137,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-571 쫓은 적 없는 사람이 숨은 곳(캐비닛·드럼통·부스) 3 m 안에서 소리가 3초 이어지면 괴물이 그곳을 포위해 열게(`MonsterBrain.SuspectHideout`, `MonsterSettings` `_hideoutNoiseSeconds`), 짧게 내고 조용해지면 열지 않음
 - S15P31E107-570 괴물 방 선택 재학습 준비(room-v006): 고른 방 적중 보상, 관측 77(구간 달리기 여부)·환풍구 길이 구간 속도 환산, 학습 빌드 경고 로그 끄기, `room_v006_stage1.yaml`(32 env·20배속·threaded·epoch 5·beta 0.001), 20배속 길 막힘 비교, `Monster.prefab` 옛 모델 연결 해제
 - S15P31E107-575 학습 봇 목표 트리를 11월 12일까지 로그(1.0.9~2.0.2, 210판, 구간 7,188개)로 다시 만들고 읽기 성공 로그 추가(`PlayerBotGoals.json`, `PlayerBotGoalModel.Load`), 요약은 `notes/bot-goal-tree-2026-11-12.md`
+- S15P31E107-599 게임 exe 중복 실행 막기: 이미 켜진 게임이 있으면 새 exe는 중복 실행 오류 알림 창을 띄우고 확인 뒤 기존 창을 앞으로 가져오며 종료(`Scripts/Core/SingleInstance`, Velopack 처리 뒤 검사, 개발 빌드 제외; Velopack·배포는 성웅 님 영역)
 
 ## 작업 메모
 
