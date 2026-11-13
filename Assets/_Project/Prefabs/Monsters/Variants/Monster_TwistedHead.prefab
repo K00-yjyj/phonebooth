@@ -789,7 +789,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.TwistedHeadLookBack
   ShowTopMostFoldoutHeaderGroup: 1
-  _intervalSeconds: {x: 10, y: 20}
+  _intervalSeconds: {x: 30, y: 45}
   _sinkSeconds: 0.3
   _sinkDepth: 0.12
   _turnSnaps:

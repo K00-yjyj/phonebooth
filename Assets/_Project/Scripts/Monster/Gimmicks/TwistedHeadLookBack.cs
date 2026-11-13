@@ -15,7 +15,7 @@ namespace FactoryEscape.Monster
     {
         // 순찰 중 다음 머리 돌리기까지의 간격(초) 범위.
         [SerializeField]
-        private Vector2 _intervalSeconds = new Vector2(10f, 20f);
+        private Vector2 _intervalSeconds = new Vector2(30f, 45f);
 
         [SerializeField]
         private float _sinkSeconds = 0.3f;
