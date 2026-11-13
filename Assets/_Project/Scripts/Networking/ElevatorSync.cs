@@ -111,6 +111,16 @@ namespace FactoryEscape.Networking
             RunFloorRpc(shaftIndex, floor);
         }
 
+        // 괴물이 문 닫힌 칸에 갇히면 서버의 MonsterBrain이 부른다(S15P31E107-600). 칸 안 버튼을 누른 것처럼
+        // 그 층으로 엘리베이터를 불러 문을 연다. 사람 요청과 달리 요청자 거리·생존 검사가 없다.
+        public void RequestFloorForMonster(ElevatorShaft shaft, int floor)
+        {
+            if (IsServer)
+            {
+                RunFloorRpc(IndexOf(shaft), floor);
+            }
+        }
+
         [Rpc(SendTo.Everyone)]
         private void RunFloorRpc(int shaftIndex, int floor)
         {
