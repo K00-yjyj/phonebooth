@@ -48,6 +48,11 @@ MonoBehaviour:
   _attackHitRange: 1.8
   _attackWindup: 0.25
   _attackRecovery: 2
+  _lungeRange: 5
+  _lungeHitRange: 6
+  _lungeWindup: 0.6
+  _lungeRecovery: 4
+  _lungeSightDelay: 0.5
   _boothStareSeconds: 2
   _hideoutNoiseSeconds: 3
   _hideoutCheckRadius: 12

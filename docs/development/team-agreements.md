@@ -3,10 +3,82 @@
 ## FacilityStalker 소리 미행·돌진 (S15P31E107-584)
 
 - FacilityStalker만 전용 설정을 쓴다: `Data/Monster/FacilityStalker/`의 `MonsterSettings_FacilityStalker`(시야 3.5 m·단계별 시야 증가 0, 손전등 반응 없음, 소리 위치 오차 5%·최대 1 m), `NoiseSettings_FacilityStalker`(걷기 14 m·달리기 30 m 등 넓은 청각), `StalkerSettings_FacilityStalker`(미행 속도 3.5 m/s·20초에 걸쳐 좁히는 미행 거리·돌진 수치). 공용 `MonsterSettings`·`NoiseSettings`는 바꾸지 않았다.
+- 공용 `MonsterSettings.asset`을 바꿔도 FacilityStalker에는 반영되지 않는다(TwistedHead와 같음). 공용과 다른 값은 시야·소리 위치 오차 외에 때린 뒤 경직 `_attackRecovery` 4초(공용 2초), 추격 중 소리로 쫓던 지점 갱신 `_chaseNoiseDistance` 0 m(공용 3 m)다.
 - `MonsterBrain`·`MonsterHearing`·`MonsterVision`은 고치지 않았다. `MonsterStalker`가 미행·멈칫·돌진·지침 동안 `MonsterBrain.enabled`를 꺼 두고 직접 움직이며, 붙잡을 거리(`AttackRange`)나 짧은 시야에 들어오면 다시 켜고 `ReportTargetVisible`로 기존 추격·공격에 넘긴다. 놓치거나 지친 뒤에는 `HearNoise(자기 자리)`로 주변 조사를 시킨다. 이 세 공개 동작(`enabled`, `ReportTargetVisible`, `HearNoise`)과 `TargetHit` 이벤트의 의미가 바뀌면 FacilityStalker도 같이 확인한다.
 - FacilityStalker의 `MonsterBrain.State`는 미행 중 꺼지기 전 값에 멈춰 있다. 괴물 상태를 읽는 기능(매치 로그·학습 관측 등)은 `MonsterStalker.Mode`가 `Idle`이 아니면 미행 중으로 본다.
 - `MonsterVariantPrefabBuilder.AddStalker`가 위 설정 연결과 `MonsterStalker`·`StalkerCues` 추가를 맡으므로, 빌더를 다시 돌려도 유지된다.
 - 표적 전용 신호(`StalkerCues`)는 서버가 표적 클라이언트 ID만 보내고 그 피어에서만 늦은 발소리(작업자 괴물 발소리 클립)와 5 m 안 숨소리(`MonsterBreathLoop`)를 낸다.
+
+## TwistedHead 약점 (S15P31E107-602)
+
+- 기믹만큼 약점도 둔다는 팀 원칙에 따라 TwistedHead만 전용 설정 `Data/Monster/MonsterSettings_TwistedHead.asset`(공용 `MonsterSettings` 복사본)을 쓴다. 외눈이라 시야각 110° → 70°, 시야 거리 14 m → 10 m(단계별 +1 m는 그대로), 뒤틀린 몸이라 추격 속도 4.6 → 4.0, 단계별 최고 추격 속도 6.4 → 5.6, 순찰 중 달리기 4.6 → 4.0이다. 나머지 수치는 공용과 같다.
+- 공용 `MonsterSettings.asset`을 바꿔도 TwistedHead에는 반영되지 않는다. 모든 괴물에 적용할 값은 두 에셋 모두 바꾼다.
+- `MonsterBrain`·`MonsterVision`의 `_settings`를 `TwistedHeadScreamSetup.Apply`가 연결하므로 `MonsterVariantPrefabBuilder`로 다시 만들어도 유지된다.
+
+## 엘리베이터에 갇힌 괴물 (S15P31E107-600)
+
+- 괴물은 층 이동 엘리베이터를 타지 못한다. 문이 닫히면 `ElevatorDoor`가 문간을 NavMesh에서 잘라 내므로, 플레이어가 타고 떠난 층의 빈 칸에 괴물이 남으면 갇힌다.
+- 괴물은 어느 환풍구로도 걸어갈 수 없는 상태가 3초 이어지면 갇힌 것으로 본다. 엘리베이터 칸 안이면 칸 안 버튼을 누른 것처럼 엘리베이터를 그 층으로 불러(`ElevatorSync.RequestFloorForMonster`, 성웅 님 영역에 서버 전용 함수 1개 추가) 문이 열리면 걸어 나온다. 사람 요청과 달리 거리·생존 검사가 없고, 매치 로그의 엘리베이터 요청 사건(`RequestAccepted`)에는 남기지 않는다. 엘리베이터(`ElevatorShaft`, 준성 님 영역) 코드는 바꾸지 않았다.
+- 칸이 다른 층에서 사람을 태우고 오가는 중이면 끝난 뒤 부른다. 사람이 탄 채 다른 층으로 가려던 칸이 괴물 층으로 먼저 끌려올 수 있다.
+- 엘리베이터가 아닌 곳에 갇혔으면 가장 가까운 환풍구로 빠져나온다. 이 처리는 환풍구가 방 밖에만 있다는 전제를 쓴다. 엘리베이터 칸 안이나 문으로 닫히는 공간에 환풍구를 두면 괴물 담당과 먼저 맞춘다.
+- 괴물은 환풍구 입구 2 m 안에 멈춰야 환풍구로 들어간다. 전에는 길이 막혀 입구에 못 닿아도 막힌 길 끝을 도착으로 쳐서 먼 환풍구로 순간 이동했다.
+
+## 게임 exe 하나만 실행 (S15P31E107-599)
+
+- 배포 빌드는 한 PC(같은 Windows 사용자)에서 하나만 켜진다. 이미 켜진 게임이 있으면 새로 켠 exe는 "게임이 이미 실행 중입니다" 오류 알림 창(한국어·영어 함께)을 띄우고, 확인을 누르면 기존 창을 앞으로 가져오며 끝난다(`SingleInstance`, 이름 있는 뮤텍스 `Local\PhoneBooth.S15P31E107`).
+- 개발 빌드(Development Build)와 에디터는 막지 않는다. 한 PC에서 빌드 여러 개로 멀티플레이를 시험하려면 개발 빌드로 만든다.
+- 검사는 `VelopackStartup`(SubsystemRegistration)의 설치·업데이트·제거 처리 뒤(BeforeSplashScreen)에 한다. Velopack 처리보다 앞에서 실행을 막지 않는다.
+
+## 캐비닛 사용 중 표시 (S15P31E107-598)
+
+- 문이 닫힌 캐비닛(`HidingCabinet`, 준성 님 영역) 안에 다른 산 사람이 있으면, 밖에서 바라볼 때 `[E] 열기` 대신 `interactionCabinetOccupied`("누군가 숨어 있음" / "SOMEONE IS HIDING")를 키 없는 정보 안내로 띄운다. 닉네임은 표시하지 않는다. 드럼통(S15P31E107-596)과 같은 사용 불가 사유 경로다.
+- 드럼통처럼 이때는 밖에서 문을 열 수 없다. `CanInteract`가 거짓이 되고, 서버 `ToggleRpc`도 같은 `CanInteract`로 막는다. 안에 있는 본인은 그대로 열 수 있고, 괴물이 여는 동작(`OpenByMonster`)은 바뀌지 않는다.
+- 캐비닛에는 점유 값이 없어 `MonsterTarget.Active`(플레이어 프리팹, 모든 피어) 위치가 `IsInside`인지로 판단한다. 플레이어 위치는 모든 피어에 동기화되므로 서버와 클라이언트가 같은 답을 낸다.
+
+## 드럼통 사용 중 표시 (S15P31E107-596)
+
+- 다른 사람이 들어 있는 숨는 드럼통(`HidingBarrel`)을 바라보면 `[E] 숨기` 대신 `interactionBarrelOccupied`("누군가 숨어 있음" / "SOMEONE IS HIDING")를 키 없는 정보 안내로 띄운다. 닉네임은 표시하지 않는다(보안실 지도·CCTV와 같은 익명 원칙).
+- 공통 상호작용의 사용 불가 사유(`Instruction.UnavailableEntry`)를 쓰므로 HUD 코드는 바꾸지 않았고, 안내 중에는 `CanInteract`가 거짓이라 E가 실행되지 않는다. 판단은 모든 피어에 동기화된 `_occupant`로 하므로 들어가고 나올 때 모두에게 같이 바뀐다. 안에 든 본인은 그대로 `[E] 나오기`를 본다.
+- 캐비닛(`HidingCabinet`, 준성 님 영역)에는 아직 붙이지 않았다. 같은 방식(`Instruction`의 `unavailableEntry`)으로 붙일 수 있다.
+
+## TwistedHead 정찰 쌍둥이 (S15P31E107-590)
+
+- `Monster_TwistedHead`의 `TwistedHeadSplit`이 5단계(`MonsterBrain.Stage`)부터 순찰 중 60~90초마다 갈라진다. 1.2초 멈춰 서는 동안(정면 `ReportSuspicion`) 보라색 번개·살점 효과(`TwistedHeadSplitEffect`, 머티리얼 `Art/Materials/Monsters/Variants/TwistedHeadSplitSpark.mat`은 `faisca1` 복사본)와 쌍둥이 비명이 나고, 본체는 0.8배로 작아지며 옆에 0.8배 정찰 쌍둥이(`Prefabs/Monsters/Variants/Monster_TwistedHeadTwin.prefab`)가 서버에서 소환된다. 추격·환풍구·비명·머리 돌리기 중에는 하지 않는다. 본체 `NetworkTransform`은 크기를 보내지 않아 크기는 Rpc로 맞춘다.
+- 정찰 쌍둥이(`TwistedHeadTwin`)는 `MonsterBrain`을 쓰지 않는 전용 AI다. 본체에서 15~30 m 떨어진 같은 층 `MonsterWaypoint` 중 길이 이어진 곳으로 가서 살피고, 앞쪽 12 m·반각 60° 안에서 보이는 산 사람(문 닫힌 숨는 곳 안 제외)을 보면 소리를 지르고 본체에 `HearNoise`로 알린다(4초 간격). 공격하지 않는다. 20초가 지나거나 본체가 추격을 시작하면 본체로 돌아가 1.6 m 안에서(못 오면 8초 뒤) 합쳐진다.
+- 쌍둥이 프리팹은 본체를 복사해 `FactoryEscape`·ML-Agents 컴포넌트를 모두 빼고 모델·애니메이터·`NavMeshAgent`·네트워크 컴포넌트만 남긴 것이다. 그래서 `MonsterBrain`·`MonsterVentSync`로 "괴물 한 마리"를 찾는 기능(매치 로그·관전·추격 음악·점프스케어)에는 잡히지 않는다. 괴물을 찾는 방식을 바꾸면 쌍둥이가 섞이지 않는지 확인한다.
+- `Tools/PHONE BOOTH/Monster/Add TwistedHead Gimmicks`가 쌍둥이 프리팹을 다시 만들고(네트워크 ID 재발급) `DefaultNetworkPrefabs`에 등록한 뒤 본체에 비명·머리 돌리기·갈라지기를 붙인다. 본체 기믹을 바꾸면 이 메뉴를 다시 실행한다.
+- 플레이 중 Inspector에서 `TwistedHeadSplit` 우클릭 → `Test Split`으로 단계와 상관없이 바로 갈라지게 할 수 있다(호스트 전용).
+
+## 오피스녀 지나간 자리 조명 끄기 (S15P31E107-583)
+
+- 오피스녀(`Monster_OfficeGirl`)의 `OfficeGirlLightsOut`이 작동 중일 때 괴물 등 뒤 10 m 안, 같은 층(발 기준 -1~+7 m)의 `GeneratedMap` 조명을 벽 너머까지 한 번에 끄고 60초 뒤 0.6초 깜빡이며 다시 켠다. 30초 주기 중 10초만 작동하고 추격 중·환풍구 안에서는 끄지 않는다. 수치는 프리팹 인스펙터에서 바꾼다.
+- 서버는 작동 여부(NetworkVariable bool)만 보내고, 조명은 피어마다 동기화된 괴물 위치로 각자 끈다. 꺼지는 순간이 피어마다 조금 다를 수 있다.
+- 조명은 `enabled`가 아니라 `intensity`를 0으로 해서 끈다(`FloorCulling`이 `enabled`를 쓴다). 켤 때는 끌 때의 세기로 돌리되, 그사이 다른 기능이 세기를 바꿨으면 덮어쓰지 않는다. 맵 조명 세기를 바꾸는 기능을 추가하면 이 규칙을 지킨다.
+- 빛나는 형광등 모델(`_EMISSION` 재질)은 1.5 m 안 가장 가까운 조명 하나에 묶여 `MaterialPropertyBlock`의 `_EmissionColor`로 같이 꺼진다. 맵 렌더러에 다른 PropertyBlock을 쓰면 겹치지 않는지 확인한다.
+- 엘리베이터(`ElevatorEntrySequence`·`ElevatorShaft` 아래) 조명은 끄지 않는다. 백룸 맵은 조명 대신 환경광을 써서 어두워지지 않는다(별도 작업).
+- 변형 괴물 프리팹을 `MonsterVariantPrefabBuilder`로 다시 만들면 빌더가 오피스녀에 이 컴포넌트를 다시 붙인다. 인스펙터에서 바꾼 수치는 기본값으로 돌아간다.
+
+## 오피스녀 하이힐 발소리 (S15P31E107-587)
+
+- 오피스녀(`Monster_OfficeGirl`)의 `MonsterSounds._footstepClips`는 하이힐 한 걸음 `Audio/SFX/Monster/OfficeGirl_HeelStep.wav` 하나다(Freesound 151208 owlstorm의 두 번째 걸음을 0.43초 모노로 잘라 정규화). 다른 괴물은 플레이어 발소리 6개를 그대로 쓴다.
+- 괴물 발소리 음높이는 `MonsterSounds._footstepPitchMinimum`·`_footstepPitchMaximum`(기본 0.72~0.84)으로 괴물마다 정한다. 오피스녀만 1~1로 원본 그대로 날카롭게 낸다. 거리 감쇠(2~28 m)·걷기 0.65/추격 1 크기·다른 층 먹먹함은 모든 괴물이 같다.
+- `MonsterVariantPrefabBuilder`로 변형 괴물을 다시 만들면 오피스녀에 클립과 음높이 1을 다시 넣는다.
+- 원본 음원 라이선스(CC0 여부)는 배포 전에 Freesound 페이지에서 확인한다.
+
+## TwistedHead 머리 돌리기 (S15P31E107-588)
+
+- `Monster_TwistedHead` 프리팹의 `TwistedHeadLookBack`(서버 판정, 연출은 모든 피어)이 순찰(`MonsterState.Patrol`) 중 30~45초마다(S15P31E107-595에서 10~20초 → 30~45초) 멈춰 서서 고개를 0.12 m 꺼뜨리고, 목을 끊기며 70° → 140° → 200° → 180°로 돌려 1.5초 동안 뒤를 본 뒤 끊기며 돌아온다(약 3.6초). 몸은 그대로 두고 목(35%)·머리(65%) 뼈만 `LateUpdate`에서 몸 위쪽 축으로 돌린다. 끊길 때마다 `TwistedHeadNeckCrack.wav`를 높낮이 0.85~1.15로 낸다(2 m까지 최대, 12 m 밖은 안 들림, S15P31E107-590에서 25 m → 12 m). 추격·환풍구·비명(`TwistedHeadScream.IsScreaming`) 중에는 하지 않는다.
+- 뒤를 보는 1.5초 동안 등 뒤 반각 60°, 10 m 안에서 벽에 가리지 않은 산 사람을 `ReportTargetVisible`로 넘긴다. 멈춤은 몸 정면 2 m 지점에 매 프레임 `ReportSuspicion`을 걸어 몸이 돌지 않게 한다. 괴물 AI는 고치지 않는다.
+- 플레이 중 Inspector에서 `TwistedHeadLookBack` 우클릭 → `Test Look Back`으로 바로 확인할 수 있다(호스트 전용).
+- 목 꺾임 소리 `Audio/SFX/Monster/TwistedHeadNeckCrack.wav`는 Freesound "BreakingNeck"(cinevid, CC0, https://freesound.org/people/cinevid/sounds/144159/)이다.
+
+## TwistedHead 외눈 비명 (S15P31E107-586)
+
+- `Monster_TwistedHead` 프리팹의 `TwistedHeadScream`(서버 판정, 연출은 모든 피어)이 대표 기술을 맡는다. 12 m 안에서 손전등 빛이 괴물에 닿으면(각도는 `MonsterSettings.FlashlightAngle`, 가림 판정 포함) 예고 1초(고개 젖히기·숨 들이쉬기) → 비명 1.5초 → 정전 3초가 이어진다. 쿨타임은 발동부터 30초다. 수치는 컴포넌트 필드에 있다.
+- 괴물 AI는 고치지 않는다. 예고·비명 동안의 멈춤은 매 프레임 `MonsterBrain.ReportSuspicion`(기존 응시)으로, 정전 중 눈 막기는 `MonsterVision.enabled = false`로 한다. 그동안 `MonsterVision.Visible`(매치 로그)은 마지막 값으로 남는다. 비명이 끝나면 비춘 자리를 `HearNoise`로 넘기고, 정전 중에는 2배 거리 소리(`NoiseSettings.CanHear`에 듣는 자리를 소리 쪽으로 당겨 판정), 2 m 안의 사람, 다시 괴물을 비춘 사람을 `ReportTargetVisible`로 넘긴다. 응시·청각·시야 동작을 바꾸면 이 기술도 확인한다.
+- 정전은 비명 시작부터 반경 10 m(발동 순간 괴물 위치 기준) 안 `GeneratedMap` 조명의 세기를 0으로 두고 끝나면 되돌린다. `enabled`는 층 컬링이 쓰므로 건드리지 않는다. 손전등(`FlashlightModel`)은 `Flashlights`가 세기를 정한 뒤 `LateUpdate`에서 3~20%로 깜빡이게 줄인다(켜짐 상태는 그대로).
+- `MonsterVariantPrefabBuilder`가 TwistedHead를 만들 때 `TwistedHeadScreamSetup.Apply`를 불러 컴포넌트를 유지한다. 지금 프리팹에는 `Tools/PHONE BOOTH/Monster/Add TwistedHead Gimmicks`으로 붙인다.
+- 비명 소리 `Audio/SFX/Monster/TwistedHeadScream.mp3`는 Freesound "Creepy scream"(scprice, CC0, https://freesound.org/people/scprice/sounds/517832/)이다. 샴 쌍둥이 기믹용 `TwistedHeadSplitScreech.mp3`는 Freesound "High Quality Monster Screech"(NaturesTemper, CC0, https://freesound.org/people/NaturesTemper/sounds/518297/)로, 아직 쓰는 곳이 없다.
 
 ## 숨은 곳 근처 소리로 포위 (S15P31E107-571)
 
@@ -19,6 +91,16 @@
 - 학습 에이전트 관측이 76 → 77로 바뀌었다(이번 순찰 구간 달리기 여부 추가). 크기는 `MonsterAgent.ObservationSize`가 기준이고 `Awake`에서 `BehaviorParameters`에 넣으므로 괴물 프리팹 7개(`Monster.prefab`, `Variants/` 6종)의 `Vector Observation Size` 값은 손대지 않아도 된다.
 - 옛 모델 `MonsterRoomChoice.onnx`(관측 76)는 더 이상 맞지 않는다. `Monster.prefab`에서는 연결을 뺐고 `Variants/` 6종(윤지 님 영역)에는 그대로 남아 있다. 게임은 `MonsterSettings._useLearnedRoomChoice`가 꺼져 있어 에이전트가 켜지지 않으므로 영향이 없다. 새 모델을 7개 프리팹에 모두 연결하기 전에는 이 설정을 켜지 않는다.
 - `MonsterBrain.VentRouteLength`는 관 안 시간을 이번 순찰 구간 속도로 환산한다. 순찰 달리기 수치(`PatrolRunSpeed`)를 바꾸면 학습 관측 값도 달라진다.
+
+## LongNeck 목 뻗기 공격 (S15P31E107-581)
+
+- `MonsterNeckLunge`가 붙은 괴물(LongNeck)만 한다. 쫓는 대상이 일반 공격 거리(1.3 m) 밖, 5 m 안에서 가려지지 않고 보이면 목을 뻗는다. 선딜레이 0.6초 뒤 6 m 안에서 여전히 보이면 한 대 맞고, 후딜레이는 일반(2초)의 2배인 4초다. 일반 공격 거리 안에서는 다른 괴물과 같은 공격·후딜레이다.
+- 순찰·조사·수색 중에도 5 m 안에서 보면 알아채는 시간(게이지) 없이 바로 추격으로 넘어간다(`MonsterBrain.LungesOnSight`, `MonsterVision`). 추격을 시작한 뒤 0.5초는 그 자리에 서서 대상을 보고 나서 뻗는다. 5 m 밖에서는 다른 괴물과 같이 알아챈다.
+- 수치는 `MonsterSettings`의 `_lungeRange`·`_lungeHitRange`·`_lungeWindup`·`_lungeRecovery`·`_lungeSightDelay`다. `_lungeWindup`을 바꾸면 특수 공격 모션 배속이 달라지므로 변종 괴물을 다시 빌드한다.
+- 판정은 서버의 `MonsterBrain`(`CanLunge`, `LungeStarted`)이 하고, `MonsterNeckLunge`는 RPC로 모든 화면에서 연출한다. LongNeck은 특수 공격 모션(`AttackKind` 1)을 무작위로 쓰지 않고 목 뻗기 때만 쓴다(`MonsterVariantMotion._specialAttackCount` 0).
+- 이 모델은 헬멧 뒤쪽이 목 뼈에, 얼굴·헬멧 앞쪽이 가슴 뼈(`spine.003`)에 묶여 있어 목 뼈를 벌리면 머리가 목을 따라 늘어난다. 그래서 뼈를 움직이지 않고, 뻗는 동안만 머리를 뺀 몸 메시로 바꾼 뒤 떼어 둔 머리 메시를 옮기고 그 사이를 목 통으로 잇는다. 어느 삼각형이 머리인지(`_headTriangles`)와 기준점은 `MonsterVariantPrefabBuilder.AddNeckLunge`가 프리팹에 넣고, 메시는 괴물이 등장할 때 한 번 나눈다. 그래서 `Sandbox/MonsterSixVariantsTest/Models/Monster_LongNeck_WeightFix.fbx`는 임포트 설정의 Read/Write를 켜 둔다(끄면 빌드에서 메시를 읽지 못한다). 프리팹을 손으로 고치거나 LongNeck 모델을 바꾸면 변종 괴물을 다시 빌드한다.
+- 목은 몸이 보는 쪽으로 뻗는다. 괴물은 서서 보는 0.5초와 선딜레이 동안 대상을 향해 돈다(초당 `_stareTurnSpeed` 120°).
+- 사망 점프스케어(윤지 님 영역, `DeathJumpscarePresenter`)는 괴물을 복사하기 전에 `MonsterNeckLunge.Cancel()`로 원래 모습으로 되돌린다. 목을 늘이는 괴물이 1.8 m보다 멀리서(목 뻗기) 죽였거나 0.9 m보다 바짝 붙어 죽였으면 몸을 카메라 1 m 앞에 세운다(`PlantedPosition`). 바짝 붙으면 카메라가 몸에 파묻힌다. 목을 1 m 넘게 늘이면 점프스케어의 목 가중치로도 머리가 일그러지기 때문이다. 또 이 괴물이 카메라에서 30° 넘게 돌아선 채 죽였으면 구도를 잡기 전에 몸을 카메라 쪽으로 돌려 세운다(`PlantedRotation`). 얼굴이 가슴 뼈에 묶여 있어 몸이 돌아서 있으면 옆모습만 보인다.
 
 ## 숨는 버릇이 있는 사람 대응 (S15P31E107-577)
 
@@ -136,10 +218,11 @@
 ## 로비 교신 기록 (S15P31E107-507)
 
 - 사용자 승인으로 로비 왼쪽 명단을 한 줄씩 압축하고 하단에 둥근 `교신 기록` 창을 배치한다. 별도 `로비` 라벨은 표시하지 않으며 입력창은 사각형, 음성 볼륨은 기존 `SliderCompactKnob` 사각 손잡이를 유지한다. 계약서·READY·시작 판정은 기존 `LobbyRoster` 경로를 유지한다.
-- `LobbyChat`은 같은 로비 NetworkObject에서 명단을 읽고 채팅·입장·퇴장 이력만 서버 쓰기 `NetworkList`로 동기화한다. 메시지는 최대 120자, 이력은 최근 50개이며 송신 간격은 0.25초다. 서버는 RPC의 실제 발신자로 이름을 결정하고 공백·제어 문자·길이를 검사한다. 늦게 들어온 참가자도 현재 로비의 이력을 받으며 게임에서 새 로비로 돌아오면 새 이력을 시작한다.
+- `LobbyChat`은 같은 로비 NetworkObject에서 명단을 읽고 채팅·입장·퇴장 이력만 서버 쓰기 `NetworkList`로 동기화한다. 메시지는 최대 120자, 이력은 최근 50개이며 발신자당 송신 간격은 1초다. 서버는 RPC의 실제 발신자로 이름을 결정하고 공백·제어 문자·길이를 검사한다. 늦게 들어온 참가자도 현재 로비의 이력을 받으며 게임에서 새 로비로 돌아오면 새 이력을 시작한다.
 - S15P31E107-522: 서버는 `LobbyChatFilter`의 한·영 금칙어 목록과 등록한 우회 표기를 이력에 추가하기 전에 검사한다. 비교할 때만 유니코드 정규화와 대소문자 무시를 적용하고 단어 경계를 확인한다. 전송 결과는 발신자에게만 보낸다. 같은 초안은 결과를 기다리고, 수정한 초안은 전송 간격이 지나면 이어 보낼 수 있다. 마지막으로 제출한 초안이 승인되고 그 뒤로 입력이 바뀌지 않았을 때만 입력을 비운다. 마지막 요청에 5초 동안 응답이 없거나 연결이 끊기면 대기를 푼다. 임시 검증 소스·결과는 저장소 밖 `outputs/lobby-chat-filter-checks-522/`에 둔다.
 - S15P31E107-513: 서버 명단의 닉네임이 바뀌면 같은 `ClientId`의 기존 교신 기록에 이름을 반영한다. 입장 후 계정 이름이 도착한 경우와 게스트의 반복 이름 변경에 공통으로 적용하며, 메시지 내용·순서·종류는 유지한다. 퇴장한 사람의 기록은 마지막 이름을 보관하고 같은 자리를 쓰는 새 참가자는 구분한다. 임시 검증 소스·결과는 저장소 밖 `outputs/lobby-chat-nickname-checks-513/`에 보관한다.
 - `LobbyChatView`는 TMP 입력창의 Submit과 전송 버튼을 사용한다. 한글 조합 중 Submit을 막고 전송 후 입력 포커스를 유지한다. 이전 이력을 읽는 동안 받은 메시지는 스크롤을 강제로 내리지 않고, 자신의 전송은 최신 메시지로 이동한다. 사용자 글자는 TMP 서식으로 실행하지 않는다.
+- S15P31E107-591: 비어 있거나 너무 빠른 Enter에도 입력 포커스와 초안을 유지한다. 메시지 첫 글자는 닉네임 옆에서 시작하며 한 줄에 들어갈 공간이 부족하면 닉네임 글자 크기를 줄인다. 입력창과 이력은 로비 전용 TMP 스프라이트 에셋으로 지원 이모지를 표시한다. 임시 생성·검증 소스와 결과는 저장소 밖 `outputs/lobby-chat-input-checks-591/`에 둔다.
 - 임시 검증 소스·MPPM 로그·화면은 저장소 밖 `outputs/lobby-chat-checks-507/`에 보관하며 변경 검토가 끝나면 삭제할 수 있다. 런타임 4인 배치 검증의 임시 참가자는 씬에 저장하지 않는다.
 
 ## 플레이어 상태 동기화 (S15P31E107-539)
@@ -195,6 +278,7 @@
 
 - 설정의 낮음·보통·높음은 Unity 품질 단계 `Low`·`Medium`·`High`를 사용한다. `High`에 URP 에셋을 지정하지 않은 상태에서는 현재 `URP_PC`가 연결된 `Ultra`를 높음으로 사용한다. 세 단계에 서로 다른 URP 에셋이 연결되면 메뉴가 활성화된다. 단계별 에셋과 품질 설정은 공용 렌더링 담당자가 구성한다.
 - 그래픽 품질 작업의 임시 생성·검증 스크립트와 실행 결과는 저장소 밖 `outputs/yujeong-ui-performance-checks/`에 둔다. 검토가 끝나면 삭제할 수 있다.
+- S15P31E107-593: 품질 프리셋 구성이 부족하면 현재 품질을 유지하고 설정에서 비활성 사유를 표시한다. 그래픽 API는 Windows 플레이어에서 선택하고 다음 실행에 적용한다. 화면 탭 초기화는 현재 선택 가능한 항목에 적용한다. 해상도 목록이나 마이크 장치를 감지하지 못하면 해당 선택란에 이유를 표시한다.
 
 ## 로비 밝기·색감 (S15P31E107-484)
 
@@ -262,8 +346,8 @@
 - 게임 결과 화면에서는 성공일 때만 커서를 풀고 표시하며, 실패 결과는 커서를 잠그고 숨긴 채 기존 자동 로비 복귀를 따른다. 결과 표시 중에는 PDA를 닫고 다시 열지 못하게 하며, PDA 닫기·파괴가 결과 화면의 커서 상태를 덮어쓰지 않는다. 결과 화면은 `LateUpdate`에서도 해당 상태를 유지한다. (S15P31E107-454)
 
 - 최소 1명이 탈출하면 전원에게 성공 결과를 표시하고 방장만 `다음 구역으로 이동` 버튼으로 같은 세션의 새 `Gameplay` 시작 엘리베이터로 진행한다. 참가자는 `다음 구역 이동 승인 대기 중…`을 보며 자동 이동은 없다. `ElevatorSync.RequestNextRound`는 서버에서 성공 대기 상태·방장 ID를 검증하고 중복 요청을 차단한다. 사망한 방장도 진행할 수 있다. 실패(전원 사망 또는 탈출자 0명)는 기존처럼 결과를 7초간 보여 준 뒤 로비로 복귀한다. 성공 시 서버가 단계를 올리며 미션 완료 목표는 4 → 6 → 8 → 8개다.
-- 서버 전용 `RoundContinuation`이 탈출 확정 순간의 접속자별 손전등 잔량, 체력과 닉네임·자리를 보관한다. 아이템 4칸(빈칸 포함)은 생존자만 저장하며, 사망자는 모든 칸이 빈 상태로 다음 판에 부활한다. 낙오 생존자도 아이템을 유지한다(S15P31E107-416). 다음 씬의 `Inventories`·`Flashlights.OnNetworkSpawn`에서 복원하고, `PlayerSpawner`는 새 플레이어 스폰 전에 `PlayerHealth.InitializeForNextRound`로 초기 피격 횟수를 지정한다.
-- 사망자는 최대 피격 횟수에서 1을 뺀 상태, 즉 한 대 맞으면 사망하는 체력으로 부활한다. 생존자는 남은 체력을 유지하며, 낙오 생존자도 같은 규칙을 적용한다. 회복 아이템의 기존 회복 규칙은 유지한다.
+- 서버 전용 `RoundContinuation`이 탈출 확정 순간의 접속자별 손전등 잔량, 체력과 닉네임·자리를 보관한다. `ElevatorSync`에서 확정한 탈출자 명단에 있는 사람만 아이템 4칸(빈칸 포함)을 저장한다. 사망자와 낙오자는 다음 판을 빈 인벤토리로 시작한다(S15P31E107-416, S15P31E107-589). 다음 씬의 `Inventories`·`Flashlights.OnNetworkSpawn`에서 복원하고, `PlayerSpawner`는 새 플레이어 스폰 전에 `PlayerHealth.InitializeForNextRound`로 초기 피격 횟수를 지정한다.
+- 사망자와 낙오자는 다음 판을 체력 1칸으로 시작한다. 탈출자는 남은 체력을 이어받는다.
 - 플레이어를 새로 스폰하므로 시체·운반·관전 카메라·피격 모션은 이어받지 않는다. 손전등은 잔량을 유지한 채 꺼진 상태로 시작하고, 지도·미션·맵은 새 판 기준으로 초기화한다. 사망 당시 이미 바닥에 떨어뜨린 발전기 부품은 보유 아이템이 아니므로 복원하지 않는다.
 - 실패·방 나가기·새 방 생성 때 이어하기 저장소와 성공 횟수를 지운다. 새로 참가한 사람에게 이전 참가자의 상태를 주지 않는다. 단계는 `MissionDirector.Difficulty`로 동기화하고, `MissionSettings` 원본 에셋을 런타임에 수정하지 않는다. 수치는 `MissionSettings.asset`의 단계별 최대 배치 7/8/8·완료 목표 4/6/8에서 관리한다. `RoomCatalog_Horror.MinMissionSpots`는 미션 8개와 추가 단말기 최대 5곳을 위해 13이다.
 - 검증 결과와 범위는 [이어하기 검증 기록](next-round-continuation.md)을 따른다. 사용자가 네트워크·플레이어 담당 영역의 필요한 수정 범위를 승인했다.
@@ -333,8 +417,8 @@
 | 사망자 관전 UI·괴물 시점 | 플레이어·음성 → UI | `PauseMenu.prefab`의 `SpectatorHud`가 로컬 `FirstPersonPlayerController.IsSpectating`·`IsSpectatingMonster`·`SpectatedPlayer`를 읽어 상단 상태·사망자 이름·하단 키 안내를 표시한다. `SpectatedPlayer`는 사망 직후 자기 시점·괴물 시점·유효한 생존자 부재 시 null이며, 유효한 대상은 `{playerName} 관전 중` / `Spectating {playerName}`으로 표시한다. 사망자 목록 위에는 기존 UI의 암적색 `#88322C`로 `사망` / `DEAD` 제목을 둔다. 이름은 `PlayerNames.InGame`, 발화는 `ProximityVoice.IsSpeaking`의 실제 로컬 VAD 통과·수신 프레임 기록(0.3초 유지)을 사용하며 발화 종료 후 0.2초 기준으로 밝기를 부드럽게 복원한다. 본인 포함 사망자만 자리 순서로 표시하고 생존자와 메뉴 화면에서는 숨긴다. 관전 중 기존 체력·인벤토리·배터리 부족 표시는 숨긴다. `spectator.previous/next/monster`는 사망 전용 키 설정(기본 A/D/F)이며 F를 누를 때만 기존 관전 카메라가 괴물 눈높이·동기화된 방향을 따른다. A/D·오비트는 괴물 관전 중 보존하고 해제 시 유효한 생존자 또는 직전 안전 시점으로 복귀한다. | S15P31E107-277, S15P31E107-313 |
 | 괴물 관전용 읽기 값 | 괴물·네트워크 → 로컬 관전 | `MonsterVision.EyePosition`은 모든 피어에 있는 설정 에셋의 눈높이와 현재 Transform만 계산한다. `MonsterVentSync.IsInVent`는 기존 `_inVent` NetworkVariable의 읽기 값이다. 서버 전용 `MonsterBrain.IsInVent`·AI 상태를 클라이언트 관전 판정에 사용하지 않는다. 사용자 최종 선택에 따라 환풍구 진입·눈 위치의 벽 겹침·괴물 제거 시 생존자 관전으로 복귀한다. 마지막 안전 시점에서 대기하지 않으며 위치 전환은 보간하지 않는다. 화면의 상태·키 안내·설정 이름은 '괴물시점'으로 표시한다. 모델 가림은 로컬 Renderer의 `forceRenderingOff`만 보관·복원하고 서버가 정한 `enabled`는 바꾸지 않는다. AI·스폰·이동·공격과 음성 채널 규칙은 유지한다. | S15P31E107-277 |
 | HUD 사망 불투명도 | HUD → 플레이어 상태 표시 | `HUDCanvas`의 `HudController`가 로컬 `PlayerHealth.IsDead`를 읽어 `StatusHUD`·`InventoryHUD` CanvasGroup 알파를 생존 1, 사망 0.4로 맞추고 관전 카메라가 활성화되면 둘 다 숨긴다. `HotbarView`는 `InventoryHUD` 아래 템플릿과 같은 부모에 4칸을 복제한다. 상호작용 안내·경고·피격 화면 효과는 이 그룹 밖에 두며 배터리 부족 경고도 관전 중에는 숨긴다. | S15P31E107-212, S15P31E107-277 |
-| `NetworkSession.StartHost(string roomName, string password)` | 네트워크 → `MainMenuController`(opening) | 릴레이 방을 만들고 `Lobby` 씬으로 이동한다. `Task`를 반환하며 실패 시 예외를 던진다. 방은 공개(`IsPrivate = false`)이며 이름은 방 만들기 창에서 받은 1~32자(기본 닉네임), 비밀번호는 비우거나 8~64자(`IsValidRoomName`·`IsValidPassword`로 먼저 검사). 세션 속성 `channel`(String1 색인)은 `NetworkSession.Channel`("1")이다. | S15P31E107-105, S15P31E107-486, S15P31E107-497 |
-| `NetworkSession.JoinGame(string joinCode)` | 네트워크 → `MainMenuController`(opening) | 참가 코드로 방에 들어간다. `Task`를 반환하며 실패 시 예외를 던진다. | S15P31E107-105 |
+| `NetworkSession.StartHost(string roomName, string password)` | 네트워크 → `MainMenuController`(opening) | 릴레이 방을 만들고 `Lobby` 씬으로 이동한다. `Task`를 반환하며 실패 시 예외를 던진다. 방 만들기 창의 자물쇠 버튼을 눌러 비밀번호를 입력한다. 잠금을 풀면 입력한 비밀번호를 지우고 입력창을 닫는다. 비워 두면 공개방을 만들고, 설정하면 `IsPrivate`을 켜 참가 코드와 비밀번호로 입장하는 방을 만든다. 두 경우 모두 참가 코드가 발급된다. 방 이름은 1~32자(기본 닉네임), 비밀번호는 비우거나 8~64자(`IsValidRoomName`·`IsValidPassword`로 검사). 세션 속성 `channel`(String1 색인)은 `NetworkSession.Channel`("1")이다. | S15P31E107-105, S15P31E107-486, S15P31E107-497, S15P31E107-592 |
+| `NetworkSession.JoinGame(string joinCode, string password = null)` | 네트워크 → `MainMenuController`(opening) | 참가 코드로 방에 들어간다. 방에 비밀번호가 설정되어 있으면 코드 입장 화면에서 함께 입력한다. `Task`를 반환하며 실패 시 예외를 던진다. | S15P31E107-105, S15P31E107-592 |
 | `NetworkSession.QueryRooms()`, `JoinRoom(string sessionId)` | 네트워크 → `MainMenuController`(opening) 방 목록 | `QueryRooms`는 채널 1의 공개 방 가운데 빈자리가 있고 잠기지 않은 방을 최근 생성 순으로 최대 20개 돌려준다(`IList<ISessionInfo>`). `JoinRoom(sessionId, password)`는 목록의 세션 ID로 참가하며 비밀번호 방(`ISessionInfo.HasPassword`)은 비밀번호 입력 창을 거친다. 시작화면 `작업 시작` 버튼이 여는 `StartPanel`에 방 만들기·코드로 입장(기존 `JoinCodePanel`) 버튼과 목록이 있으며, 열려 있는 동안 3초마다 다시 조회한다. 행은 `UI/Frontend/RoomListRow.prefab`(`RoomListRow`)이다. | S15P31E107-486 |
 | `NetworkSession.SetLocked(bool)` | 네트워크 → `LobbyRoster` | 방장만 세션 잠금을 바꾼다(`async void`, 실패는 로그). `LobbyRoster`가 서버에서 게임 씬으로 넘어갈 때 `true`, 로비 스폰 때 `false`로 호출해 게임 중에는 목록·참가 코드로 들어올 수 없다. 세션 없는 튜토리얼·로컬 테스트에서는 아무 일도 하지 않는다. | S15P31E107-486 |
 | 조준 강조 `InteractionAimGraphic`·`HudController.SetAimTarget` | HUD → 모든 `IInteractable` | `InteractionPrompt`가 고른 상호작용 대상(`FindInteractionCollider`)마다 화면 중앙 작은 원 조준점과 충돌체 둘레의 모서리 테두리를 그린다. `CanInteract`가 참이면 연두색(#B7DE62), 정보 안내만이면 회백색이다. 충돌체 화면 크기가 가로·세로 40%를 넘으면(문·전화부스) 테두리 없이 조준점만 그린다. 배전반 플러그 보유 중 단자 강조는 기존대로 같은 그래픽을 쓴다. 기능 코드에서 별도 강조를 만들지 않는다. | S15P31E107-453, S15P31E107-505 |

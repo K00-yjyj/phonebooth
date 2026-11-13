@@ -1757,7 +1757,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 6842289425719309
-    m_Localized: PASSWORD (OPTIONAL, 8+ CHARS)
+    m_Localized: PASSWORD (8+ CHARS)
     m_Metadata:
       m_Items: []
   - m_Id: 6842289425719310
@@ -1960,6 +1960,14 @@ MonoBehaviour:
     m_Localized: GET OUT OF BARREL
     m_Metadata:
       m_Items: []
+  - m_Id: 8666505262981123
+    m_Localized: SOMEONE IS HIDING
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8666505262981124
+    m_Localized: SOMEONE IS HIDING
+    m_Metadata:
+      m_Items: []
   - m_Id: 8676482611875840
     m_Localized: Graphics quality
     m_Metadata:
@@ -1977,7 +1985,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 8676482658013184
-    m_Localized: Unavailable
+    m_Localized: "No quality presets"
     m_Metadata:
       m_Items: []
   - m_Id: 9311649146396672
@@ -2004,7 +2012,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 9326679367704576
-    m_Localized: DirectX 11 (recommended)
+    m_Localized: DirectX 11
     m_Metadata:
       m_Items: []
   - m_Id: 9326679367704577
@@ -2045,6 +2053,22 @@ MonoBehaviour:
   - m_Id: 9677167283986438
     m_Localized: The code shows on a terminal on another floor and keeps changing.
       Call it in.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167283986439
+    m_Localized: "No microphone"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167283986440
+    m_Localized: "Test the microphone from the main menu."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167283986441
+    m_Localized: "Windows build only"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167283986442
+    m_Localized: "No modes detected"
     m_Metadata:
       m_Items: []
   references:

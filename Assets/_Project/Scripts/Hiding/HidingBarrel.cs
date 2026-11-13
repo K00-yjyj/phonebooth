@@ -80,8 +80,17 @@ namespace FactoryEscape.Hiding
 
         public Transform Root => transform;
 
+        // 다른 사람이 들어 있으면 이름 없이 "누군가 숨어 있음"만 안내한다. 이때 E는 실행되지 않는다(S15P31E107-596).
         public InteractionInstruction Instruction =>
-            new(IsLocalOccupant() ? "interactionBarrelExit" : "interactionBarrelHide");
+            new(
+                IsLocalOccupant() ? "interactionBarrelExit" : "interactionBarrelHide",
+                unavailableEntry: IsOccupiedByOther() ? "interactionBarrelOccupied" : null
+            );
+
+        private bool IsOccupiedByOther()
+        {
+            return IsSpawned && _occupant.Value != NoOccupant && !IsLocalOccupant();
+        }
 
         // 평소에는 앞으로 나온다. 괴물이 뚜껑을 날렸으면 괴물이 앞에 서 있으므로 옆으로 밀려 나온다.
         private Vector3 StandPosition =>

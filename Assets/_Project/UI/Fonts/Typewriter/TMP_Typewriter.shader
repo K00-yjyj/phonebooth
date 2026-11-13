@@ -30,6 +30,7 @@ Shader "FactoryEscape/TMP Typewriter"
         _WeightNormal ("Weight Normal", Float) = 0
         _WeightBold ("Weight Bold", Float) = 0.5
 
+        _CullMode ("Cull Mode", Float) = 0
         _StencilComp ("Stencil Comparison", Float) = 8
         _Stencil ("Stencil ID", Float) = 0
         _StencilOp ("Stencil Operation", Float) = 0
@@ -57,7 +58,7 @@ Shader "FactoryEscape/TMP Typewriter"
             WriteMask [_StencilWriteMask]
         }
 
-        Cull Off
+        Cull [_CullMode]
         ZWrite Off
         Lighting Off
         Fog { Mode Off }

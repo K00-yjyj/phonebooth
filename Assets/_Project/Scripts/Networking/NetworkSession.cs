@@ -26,7 +26,7 @@ namespace FactoryEscape.Networking
         private const string ChannelPropertyKey = "channel";
         private const int RoomListCount = 20;
 
-        // 방 이름은 1~32자(세션 이름 한도 64자 안), 비밀번호는 UGS Lobby 규칙대로 8~64자다. 빈 비밀번호는 공개 방이다.
+        // 방 이름은 1~32자(세션 이름 한도 64자 안), 비밀번호는 UGS Lobby 규칙대로 8~64자다.
         public const int RoomNameMaxLength = 32;
         public const int PasswordMinLength = 8;
         public const int PasswordMaxLength = 64;
@@ -51,9 +51,10 @@ namespace FactoryEscape.Networking
                 || (password.Length >= PasswordMinLength && password.Length <= PasswordMaxLength);
         }
 
-        // 방 이름·비밀번호는 호출 전에 위 검사를 통과해야 한다. 비밀번호가 비어 있으면 누구나 들어올 수 있다.
+        // 방 이름·비밀번호는 호출 전에 위 검사를 통과해야 한다.
         public static async Task StartHost(string roomName, string password)
         {
+            bool hasPassword = !string.IsNullOrEmpty(password);
             float started = Time.realtimeSinceStartup;
             string region;
             ISession session;
@@ -63,13 +64,12 @@ namespace FactoryEscape.Networking
                 await SignInAsync();
                 // 지역을 직접 넘기면 SDK는 QoS 선택을 건너뛴다. 측정 실패 시 미국 중부로 떨어지지 않게 여기서 고른다.
                 region = await RelayRegionSelector.ChooseAsync();
-                // 공개 방으로 만들어 채널 목록에 나오게 한다. 참가 코드는 그대로 발급된다.
                 var options = new SessionOptions
                 {
                     MaxPlayers = MaxPlayers,
                     Name = roomName.Trim(),
-                    IsPrivate = false,
-                    Password = string.IsNullOrEmpty(password) ? null : password,
+                    IsPrivate = hasPassword,
+                    Password = hasPassword ? password : null,
                 }.WithRelayNetwork(region);
                 options.SessionProperties[ChannelPropertyKey] = new SessionProperty(
                     Channel,
@@ -122,11 +122,16 @@ namespace FactoryEscape.Networking
             return results.Sessions;
         }
 
-        public static Task JoinGame(string joinCode)
+        public static Task JoinGame(string joinCode, string password = null)
         {
+            var options = new JoinSessionOptions
+            {
+                Password = string.IsNullOrEmpty(password) ? null : password,
+            };
             return Join(
-                new JoinSessionOptions(),
-                options => MultiplayerService.Instance.JoinSessionByCodeAsync(joinCode, options)
+                options,
+                sessionOptions =>
+                    MultiplayerService.Instance.JoinSessionByCodeAsync(joinCode, sessionOptions)
             );
         }
 
