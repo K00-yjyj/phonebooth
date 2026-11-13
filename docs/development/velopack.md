@@ -93,6 +93,10 @@
 - **설치 훅 종료(S15P31E107-395)**: 훅 뒤 Velopack은 `Environment.Exit`으로 끝내는데 Unity 플레이어에서는 멈춘다. 그러면 설치기가 30초 기다렸다 강제 종료하고 "설치가 부분적으로 성공했습니다" 창을 띄운 뒤 30초 더 지나 게임을 켰다. 훅마다 일을 마치면 `TerminateProcess(..., 0)`으로 바로 끝낸다. `Process.Kill`은 종료 코드가 -1이라 같은 창이 뜨고, `ExitProcess(0)`은 `Environment.Exit`처럼 멈춰서 쓰지 않는다. 확인은 `--silent` 없이 Setup.exe를 실행해 창이 안 뜨는지로 한다.
 - 위 코드는 `UNITY_STANDALONE_WIN && !UNITY_EDITOR` 안이라 에디터 컴파일로는 검사되지 않는다. 고치면 Windows 빌드까지 해서 확인한다.
 
+## 하나만 실행 (S15P31E107-599)
+
+`SingleInstance`가 `BeforeSplashScreen`에서 이름 있는 뮤텍스를 잡는다. 이미 잡혀 있으면 Windows 오류 알림 창(`MessageBoxW`, 게임 언어 설정을 읽기 전이라 한국어·영어 함께)으로 중복 실행을 알리고, 확인을 누르면 같은 이름 프로세스의 창을 앞으로 가져온 뒤(최소화돼 있으면 복원) `TerminateProcess(..., 0)`으로 끝난다. 설치·업데이트·제거 훅은 그보다 앞선 `VelopackStartup`에서 프로세스를 끝내므로 영향이 없다. 업데이트 적용 뒤 재시작은 이전 게임이 꺼진 뒤라 막히지 않는다. 개발 빌드는 검사하지 않는다. 이 코드도 `UNITY_STANDALONE_WIN && !UNITY_EDITOR` 안이라 에디터 컴파일로는 검사되지 않는다.
+
 ## 게임 아이콘 갱신 (S15P31E107-452)
 
 `VelopackStartup`의 `OnFirstRun`·`OnRestarted`에서 `SHChangeNotify(SHCNE_UPDATEITEM, SHCNF_PATHW | SHCNF_FLUSHNOWAIT, ...)`로 현재 실행 파일과 사용자 바탕화면·시작 메뉴의 기본 `PHONE BOOTH.lnk` 변경을 알린다. Windows의 알려진 폴더 경로를 사용하므로 바탕화면 위치 변경을 따른다. 없는 바로가기는 만들지 않으며, 알림 실패는 로그만 남기고 게임을 시작한다.

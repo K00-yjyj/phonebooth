@@ -3,6 +3,7 @@ using FactoryEscape.Audio;
 using FactoryEscape.Escape;
 using FactoryEscape.Hiding;
 using FactoryEscape.Missions;
+using FactoryEscape.Networking;
 using FactoryEscape.Telephone;
 using Unity.Netcode;
 using UnityEngine;
@@ -51,6 +52,19 @@ namespace FactoryEscape.Monster
         // 이보다 느리면 서 있던 것으로 보고 도주 방향을 쓰지 않는다. 앞선 지점은 이 거리 안에서만 걸을 수 있는 곳을 찾는다.
         private const float MinLeadSpeed = 0.5f;
         private const float LeadSampleDistance = 2f;
+
+        // 문 닫힌 엘리베이터 칸처럼 어느 환풍구로도 걸어갈 수 없는 곳에 이만큼 갇혀 있으면 가까운 환풍구로 빠져나온다.
+        // 길이 막혔을 때만 이 간격으로 확인한다(경로 계산이 비싸다).
+        private const float TrappedEscapeSeconds = 3f;
+        private const float TrappedCheckInterval = 1f;
+
+        // 엘리베이터 칸 중심에서 가로·높이로 이 거리 안이면 그 칸 안에 갇힌 것으로 본다.
+        // 칸은 5.2 x 5.0 m이고 문이 중심에서 4 m라 구석·문 앞까지 넉넉히 잡는다. 층 사이는 9 m다.
+        private const float CabinReach = 4.5f;
+        private const float CabinHeightReach = 3f;
+
+        // 환풍구 입구 지점에서 이 거리 안에 멈춰야 들어간다. 정상 도착은 멈춤 거리(0.5 m 안팎) 안이다.
+        private const float VentEntryReach = 2f;
 
         private enum VentTravel
         {
@@ -107,8 +121,21 @@ namespace FactoryEscape.Monster
         private MonsterVent _exitVent;
         private Vector3 _afterVent;
         private float _ventTimeLeft;
+
+        // 갇힌 것을 처음 확인한 시각. 갇히지 않았으면 음수다.
+        private float _trappedSince = -1f;
+        private float _nextTrappedCheck;
         private float _attackWindupLeft;
         private float _attackPauseLeft;
+
+        // 목 뻗기 공격은 MonsterNeckLunge가 붙은 괴물(LongNeck)만 한다. _lunging은 지금 공격이 목 뻗기인 동안 켜진다.
+        private bool _canLunge;
+        private MonsterVision _vision;
+        private bool _lunging;
+
+        // 추격을 시작한 뒤 이 시각까지는 목을 뻗지 않고 서서 대상을 본다.
+        private float _lungeHoldUntil;
+        private bool _holdingLunge;
 
         // 쫓던 플레이어가 숨은 전화부스나 캐비닛. 이번 추격에서 한 번 기다린 곳은 다시 닫혀도 바로 연다.
         private Transform _siegeBooth;
@@ -151,6 +178,9 @@ namespace FactoryEscape.Monster
         // 공격 연출(애니메이션·소리)을 붙이는 곳.
         public event System.Action AttackStarted;
 
+        // 목 뻗기 공격을 시작할 때의 대상. 같은 프레임의 AttackStarted보다 먼저 온다. 목 연출(MonsterNeckLunge)이 받는다.
+        public event System.Action<MonsterTarget> LungeStarted;
+
         // 전화부스 문을 여는 동작을 시작할 때. 애니메이션이 받는다.
         public event System.Action BoothDoorOpening;
 
@@ -181,6 +211,15 @@ namespace FactoryEscape.Monster
         public MonsterPlayerMemory PlayerMemory => _memory;
         public int Floor => _settings.FloorOf(transform.position);
         public bool IsInVent => _ventTravel == VentTravel.Inside;
+
+        // 목 뻗기 공격의 선딜레이부터 후딜레이가 끝날 때까지.
+        public bool IsLunging => _lunging;
+
+        // 목을 뻗는 괴물은 닿는 거리 안에서 본 사람을 알아채는 시간 없이 바로 쫓아, 그 자리에서 목을 뻗는다.
+        public bool LungesOnSight(MonsterTarget target)
+        {
+            return _canLunge && IsWithin(target, _settings.LungeRange);
+        }
 
         // 방 선택을 맡겨 두고 답을 기다리는 중인지. 시간 초과나 상태 변화로 접은 뒤 늦게 온 답을 걸러 낸다.
         public bool IsAwaitingRoomChoice => _awaitingRoom && State == MonsterState.Patrol;
@@ -219,6 +258,8 @@ namespace FactoryEscape.Monster
         {
             _agent = GetComponent<NavMeshAgent>();
             _renderers = GetComponentsInChildren<Renderer>();
+            _vision = GetComponent<MonsterVision>();
+            _canLunge = GetComponent<MonsterNeckLunge>() != null;
         }
 
         private void Start()
@@ -450,6 +491,9 @@ namespace FactoryEscape.Monster
             _stareTimeLeft = 0f;
             _attackWindupLeft = 0f;
             _attackPauseLeft = 0f;
+            _lunging = false;
+            _lungeHoldUntil = Time.time + _settings.LungeSightDelay;
+            _holdingLunge = false;
             _agent.isStopped = false;
             if (_chased != null)
             {
@@ -501,6 +545,11 @@ namespace FactoryEscape.Monster
             if (_ventTravel != VentTravel.None)
             {
                 UpdateVentTravel();
+                return;
+            }
+
+            if (EscapeIfTrapped())
+            {
                 return;
             }
 
@@ -880,14 +929,25 @@ namespace FactoryEscape.Monster
                 _attackWindupLeft -= Time.deltaTime;
                 if (_attackWindupLeft > 0f)
                 {
+                    // 목은 몸이 보는 쪽으로 뻗는다. 뻗는 동안 대상을 향해 돈다(대상이 죽으면 점프스케어가 이 방향에서 이어진다).
+                    if (_lunging && _chased != null)
+                    {
+                        FaceTowards(_chased.Position);
+                    }
+
                     return;
                 }
 
+                // 뻗은 목은 타격 순간에도 대상이 가려지지 않고 보여야 닿는다.
                 if (
                     _chased != null
                     && _chased.IsAlive
-                    && IsWithin(_chased, _settings.AttackHitRange)
+                    && IsWithin(
+                        _chased,
+                        _lunging ? _settings.LungeHitRange : _settings.AttackHitRange
+                    )
                     && !IsShutIn(_chased)
+                    && (!_lunging || _vision.Visible == _chased)
                 )
                 {
                     _chased.ReceiveAttack();
@@ -899,7 +959,7 @@ namespace FactoryEscape.Monster
                     }
                 }
 
-                _attackPauseLeft = _settings.AttackRecovery;
+                _attackPauseLeft = _lunging ? _settings.LungeRecovery : _settings.AttackRecovery;
             }
 
             // 휘두른 뒤 잠깐 멈춰 플레이어가 도망칠 틈을 준다. 없으면 붙은 채로 바로 두 번째 타격이 들어간다.
@@ -912,6 +972,7 @@ namespace FactoryEscape.Monster
                 }
 
                 _agent.isStopped = false;
+                _lunging = false;
             }
 
             if (UpdateBoothSiege())
@@ -956,10 +1017,33 @@ namespace FactoryEscape.Monster
                 return;
             }
 
-            if (IsWithin(_chased, _settings.AttackRange) && !IsShutIn(_chased))
+            bool lunge = CanLunge(_chased);
+            // 서서 보기 시작했으면 그 사이 잠깐 시야가 끊겨도 끝까지 서 있는다.
+            if ((lunge || _holdingLunge) && Time.time < _lungeHoldUntil)
             {
+                _holdingLunge = true;
+                _agent.isStopped = true;
+                FaceTowards(_chased.Position);
+                return;
+            }
+
+            // 서서 보는 사이 대상이 목이 닿지 않는 곳으로 갔으면 다시 쫓는다.
+            if (_holdingLunge)
+            {
+                _holdingLunge = false;
+                _agent.isStopped = false;
+            }
+
+            if (lunge || (IsWithin(_chased, _settings.AttackRange) && !IsShutIn(_chased)))
+            {
+                _lunging = lunge;
+                if (lunge)
+                {
+                    LungeStarted?.Invoke(_chased);
+                }
+
                 AttackStarted?.Invoke();
-                _attackWindupLeft = _settings.AttackWindup;
+                _attackWindupLeft = lunge ? _settings.LungeWindup : _settings.AttackWindup;
                 _agent.isStopped = true;
                 return;
             }
@@ -1488,6 +1572,16 @@ namespace FactoryEscape.Monster
                 : _focus;
         }
 
+        // 일반 공격 거리 밖에서 가려지지 않고 보이는 대상에게만 목을 뻗는다. 일반 공격 거리 안은 다른 괴물과 같은 공격이다.
+        private bool CanLunge(MonsterTarget target)
+        {
+            return _canLunge
+                && !IsWithin(target, _settings.AttackRange)
+                && IsWithin(target, _settings.LungeRange)
+                && !IsShutIn(target)
+                && _vision.Visible == target;
+        }
+
         private bool IsWithin(MonsterTarget target, float range)
         {
             Vector3 offset = target.Position - transform.position;
@@ -1643,6 +1737,14 @@ namespace FactoryEscape.Monster
         {
             if (_ventTravel == VentTravel.WalkingToVent)
             {
+                // 길이 막혀 입구 앞까지 못 갔는데 막힌 길 끝을 도착으로 치면, 문 닫힌 엘리베이터 칸에서 먼 환풍구로 순간 이동한다.
+                // 입구에 닿지 못했으면 환풍구 이동을 접는다. 갇혔으면 EscapeIfTrapped가 엘리베이터를 부른다.
+                if (HasArrived() && !IsAtVent(_entryVent))
+                {
+                    _ventTravel = VentTravel.None;
+                    return;
+                }
+
                 if (HasArrived())
                 {
                     _ventTravel = VentTravel.Inside;
@@ -1670,6 +1772,165 @@ namespace FactoryEscape.Monster
             _exitVent.PlayMonsterPassing();
             VentExited?.Invoke(_exitVent);
             _agent.SetDestination(_afterVent);
+        }
+
+        // 괴물은 엘리베이터를 타지 못한다. 플레이어가 타고 떠나 문이 닫히면 그 층 빈 칸이 길에서 잘려 갇힌다.
+        // 어느 환풍구로도 걸어갈 수 없는 상태가 이어지면 갇힌 것으로 본다. 환풍구는 방 밖(막힌 문 자리)에만 있으므로,
+        // 평소처럼 길이 이어져 있으면 하나는 늘 닿는다.
+        // 엘리베이터 칸 안이면 칸 안 버튼을 누른 것처럼 엘리베이터를 그 층으로 불러 문이 열리면 걸어 나온다.
+        // 그 밖의 곳에 갇혔으면 가장 가까운 환풍구로 들어가 그 환풍구로 나온다.
+        private bool EscapeIfTrapped()
+        {
+            if (_agent.pathStatus == NavMeshPathStatus.PathComplete)
+            {
+                _trappedSince = -1f;
+                return false;
+            }
+
+            if (Time.time < _nextTrappedCheck)
+            {
+                return false;
+            }
+
+            _nextTrappedCheck = Time.time + TrappedCheckInterval;
+            if (CanWalkToAnyVent())
+            {
+                _trappedSince = -1f;
+                return false;
+            }
+
+            if (_trappedSince < 0f)
+            {
+                _trappedSince = Time.time;
+                return false;
+            }
+
+            if (Time.time - _trappedSince < TrappedEscapeSeconds)
+            {
+                return false;
+            }
+
+            // 칸이 오는 동안은 다시 부르지 않고 하던 일을 하며 기다린다. 문이 열리면 길이 이어져 갇힘이 풀린다.
+            if (FindClosedCabin(out ElevatorShaft shaft, out int cabinFloor))
+            {
+                if (!shaft.IsMoving)
+                {
+                    Debug.Log(
+                        $"[MonsterBrain] 엘리베이터 칸에 갇혀 {cabinFloor + 1}층으로 엘리베이터를 부릅니다."
+                    );
+                    CallElevator(shaft, cabinFloor);
+                }
+
+                return false;
+            }
+
+            MonsterVent vent =
+                NearestVent(transform.position, Floor) ?? NearestVent(transform.position);
+            if (vent == null)
+            {
+                return false;
+            }
+
+            _trappedSince = -1f;
+            Debug.Log(
+                $"[MonsterBrain] 갇혀서 환풍구로 빠져나옵니다: {transform.position:F1} → {vent.Position:F1}"
+            );
+            _entryVent = vent;
+            _exitVent = vent;
+            _afterVent = vent.Position;
+            _ventTravel = VentTravel.Inside;
+            _ventTimeLeft = _settings.VentTravelTime;
+            _agent.enabled = false;
+            SetVisible(false);
+            vent.PlayMonsterPassing();
+            VentEntered?.Invoke(vent);
+            return true;
+        }
+
+        private bool IsAtVent(MonsterVent vent)
+        {
+            Vector3 offset = vent.Position - transform.position;
+            offset.y = 0f;
+            return offset.sqrMagnitude <= VentEntryReach * VentEntryReach
+                && _settings.FloorOf(vent.Position) == Floor;
+        }
+
+        // 괴물이 서 있는 층 이동 엘리베이터 칸 중 문이 닫힌 곳. 칸은 층마다 따로 있고 사람이 탄 칸만 순간 이동한다.
+        private bool FindClosedCabin(out ElevatorShaft shaft, out int floor)
+        {
+            foreach (
+                ElevatorShaft candidate in FindObjectsByType<ElevatorShaft>(
+                    FindObjectsSortMode.None
+                )
+            )
+            {
+                for (int stop = 0; stop < candidate.FloorCount; stop++)
+                {
+                    Vector3 offset = candidate.BoardingCenter(stop) - transform.position;
+                    if (
+                        Mathf.Abs(offset.y) < CabinHeightReach
+                        && new Vector2(offset.x, offset.z).sqrMagnitude < CabinReach * CabinReach
+                        && !candidate.IsDoorOpen(stop)
+                    )
+                    {
+                        shaft = candidate;
+                        floor = stop;
+                        return true;
+                    }
+                }
+            }
+
+            shaft = null;
+            floor = -1;
+            return false;
+        }
+
+        // 멀티에서는 모든 피어가 같은 순서로 엘리베이터를 움직이도록 서버가 ElevatorSync로 보낸다.
+        private static void CallElevator(ElevatorShaft shaft, int floor)
+        {
+            if (ElevatorSync.Instance != null)
+            {
+                ElevatorSync.Instance.RequestFloorForMonster(shaft, floor);
+                return;
+            }
+
+            shaft.RequestFloor(floor);
+        }
+
+        private bool CanWalkToAnyVent()
+        {
+            var path = new NavMeshPath();
+            foreach (MonsterVent vent in MonsterVent.Active)
+            {
+                if (
+                    NavMesh.CalculatePath(transform.position, vent.Position, NavMesh.AllAreas, path)
+                    && path.status == NavMeshPathStatus.PathComplete
+                )
+                {
+                    return true;
+                }
+            }
+
+            // 환풍구가 없는 맵(백룸 등)에서는 빠져나올 곳이 없으니 갇힌 것으로 보지 않는다.
+            return MonsterVent.Active.Count == 0;
+        }
+
+        // 층을 가리지 않는 가장 가까운 환풍구. 갇힌 층에 환풍구가 없을 때 쓴다.
+        private static MonsterVent NearestVent(Vector3 position)
+        {
+            MonsterVent nearest = null;
+            float nearestSqr = float.MaxValue;
+            foreach (MonsterVent vent in MonsterVent.Active)
+            {
+                float sqr = (vent.Position - position).sqrMagnitude;
+                if (sqr < nearestSqr)
+                {
+                    nearest = vent;
+                    nearestSqr = sqr;
+                }
+            }
+
+            return nearest;
         }
 
         private MonsterVent NearestVent(Vector3 position, int floor)

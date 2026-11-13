@@ -60,6 +60,9 @@ namespace FactoryEscape.Editor
             var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(
                 "Assets/_Project/UI/Fonts/Frontend-SpecialElite.asset"
             );
+            var emoji = AssetDatabase.LoadAssetAtPath<TMP_SpriteAsset>(
+                "Assets/_Project/UI/Fonts/LobbyChat-Emoji.asset"
+            );
             var pale = new Color(.90f, .89f, .85f);
             var border = new Color(.58f, .54f, .45f, .8f);
             var panel = DossierUi.Rect(list.parent, "LobbyChat", 204, 826, 434, 338);
@@ -72,12 +75,13 @@ namespace FactoryEscape.Editor
                 "COMMUNICATION LOG",
                 font,
                 25,
-                15,
+                12.5f,
                 324,
                 40,
                 30,
                 pale
             );
+            title.alignment = TextAlignmentOptions.MidlineLeft;
             title.enableAutoSizing = true;
             title.fontSizeMin = 24;
             title.fontSizeMax = 30;
@@ -104,6 +108,8 @@ namespace FactoryEscape.Editor
             fit.verticalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
             var history = DossierUi.Text(content, "Messages", "", font, 0, 0, 398, 0, 27, pale);
             history.richText = true;
+            history.parseCtrlCharacters = false;
+            history.spriteAsset = emoji;
             history.textWrappingMode = TextWrappingModes.Normal;
             history.overflowMode = TextOverflowModes.Overflow;
             history.lineSpacing = 8;
@@ -121,7 +127,10 @@ namespace FactoryEscape.Editor
             textArea.gameObject.AddComponent<UnityEngine.UI.RectMask2D>();
             var text = DossierUi.Text(textArea, "Text", "", font, 0, 0, 0, 0, 25, pale);
             Stretch(text.rectTransform);
+            text.alignment = TextAlignmentOptions.MidlineLeft;
             text.richText = false;
+            text.parseCtrlCharacters = false;
+            text.spriteAsset = emoji;
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.overflowMode = TextOverflowModes.Masking;
             var placeholder = Label(
@@ -138,12 +147,14 @@ namespace FactoryEscape.Editor
                 DossierUi.Pale
             );
             Stretch(placeholder.rectTransform);
+            placeholder.alignment = text.alignment;
             input.textViewport = textArea;
             input.textComponent = text;
             input.placeholder = placeholder;
             input.targetGraphic = inputFace;
             input.lineType = TMP_InputField.LineType.SingleLine;
             input.characterLimit = LobbyChat.CharacterLimit;
+            input.onFocusSelectAll = false;
             input.richText = false;
             input.customCaretColor = true;
             input.caretColor = pale;
