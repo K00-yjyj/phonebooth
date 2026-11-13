@@ -1,5 +1,14 @@
 # 팀 합의 기록
 
+## 오피스녀 지나간 자리 조명 끄기 (S15P31E107-583)
+
+- 오피스녀(`Monster_OfficeGirl`)의 `OfficeGirlLightsOut`이 작동 중일 때 괴물 등 뒤 10 m 안, 같은 층(발 기준 -1~+7 m)의 `GeneratedMap` 조명을 벽 너머까지 한 번에 끄고 60초 뒤 0.6초 깜빡이며 다시 켠다. 30초 주기 중 10초만 작동하고 추격 중·환풍구 안에서는 끄지 않는다. 수치는 프리팹 인스펙터에서 바꾼다.
+- 서버는 작동 여부(NetworkVariable bool)만 보내고, 조명은 피어마다 동기화된 괴물 위치로 각자 끈다. 꺼지는 순간이 피어마다 조금 다를 수 있다.
+- 조명은 `enabled`가 아니라 `intensity`를 0으로 해서 끈다(`FloorCulling`이 `enabled`를 쓴다). 켤 때는 끌 때의 세기로 돌리되, 그사이 다른 기능이 세기를 바꿨으면 덮어쓰지 않는다. 맵 조명 세기를 바꾸는 기능을 추가하면 이 규칙을 지킨다.
+- 빛나는 형광등 모델(`_EMISSION` 재질)은 1.5 m 안 가장 가까운 조명 하나에 묶여 `MaterialPropertyBlock`의 `_EmissionColor`로 같이 꺼진다. 맵 렌더러에 다른 PropertyBlock을 쓰면 겹치지 않는지 확인한다.
+- 엘리베이터(`ElevatorEntrySequence`·`ElevatorShaft` 아래) 조명은 끄지 않는다. 백룸 맵은 조명 대신 환경광을 써서 어두워지지 않는다(별도 작업).
+- 변형 괴물 프리팹을 `MonsterVariantPrefabBuilder`로 다시 만들면 빌더가 오피스녀에 이 컴포넌트를 다시 붙인다. 인스펙터에서 바꾼 수치는 기본값으로 돌아간다.
+
 ## 숨은 곳 근처 소리로 포위 (S15P31E107-571)
 
 - 괴물이 쫓은 적 없는 사람이라도, 사람이 들어 있는 닫힌 숨는 곳(캐비닛·드럼통·전화부스) 3 m 안에서 소리가 `MonsterSettings.HideoutNoiseSeconds`(3초) 동안 이어지면 그 안의 사람을 쫓던 대상으로 삼아 문 앞 포위(`BoothStareSeconds` 동안 노려보고 열기)로 넘어간다. 전에는 주변만 조사하고 열지 않았다.

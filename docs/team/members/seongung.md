@@ -16,9 +16,11 @@
 - 협업 규칙 문서: `AGENTS.md`, `docs/development/team-agreements.md`, `.agents/skills/`
 - 매치 로그 수집(괴물 학습 데이터): `Assets/_Project/Scripts/Telemetry/`, `backend/.../telemetry/` (S15P31E107-370)
 - GitLab CI·EC2 백엔드 러너·배포: `.gitlab-ci.yml`, `deploy/`, `backend/Dockerfile` (S15P31E107-330, 331, 332, 336)
+- 오피스녀 괴물 공격·기믹: `Assets/_Project/Scripts/Monster/OfficeGirl*.cs`, `Monster_OfficeGirl` 프리팹의 오피스녀 전용 컴포넌트 (괴물별 담당 합의, S15P31E107-583)
 
 ## 한 일
 
+- S15P31E107-583 오피스녀가 지나간 자리 조명 끄기: 30초 중 10초 작동(추격·환풍구 중 제외), 등 뒤 10 m 같은 층 조명과 형광등 발광을 한 번에 끄고 60초 뒤 깜빡이며 복구, 서버는 작동 여부만 동기화, `intensity`로 꺼서 `FloorCulling`과 충돌 없음(윤지 님 영역 `MonsterVariantPrefabBuilder` 한 줄)
 - S15P31E107-398 CI 게임 빌드(1.0.3)에서 바닥·벽·방이 안 보이던 문제 수정: 대문자 확장자 `.FBX` 289개·`.WAV` 5개가 Linux 러너에서 LFS 패턴(소문자)과 맞지 않아 포인터 파일로 빌드됨. `.gitattributes`에 대문자 패턴 추가, CI가 `git lfs pull` 후 모든 LFS 파일의 포인터 여부를 검사
 - S15P31E107-397 시작 시 업데이트: 설치본이 켜질 때 새 버전이 있으면 `Bootstrap`에서 진행률 화면으로 받고 적용 후 새 버전으로 재시작(확인 10초 초과·실패 시 지금 버전), master 배포를 빌드(`game-release`)·패키징(`game-release-pack`, Ubuntu 24.04 zstd)으로 나눠 delta 패키지 복구
 - S15P31E107-396 master 게임 자동 배포: CI `game-release`가 master 머지마다 기존 EC2 러너에서 GameCI 이미지로 Unity Windows(Mono) 빌드 → `vpk [win] pack`(delta 포함) → `downloads/` 업로드, master에서 웹 작업 제외, 작업 브랜치 수동 실행은 시험 모드(`tools/ci/game-release/`, `WindowsReleaseBuild`)

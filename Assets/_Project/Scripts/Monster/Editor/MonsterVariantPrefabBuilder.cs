@@ -311,6 +311,7 @@ namespace FactoryEscape.Monster.Editor
                 if (variant.Name == "OfficeGirl")
                 {
                     AddSmoothNormals(root);
+                    root.AddComponent<OfficeGirlLightsOut>();
                 }
 
                 var animator = root.GetComponent<Animator>();
