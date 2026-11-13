@@ -16,10 +16,11 @@
 - 협업 규칙 문서: `AGENTS.md`, `docs/development/team-agreements.md`, `.agents/skills/`
 - 매치 로그 수집(괴물 학습 데이터): `Assets/_Project/Scripts/Telemetry/`, `backend/.../telemetry/` (S15P31E107-370)
 - GitLab CI·EC2 백엔드 러너·배포: `.gitlab-ci.yml`, `deploy/`, `backend/Dockerfile` (S15P31E107-330, 331, 332, 336)
-- 오피스녀 괴물 공격·기믹·사운드: `Assets/_Project/Scripts/Monster/OfficeGirl*.cs`, `Audio/SFX/Monster/OfficeGirl_*`, `Monster_OfficeGirl` 프리팹의 오피스녀 전용 설정 (괴물별 담당 합의, S15P31E107-583, 587)
+- 오피스녀 괴물 공격·기믹·사운드: `Assets/_Project/Scripts/Monster/OfficeGirl*.cs`, `Scripts/Monster/Editor/OfficeGirl*.cs`, `Audio/SFX/Monster/OfficeGirl_*`, `Art/Models/OfficeGirl/`, `Monster_OfficeGirl` 프리팹의 오피스녀 전용 설정 (괴물별 담당 합의, S15P31E107-583, 587, 594)
 
 ## 한 일
 
+- S15P31E107-594 오피스녀 긴 머리: 원래 머리 질감의 둥근 다발 75개를 블렌더로 만들어 별도 메시로 붙임(정수리에서 원래 머리 안쪽을 지나 바닥 뒤로 3.6 m), 3줄기 뼈 끈 물리로 바닥에 눌려 끌리고 5분에 걸쳐 자람, 원래 머리카락·촉수 뼈 살짝 흔들림, 시체 꽂을 자리 뼈 3개(윤지 님 영역 `MonsterVariantPrefabBuilder` 한 줄)
 - S15P31E107-587 오피스녀 발소리를 하이힐 한 걸음(원본 두 번째 걸음, 0.43초 모노)으로 교체하고 음을 낮추지 않게 함, `MonsterSounds` 발소리 음높이 범위를 괴물별 인스펙터 값으로(기본 0.72~0.84 그대로, 봉민 님 영역), 빌더가 오피스녀에 다시 넣음
 - S15P31E107-583 오피스녀가 지나간 자리 조명 끄기: 30초 중 10초 작동(추격·환풍구 중 제외), 등 뒤 10 m 같은 층 조명과 형광등 발광을 한 번에 끄고 60초 뒤 깜빡이며 복구, 서버는 작동 여부만 동기화, `intensity`로 꺼서 `FloorCulling`과 충돌 없음(윤지 님 영역 `MonsterVariantPrefabBuilder` 한 줄)
 - S15P31E107-398 CI 게임 빌드(1.0.3)에서 바닥·벽·방이 안 보이던 문제 수정: 대문자 확장자 `.FBX` 289개·`.WAV` 5개가 Linux 러너에서 LFS 패턴(소문자)과 맞지 않아 포인터 파일로 빌드됨. `.gitattributes`에 대문자 패턴 추가, CI가 `git lfs pull` 후 모든 LFS 파일의 포인터 여부를 검사

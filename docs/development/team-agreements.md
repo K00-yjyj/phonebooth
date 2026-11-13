@@ -1,5 +1,13 @@
 # 팀 합의 기록
 
+## 오피스녀 긴 머리 (S15P31E107-594)
+
+- 오피스녀(`Monster_OfficeGirl`)에 바닥까지 끌리는 긴 머리를 별도 메시로 붙인다. `Art/Models/OfficeGirl/OfficeGirl_HairLocks.fbx`는 원래 머리와 같은 둥근 다발 75개이고, 재질은 몸과 같은 `Monster_OfficeGirl.mat`(텍스처의 머리카락 부분 UV)이다. 정수리에서 시작해 원래 곱슬 머리 안쪽을 지나 허리 아래에서 흘러나와 바닥 뒤로 약 3.6 m 깔린다. 원래 몸 메시는 손대지 않아 부드러운 노멀·얼굴 기준점 데이터는 그대로다.
+- 머리 뼈대는 `LongHair_Root`(Head 뼈 아래) + 3줄기(`LongHair_L/C/R_01~22`) + 시체 꽂을 자리 `LongHair_Hook_1~3`(움직임 없음)이다. `OfficeGirlHairGrowth`가 끈 물리로 마디를 움직인다. 머리 쪽은 머리 기준 원래 모양을 기억해 따라가고, 허리 아래는 등 뒤 0.36~0.5 m에 두며, 펴진 길이가 머리 높이를 넘는 마디부터는 바닥에 고정해 흩날리지 않고 끌린다. 서버는 자란 정도(0~1, 5분에 걸쳐 15%→100%)만 보내고 모양은 피어마다 계산한다.
+- `OfficeGirlHairSway`가 원래 머리카락 뼈(Hair_*)·촉수 뼈(Tentacle_*)를 애니메이션 위에 최대 9°/5°만 늦게 따라오게 한다. 원래 등 뒤 큰 머리 덩어리는 가슴 뼈에 묶여 있어 흔들리지 않는다.
+- 원래 모델은 어깨 쪽 머리카락 일부가 팔 뼈에 묶여 있어 걸을 때 뒤통수 옆이 판처럼 늘어난다(원래부터 있던 문제, 이번에 고치지 않음).
+- `Tools/PHONE BOOTH/Monster/Add OfficeGirl Long Hair`(`OfficeGirlLongHairSetup`)가 붙이고, `MonsterVariantPrefabBuilder`도 같은 Apply를 부른다. 머리 FBX를 바꾸면 메뉴를 다시 실행한다. 블렌더 작업 파일은 저장소에 없다.
+
 ## 오피스녀 지나간 자리 조명 끄기 (S15P31E107-583)
 
 - 오피스녀(`Monster_OfficeGirl`)의 `OfficeGirlLightsOut`이 작동 중일 때 괴물 등 뒤 10 m 안, 같은 층(발 기준 -1~+7 m)의 `GeneratedMap` 조명을 벽 너머까지 한 번에 끄고 60초 뒤 0.6초 깜빡이며 다시 켠다. 30초 주기 중 10초만 작동하고 추격 중·환풍구 안에서는 끄지 않는다. 수치는 프리팹 인스펙터에서 바꾼다.
