@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using FactoryEscape.Audio;
+using FactoryEscape.Monster;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -19,6 +20,15 @@ namespace FactoryEscape.Player
     {
         // 이름 없는 레이어. 재생 중인 복제본만 쓴다.
         public const int ModelLayer = 31;
+
+        // 목을 늘이는 괴물이 이보다 멀리서(일반 공격의 타격 거리 밖, 목 뻗기 공격) 죽였거나 이보다 바짝 붙어 죽였으면
+        // 몸을 PulledNeckDistance 자리에 세운다.
+        private const float MaxNeckDistance = 1.8f;
+        private const float MinNeckDistance = 0.9f;
+        private const float PulledNeckDistance = 1f;
+
+        // 목을 늘이는 괴물이 카메라에서 이 각도 넘게 돌아서 있으면 얼굴이 옆모습으로 나온다.
+        private const float MaxNeckSideAngle = 30f;
 
         private const float FaceNearClip = 0.02f;
 
@@ -313,6 +323,12 @@ namespace FactoryEscape.Player
                 return;
             }
 
+            // 목을 뻗은 채 죽였으면(LongNeck) 머리를 떼어 낸 모습이 복사되지 않게 먼저 원래 모습으로 되돌린다.
+            if (copyKiller && _killer.TryGetComponent(out MonsterNeckLunge lunge))
+            {
+                lunge.Cancel();
+            }
+
             // 비활성 부모 아래에서 만들어 Awake 전에 AI·네트워크·충돌·소리 부품을 떼어 낸다.
             // 그래서 실제 괴물 인스턴스나 프리팹을 그대로 써도 화면용 외형만 남는다.
             var holder = new GameObject("JumpscareModelHolder");
@@ -326,10 +342,10 @@ namespace FactoryEscape.Player
             if (_fromKiller)
             {
                 // 죽인 괴물과 같은 자리·방향·크기에서 시작한다. 전용 모델도 같은 뼈대라 같은 크기로 맞춘다.
-                _model.SetPositionAndRotation(_killer.position, _killer.rotation);
+                _killerRootPosition = PlantedPosition(_killer.position);
+                _killerRotation = PlantedRotation(_killerRootPosition, _killer.rotation);
+                _model.SetPositionAndRotation(_killerRootPosition, _killerRotation);
                 _model.localScale = _killer.lossyScale;
-                _killerRootPosition = _killer.position;
-                _killerRotation = _killer.rotation;
             }
             else
             {
@@ -529,6 +545,49 @@ namespace FactoryEscape.Player
             _turnSeconds = Mathf.Lerp(MinTurnSeconds, MaxTurnSeconds, angle / 180f);
             _lead = _turnSeconds * _profile.TurnLead;
             _impactSide = Vector3.Dot(_startLook * Vector3.right, flat) >= 0f ? 1f : -1f;
+        }
+
+        // 목을 늘여 얼굴을 가져오는 괴물이 멀리서(목 뻗기 공격) 죽였으면 몸을 일반 공격 거리까지 당겨 세운다.
+        // 목을 1 m 넘게 늘이면 헬멧·옷깃이 목을 따라 늘어나 머리가 일그러진다.
+        // 반대로 바짝 붙어 죽였으면 카메라가 몸에 파묻히므로 같은 거리까지 물려 세운다.
+        private Vector3 PlantedPosition(Vector3 killer)
+        {
+            var away = killer - _eye;
+            away.y = 0f;
+            float distance = away.magnitude;
+            if (
+                _profile.NeckWeights == null
+                || (distance >= MinNeckDistance && distance <= MaxNeckDistance)
+            )
+            {
+                return killer;
+            }
+
+            // 카메라와 겹쳐 있으면 방향을 알 수 없어 바라보던 쪽 앞에 세운다.
+            if (distance < 1e-3f)
+            {
+                away = _view * Vector3.forward;
+                away.y = 0f;
+            }
+
+            var near = _eye + (away.normalized * PulledNeckDistance);
+            near.y = killer.y;
+            return near;
+        }
+
+        // 목을 늘이는 괴물(LongNeck)은 얼굴이 가슴 뼈에 묶여 있어 몸이 카메라를 봐야 얼굴이 보인다.
+        // 옆이나 등을 보인 채 죽였으면 구도를 잡기 전에 몸을 카메라 쪽으로 돌려 세운다. 정면에서 죽였으면 그대로 둔다.
+        private Quaternion PlantedRotation(Vector3 position, Quaternion killer)
+        {
+            var toEye = _eye - position;
+            toEye.y = 0f;
+            if (_profile.NeckWeights == null || toEye.sqrMagnitude < 1e-4f)
+            {
+                return killer;
+            }
+
+            var facing = Quaternion.LookRotation(toEye.normalized, Vector3.up);
+            return Quaternion.Angle(killer, facing) > MaxNeckSideAngle ? facing : killer;
         }
 
         private Transform FindHead(Transform root, Animator animator)

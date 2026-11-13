@@ -149,6 +149,28 @@ namespace FactoryEscape.Monster
         private float _attackRecovery = 2f;
 
         [Header(
+            "목 뻗기 공격(MonsterNeckLunge가 붙은 괴물만): 일반 공격 거리 밖이고 이 거리 안에서 쫓는 대상이 보이면 목을 뻗는다"
+        )]
+        [SerializeField]
+        private float _lungeRange = 5f;
+
+        // 타격 순간 판정 거리. 이때도 대상이 가려지지 않고 보여야 맞는다.
+        [SerializeField]
+        private float _lungeHitRange = 6f;
+
+        // 목을 뒤로 당겼다가 다 뻗을 때까지. LongNeck 특수 공격 모션 배속이 이 값에 맞춰진다(값을 바꾸면 변종 괴물을 다시 빌드).
+        [SerializeField]
+        private float _lungeWindup = 0.6f;
+
+        // 일반 공격 후딜레이의 2배.
+        [SerializeField]
+        private float _lungeRecovery = 4f;
+
+        // 추격을 시작하고(알아채고) 첫 목 뻗기까지 그 자리에 서서 대상을 보는 시간. 마주친 사람이 반응할 틈이다.
+        [SerializeField]
+        private float _lungeSightDelay = 0.5f;
+
+        [Header(
             "전화부스: 쫓던 플레이어가 문을 닫고 숨으면 문 앞에서 응시하다가 문을 열고 공격한다"
         )]
         [SerializeField]
@@ -316,6 +338,11 @@ namespace FactoryEscape.Monster
         public float AttackHitRange => _attackHitRange;
         public float AttackWindup => _attackWindup;
         public float AttackRecovery => _attackRecovery;
+        public float LungeRange => _lungeRange;
+        public float LungeHitRange => _lungeHitRange;
+        public float LungeWindup => _lungeWindup;
+        public float LungeRecovery => _lungeRecovery;
+        public float LungeSightDelay => _lungeSightDelay;
         public float BoothStareSeconds => _boothStareSeconds;
         public float HideoutNoiseSeconds => _hideoutNoiseSeconds;
         public float HideoutCheckRadius => _hideoutCheckRadius;
