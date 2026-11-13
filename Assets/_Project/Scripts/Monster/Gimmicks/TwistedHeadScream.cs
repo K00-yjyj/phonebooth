@@ -90,6 +90,9 @@ namespace FactoryEscape.Monster
 
         private bool IsActive => _startTime >= 0f;
 
+        // 머리 돌리기(TwistedHeadLookBack)가 비명과 겹치지 않게 본다.
+        public bool IsScreaming => IsActive;
+
         private bool IsServerSide => IsServer || !IsSpawned;
 
         private void Awake()
