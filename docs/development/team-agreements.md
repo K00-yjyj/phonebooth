@@ -1,5 +1,12 @@
 # 팀 합의 기록
 
+## 오피스녀 하이힐 발소리 (S15P31E107-587)
+
+- 오피스녀(`Monster_OfficeGirl`)의 `MonsterSounds._footstepClips`는 하이힐 한 걸음 `Audio/SFX/Monster/OfficeGirl_HeelStep.wav` 하나다(Freesound 151208 owlstorm의 두 번째 걸음을 0.43초 모노로 잘라 정규화). 다른 괴물은 플레이어 발소리 6개를 그대로 쓴다.
+- 괴물 발소리 음높이는 `MonsterSounds._footstepPitchMinimum`·`_footstepPitchMaximum`(기본 0.72~0.84)으로 괴물마다 정한다. 오피스녀만 1~1로 원본 그대로 날카롭게 낸다. 거리 감쇠(2~28 m)·걷기 0.65/추격 1 크기·다른 층 먹먹함은 모든 괴물이 같다.
+- `MonsterVariantPrefabBuilder`로 변형 괴물을 다시 만들면 오피스녀에 클립과 음높이 1을 다시 넣는다.
+- 원본 음원 라이선스(CC0 여부)는 배포 전에 Freesound 페이지에서 확인한다.
+
 ## 숨은 곳 근처 소리로 포위 (S15P31E107-571)
 
 - 괴물이 쫓은 적 없는 사람이라도, 사람이 들어 있는 닫힌 숨는 곳(캐비닛·드럼통·전화부스) 3 m 안에서 소리가 `MonsterSettings.HideoutNoiseSeconds`(3초) 동안 이어지면 그 안의 사람을 쫓던 대상으로 삼아 문 앞 포위(`BoothStareSeconds` 동안 노려보고 열기)로 넘어간다. 전에는 주변만 조사하고 열지 않았다.
