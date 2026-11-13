@@ -25,7 +25,7 @@ namespace FactoryEscape.Networking
         // 실패하거나 방을 나가 이어하기가 초기화되면 다음 판에서 새로 만든다.
         internal static string RunId => _runId ??= System.Guid.NewGuid().ToString("N");
 
-        internal static void Capture()
+        internal static void Capture(ulong[] escaped)
         {
             var network = NetworkManager.Singleton;
             if (network == null || !network.IsServer)
@@ -43,19 +43,20 @@ namespace FactoryEscape.Networking
                     continue;
                 }
 
+                bool didEscape = System.Array.IndexOf(escaped, client.ClientId) >= 0;
                 var state = new PlayerState
                 {
-                    Hits = health.IsDead ? health.MaxHits - 1 : health.Hits,
+                    Hits = didEscape ? health.Hits : health.MaxHits - 1,
                     FlashlightCharge = Flashlights.Instance.GetCharge(client.ClientId),
                 };
-                for (int slot = 0; slot < Inventories.SlotCount; slot++)
+                if (didEscape)
                 {
-                    if (
-                        !health.IsDead
-                        && Inventories.Instance.TryGetSlot(client.ClientId, slot, out var kind)
-                    )
+                    for (int slot = 0; slot < Inventories.SlotCount; slot++)
                     {
-                        state.Items[slot] = kind;
+                        if (Inventories.Instance.TryGetSlot(client.ClientId, slot, out var kind))
+                        {
+                            state.Items[slot] = kind;
+                        }
                     }
                 }
 
