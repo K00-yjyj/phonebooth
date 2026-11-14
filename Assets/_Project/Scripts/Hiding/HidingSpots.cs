@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using FactoryEscape.Monster;
 using UnityEngine;
 
 namespace FactoryEscape.Hiding
@@ -37,11 +39,39 @@ namespace FactoryEscape.Hiding
             _all.Remove(spot);
         }
 
+        // 서버가 유효한 은신 조작을 처리할 때 호출한다. 플레이어가 통 안으로 옮겨지기 전 위치를 쓴다.
+        internal static event Action<MonsterTarget, IHidingSpot> HidingStarted;
+
+        internal static void ReportHidingStarted(MonsterTarget target, IHidingSpot spot)
+        {
+            if (target.IsAlive)
+            {
+                HidingStarted?.Invoke(target, spot);
+            }
+        }
+
         public static IHidingSpot Holding(Vector3 position)
         {
             foreach (IHidingSpot spot in _all)
             {
                 if (spot.IsInside(position))
+                {
+                    return spot;
+                }
+            }
+
+            return null;
+        }
+
+        public static IHidingSpot Holding(MonsterTarget target)
+        {
+            foreach (IHidingSpot spot in _all)
+            {
+                if (
+                    spot is HidingBarrel barrel
+                        ? barrel.Holds(target)
+                        : spot.IsInside(target.Position)
+                )
                 {
                     return spot;
                 }

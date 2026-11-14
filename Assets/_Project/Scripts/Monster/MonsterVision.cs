@@ -13,6 +13,13 @@ namespace FactoryEscape.Monster
         // 부스는 유리 두 겹(문·뒤)이면 충분하다. 넉넉히 잡되 끝없이 돌지 않게 막는다.
         private const int MaxSeeThroughHits = 4;
         private const float SeeThroughStep = 0.01f;
+        private const float BodyHeightRatio = 0.6f;
+        private const float BigEyesViewAngle = 135f;
+        private const float BigEyesPeripheralNoticeMultiplier = 1.4f;
+        private const float HideoutSightMultiplier = 1.5f;
+        private const float EyeContactRange = 6f;
+        private const float PlayerEyeContactAngle = 18f;
+        private const float MonsterEyeContactAngle = 35f;
 
         // 충돌체마다 머티리얼을 매번 보지 않게 결과를 기억한다. 맵이 바뀌면 사라진 충돌체 키는 그냥 남는다.
         private static readonly Dictionary<Collider, bool> _seeThrough = new();
@@ -21,6 +28,7 @@ namespace FactoryEscape.Monster
         private MonsterSettings _settings;
 
         private MonsterBrain _brain;
+        private bool _isBigEyes;
 
         // 0이면 모름, 1이면 알아챔.
         private float _awareness;
@@ -38,6 +46,42 @@ namespace FactoryEscape.Monster
             _brain = GetComponent<MonsterBrain>();
         }
 
+        private void OnEnable()
+        {
+            _isBigEyes = TryGetComponent<BigEyesHideoutPeek>(out _);
+            if (_isBigEyes)
+            {
+                HidingSpots.HidingStarted += OnHidingStarted;
+            }
+        }
+
+        private void OnDisable()
+        {
+            HidingSpots.HidingStarted -= OnHidingStarted;
+        }
+
+        private void OnHidingStarted(MonsterTarget target, IHidingSpot spot)
+        {
+            if (!_brain.isActiveAndEnabled || _brain.IsInVent)
+            {
+                return;
+            }
+
+            GetSightPoints(target, out Vector3 head, out Vector3 body);
+            Vector3 eye = EyePosition;
+            float reach = Mathf.Max(
+                _settings.ViewDistanceAt(_brain.Stage) * HideoutSightMultiplier,
+                target.IsFlashlightOn ? _settings.LitViewDistance : 0f
+            );
+            if (!IsInView(head - eye, reach) || !HasClearSight(eye, head, body, target, null))
+            {
+                return;
+            }
+
+            _awareness = 1f;
+            _brain.ReportTargetVisible(target, spot.Root.position);
+        }
+
         private void Update()
         {
             // 클라이언트에서는 MonsterBrain이 꺼지므로 시야 판정도 서버에서만 한다.
@@ -47,7 +91,7 @@ namespace FactoryEscape.Monster
                 return;
             }
 
-            MonsterTarget seen = FindVisibleTarget(out float distance);
+            MonsterTarget seen = FindVisibleTarget(out float distance, out bool isPeripheral);
             Visible = seen;
             VisibleDistance = distance;
             if (seen == null)
@@ -66,6 +110,7 @@ namespace FactoryEscape.Monster
             {
                 _awareness = 1f;
                 _brain.ReportTargetVisible(seen);
+                TryReportEyeContact(seen, distance);
                 return;
             }
 
@@ -78,25 +123,53 @@ namespace FactoryEscape.Monster
             {
                 noticeTime *= _settings.SearchNoticeScale;
             }
+            if (isPeripheral)
+            {
+                noticeTime *= BigEyesPeripheralNoticeMultiplier;
+            }
+
             _awareness = Mathf.MoveTowards(_awareness, 1f, Time.deltaTime / noticeTime);
             if (_awareness >= 1f)
             {
                 _brain.ReportTargetVisible(seen);
+                TryReportEyeContact(seen, distance);
             }
-            else
+            else if (!isPeripheral)
             {
+                // Turning toward a peripheral target early would move it into the faster central view.
                 _brain.ReportSuspicion(seen.Position);
             }
         }
 
-        public MonsterTarget FindVisibleTarget(out float nearestDistance)
+        private void TryReportEyeContact(MonsterTarget target, float distance)
         {
-            // 몸 쪽 지점은 머리 쪽 높이의 이 비율(서면 0.9 m, 웅크리면 0.54 m).
-            const float BodyHeightRatio = 0.6f;
+            if (!_isBigEyes || distance > EyeContactRange || !_brain.CanReactToEyeContact(target))
+            {
+                return;
+            }
 
-            Vector3 eye = transform.position + Vector3.up * _settings.EyeHeight;
+            GetSightPoints(target, out Vector3 head, out _);
+            Vector3 eye = EyePosition;
+            Vector3 toPlayer = head - eye;
+            if (
+                Vector3.Angle(transform.forward, toPlayer) <= MonsterEyeContactAngle
+                && Vector3.Angle(target.FlashlightForward, -toPlayer) <= PlayerEyeContactAngle
+                && !IsBlocked(eye, head, target, null)
+            )
+            {
+                _brain.ReactToEyeContact(target);
+            }
+        }
+
+        public MonsterTarget FindVisibleTarget(out float nearestDistance) =>
+            FindVisibleTarget(out nearestDistance, out _);
+
+        private MonsterTarget FindVisibleTarget(out float nearestDistance, out bool isPeripheral)
+        {
+            Vector3 eye = EyePosition;
             MonsterTarget nearest = null;
             nearestDistance = float.MaxValue;
+            isPeripheral = false;
 
             foreach (MonsterTarget target in MonsterTarget.Active)
             {
@@ -105,12 +178,7 @@ namespace FactoryEscape.Monster
                     continue;
                 }
 
-                // 머리 쪽과 몸 쪽 중 하나라도 보이면 본 것이다. 웅크리면 둘 다 낮아져 낮은 엄폐물 뒤에 숨을 수 있다.
-                float headHeight = target.IsCrouching
-                    ? _settings.CrouchTargetHeight
-                    : _settings.TargetHeight;
-                Vector3 point = target.Position + Vector3.up * headHeight;
-                Vector3 body = target.Position + Vector3.up * (headHeight * BodyHeightRatio);
+                GetSightPoints(target, out Vector3 point, out Vector3 body);
                 Vector3 toTarget = point - eye;
                 float distance = toTarget.magnitude;
                 bool lit = IsLitBy(target, toTarget, distance);
@@ -118,11 +186,8 @@ namespace FactoryEscape.Monster
                 Transform leaking = lit ? CabinetHolding(target) : null;
                 if (
                     distance >= nearestDistance
-                    || !(IsInView(target, toTarget, distance) || lit)
-                    || (
-                        IsBlocked(eye, point, target, leaking)
-                        && IsBlocked(eye, body, target, leaking)
-                    )
+                    || !(IsInView(target, toTarget) || lit)
+                    || !HasClearSight(eye, point, body, target, leaking)
                 )
                 {
                     continue;
@@ -130,20 +195,45 @@ namespace FactoryEscape.Monster
 
                 nearest = target;
                 nearestDistance = distance;
+                isPeripheral =
+                    _isBigEyes
+                    && !lit
+                    && Vector3.Angle(transform.forward, toTarget) > _settings.ViewAngle * 0.5f;
             }
 
             return nearest;
         }
 
-        // 손전등을 켠 플레이어는 더 멀리서도 보인다.
-        private bool IsInView(MonsterTarget target, Vector3 toTarget, float distance)
+        private void GetSightPoints(MonsterTarget target, out Vector3 head, out Vector3 body)
         {
-            float viewDistance = target.IsFlashlightOn
-                ? _settings.LitViewDistance
-                : _settings.ViewDistanceAt(_brain.Stage);
-            return distance <= viewDistance
-                && Vector3.Angle(transform.forward, toTarget) <= _settings.ViewAngle * 0.5f;
+            float height = target.IsCrouching
+                ? _settings.CrouchTargetHeight
+                : _settings.TargetHeight;
+            head = target.Position + Vector3.up * height;
+            body = target.Position + Vector3.up * (height * BodyHeightRatio);
         }
+
+        private static bool HasClearSight(
+            Vector3 eye,
+            Vector3 head,
+            Vector3 body,
+            MonsterTarget target,
+            Transform leaking
+        ) => !IsBlocked(eye, head, target, leaking) || !IsBlocked(eye, body, target, leaking);
+
+        // 손전등을 켠 플레이어는 더 멀리서도 보인다.
+        private bool IsInView(MonsterTarget target, Vector3 toTarget) =>
+            IsInView(
+                toTarget,
+                target.IsFlashlightOn
+                    ? _settings.LitViewDistance
+                    : _settings.ViewDistanceAt(_brain.Stage)
+            );
+
+        private bool IsInView(Vector3 toTarget, float range) =>
+            toTarget.sqrMagnitude <= range * range
+            && Vector3.Angle(transform.forward, toTarget)
+                <= (_isBigEyes ? BigEyesViewAngle : _settings.ViewAngle) * 0.5f;
 
         // 플레이어의 손전등 불빛이 괴물에 닿으면 괴물 시야 밖이어도 알아챈다.
         private bool IsLitBy(MonsterTarget target, Vector3 toTarget, float distance)
@@ -156,7 +246,7 @@ namespace FactoryEscape.Monster
 
         private static Transform CabinetHolding(MonsterTarget target)
         {
-            IHidingSpot spot = HidingSpots.Holding(target.Position);
+            IHidingSpot spot = HidingSpots.Holding(target);
             return spot != null ? spot.Root : null;
         }
 
