@@ -42,6 +42,7 @@ namespace FactoryEscape.Player
         private ulong _pendingKillerId;
         private Vector3 _pendingKillerPosition;
         private float _pendingAt;
+        private BigEyesExecution _pendingExecution;
 
         // 살아 있을 때 마지막으로 본 카메라 자리·방향. 사망 시점(쓰러짐·관전 전환)과 상관없이 공격받던 화면에서 이어 간다.
         private Vector3 _aliveEye;
@@ -117,10 +118,20 @@ namespace FactoryEscape.Player
                     && _attacker.TryGetComponent(out NetworkObject killer)
                 )
                 {
+                    BigEyesExecution execution = _health.Execution;
+                    if (
+                        execution.Started > 0d
+                        && execution.Monster.TryGet(out var executionMonster, NetworkManager)
+                    )
+                    {
+                        killer = executionMonster;
+                    }
+
                     ShowJumpscareRpc(
-                        ProfileIndexOf(_attacker),
+                        ProfileIndexOf(killer.GetComponent<MonsterBrain>()),
                         killer.NetworkObjectId,
-                        _attacker.transform.position
+                        killer.transform.position,
+                        execution
                     );
                 }
             }
@@ -180,12 +191,18 @@ namespace FactoryEscape.Player
         }
 
         [Rpc(SendTo.Owner)]
-        private void ShowJumpscareRpc(int profileIndex, ulong killerId, Vector3 killerPosition)
+        private void ShowJumpscareRpc(
+            int profileIndex,
+            ulong killerId,
+            Vector3 killerPosition,
+            BigEyesExecution execution
+        )
         {
             _pendingProfile = profileIndex;
             _pendingKillerId = killerId;
             _pendingKillerPosition = killerPosition;
             _pendingAt = Time.unscaledTime;
+            _pendingExecution = execution;
         }
 
         private void StartPresenter()
@@ -212,12 +229,22 @@ namespace FactoryEscape.Player
                 look = camera.transform.rotation;
             }
 
+            float elapsed =
+                _pendingExecution.Started > 0d
+                    ? Mathf.Clamp(
+                        (float)(NetworkManager.ServerTime.Time - _pendingExecution.Started),
+                        0f,
+                        .45f
+                    )
+                    : 0f;
             _presenter = DeathJumpscarePresenter.Play(
                 _profiles[index],
                 camera,
                 eye,
                 look,
-                FindKiller()
+                FindKiller(),
+                elapsed,
+                _pendingExecution
             );
         }
 

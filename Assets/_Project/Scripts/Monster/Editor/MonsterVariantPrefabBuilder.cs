@@ -363,6 +363,27 @@ namespace FactoryEscape.Monster.Editor
                     TwistedHeadScreamSetup.Apply(root);
                 }
 
+                if (variant.Name == "BigEyes")
+                {
+                    var peek = new SerializedObject(root.AddComponent<BigEyesHideoutPeek>());
+                    peek.FindProperty("_grinClip").objectReferenceValue =
+                        AssetDatabase.LoadAssetAtPath<AudioClip>(
+                            "Assets/_Project/Audio/SFX/Monster/BigEyes_Grin.wav"
+                        );
+                    peek.ApplyModifiedPropertiesWithoutUndo();
+
+                    var mouth = new SerializedObject(root.AddComponent<BigEyesDeathMouth>());
+                    mouth.FindProperty("_mouthOpenSound").objectReferenceValue =
+                        AssetDatabase.LoadAssetAtPath<AudioClip>(
+                            "Assets/_Project/Audio/SFX/Monster/BigEyes_MouthOpen.wav"
+                        );
+                    mouth.FindProperty("_swallowSound").objectReferenceValue =
+                        AssetDatabase.LoadAssetAtPath<AudioClip>(
+                            "Assets/_Project/Audio/SFX/Monster/BigEyes_Swallow.wav"
+                        );
+                    mouth.ApplyModifiedPropertiesWithoutUndo();
+                }
+
                 var source = root.GetComponent<MonsterJumpscareSource>();
                 if (source == null)
                 {
