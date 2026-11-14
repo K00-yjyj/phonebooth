@@ -811,6 +811,8 @@ GameObject:
   - component: {fileID: 6318218531091116575}
   - component: {fileID: 2194057638082251782}
   - component: {fileID: 3980575686423063949}
+  - component: {fileID: 5046978732156317709}
+  - component: {fileID: 5046978732156317710}
   m_Layer: 0
   m_Name: Monster_BigEyes
   m_TagString: Untagged
@@ -1209,6 +1211,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Player.MonsterJumpscareSource
   _profile: {fileID: 11400000, guid: b45fc8f758a84f94c87bf3c322164c61, type: 2}
+--- !u!114 &5046978732156317709
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6568644500249652103}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ca30a5437d04ad9ba4092778fa26b40, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.BigEyesHideoutPeek
+  ShowTopMostFoldoutHeaderGroup: 1
+  _grinClip: {fileID: 8300000, guid: b0fd2810684d4a5a8dd24ef4e331f725, type: 3}
+--- !u!114 &5046978732156317710
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6568644500249652103}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26f0bd111bd44fe5bb1d6af86af7dfd0, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.BigEyesDeathMouth
+  ShowTopMostFoldoutHeaderGroup: 1
+  _mouthOpenSound: {fileID: 8300000, guid: e90d169ba4f34fa9aee5b6adc6a90ff1, type: 3}
+  _swallowSound: {fileID: 8300000, guid: f812ec9b517b42ae8029e7d134d34a65, type: 3}
 --- !u!1 &6862302442832891929
 GameObject:
   m_ObjectHideFlags: 0

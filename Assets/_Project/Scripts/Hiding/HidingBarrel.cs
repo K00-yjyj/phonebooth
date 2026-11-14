@@ -1,3 +1,4 @@
+using FactoryEscape.Monster;
 using FactoryEscape.Player;
 using FactoryEscape.UI;
 using Unity.Netcode;
@@ -18,6 +19,7 @@ namespace FactoryEscape.Hiding
         private const float ReachMargin = 0.4f;
 
         private const float LidSettleSharpness = 12f;
+        private const float ClosedLidGap = 0.24f;
 
         [SerializeField]
         private Transform _lid;
@@ -29,16 +31,16 @@ namespace FactoryEscape.Hiding
         [SerializeField]
         private float _radius = 0.35f;
 
-        // 눈을 테두리에서 이만큼 아래에 둔다. 머리가 통 충돌체 안에 있어야 괴물에게 안 보인다.
+        // 눈을 몸통과 닫힌 뚜껑 사이의 틈 높이에 둔다.
         [SerializeField]
-        private float _eyeBelowRim = 0.12f;
+        private float _eyeBelowRim = -0.005f;
 
         [SerializeField]
         private float _pitchLimit = 8f;
 
         // 엿보는 띠의 화면 높이 비율. 나머지 위아래는 어둡게 가린다.
         [SerializeField, Range(0.05f, 1f)]
-        private float _peekBand = 0.22f;
+        private float _peekBand = 0.35f;
 
         [SerializeField]
         private AudioSource _audio;
@@ -80,6 +82,10 @@ namespace FactoryEscape.Hiding
 
         public Transform Root => transform;
 
+        public Vector3 PeekFace => new Vector3(0f, _height - _eyeBelowRim + .023f, _radius + .08f);
+
+        public Vector3 PeekLook => new Vector3(0f, _height - _eyeBelowRim, 0f);
+
         // 다른 사람이 들어 있으면 이름 없이 "누군가 숨어 있음"만 안내한다. 이때 E는 실행되지 않는다(S15P31E107-596).
         public InteractionInstruction Instruction =>
             new(
@@ -93,9 +99,15 @@ namespace FactoryEscape.Hiding
         }
 
         // 평소에는 앞으로 나온다. 괴물이 뚜껑을 날렸으면 괴물이 앞에 서 있으므로 옆으로 밀려 나온다.
+        internal float RimHeight => transform.TransformPoint(Vector3.up * _height).y;
+
+        internal Vector3 EjectionPosition =>
+            transform.position + transform.right * (_radius + 0.5f);
+
         private Vector3 StandPosition =>
-            transform.position
-            + (_lidBlown.Value ? transform.right : transform.forward) * (_radius + 0.5f);
+            _lidBlown.Value
+                ? EjectionPosition
+                : transform.position + transform.forward * (_radius + 0.5f);
 
         private void Awake()
         {
@@ -145,6 +157,11 @@ namespace FactoryEscape.Hiding
                 && local.y >= -2f
                 && local.y <= _height + 0.5f;
         }
+
+        internal bool Holds(MonsterTarget target) =>
+            _occupant.Value != NoOccupant
+            && target.TryGetComponent(out NetworkObject player)
+            && player.OwnerClientId == _occupant.Value;
 
         // 괴물이 노려본 뒤 서버에서 부른다. 뚜껑을 날리고 안에 있던 사람을 괴물 앞으로 내보낸다.
         public void OpenByMonster()
@@ -207,6 +224,11 @@ namespace FactoryEscape.Hiding
                 return;
             }
 
+            if (player.TryGetComponent(out MonsterTarget target))
+            {
+                HidingSpots.ReportHidingStarted(target, this);
+            }
+
             _lidBlown.Value = false;
             _occupant.Value = sender;
         }
@@ -240,7 +262,7 @@ namespace FactoryEscape.Hiding
             Transform view = _localHidden.FlashlightAimTransform;
             if (view != null)
             {
-                _hintAnchor.position = view.position + view.forward * 0.8f + Vector3.down * 0.08f;
+                _hintAnchor.position = view.position + view.forward * 0.8f + Vector3.down * 0.25f;
             }
         }
 
@@ -287,7 +309,7 @@ namespace FactoryEscape.Hiding
                 return;
             }
 
-            Vector3 eye = transform.TransformPoint(new Vector3(0f, _height - _eyeBelowRim, 0f));
+            Vector3 eye = transform.TransformPoint(PeekLook);
             player.BeginHiding(eye, _pitchLimit, GetComponent<Collider>());
             ShowPeek();
             _localHidden = player;
@@ -357,7 +379,8 @@ namespace FactoryEscape.Hiding
             if (!_lidBlown.Value)
             {
                 bool ajar = _occupant.Value == NoOccupant;
-                Vector3 rest = ajar ? _lidClosedPosition + _lidAjarOffset : _lidClosedPosition;
+                Vector3 rest =
+                    _lidClosedPosition + (ajar ? _lidAjarOffset : Vector3.up * ClosedLidGap);
                 Quaternion tilt = ajar
                     ? _lidClosedRotation * Quaternion.Euler(_lidAjarTilt, 0f, 0f)
                     : _lidClosedRotation;

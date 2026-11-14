@@ -53,6 +53,7 @@ namespace FactoryEscape.Monster
         private Vector3 _lastFootstepPosition;
         private float _distanceSinceFootstep;
         private int _lastFootstepIndex = -1;
+        private float _lastFootstepAt = float.NegativeInfinity;
 
         private void Awake()
         {
@@ -75,6 +76,14 @@ namespace FactoryEscape.Monster
             if (_breath != null && !_breath.isPlaying)
             {
                 _breath.Play();
+            }
+        }
+
+        internal void SetBreathMuted(bool muted)
+        {
+            if (_breath != null)
+            {
+                _breath.mute = muted;
             }
         }
 
@@ -142,11 +151,24 @@ namespace FactoryEscape.Monster
             }
 
             _distanceSinceFootstep %= stride;
-            PlayFootstep(chasing);
+            PlayFootstep(chasing ? ChaseFootstepVolume : WalkFootstepVolume);
         }
 
-        private void PlayFootstep(bool chasing)
+        internal void PlayHideoutArrivalStep()
         {
+            if (Time.time - _lastFootstepAt >= .12f)
+            {
+                PlayFootstep(1f);
+            }
+        }
+
+        private void PlayFootstep(float volume)
+        {
+            if (_footsteps == null || _footstepClips == null || _footstepClips.Length == 0)
+            {
+                return;
+            }
+
             int index = Random.Range(0, _footstepClips.Length);
             if (_footstepClips.Length > 1 && index == _lastFootstepIndex)
             {
@@ -155,14 +177,15 @@ namespace FactoryEscape.Monster
 
             _lastFootstepIndex = index;
             AudioClip clip = _footstepClips[index];
-            if (_footsteps == null || clip == null)
+            if (clip == null)
             {
                 return;
             }
 
             _footsteps.pitch = Random.Range(_footstepPitchMinimum, _footstepPitchMaximum);
-            _footsteps.PlayOneShot(clip, chasing ? ChaseFootstepVolume : WalkFootstepVolume);
+            _footsteps.PlayOneShot(clip, volume);
             _footsteps.pitch = 1f;
+            _lastFootstepAt = Time.time;
         }
     }
 }
