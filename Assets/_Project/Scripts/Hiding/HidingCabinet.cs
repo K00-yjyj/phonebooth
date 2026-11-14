@@ -52,6 +52,17 @@ namespace FactoryEscape.Hiding
 
         public bool IsOpen => _open.Value;
 
+        internal bool HasClearDoorway
+        {
+            get
+            {
+                float clearAngle = Mathf.Min(72f, _openAngle - .1f);
+                return IsOpen
+                    && Quaternion.Angle(_leftClosed, _leftDoor.localRotation) >= clearAngle
+                    && Quaternion.Angle(_rightClosed, _rightDoor.localRotation) >= clearAngle;
+            }
+        }
+
         public Transform Root => transform;
 
         // 문이 닫힌 채 다른 사람이 안에 있으면 이름 없이 "누군가 숨어 있음"만 안내하고 밖에서는 열 수 없다
@@ -176,6 +187,17 @@ namespace FactoryEscape.Hiding
             )
             {
                 return;
+            }
+
+            if (_open.Value)
+            {
+                foreach (MonsterTarget target in MonsterTarget.Active)
+                {
+                    if (IsInside(target.Position))
+                    {
+                        HidingSpots.ReportHidingStarted(target, this);
+                    }
+                }
             }
 
             _open.Value = !_open.Value;
