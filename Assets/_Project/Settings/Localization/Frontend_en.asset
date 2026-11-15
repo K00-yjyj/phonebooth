@@ -388,6 +388,18 @@ MonoBehaviour:
     m_Localized: COPY
     m_Metadata:
       m_Items: []
+  - m_Id: 9677167283986443
+    m_Localized: COPY CODE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167283986444
+    m_Localized: COPY PASSWORD
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167283986446
+    m_Localized: COPIED
+    m_Metadata:
+      m_Items: []
   - m_Id: 1038391116652544
     m_Localized: 'Article 1 (Site) The worker shall work in the closed factory.
 
@@ -1757,11 +1769,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 6842289425719309
-    m_Localized: PASSWORD (8+ CHARS)
+    m_Localized: PASSWORD (8-64 CHARS)
     m_Metadata:
       m_Items: []
   - m_Id: 6842289425719310
-    m_Localized: COULD NOT CREATE ROOM. NAME 1-32 CHARS, PASSWORD 8+ CHARS.
+    m_Localized: "ROOM NAME MUST BE 1-32 CHARS.\nPASSWORD MUST BE 8-64 ENGLISH LETTERS, DIGITS OR SYMBOLS."
     m_Metadata:
       m_Items: []
   - m_Id: 6842289425719311
