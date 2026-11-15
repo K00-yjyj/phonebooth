@@ -338,6 +338,10 @@ namespace FactoryEscape.Monster.Editor
                         $"{Jumpscares}/MonsterJumpscare_{variant.Name}.asset"
                     );
                 sourceData.ApplyModifiedPropertiesWithoutUndo();
+                if (variant.Name == "SpiderCrab")
+                {
+                    SpiderCrabGimmickSetup.Apply(root);
+                }
 
                 // NetworkAnimator는 Editor의 OnValidate에서 동기화할 파라미터·전환 목록을 컨트롤러로부터 다시 만든다.
                 Validate(root.GetComponent<NetworkAnimator>());

@@ -210,6 +210,10 @@ namespace FactoryEscape.Monster
         // 환풍구에 들어가는 순간 이미 정해진 나올 환풍구. 서버(샌드박스) 전용이며 환풍구 소리가 읽는다.
         public MonsterVent ExitVent => _exitVent;
 
+        // 괴물 전용 동작이 true를 돌려주는 동안은 공격을 시작하지 않고 계속 쫓기만 한다(S15P31E107-582).
+        // SpiderCrab이 벽·천장에서 바닥으로 내려오는 중에 쓴다. 비어 있으면 기존과 같다.
+        public System.Func<bool> AttackHold { get; set; }
+
         public void SetStage(int stage)
         {
             _stage = Mathf.Max(stage, 1);
@@ -956,7 +960,11 @@ namespace FactoryEscape.Monster
                 return;
             }
 
-            if (IsWithin(_chased, _settings.AttackRange) && !IsShutIn(_chased))
+            if (
+                IsWithin(_chased, _settings.AttackRange)
+                && !IsShutIn(_chased)
+                && (AttackHold == null || !AttackHold())
+            )
             {
                 AttackStarted?.Invoke();
                 _attackWindupLeft = _settings.AttackWindup;
