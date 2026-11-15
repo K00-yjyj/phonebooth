@@ -312,7 +312,6 @@ namespace FactoryEscape.Monster.Editor
                 {
                     AddSmoothNormals(root);
                     root.AddComponent<OfficeGirlLightsOut>();
-                    OfficeGirlLongHairSetup.Apply(root);
                     UseHeelFootsteps(root);
                 }
 
