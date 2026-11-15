@@ -858,6 +858,8 @@ GameObject:
   - component: {fileID: 7912910920705717971}
   - component: {fileID: 4057916656575578757}
   - component: {fileID: 7214653765571208353}
+  - component: {fileID: 8017171704474354190}
+  - component: {fileID: 5703978182003018381}
   m_Layer: 0
   m_Name: Monster_FacilityStalker
   m_TagString: Untagged
@@ -939,7 +941,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 99dfa82f9ed72b1489adce2bfb14c482, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.MonsterBrain
-  _settings: {fileID: 11400000, guid: be475c2ae917fa24c8259fd2468acea7, type: 2}
+  _settings: {fileID: 11400000, guid: 7f93d7e29ef5f7143b1a75aeb91300e3, type: 2}
 --- !u!114 &2487588858897718362
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -952,7 +954,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 83eb30fa821334941bccffeab8f55cff, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.MonsterVision
-  _settings: {fileID: 11400000, guid: be475c2ae917fa24c8259fd2468acea7, type: 2}
+  _settings: {fileID: 11400000, guid: 7f93d7e29ef5f7143b1a75aeb91300e3, type: 2}
 --- !u!114 &2151083689328404553
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -965,7 +967,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a5ed00bac261d4d4385a914e5e6944c5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.MonsterHearing
-  _noiseSettings: {fileID: 11400000, guid: c8497fecf223bc749a60e6c9c96b5eda, type: 2}
+  _noiseSettings: {fileID: 11400000, guid: 18b056024cd5c294cbbbade36aca0764, type: 2}
 --- !u!114 &9188429640473214005
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1256,6 +1258,47 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Player.MonsterJumpscareSource
   _profile: {fileID: 11400000, guid: 768d94d95b5ec114f8a3b6c51a37dbcf, type: 2}
+--- !u!114 &8017171704474354190
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3091934458069838743}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 883fbd44bc2db38448586995855ac22f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.MonsterStalker
+  _settings: {fileID: 11400000, guid: 3035dedfc6f6b4942b1d8a0241f2ab1a, type: 2}
+  _noiseSettings: {fileID: 11400000, guid: 18b056024cd5c294cbbbade36aca0764, type: 2}
+--- !u!114 &5703978182003018381
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3091934458069838743}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9d7e43296465cb14ea6e703933eb752d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.StalkerCues
+  ShowTopMostFoldoutHeaderGroup: 1
+  _echoSteps:
+  - {fileID: 8300000, guid: b6f768baf19848e3aa14a4ecfe2eb23a, type: 3}
+  - {fileID: 8300000, guid: 50184fe552624801abfe8955321dbb66, type: 3}
+  - {fileID: 8300000, guid: 7bbcd33d38434edc8cc269b171233c51, type: 3}
+  - {fileID: 8300000, guid: 7461d4a3fa3745cc8d817b2dd7207ad7, type: 3}
+  - {fileID: 8300000, guid: fba2cfca6caa4bdbae3086978257b88d, type: 3}
+  - {fileID: 8300000, guid: a587d07642a14f06884b58e4b5a9e5b6, type: 3}
+  _echoDelayMin: 0.3
+  _echoDelayMax: 0.5
+  _echoVolume: 0.55
+  _closeBreath: {fileID: 8300000, guid: 6fa57e92fbffca84ca788d94809f34b2, type: 3}
+  _breathDistance: 5
+  _breathVolume: 1
+  _breathFade: 3
 --- !u!1 &3176333467576232678
 GameObject:
   m_ObjectHideFlags: 0

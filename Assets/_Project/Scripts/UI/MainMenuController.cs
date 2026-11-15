@@ -19,6 +19,9 @@ namespace FactoryEscape.UI
         [SerializeField]
         private TMP_InputField _joinCodeInput;
 
+        [SerializeField]
+        private TMP_InputField _joinCodePasswordInput;
+
         // 접속하는 동안 메뉴의 모든 버튼과 입력칸을 비활성화한다.
         [SerializeField]
         private CanvasGroup _menuGroup;
@@ -72,6 +75,24 @@ namespace FactoryEscape.UI
 
         [SerializeField]
         private TMP_InputField _roomPasswordInput;
+
+        [SerializeField]
+        private RectTransform _createRoomBox;
+
+        [SerializeField]
+        private float _roomPasswordRowHeight = 80f;
+
+        [SerializeField]
+        private RoomPasswordLockButton _roomPasswordLockButton;
+
+        [SerializeField]
+        private UnityEngine.UI.Image _roomPasswordLockIcon;
+
+        [SerializeField]
+        private Sprite _roomPasswordOpenIcon;
+
+        [SerializeField]
+        private Sprite _roomPasswordClosedIcon;
 
         [SerializeField]
         private GameObject _createRoomError;
@@ -213,9 +234,15 @@ namespace FactoryEscape.UI
 
             bool hasWarning =
                 FindFirstObjectByType<FrontendWarning>(FindObjectsInactive.Include) != null;
-            // Transitioning은 경고가 사라진 뒤에도 true로 남으므로 Acknowledged(사라짐 완료)만 본다.
+            TryGetComponent<FrontendBrandIntro>(out var brandIntro);
             yield return new WaitUntil(() =>
-                PlayerAccount.SignInFinished && (!hasWarning || FrontendWarning.Acknowledged)
+                PlayerAccount.SignInFinished
+                && (!hasWarning || FrontendWarning.Acknowledged)
+                && (
+                    brandIntro == null
+                    || !brandIntro.isActiveAndEnabled
+                    || FrontendBrandIntro.IsComplete
+                )
             );
             if (PlayerAccount.NeedsLoginPrompt && !_joinCodePanel.activeSelf)
             {
@@ -269,20 +296,55 @@ namespace FactoryEscape.UI
             ShowPanel(_createRoomPanel);
             _createRoomError.SetActive(false);
             _roomNameInput.text = PlayerAccount.Nickname;
-            _roomPasswordInput.text = "";
+            SetRoomPasswordVisible(false);
             _roomNameInput.ActivateInputField();
+        }
+
+        public void OnRoomPasswordToggleClicked()
+        {
+            SetRoomPasswordVisible(!_roomPasswordInput.gameObject.activeSelf);
+        }
+
+        private void SetRoomPasswordVisible(bool visible)
+        {
+            if (!visible)
+            {
+                _roomPasswordInput.DeactivateInputField();
+                _roomPasswordInput.SetTextWithoutNotify(string.Empty);
+            }
+
+            if (_roomPasswordInput.gameObject.activeSelf != visible)
+            {
+                _roomPasswordInput.gameObject.SetActive(visible);
+                float heightChange = visible ? _roomPasswordRowHeight : -_roomPasswordRowHeight;
+                _createRoomBox.SetSizeWithCurrentAnchors(
+                    RectTransform.Axis.Vertical,
+                    _createRoomBox.rect.height + heightChange
+                );
+                if (visible)
+                {
+                    _roomPasswordInput.ActivateInputField();
+                }
+            }
+
+            _roomPasswordLockIcon.sprite = visible
+                ? _roomPasswordClosedIcon
+                : _roomPasswordOpenIcon;
+            _roomPasswordLockButton.SetLocked(visible);
         }
 
         public void OnCreateConfirmClicked()
         {
             var roomName = _roomNameInput.text;
             var password = _roomPasswordInput.text;
-            if (
-                !NetworkSession.IsValidRoomName(roomName)
-                || !NetworkSession.IsValidPassword(password)
-            )
+            bool validPassword = NetworkSession.IsValidPassword(password);
+            if (!NetworkSession.IsValidRoomName(roomName) || !validPassword)
             {
                 _createRoomError.SetActive(true);
+                if (!validPassword)
+                {
+                    SetRoomPasswordVisible(true);
+                }
                 return;
             }
 
@@ -354,6 +416,7 @@ namespace FactoryEscape.UI
             }
             _joinError.SetActive(false);
             _joinCodeInput.text = "";
+            _joinCodePasswordInput.SetTextWithoutNotify(string.Empty);
             _joinCodeInput.ActivateInputField();
         }
 
@@ -366,7 +429,8 @@ namespace FactoryEscape.UI
             }
 
             _joinError.SetActive(false);
-            Connect(() => NetworkSession.JoinGame(joinCode));
+            var password = _joinCodePasswordInput.text;
+            Connect(() => NetworkSession.JoinGame(joinCode, password));
         }
 
         public void OnJoinCancelClicked()
