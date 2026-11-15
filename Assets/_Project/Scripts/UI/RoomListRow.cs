@@ -2,7 +2,6 @@ using System;
 using TMPro;
 using Unity.Services.Multiplayer;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace FactoryEscape.UI
 {
@@ -15,12 +14,11 @@ namespace FactoryEscape.UI
         [SerializeField]
         private TMP_Text _playersLabel;
 
-        // 비밀번호가 있는 방에만 보이는 잠금 표시.
         [SerializeField]
-        private GameObject _lockLabel;
+        private GameObject _lockIcon;
 
         [SerializeField]
-        private Button _joinButton;
+        private UnityEngine.UI.Button _joinButton;
 
         private ISessionInfo _room;
         private Action<ISessionInfo> _join;
@@ -36,7 +34,7 @@ namespace FactoryEscape.UI
             _join = join;
             _nameLabel.text = room.Name;
             _playersLabel.text = $"{room.MaxPlayers - room.AvailableSlots}/{room.MaxPlayers}";
-            _lockLabel.SetActive(room.HasPassword);
+            _lockIcon.SetActive(room.HasPassword);
             gameObject.SetActive(true);
         }
     }
