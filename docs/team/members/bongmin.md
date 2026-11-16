@@ -137,6 +137,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-571 쫓은 적 없는 사람이 숨은 곳(캐비닛·드럼통·부스) 3 m 안에서 소리가 3초 이어지면 괴물이 그곳을 포위해 열게(`MonsterBrain.SuspectHideout`, `MonsterSettings` `_hideoutNoiseSeconds`), 짧게 내고 조용해지면 열지 않음
 - S15P31E107-570 괴물 방 선택 재학습 준비(room-v006): 고른 방 적중 보상, 관측 77(구간 달리기 여부)·환풍구 길이 구간 속도 환산, 학습 빌드 경고 로그 끄기, `room_v006_stage1.yaml`(32 env·20배속·threaded·epoch 5·beta 0.001), 20배속 길 막힘 비교, `Monster.prefab` 옛 모델 연결 해제
 - S15P31E107-575 학습 봇 목표 트리를 11월 12일까지 로그(1.0.9~2.0.2, 210판, 구간 7,188개)로 다시 만들고 읽기 성공 로그 추가(`PlayerBotGoals.json`, `PlayerBotGoalModel.Load`), 요약은 `notes/bot-goal-tree-2026-11-12.md`
+- S15P31E107-609 사람 판 로그(210판, 순찰 결정 2,112번)로 "20초 뒤 그 순찰 지점 근처에 사람이 있을 확률"을 지도학습해 순찰 방 비중에 적용(로그 채점: 규칙 5.8% → 1등 방 14.5%, 게임에 넣은 세제곱 가중 11.1%; `PatrolPresenceModel`·`PatrolPresenceTracker`, `MonsterSettings._usePresencePatrol`, `PatrolPresence.json`, `notes/patrol_presence_train.py`, 매치 로그 `patrol.mode` `presence`)
 - S15P31E107-600 문 닫힌 엘리베이터 칸에 갇힌 괴물이 3초 뒤 엘리베이터를 그 층으로 불러 걸어 나오게, 막힌 길 끝에서 먼 환풍구로 순간 이동하던 문제 수정(`MonsterBrain.EscapeIfTrapped`·`IsAtVent`, `ElevatorSync.RequestFloorForMonster`는 성웅 님 영역에 서버 전용 함수 추가, 엘리베이터는 준성 님 영역이라 수정 없음)
 - S15P31E107-597 튜토리얼 PDA 지도 방 폭을 5 m에서 12 m로 넓혀 전화부스 아이콘이 0.44배로 줄어 보이던 문제 수정(`TutorialSceneBuilder.MapWidth`, `Tutorial.unity` `_mapArea`; 튜토리얼은 준성 님 영역)
 - S15P31E107-605 웹 자유게시판 비로그인 접근 정책 통일: 열람은 허용, 글쓰기·수정 주소는 버튼·직접 입력 모두 안내 화면 없이 `/login`으로 보내고 로그인·회원가입 뒤 그 주소로 복귀(`BoardWrite`, `Board`, `AuthPage`; 웹은 성웅 님 영역)
