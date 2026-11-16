@@ -26,8 +26,10 @@ export function RankingTable({
   ordering?: RankingOrdering;
 }) {
   const [params] = useSearchParams();
-  const head = 'px-4 py-3 text-right whitespace-nowrap';
-  const cell = 'px-4 py-3 text-right tabular-nums';
+  // 모바일 메인 카드(약 290px)에 네 칸이 다 들어가도록 좁은 화면은 여백과 닉네임 폭을 줄인다.
+  const pad = 'px-2 py-3 sm:px-4';
+  const head = `${pad} text-right whitespace-nowrap`;
+  const cell = `${pad} text-right tabular-nums whitespace-nowrap`;
 
   const sortHeader = (sort: RankingSort, label: string, className: string) => {
     if (!ordering) {
@@ -71,8 +73,8 @@ export function RankingTable({
         <caption className="sr-only">최고 도달 단계와 탈출 횟수에 따른 플레이어 순위</caption>
         <thead className="text-fog border-b border-white/10 text-xs">
           <tr>
-            {sortHeader('rank', '순위', 'px-4 py-3 whitespace-nowrap')}
-            <th scope="col" className="px-4 py-3">
+            {sortHeader('rank', '순위', `${pad} whitespace-nowrap`)}
+            <th scope="col" className={pad}>
               닉네임
             </th>
             {sortHeader('bestStage', '최고 단계', head)}
@@ -90,8 +92,8 @@ export function RankingTable({
         <tbody className="divide-y divide-white/5">
           {items.map((row) => (
             <tr key={row.playerId}>
-              <td className="font-display text-ember-light px-4 py-3">{row.rank}</td>
-              <td className="max-w-40 truncate px-4 py-3">
+              <td className={`font-display text-ember-light ${pad}`}>{row.rank}</td>
+              <td className={`max-w-28 truncate sm:max-w-40 ${pad}`}>
                 <Link
                   to={`/players/${encodeURIComponent(row.playerId)}`}
                   className="hover:text-ember-light transition"

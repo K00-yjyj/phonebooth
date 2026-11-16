@@ -41,29 +41,32 @@ export function Board() {
                       to={`/board/${post.id}`}
                       className="group flex items-center gap-3 py-4 sm:gap-5"
                     >
-                      <span className="group-hover:text-ember-light min-w-0 flex-1 truncate text-sm transition">
-                        {thumbnail(post) && (
-                          <span className="text-fog mr-1.5 text-xs" aria-label="사진 있음">
-                            [사진]
-                          </span>
-                        )}
-                        {post.title}
-                        {post.commentCount > 0 && (
-                          <span className="text-ember-light ml-2 text-xs">
-                            [{post.commentCount}]
-                          </span>
-                        )}
+                      <span className="min-w-0 flex-1">
+                        <span className="group-hover:text-ember-light block truncate text-sm transition">
+                          {thumbnail(post) && (
+                            <span className="text-fog mr-1.5 text-xs" aria-label="사진 있음">
+                              [사진]
+                            </span>
+                          )}
+                          {post.title}
+                          {post.commentCount > 0 && (
+                            <span className="text-ember-light ml-2 text-xs">
+                              [{post.commentCount}]
+                            </span>
+                          )}
+                        </span>
+                        {/* 모바일은 작성자·날짜 칸이 제목 자리를 다 먹어서 제목 아래 줄로 내린다. */}
+                        <span className="text-fog mt-1 flex min-w-0 items-center gap-2 text-xs sm:hidden">
+                          <span className="truncate">{post.authorNickname}</span>
+                          <time dateTime={post.createdAt} className="shrink-0">
+                            {formatDate(post.createdAt)}
+                          </time>
+                          {post.likeCount > 0 && <Likes post={post} />}
+                        </span>
                       </span>
                       {post.likeCount > 0 && (
-                        <span
-                          className={`inline-flex shrink-0 items-center gap-1 text-xs ${post.liked ? 'text-ember-light' : 'text-fog'}`}
-                          aria-label={`좋아요 ${post.likeCount}`}
-                        >
-                          <Icon
-                            name="heart"
-                            className={`size-3.5 ${post.liked ? 'fill-current' : ''}`}
-                          />
-                          {post.likeCount}
+                        <span className="hidden sm:contents">
+                          <Likes post={post} />
                         </span>
                       )}
                       {thumbnail(post) && (
@@ -74,10 +77,13 @@ export function Board() {
                           className="size-11 shrink-0 rounded border border-white/10 object-cover"
                         />
                       )}
-                      <span className="text-fog w-24 shrink-0 truncate text-right text-xs">
+                      <span className="text-fog hidden w-24 shrink-0 truncate text-right text-xs sm:block">
                         {post.authorNickname}
                       </span>
-                      <time dateTime={post.createdAt} className="text-fog shrink-0 text-xs">
+                      <time
+                        dateTime={post.createdAt}
+                        className="text-fog hidden shrink-0 text-xs sm:block"
+                      >
                         {formatDate(post.createdAt)}
                       </time>
                     </Link>
@@ -99,4 +105,16 @@ export function Board() {
 // 목록 썸네일: 대표 이미지가 없으면 본문의 첫 이미지.
 function thumbnail(post: PostSummary) {
   return post.imageUrl ?? firstInlineImage(post.content);
+}
+
+function Likes({ post }: { post: PostSummary }) {
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center gap-1 text-xs ${post.liked ? 'text-ember-light' : 'text-fog'}`}
+      aria-label={`좋아요 ${post.likeCount}`}
+    >
+      <Icon name="heart" className={`size-3.5 ${post.liked ? 'fill-current' : ''}`} />
+      {post.likeCount}
+    </span>
+  );
 }
