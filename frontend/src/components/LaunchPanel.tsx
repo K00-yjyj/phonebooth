@@ -77,8 +77,9 @@ export function LaunchPanel({ layout = 'column' }: { layout?: 'row' | 'column' }
           className="border-ember/60 bg-ink text-bone/90 hover:border-ember-light hover:bg-ember hover:text-bone absolute bottom-0 left-1/2 flex -translate-x-1/2 translate-y-1/2 items-center gap-1.5 rounded-full border px-5 py-1.5 text-xs font-semibold tracking-widest whitespace-nowrap shadow-lg transition"
         >
           다운로드
+          {/* 아이콘 안쪽 여백(좌우 3px) 때문에 오른쪽이 넓어 보이지 않게 당긴다. */}
           <svg
-            className="size-3"
+            className="-mr-[2px] size-3"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"

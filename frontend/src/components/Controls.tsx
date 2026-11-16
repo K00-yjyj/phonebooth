@@ -20,7 +20,7 @@ export function Controls() {
                     {item.keys.map((key) => (
                       <kbd
                         key={key}
-                        className="border-line bg-surface text-ember-light rounded border px-2 py-0.5 font-mono text-xs"
+                        className="border-line bg-surface text-ember-light inline-flex h-5 min-w-5 items-center justify-center rounded border px-1.5 font-mono text-xs leading-none"
                       >
                         {key}
                       </kbd>

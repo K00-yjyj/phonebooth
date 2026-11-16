@@ -8,7 +8,8 @@ export function GameStartButton({ className = '' }: { className?: string }) {
   return (
     <div className={className}>
       <Button onClick={start} className="w-full sm:w-auto">
-        게임 시작
+        {/* "게"의 왼쪽 여백이 글꼴상 넓어 글자가 오른쪽으로 1px 치우쳐 보인다. */}
+        <span className="relative -left-px">게임 시작</span>
       </Button>
       {notice && (
         <p role="status" className="text-ember-light mt-2 text-sm">

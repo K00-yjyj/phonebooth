@@ -22,7 +22,8 @@ export function Board() {
           </p>
           {/* 비로그인이면 글쓰기 페이지가 로그인으로 보낸다. */}
           <Link to="/board/write" className={buttonClass('primary', 'px-4 py-2 text-sm')}>
-            글쓰기
+            {/* "기"의 오른쪽 여백이 글꼴상 넓어 글자가 왼쪽으로 1px 치우쳐 보인다. */}
+            <span className="relative left-px">글쓰기</span>
           </Link>
         </div>
         <div className="min-h-64" aria-live="polite">
