@@ -11,7 +11,7 @@ namespace FactoryEscape.Audio
         private float _walkRadius = 4f;
 
         [SerializeField]
-        private float _runRadius = 12f;
+        private float _runRadius = 16f;
 
         [SerializeField]
         private float _phoneRingRadius = 35f;
