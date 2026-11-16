@@ -98,7 +98,9 @@ namespace FactoryEscape.UI
             label.fontSize = size;
             label.color = color;
             label.text = value;
-            label.alignment = centered ? TextAlignmentOptions.Center : TextAlignmentOptions.TopLeft;
+            label.alignment = centered
+                ? TextAlignmentOptions.MidlineGeoAligned
+                : TextAlignmentOptions.TopLeft;
             label.overflowMode = TextOverflowModes.Overflow;
             label.raycastTarget = false;
             label.gameObject.AddComponent<LocalizedFontBinding>();
