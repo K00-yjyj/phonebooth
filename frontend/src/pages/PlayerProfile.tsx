@@ -192,50 +192,54 @@ function ProfileView({ profile }: { profile: Profile }) {
       </Panel>
 
       <Panel title="최근 게임" className="mt-6">
-        <ul className="divide-y divide-white/5">
-          {profile.recentGames.map(({ game, stage, outcome }) => (
-            <li key={game.gameId}>
-              <Link
-                to={`/matches/${encodeURIComponent(game.gameId)}`}
-                className="group flex items-start gap-4 px-4 py-3 sm:items-center sm:gap-5 sm:px-6"
-              >
-                <span className="text-ember-light w-20 shrink-0 text-xs font-semibold whitespace-nowrap sm:w-24">
-                  {stageReached(game.stage)}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="group-hover:text-ember-light block truncate text-sm transition">
-                    {game.hostNickname}의 게임
-                    <span className="text-fog">
-                      {' '}
-                      · {game.players}인
-                      {game.version !== null && ` · ${formatVersion(game.version)}`}
-                    </span>
-                  </span>
-                  {/* 모바일은 결과·날짜를 제목 아래 줄로 내린다. */}
-                  <span className="mt-1 block text-xs sm:hidden">
-                    <span className={`font-semibold ${outcomeColors[outcome]}`}>
-                      {stage !== null && `${stage}단계 `}
-                      {outcomeLabels[outcome]}
-                    </span>
-                    <span className="text-fog whitespace-nowrap tabular-nums">
-                      {' '}
-                      · {formatDateTime(game.playedAt)}
-                    </span>
-                  </span>
-                </span>
-                <span
-                  className={`hidden shrink-0 text-xs font-semibold sm:block ${outcomeColors[outcome]}`}
+        {profile.recentGames.length ? (
+          <ul className="divide-y divide-white/5">
+            {profile.recentGames.map(({ game, stage, outcome }) => (
+              <li key={game.gameId}>
+                <Link
+                  to={`/matches/${encodeURIComponent(game.gameId)}`}
+                  className="group flex items-start gap-4 px-4 py-3 sm:items-center sm:gap-5 sm:px-6"
                 >
-                  {stage !== null && `${stage}단계 `}
-                  {outcomeLabels[outcome]}
-                </span>
-                <span className="text-fog hidden shrink-0 text-xs tabular-nums sm:block">
-                  {formatDateTime(game.playedAt)}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+                  <span className="text-ember-light w-20 shrink-0 text-xs font-semibold whitespace-nowrap sm:w-24">
+                    {stageReached(game.stage)}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="group-hover:text-ember-light block truncate text-sm transition">
+                      {game.hostNickname}의 게임
+                      <span className="text-fog">
+                        {' '}
+                        · {game.players}인
+                        {game.version !== null && ` · ${formatVersion(game.version)}`}
+                      </span>
+                    </span>
+                    {/* 모바일은 결과·날짜를 제목 아래 줄로 내린다. */}
+                    <span className="mt-1 block text-xs sm:hidden">
+                      <span className={`font-semibold ${outcomeColors[outcome]}`}>
+                        {stage !== null && `${stage}단계 `}
+                        {outcomeLabels[outcome]}
+                      </span>
+                      <span className="text-fog whitespace-nowrap tabular-nums">
+                        {' '}
+                        · {formatDateTime(game.playedAt)}
+                      </span>
+                    </span>
+                  </span>
+                  <span
+                    className={`hidden shrink-0 text-xs font-semibold sm:block ${outcomeColors[outcome]}`}
+                  >
+                    {stage !== null && `${stage}단계 `}
+                    {outcomeLabels[outcome]}
+                  </span>
+                  <span className="text-fog hidden shrink-0 text-xs tabular-nums sm:block">
+                    {formatDateTime(game.playedAt)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyState title="최근 게임 기록이 없습니다." />
+        )}
       </Panel>
     </>
   );
