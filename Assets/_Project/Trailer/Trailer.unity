@@ -624,7 +624,6 @@ MonoBehaviour:
   _flashlight: {fileID: 0}
   _flashlightOff: []
   _blackoutAt: 6.6
-  _flashlightThroughBlackout: 0
   _blackout: {fileID: 442310236}
 --- !u!114 &70869235
 MonoBehaviour:
@@ -2819,7 +2818,6 @@ MonoBehaviour:
   _flashlight: {fileID: 410035863}
   _flashlightOff: []
   _blackoutAt: 2.55
-  _flashlightThroughBlackout: 0
   _blackout: {fileID: 1303815678}
 --- !u!114 &482348749
 MonoBehaviour:
@@ -6967,7 +6965,6 @@ MonoBehaviour:
   _flashlight: {fileID: 0}
   _flashlightOff: []
   _blackoutAt: 0
-  _flashlightThroughBlackout: 0
   _blackout: {fileID: 1724981849}
 --- !u!114 &1042504707
 MonoBehaviour:
@@ -8640,7 +8637,6 @@ MonoBehaviour:
   _flashlight: {fileID: 1531233998}
   _flashlightOff: []
   _blackoutAt: 5.2
-  _flashlightThroughBlackout: 0
   _blackout: {fileID: 1431251421}
 --- !u!114 &1175641496
 MonoBehaviour:
@@ -11560,10 +11556,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Trailer.TrailerBlink
   _flashlight: {fileID: 524721762}
-  _flashlightOff:
-  - {x: 7.05, y: 99}
+  _flashlightOff: []
   _blackoutAt: 2.7
-  _flashlightThroughBlackout: 1
   _blackout: {fileID: 1264315380}
 --- !u!114 &1568768157
 MonoBehaviour:
@@ -14044,7 +14038,6 @@ MonoBehaviour:
   _flashlight: {fileID: 788706616}
   _flashlightOff: []
   _blackoutAt: 2.75
-  _flashlightThroughBlackout: 0
   _blackout: {fileID: 1391419267}
 --- !u!114 &2061556985
 MonoBehaviour:
@@ -14420,7 +14413,6 @@ MonoBehaviour:
   _flashlight: {fileID: 1240871845}
   _flashlightOff: []
   _blackoutAt: 0
-  _flashlightThroughBlackout: 0
   _blackout: {fileID: 405828475}
 --- !u!114 &2073088009
 MonoBehaviour:

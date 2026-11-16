@@ -1,5 +1,4 @@
 using FactoryEscape.Items;
-using FactoryEscape.Player;
 using UnityEngine;
 
 namespace FactoryEscape.Trailer
@@ -24,8 +23,6 @@ namespace FactoryEscape.Trailer
             if (_beam == null)
             {
                 _beam = _model.GetComponentInChildren<Light>(true);
-                // 점프스케어 괴물은 렌즈 코앞이라 손전등이 비추면 하얗게 탄다. 점프스케어가 자체 조명으로 비추므로 빼 둔다.
-                _beam.cullingMask &= ~(1 << DeathJumpscarePresenter.ModelLayer);
             }
 
             _beam.intensity *= _brightness;
