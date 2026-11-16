@@ -64,6 +64,7 @@ Trailer 씬은 빌드 목록에 넣지 않는다. 트레일러 호스트는 루�
 - `TrailerTwinSplit`(TwistedHead): `Split At`에 본체가 0.8배로 작아지고 오른쪽 1.2m에 쌍둥이(`Monster_TwistedHeadTwin`)가 게임 효과(`TwistedHeadSplitEffect`)·비명과 함께 나타나 `Twin Turn`만큼 돌아 걸어간다.
 - `TrailerEyeContact`(BigEyes): `Contact At`에 게임 눈맞춤과 같은 시간(0.67초)·각도로 고개를 카메라 쪽으로 꺾는다. 그 뒤 추격은 `Rush At`.
 - `TrailerVisual.Copy`: `keepScript`를 주면 그 게임 스크립트와 RequireComponent로 요구되는 컴포넌트를 지우지 않고 꺼 둔다.
+- `TrailerBarrel`: 드럼통 숨기 컷용. 이 자리에 게임 드럼통(`HidingBarrel.prefab`) 모습을 두고 사람이 든 것처럼 뚜껑을 0.24m 띄워 닫는다. 컷이 켜진 동안 게임과 같은 엿보기 띠(가운데 35%만 보임)를 덮는다. 맵의 진짜 드럼통은 어두운 2·3층 구석에만 있어 밝은 1층 복도에 따로 둔다.
 - `TrailerFigure`: 실제 `Monster.prefab`을 복사해 AI·네트워크·충돌을 뗀 연출용 괴물. Timeline 활성화 트랙으로 켜고 끈다. `Crawl`을 켜면 켜지는 순간 처음 자리에서 게임의 Creepy Crawl 애니메이션으로 바라보는 방향을 따라 `Crawl Speed`만큼 기어온다(게임의 불규칙한 박자·고개 꺾기는 없음). `Run`을 켜면 Locomotion `Speed`로 뛰는 모습이 되어 `Run Speed`(기본 5m/s)로 바라보는 방향을 따라 뛰어온다.
 - `TrailerFlashlight`: 실제 `Flashlight.prefab`(`FlashlightModel`)을 카메라에 들려 켜고 끈다. `Brightness`로 게임 세기에 배율을 곱한다(괴물이 코앞까지 오는 컷에서 하얗게 타지 않게). 거리 밖 어둠 처리도 게임과 같다.
 - `TrailerPlayer`: 직접 플레이 컷. 내 캐릭터를 `Start`로 옮기고 몸을 보이게 하며 컷 카메라가 캐릭터를 바라보게 한다. `Record Take`가 있으면 `Record Start`에서 시작해 그 테이크에 기록한다.
@@ -94,6 +95,7 @@ Trailer 씬은 빌드 목록에 넣지 않는다. 트레일러 호스트는 루�
 | 괴물 팟팟·처형 몽타주 | 진행 중 | `Shot_Approach`. 시드 1, 01과 같은 1층 복도 1인칭 손전등 (33, 1.55, 31.8) +Z, 손전등 세기 0.5배. 9초. 1초 빈 복도 뒤 게임 괴물 → TwistedHead → LongNeck → BigEyes → FacilityStalker → OfficeGirl이 한 마리씩 끊어 바뀌며(0.5초에서 0.1초로 빨라짐) 8.2m에서 3m까지 가까워진다. 2.6초부터 같은 순서로 게임 사망 점프스케어를 덮치는 순간 직후에 끊어 잇고(`TrailerJumpscareMontage`), 마지막 OfficeGirl만 끝까지 재생한 뒤 암전. 점프스케어는 실제 시간(unscaled)으로 돌아 녹화 프레임이 밀리면 영상에서 빨라질 수 있다 |
 | PDA 보며 이동 | 진행 중 | `Shot_PdaWalk`. 시드 1. 시작 엘리베이터 (33, 27.5)에서 PDA를 들고, 문이 열리면 북쪽 복도로 (33, 46.3)까지 걷는다(문 앞, 그 너머 방 문은 닫혀 있어 막힌다). 걸음 2.6m/s. 1인칭은 어두워서 TrailerTopLight로 머리 위를 비춘다. 지도는 처음에 비어 있고 지나간 복도만 채워진다. 9초 |
 | 탈출 | 진행 중 | `Shot_Escape`(마지막 컷). 시드 1, 1인칭 손전등. 1층 복도 (33, 40)에서 문이 열린 엘리베이터를 보고, 안에서 팀원 하나(`Dancer`, (34, 25.6) 북쪽 보고 `Dance`)가 춤춘다. 1초 뒤 (33, 31) 문을 지나 (33, 26.5)까지 4.5m/s로 달려 들어가 북쪽(문)으로 돌아서고 출발한다. 결과 화면: NightShift(나, 이달의 우수사원)·MoonWalker(미션 0·생존 600초, 월급 루팡) 탈출, LastCall(추격 5, 최애의 아이) 낙오, NoSignal(피격 2, 걸어 다니는 샌드백) 사망. 탈출 시간은 씬을 연 뒤 시간이라 약 8초로 나온다. `Seconds` 40 |
+| 드럼통 숨기 | 진행 중 | `Shot_BarrelHide`(캐비닛 컷 뒤). 시드 1, 1층 복도 동쪽 벽 (34.4, 40)에 드럼통, 통 안 시점은 서쪽 위(yaw 295)를 7도 내려다본다. 게임 눈높이(테두리 바로 위)면 키 2m인 괴물이 통 앞에서 테두리에 다 가려져, 트레일러만 눈을 테두리 위 0.18m(뚜껑 틈 안)로 올렸다. 괴물(`Monster.prefab`)이 z49에서 1.5m/s로 걸어와 복도 건너편 (31.8, 42.8)에 4.1초 멈춰 서 있다가 7초에 다시 걸어 나간다. 10초. 복도가 어두워 멈추는 자리 위에 `CorridorLight`, 먼 쪽에 `FarLight`를 둔다. 괴물 발소리는 없다 |
 | 괴물 능력 몽타주 | 진행 중 | 시드 1, 모두 01과 같은 1층 복도 1인칭 (33, 1.55, 31.8) +Z. `Shot_Ability1_OfficeGirl`(7초, 손전등 없음): z56에서 2m/s로 걸어오며 지나간 벽등(z51·z45)이 꺼진다. 복도가 원래 어두워 효과가 은은하다. `Shot_Ability2_LongNeck`(3.2초): z38에서 1.5m 걸어와 1.8초에 목을 뻗어 머리가 카메라 코앞까지 오고 2.75초 암전. `Shot_Ability3_TwistedHead`(5초): z40에서 2m 걸어와 2초에 갈라지고 쌍둥이가 돌아서 멀어진다. 게임 번개 효과가 이 조명에서는 어두운 선으로만 보인다. `Shot_Ability4_BigEyes`(3초): z35.8(4m)에 서서 1.2초 눈맞춤, 1.9초 6m/s 돌진, 2.55초 암전. `Shot_Ability5_FacilityStalker`(5.6초): z45에서 1.5m/s로 4m 미행하다 멈칫, 3.8초 6m/s 돌진, 5.2초 암전 |
 | 06~13 | 미작업 | 06·07·09·11은 실제 4인 플레이 녹화 |
 
