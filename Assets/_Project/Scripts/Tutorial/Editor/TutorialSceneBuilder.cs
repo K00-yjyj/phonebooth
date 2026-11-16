@@ -1125,7 +1125,7 @@ namespace FactoryEscape.Tutorial.Editor
             text.enableAutoSizing = true;
             text.fontSizeMin = 22f;
             text.fontSizeMax = 32f;
-            text.alignment = TextAlignmentOptions.Center;
+            text.alignment = TextAlignmentOptions.MidlineGeoAligned;
             text.color = new Color(0.92f, 0.9f, 0.85f);
             text.raycastTarget = false;
             textObject.AddComponent<LocalizedFontBinding>();
