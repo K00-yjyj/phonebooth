@@ -15,7 +15,7 @@ namespace FactoryEscape.Monster
     {
         // 순찰 중 다음 머리 돌리기까지의 간격(초) 범위.
         [SerializeField]
-        private Vector2 _intervalSeconds = new Vector2(10f, 20f);
+        private Vector2 _intervalSeconds = new Vector2(30f, 45f);
 
         [SerializeField]
         private float _sinkSeconds = 0.3f;
@@ -72,6 +72,9 @@ namespace FactoryEscape.Monster
         private int _playedCracks;
 
         private bool IsActive => _startTime >= 0f;
+
+        // 갈라지기(TwistedHeadSplit)가 머리 돌리기와 겹치지 않게 본다.
+        public bool IsLooking => IsActive;
 
         private bool IsServerSide => IsServer || !IsSpawned;
 
@@ -369,8 +372,9 @@ namespace FactoryEscape.Monster
             source.spatialBlend = 1f;
             source.spatialize = true;
             source.rolloffMode = AudioRolloffMode.Linear;
+            // 가까이 있을 때만 섬뜩하게 들리도록 짧게 둔다(벽을 막지 않으므로 넓으면 옆방까지 들린다).
             source.minDistance = 2f;
-            source.maxDistance = 25f;
+            source.maxDistance = 12f;
             source.dopplerLevel = 0f;
             sourceObject.AddComponent<FactoryEscape.Audio.AudioVolumeBinding>();
             return source;

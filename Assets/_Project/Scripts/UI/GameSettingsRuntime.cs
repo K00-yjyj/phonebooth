@@ -133,14 +133,19 @@ namespace FactoryEscape.UI
                 Array.IndexOf(names, "High")
             );
             if (
-                !(
-                    QualitySettings.GetRenderPipelineAssetAt(levels.High)
-                    is UniversalRenderPipelineAsset
-                )
+                levels.High < 0
+                || QualitySettings.GetRenderPipelineAssetAt(levels.High)
+                    is not UniversalRenderPipelineAsset
             )
             {
                 levels.High = Array.IndexOf(names, "Ultra");
             }
+
+            if (levels.Low < 0 || levels.Medium < 0 || levels.High < 0)
+            {
+                return false;
+            }
+
             var low =
                 QualitySettings.GetRenderPipelineAssetAt(levels.Low)
                 as UniversalRenderPipelineAsset;

@@ -25,16 +25,23 @@ namespace FactoryEscape.Networking
         public const string Channel = "1";
         private const string ChannelPropertyKey = "channel";
         private const int RoomListCount = 20;
+        private const int JoinRetryDelayMilliseconds = 1250;
 
-        // 방 이름은 1~32자(세션 이름 한도 64자 안), 비밀번호는 UGS Lobby 규칙대로 8~64자다. 빈 비밀번호는 공개 방이다.
+        // 방 이름은 1~32자(세션 이름 한도 64자 안), 비밀번호는 UGS Lobby 규칙대로 8~64자다.
         public const int RoomNameMaxLength = 32;
         public const int PasswordMinLength = 8;
         public const int PasswordMaxLength = 64;
 
         // 다른 플레이어에게 알려 줄 참가 코드. 방에 들어가기 전에는 null이다.
         public static string JoinCode { get; private set; }
+        internal static event Action JoinCodeChanged;
+
+        // 로비의 비밀번호 복사용. 방을 만든 클라이언트의 메모리에만 둔다.
+        internal static string HostRoomPassword =>
+            _session?.IsHost == true ? _hostRoomPassword : null;
 
         private static ISession _session;
+        private static string _hostRoomPassword;
         private static Task _signIn;
         private static float _connectedAt;
         private static RelayStallGuard _stallGuard;
@@ -51,9 +58,10 @@ namespace FactoryEscape.Networking
                 || (password.Length >= PasswordMinLength && password.Length <= PasswordMaxLength);
         }
 
-        // 방 이름·비밀번호는 호출 전에 위 검사를 통과해야 한다. 비밀번호가 비어 있으면 누구나 들어올 수 있다.
+        // 방 이름·비밀번호는 호출 전에 위 검사를 통과해야 한다.
         public static async Task StartHost(string roomName, string password)
         {
+            bool hasPassword = !string.IsNullOrEmpty(password);
             float started = Time.realtimeSinceStartup;
             string region;
             ISession session;
@@ -63,13 +71,11 @@ namespace FactoryEscape.Networking
                 await SignInAsync();
                 // 지역을 직접 넘기면 SDK는 QoS 선택을 건너뛴다. 측정 실패 시 미국 중부로 떨어지지 않게 여기서 고른다.
                 region = await RelayRegionSelector.ChooseAsync();
-                // 공개 방으로 만들어 채널 목록에 나오게 한다. 참가 코드는 그대로 발급된다.
                 var options = new SessionOptions
                 {
                     MaxPlayers = MaxPlayers,
                     Name = roomName.Trim(),
-                    IsPrivate = false,
-                    Password = string.IsNullOrEmpty(password) ? null : password,
+                    Password = hasPassword ? password : null,
                 }.WithRelayNetwork(region);
                 options.SessionProperties[ChannelPropertyKey] = new SessionProperty(
                     Channel,
@@ -93,7 +99,8 @@ namespace FactoryEscape.Networking
             }
 
             _session = session;
-            JoinCode = session.Code;
+            _hostRoomPassword = hasPassword ? password : null;
+            SetJoinCode(session.Code);
             Connected("host", region, started);
 
             PlayerSpawner.ClearRememberedMembers();
@@ -103,7 +110,7 @@ namespace FactoryEscape.Networking
             NetworkManager.Singleton.SceneManager.LoadScene(LobbySceneName, LoadSceneMode.Single);
         }
 
-        // 채널의 공개 방 가운데 빈자리가 있고 게임 중이 아닌 방을 최근 생성 순으로 돌려준다.
+        // 목록에 공개된 방 가운데 빈자리가 있고 게임 중이 아닌 방을 최근 생성 순으로 돌려준다.
         public static async Task<IList<ISessionInfo>> QueryRooms()
         {
             await SignInAsync();
@@ -122,11 +129,16 @@ namespace FactoryEscape.Networking
             return results.Sessions;
         }
 
-        public static Task JoinGame(string joinCode)
+        public static Task JoinGame(string joinCode, string password = null)
         {
+            var options = new JoinSessionOptions
+            {
+                Password = string.IsNullOrEmpty(password) ? null : password,
+            };
             return Join(
-                new JoinSessionOptions(),
-                options => MultiplayerService.Instance.JoinSessionByCodeAsync(joinCode, options)
+                options,
+                sessionOptions =>
+                    MultiplayerService.Instance.JoinSessionByCodeAsync(joinCode, sessionOptions)
             );
         }
 
@@ -154,7 +166,7 @@ namespace FactoryEscape.Networking
             try
             {
                 await SignInAsync();
-                session = await RelayProtocolFallback.Join(options, join);
+                session = await JoinWithRateLimitRetry(options, join);
             }
             catch (Exception exception)
             {
@@ -167,10 +179,40 @@ namespace FactoryEscape.Networking
             }
 
             _session = session;
-            JoinCode = session.Code;
+            _hostRoomPassword = null;
+            SetJoinCode(session.Code);
             Connected("join", null, started);
             // 잘못된 코드로 실패한 시도마다 구독이 쌓이지 않도록 참가 성공 후에 구독한다.
             NetworkManager.Singleton.OnClientDisconnectCallback += ReturnToMenuOnDisconnect;
+        }
+
+        private static void SetJoinCode(string code)
+        {
+            if (JoinCode == code)
+            {
+                return;
+            }
+
+            JoinCode = code;
+            JoinCodeChanged?.Invoke();
+        }
+
+        private static async Task<ISession> JoinWithRateLimitRetry(
+            JoinSessionOptions options,
+            Func<JoinSessionOptions, Task<ISession>> join
+        )
+        {
+            try
+            {
+                return await RelayProtocolFallback.Join(options, join);
+            }
+            catch (SessionException exception)
+                when (exception.Error == SessionError.RateLimitExceeded)
+            {
+                // Unity Lobby allows one join request per second per player.
+                await Task.Delay(JoinRetryDelayMilliseconds);
+                return await RelayProtocolFallback.Join(options, join);
+            }
         }
 
         // 접속 성공을 보고하고, 이후 끊김 보고에 쓸 접속 시각과 Transport 실패 구독을 둔다.
@@ -271,7 +313,8 @@ namespace FactoryEscape.Networking
             DestroyStallGuard();
             var session = _session;
             _session = null;
-            JoinCode = null;
+            _hostRoomPassword = null;
+            SetJoinCode(null);
             try
             {
                 if (session != null)

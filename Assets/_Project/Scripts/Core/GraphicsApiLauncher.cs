@@ -20,6 +20,8 @@ namespace FactoryEscape.Core
         public const int Direct3D11 = 0;
         public const int Direct3D12 = 1;
 
+        internal static bool IsSupported => Application.platform == RuntimePlatform.WindowsPlayer;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Run()
         {

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FactoryEscape.Monster;
 using FactoryEscape.Player;
 using FactoryEscape.UI;
 using Unity.Netcode;
@@ -51,10 +52,26 @@ namespace FactoryEscape.Hiding
 
         public bool IsOpen => _open.Value;
 
+        internal bool HasClearDoorway
+        {
+            get
+            {
+                float clearAngle = Mathf.Min(72f, _openAngle - .1f);
+                return IsOpen
+                    && Quaternion.Angle(_leftClosed, _leftDoor.localRotation) >= clearAngle
+                    && Quaternion.Angle(_rightClosed, _rightDoor.localRotation) >= clearAngle;
+            }
+        }
+
         public Transform Root => transform;
 
+        // 문이 닫힌 채 다른 사람이 안에 있으면 이름 없이 "누군가 숨어 있음"만 안내하고 밖에서는 열 수 없다
+        // (드럼통과 같은 방식, S15P31E107-598). 안에 있는 본인은 그대로 열 수 있다.
         public InteractionInstruction Instruction =>
-            new(IsOpen ? "interactionCabinetClose" : "interactionCabinetOpen");
+            new(
+                IsOpen ? "interactionCabinetClose" : "interactionCabinetOpen",
+                unavailableEntry: IsHidingFrom(LocalPlayer()) ? "interactionCabinetOccupied" : null
+            );
 
         private void Awake()
         {
@@ -104,7 +121,39 @@ namespace FactoryEscape.Hiding
         }
 
         public bool CanInteract(FirstPersonPlayerController player) =>
-            IsSpawned && player != null && !player.IsDead;
+            IsSpawned && player != null && !player.IsDead && !IsHidingFrom(player);
+
+        // 문이 닫혀 있고, viewer가 밖에 있으며, 다른 산 사람이 안에 있다. 위치는 모든 피어에 동기화되므로
+        // 서버(ToggleRpc의 CanInteract)와 클라이언트(안내)가 같은 답을 낸다.
+        private bool IsHidingFrom(FirstPersonPlayerController viewer)
+        {
+            if (IsOpen || viewer == null || IsInside(viewer.transform.position))
+            {
+                return false;
+            }
+
+            foreach (MonsterTarget target in MonsterTarget.Active)
+            {
+                if (
+                    target.TryGetComponent(out FirstPersonPlayerController other)
+                    && other != viewer
+                    && !other.IsDead
+                    && IsInside(target.Position)
+                )
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private FirstPersonPlayerController LocalPlayer()
+        {
+            NetworkObject local =
+                NetworkManager != null ? NetworkManager.LocalClient?.PlayerObject : null;
+            return local != null ? local.GetComponent<FirstPersonPlayerController>() : null;
+        }
 
         public void Interact(FirstPersonPlayerController player)
         {
@@ -138,6 +187,17 @@ namespace FactoryEscape.Hiding
             )
             {
                 return;
+            }
+
+            if (_open.Value)
+            {
+                foreach (MonsterTarget target in MonsterTarget.Active)
+                {
+                    if (IsInside(target.Position))
+                    {
+                        HidingSpots.ReportHidingStarted(target, this);
+                    }
+                }
             }
 
             _open.Value = !_open.Value;

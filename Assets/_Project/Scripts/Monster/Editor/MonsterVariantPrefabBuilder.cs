@@ -39,6 +39,20 @@ namespace FactoryEscape.Monster.Editor
         private const float NormalAttackSeconds = 0.6f;
         private const float MaxSpecialAttackSeconds = 1.6f;
 
+        // LongNeck 특수 공격 클립(LongNeck_NeckLunge)에서 목을 다 내미는 시점의 비율.
+        private const float LongNeckThrustPeak = 0.46f;
+
+        // 목 뿌리 뼈(0)와 머리 뼈(1) 사이에서 이 지점 위쪽을 머리로 떼어 낸다. 목 뼈에 이만큼 넘게 묶인 정점은 머리로 친다.
+        private const float LongNeckCut = 0.25f;
+        private const float LongNeckBoneShare = 0.5f;
+
+        // 얼굴과 헬멧 앞쪽은 가슴 뼈(spine.003)에 묶여 있어 뼈로는 가릴 수 없다. 머리 뼈 기준 이 상자 안도 머리로 친다.
+        private static readonly Bounds _longNeckHeadBox = new(
+            new Vector3(0f, 0.2f, 0.075f),
+            new Vector3(0.5f, 0.56f, 0.75f)
+        );
+        private const float LongNeckRadius = 0.06f;
+
         private struct Variant
         {
             public string Name;
@@ -173,6 +187,11 @@ namespace FactoryEscape.Monster.Editor
             Back(chase, locomotion).AddCondition(AnimatorConditionMode.Less, 1.5f, "Speed");
 
             float recovery = settings != null ? settings.AttackRecovery : 2f;
+            // LongNeck의 특수 공격은 목 뻗기 공격(MonsterNeckLunge)이다. 목을 다 내미는 순간을 목 뻗기 선딜레이에 맞춘다.
+            float specialSeconds =
+                variant.Name == "LongNeck" && settings != null
+                    ? settings.LungeWindup / LongNeckThrustPeak
+                    : Mathf.Min(MaxSpecialAttackSeconds, recovery);
             AddAttack(machine, locomotion, "Attack", clips["Attack"], 0, NormalAttackSeconds);
             AddAttack(
                 machine,
@@ -180,7 +199,7 @@ namespace FactoryEscape.Monster.Editor
                 "SpecialAttack",
                 clips["SpecialAttack"],
                 1,
-                Mathf.Min(MaxSpecialAttackSeconds, recovery)
+                specialSeconds
             );
 
             // 문 여는 동작은 Humanoid면 작업자와 같은 클립, Generic(SpiderCrab)은 해당 클립이 없어 정지 동작을 쓴다.
@@ -316,6 +335,11 @@ namespace FactoryEscape.Monster.Editor
                     UseHeelFootsteps(root);
                 }
 
+                if (variant.Name == "FacilityStalker")
+                {
+                    AddStalker(root);
+                }
+
                 var animator = root.GetComponent<Animator>();
                 animator.avatar = avatar;
                 animator.runtimeAnimatorController = controller;
@@ -329,10 +353,36 @@ namespace FactoryEscape.Monster.Editor
                     root.AddComponent<MonsterVariantMotion>();
                 }
 
+                if (variant.Name == "LongNeck")
+                {
+                    AddNeckLunge(root);
+                }
+
                 // 괴물별 대표 기술. 다시 만들어도 빠지지 않게 여기서 붙인다(S15P31E107-586).
                 if (variant.Name == "TwistedHead")
                 {
                     TwistedHeadScreamSetup.Apply(root);
+                }
+
+                if (variant.Name == "BigEyes")
+                {
+                    var peek = new SerializedObject(root.AddComponent<BigEyesHideoutPeek>());
+                    peek.FindProperty("_grinClip").objectReferenceValue =
+                        AssetDatabase.LoadAssetAtPath<AudioClip>(
+                            "Assets/_Project/Audio/SFX/Monster/BigEyes_Grin.wav"
+                        );
+                    peek.ApplyModifiedPropertiesWithoutUndo();
+
+                    var mouth = new SerializedObject(root.AddComponent<BigEyesDeathMouth>());
+                    mouth.FindProperty("_mouthOpenSound").objectReferenceValue =
+                        AssetDatabase.LoadAssetAtPath<AudioClip>(
+                            "Assets/_Project/Audio/SFX/Monster/BigEyes_MouthOpen.wav"
+                        );
+                    mouth.FindProperty("_swallowSound").objectReferenceValue =
+                        AssetDatabase.LoadAssetAtPath<AudioClip>(
+                            "Assets/_Project/Audio/SFX/Monster/BigEyes_Swallow.wav"
+                        );
+                    mouth.ApplyModifiedPropertiesWithoutUndo();
                 }
 
                 var source = root.GetComponent<MonsterJumpscareSource>();
@@ -363,6 +413,126 @@ namespace FactoryEscape.Monster.Editor
             {
                 Object.DestroyImmediate(root);
             }
+        }
+
+        // LongNeck은 목 뻗기 모션을 무작위 특수 공격으로 쓰지 않고, 일반 공격 거리 밖에서 실제로 목을 뻗을 때만 쓴다.
+        // 뻗는 동안 머리를 통째로 옮길 수 있게, 어느 삼각형이 머리인지 표시해 넣는다(MonsterNeckLunge가 게임에서 메시를 나눈다).
+        private static void AddNeckLunge(GameObject root)
+        {
+            var motion = new SerializedObject(root.GetComponent<MonsterVariantMotion>());
+            motion.FindProperty("_specialAttackCount").intValue = 0;
+            motion.ApplyModifiedPropertiesWithoutUndo();
+
+            var renderer = root.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            var source = renderer.sharedMesh;
+            var bones = renderer.bones;
+            var bindposes = source.bindposes;
+            int neckIndex = System.Array.FindIndex(bones, bone => bone.name == "NeckLong_01");
+            int headIndex = System.Array.FindIndex(bones, bone => bone.name == "NeckLong_04");
+            Vector3 neckPoint = bindposes[neckIndex].inverse.GetColumn(3);
+            Vector3 headPoint = bindposes[headIndex].inverse.GetColumn(3);
+            var span = headPoint - neckPoint;
+
+            // 머리 정점: 자르는 지점보다 머리 쪽에 있고, 목·머리 뼈에 주로 묶여 있거나 머리 상자 안에 있다.
+            var toHead = bindposes[headIndex];
+            var vertices = source.vertices;
+            var uv = source.uv;
+            var perVertex = source.GetBonesPerVertex();
+            var weights = source.GetAllBoneWeights();
+            var isHead = new bool[vertices.Length];
+            var neckSkin = new List<Vector2>();
+            int read = 0;
+            for (int v = 0; v < vertices.Length; v++)
+            {
+                float share = 0f;
+                for (int k = 0; k < perVertex[v]; k++, read++)
+                {
+                    if (bones[weights[read].boneIndex].IsChildOf(bones[neckIndex]))
+                    {
+                        share += weights[read].weight;
+                    }
+                }
+
+                var offset = vertices[v] - neckPoint;
+                float along = Vector3.Dot(offset, span) / span.sqrMagnitude;
+                isHead[v] =
+                    along >= LongNeckCut
+                    && (
+                        share > LongNeckBoneShare
+                        || _longNeckHeadBox.Contains(toHead.MultiplyPoint3x4(vertices[v]))
+                    );
+                if (share > 0.9f && along > 0.3f && along < 0.7f)
+                {
+                    neckSkin.Add(uv[v]);
+                }
+            }
+
+            weights.Dispose();
+            perVertex.Dispose();
+
+            // 삼각형마다 한 비트. 꼭짓점 둘 이상이 머리면 머리 삼각형이다.
+            var triangles = source.triangles;
+            var headMask = new byte[((triangles.Length / 3) + 7) / 8];
+            int headCount = 0;
+            for (int t = 0; t < triangles.Length; t += 3)
+            {
+                int heads =
+                    (isHead[triangles[t]] ? 1 : 0)
+                    + (isHead[triangles[t + 1]] ? 1 : 0)
+                    + (isHead[triangles[t + 2]] ? 1 : 0);
+                if (heads >= 2)
+                {
+                    headMask[t / 3 / 8] |= (byte)(1 << (t / 3 % 8));
+                    headCount++;
+                }
+            }
+
+            var cut = neckPoint + (span * LongNeckCut);
+            var lunge = root.GetComponent<MonsterNeckLunge>();
+            if (lunge == null)
+            {
+                lunge = root.AddComponent<MonsterNeckLunge>();
+            }
+
+            var data = new SerializedObject(lunge);
+            data.FindProperty("_settings").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<MonsterSettings>(SettingsPath);
+            data.FindProperty("_renderer").objectReferenceValue = renderer;
+            var mask = data.FindProperty("_headTriangles");
+            mask.arraySize = headMask.Length;
+            for (int i = 0; i < headMask.Length; i++)
+            {
+                mask.GetArrayElementAtIndex(i).intValue = headMask[i];
+            }
+
+            data.FindProperty("_neckBone").objectReferenceValue = bones[neckIndex];
+            data.FindProperty("_headBone").objectReferenceValue = bones[headIndex];
+            data.FindProperty("_bodyCut").vector3Value = bindposes[neckIndex].MultiplyPoint3x4(cut);
+            data.FindProperty("_headCut").vector3Value = toHead.MultiplyPoint3x4(cut);
+            data.FindProperty("_neckRadius").floatValue = LongNeckRadius;
+            data.FindProperty("_neckUv").vector2Value = SkinTone(
+                neckSkin,
+                $"{Variants}/Models/Monster_LongNeck_Albedo.png"
+            );
+            data.ApplyModifiedPropertiesWithoutUndo();
+            Debug.Log(
+                $"[MonsterVariantPrefabBuilder] LongNeck 머리 삼각형 {headCount}개, 몸 {(triangles.Length / 3) - headCount}개"
+            );
+        }
+
+        // 목 통은 한 가지 색이다. 목 정점들이 가리키는 텍스처 색 가운데 밝은 쪽(어두운 끈·그늘이 아닌 살갗)을 고른다.
+        private static Vector2 SkinTone(List<Vector2> candidates, string albedoPath)
+        {
+            var albedo = new Texture2D(2, 2);
+            albedo.LoadImage(System.IO.File.ReadAllBytes(albedoPath));
+            candidates.Sort(
+                (a, b) =>
+                    albedo
+                        .GetPixelBilinear(a.x, a.y)
+                        .grayscale.CompareTo(albedo.GetPixelBilinear(b.x, b.y).grayscale)
+            );
+            Object.DestroyImmediate(albedo);
+            return candidates[candidates.Count * 19 / 20];
         }
 
         // 모델 루트의 자식(뼈대·메시)을 괴물 루트 바로 아래로 옮겨 Animator 경로를 모델 파일과 같게 한다.
@@ -439,6 +609,65 @@ namespace FactoryEscape.Monster.Editor
                 AssetDatabase.LoadAssetAtPath<TextAsset>(
                     $"{Jumpscares}/OfficeGirlModel/Monster_OfficeGirl_Jumpscare_Normals.bytes"
                 );
+            data.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // FacilityStalker는 눈이 거의 멀고 귀가 예민한 전용 설정을 쓰고, 소리로 미행·돌진하는 MonsterStalker와 표적 전용 신호를 붙인다(S15P31E107-584).
+        // 신호 소리는 작업자에게서 복사해 온 괴물 발소리·숨소리를 그대로 쓴다.
+        internal static void AddStalker(GameObject root)
+        {
+            const string Folder = "Assets/_Project/Data/Monster/FacilityStalker";
+            var settings = AssetDatabase.LoadAssetAtPath<MonsterSettings>(
+                $"{Folder}/MonsterSettings_FacilityStalker.asset"
+            );
+            var noise = AssetDatabase.LoadAssetAtPath<FactoryEscape.Audio.NoiseSettings>(
+                $"{Folder}/NoiseSettings_FacilityStalker.asset"
+            );
+            var stalkerSettings = AssetDatabase.LoadAssetAtPath<StalkerSettings>(
+                $"{Folder}/StalkerSettings_FacilityStalker.asset"
+            );
+
+            SetReference(root.GetComponent<MonsterBrain>(), "_settings", settings);
+            SetReference(root.GetComponent<MonsterVision>(), "_settings", settings);
+            SetReference(root.GetComponent<MonsterHearing>(), "_noiseSettings", noise);
+
+            var stalker = root.GetComponent<MonsterStalker>();
+            if (stalker == null)
+            {
+                stalker = root.AddComponent<MonsterStalker>();
+            }
+
+            SetReference(stalker, "_settings", stalkerSettings);
+            SetReference(stalker, "_noiseSettings", noise);
+
+            var cues = root.GetComponent<StalkerCues>();
+            if (cues == null)
+            {
+                cues = root.AddComponent<StalkerCues>();
+            }
+
+            var sounds = new SerializedObject(root.GetComponent<MonsterSounds>());
+            var cueData = new SerializedObject(cues);
+            var steps = sounds.FindProperty("_footstepClips");
+            var echoes = cueData.FindProperty("_echoSteps");
+            echoes.arraySize = steps.arraySize;
+            for (int i = 0; i < steps.arraySize; i++)
+            {
+                echoes.GetArrayElementAtIndex(i).objectReferenceValue = steps
+                    .GetArrayElementAtIndex(i)
+                    .objectReferenceValue;
+            }
+
+            var breath = (AudioSource)sounds.FindProperty("_breath").objectReferenceValue;
+            cueData.FindProperty("_closeBreath").objectReferenceValue =
+                breath != null ? breath.clip : null;
+            cueData.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetReference(Object component, string field, Object value)
+        {
+            var data = new SerializedObject(component);
+            data.FindProperty(field).objectReferenceValue = value;
             data.ApplyModifiedPropertiesWithoutUndo();
         }
 
