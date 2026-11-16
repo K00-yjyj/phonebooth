@@ -259,6 +259,13 @@ function UploadForm({ onUploaded }: { onUploaded: (category: PostCategory) => vo
   const [error, setError] = useState<string | null>(null);
   const [captionLength, setCaptionLength] = useState(0);
 
+  // 닫으면 폼 입력은 사라지므로(다시 열면 빈 폼) 글자 수와 오류 표시도 같이 비운다.
+  const close = () => {
+    setCaptionLength(0);
+    setError(null);
+    setOpen(false);
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (pending) return;
@@ -267,8 +274,7 @@ function UploadForm({ onUploaded }: { onUploaded: (category: PostCategory) => vo
     setError(null);
     try {
       const post = await boardApi.createPost(new FormData(form));
-      setCaptionLength(0);
-      setOpen(false);
+      close();
       onUploaded(post.category);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '올리지 못했습니다.');
@@ -330,7 +336,7 @@ function UploadForm({ onUploaded }: { onUploaded: (category: PostCategory) => vo
         </p>
       )}
       <div className="flex justify-end gap-2">
-        <Button variant="secondary" onClick={() => setOpen(false)} className="px-4 py-2 text-sm">
+        <Button variant="secondary" onClick={close} className="px-4 py-2 text-sm">
           취소
         </Button>
         <Button type="submit" disabled={pending} className="px-4 py-2 text-sm">
