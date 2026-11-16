@@ -233,6 +233,12 @@ export function Gallery() {
                   </button>
                 )}
               </div>
+              {/* 확대 창은 모달이라 뒤쪽 페이지의 안내가 보이지 않는다. 실패 안내를 창 안에도 띄운다. */}
+              {error && (
+                <p role="alert" className="text-ember-light basis-full text-xs">
+                  {error}
+                </p>
+              )}
             </div>
           }
         />
