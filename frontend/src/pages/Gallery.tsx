@@ -267,8 +267,9 @@ function UploadForm({ onUploaded }: { onUploaded: (category: PostCategory) => vo
 
   if (!open) {
     return (
-      <div className="mb-8">
-        <Button onClick={() => setOpen(true)} className="px-5 py-2.5 text-sm">
+      // 작성 버튼은 자유게시판·공지사항과 같이 오른쪽, 같은 크기로 둔다.
+      <div className="mb-4 flex justify-end">
+        <Button onClick={() => setOpen(true)} className="px-4 py-2 text-sm">
           <span className="nudge-r">이미지 올리기</span>
         </Button>
       </div>
