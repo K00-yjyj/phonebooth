@@ -84,6 +84,8 @@ class ErrorReportEndpointTests {
     @Test
     void notJsonIsRejected() throws Exception {
         report("exception: boom").andExpect(status().isBadRequest());
+        // JSON null 본문도 500이 아니라 400이다.
+        report("null").andExpect(status().isBadRequest());
     }
 
     @Test
