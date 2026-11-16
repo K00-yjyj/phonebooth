@@ -5,7 +5,10 @@ export function Footer() {
   return (
     <footer className="border-t border-white/5">
       <div className="text-fog mx-auto flex max-w-7xl flex-col gap-3 px-4 py-10 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <p className="font-display text-bone text-lg tracking-wider">{site.name}</p>
+        {/* Special Elite 대문자가 위로 떠 보여 오른쪽 링크와 가운데를 맞춘다. */}
+        <p className="font-display text-bone relative top-[0.08em] text-lg tracking-wider">
+          {site.name}
+        </p>
         <nav aria-label="하단 메뉴" className="flex flex-wrap gap-4 text-xs">
           <Link to="/about" className="hover:text-bone">
             게임소개

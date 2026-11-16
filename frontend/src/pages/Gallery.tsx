@@ -21,9 +21,11 @@ import {
   type PostCategory,
   type PostSummary,
 } from '../lib/site';
+import { useLoginReturn } from '../hooks/useLoginReturn';
 
 // 스크린샷·팬아트 갤러리. 글은 자유게시판과 같은 board_posts이며 category만 다르다.
 export function Gallery() {
+  const loginReturn = useLoginReturn();
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const type = galleryTypes.find((item) => item.value === params.get('type'))?.value;
@@ -32,7 +34,11 @@ export function Gallery() {
   const [version, setVersion] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const state = useApi(() => boardApi.posts(page, type ?? 'gallery'), [page, type, version]);
+  // 좋아요 표시(liked)는 보는 사람마다 달라 로그인·로그아웃하면 다시 불러온다.
+  const state = useApi(
+    () => boardApi.posts(page, type ?? 'gallery'),
+    [page, type, version, user?.id],
+  );
   const tabs = [{ value: undefined, label: '전체' }, ...galleryTypes];
   const items = state.status === 'ready' ? state.data.items : [];
   const current = selected === null ? null : items[selected];
@@ -67,7 +73,7 @@ export function Gallery() {
           <UploadForm onUploaded={showUploadedImage} />
         ) : (
           <p className="text-fog mb-8 text-sm">
-            <Link to="/login" className="text-ember-light hover:underline">
+            <Link to="/login" state={loginReturn} className="text-ember-light hover:underline">
               로그인
             </Link>
             하면 스크린샷·팬아트를 올릴 수 있습니다.
@@ -218,7 +224,7 @@ export function Gallery() {
                 </p>
               </div>
               <div className="flex shrink-0 gap-3 text-xs">
-                <Link to={`/board/${current.id}`} className="text-fog hover:text-bone">
+                <Link to={`/gallery/${current.id}`} className="text-fog hover:text-bone">
                   댓글 {current.commentCount} · 좋아요 {current.likeCount}
                 </Link>
                 {(user?.id === current.authorId || user?.admin) && (
@@ -231,6 +237,12 @@ export function Gallery() {
                   </button>
                 )}
               </div>
+              {/* 확대 창은 모달이라 뒤쪽 페이지의 안내가 보이지 않는다. 실패 안내를 창 안에도 띄운다. */}
+              {error && (
+                <p role="alert" className="text-ember-light basis-full text-xs">
+                  {error}
+                </p>
+              )}
             </div>
           }
         />
@@ -247,6 +259,13 @@ function UploadForm({ onUploaded }: { onUploaded: (category: PostCategory) => vo
   const [error, setError] = useState<string | null>(null);
   const [captionLength, setCaptionLength] = useState(0);
 
+  // 닫으면 폼 입력은 사라지므로(다시 열면 빈 폼) 글자 수와 오류 표시도 같이 비운다.
+  const close = () => {
+    setCaptionLength(0);
+    setError(null);
+    setOpen(false);
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (pending) return;
@@ -255,8 +274,7 @@ function UploadForm({ onUploaded }: { onUploaded: (category: PostCategory) => vo
     setError(null);
     try {
       const post = await boardApi.createPost(new FormData(form));
-      setCaptionLength(0);
-      setOpen(false);
+      close();
       onUploaded(post.category);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '올리지 못했습니다.');
@@ -267,9 +285,10 @@ function UploadForm({ onUploaded }: { onUploaded: (category: PostCategory) => vo
 
   if (!open) {
     return (
-      <div className="mb-8">
-        <Button onClick={() => setOpen(true)} className="px-5 py-2.5 text-sm">
-          이미지 올리기
+      // 작성 버튼은 자유게시판·공지사항과 같이 오른쪽, 같은 크기로 둔다.
+      <div className="mb-4 flex justify-end">
+        <Button onClick={() => setOpen(true)} className="px-4 py-2 text-sm">
+          <span className="nudge-r">이미지 올리기</span>
         </Button>
       </div>
     );
@@ -317,7 +336,7 @@ function UploadForm({ onUploaded }: { onUploaded: (category: PostCategory) => vo
         </p>
       )}
       <div className="flex justify-end gap-2">
-        <Button variant="secondary" onClick={() => setOpen(false)} className="px-4 py-2 text-sm">
+        <Button variant="secondary" onClick={close} className="px-4 py-2 text-sm">
           취소
         </Button>
         <Button type="submit" disabled={pending} className="px-4 py-2 text-sm">

@@ -7,7 +7,7 @@ export function NotFound() {
   const navigate = useNavigate();
 
   return (
-    <main className="relative isolate flex min-h-svh items-center overflow-hidden px-4 pt-28 pb-20 sm:px-6">
+    <main className="relative isolate flex min-h-svh items-center overflow-hidden pt-28 pb-20">
       <img
         src="/media/phone-ringing.webp"
         alt=""
@@ -17,7 +17,8 @@ export function NotFound() {
         className="from-ink via-ink/85 to-ink/40 absolute inset-0 -z-10 bg-gradient-to-t"
         aria-hidden="true"
       />
-      <div className="mx-auto w-full max-w-7xl">
+      {/* 다른 페이지와 같이 max-w-7xl 안쪽에 여백을 둬야 왼쪽 시작선(로고·제목)이 맞는다. */}
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
         <p className="font-display text-ember-light animate-flicker text-7xl tracking-widest sm:text-9xl">
           404
         </p>
@@ -32,14 +33,14 @@ export function NotFound() {
         <p className="text-fog mt-3 font-mono text-xs break-all">요청한 주소: {pathname}</p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link to="/" className={buttonClass('primary', 'px-5 py-2.5 text-sm')}>
-            메인으로 탈출하기
+            <span className="nudge-r">메인으로 탈출하기</span>
           </Link>
           <button
             type="button"
             onClick={() => navigate(-1)}
             className={buttonClass('secondary', 'px-5 py-2.5 text-sm')}
           >
-            이전 화면으로
+            <span className="nudge-l">이전 화면으로</span>
           </button>
         </div>
       </div>

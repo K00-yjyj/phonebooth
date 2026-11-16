@@ -37,20 +37,20 @@ export function Home() {
   const status =
     state.status === 'loading'
       ? '불러오는 중…'
-      : '소식을 불러오지 못했습니다. 잠시 후 다시 확인해 주세요.';
+      : '불러오지 못했습니다. 잠시 후 다시 확인해 주세요.';
 
   return (
     <main>
       <Hero />
       <div className="relative mx-auto max-w-7xl space-y-5 px-4 py-8 sm:px-6 sm:py-10">
         <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
-          <Preview title="새 소식" to="/notices">
+          <Preview title="공지사항" to="/notices">
             {state.status === 'ready' ? (
               state.data.notices.length ? (
                 <NoticeList items={state.data.notices} />
               ) : (
                 <p className="text-fog flex min-h-44 items-center justify-center text-sm">
-                  아직 등록된 소식이 없습니다.
+                  아직 등록된 공지가 없습니다.
                 </p>
               )
             ) : (
@@ -129,7 +129,7 @@ export function Home() {
               className="border-line bg-surface hover:border-ember rounded-lg border p-5 transition"
             >
               <h2 className="font-bold">처음 오셨나요?</h2>
-              <p className="text-fog mt-2 text-sm">플레이 가이드·자주 묻는 질문 →</p>
+              <p className="text-fog mt-2 text-sm">가이드·자주 묻는 질문 →</p>
             </Link>
             <Link
               to="/download"

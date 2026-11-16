@@ -31,11 +31,11 @@ export function MatchDetail() {
         {state.status === 'error' && (
           <EmptyState
             title={
-              state.error.status === 404
+              state.error.isMissing
                 ? '게임 기록을 찾을 수 없습니다.'
                 : '전적을 불러오지 못했습니다.'
             }
-            detail={state.error.status === 404 ? undefined : state.error.message}
+            detail={state.error.isMissing ? undefined : state.error.message}
           />
         )}
         {state.status === 'ready' && (
@@ -45,8 +45,13 @@ export function MatchDetail() {
                 {stageReached(state.data.game.stage)}
               </p>
               <h2 className="mt-1 text-xl font-bold">{state.data.game.hostNickname}의 게임</h2>
-              <dl className="text-fog mt-5 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
-                <Fact label="시작 시각" value={formatDateTime(state.data.game.playedAt)} />
+              {/* 정보가 5칸이라 4열이면 1칸만 내려간다. 넓은 화면은 한 줄 5열, 좁은 화면은 시작 시각을 한 줄로 두고 2열 2줄. */}
+              <dl className="text-fog mt-5 grid grid-cols-2 gap-x-6 gap-y-3 text-sm lg:grid-cols-5">
+                <Fact
+                  label="시작 시각"
+                  value={formatDateTime(state.data.game.playedAt)}
+                  className="col-span-2 lg:col-span-1"
+                />
                 <Fact label="총 플레이 시간" value={formatDuration(state.data.game.seconds)} />
                 <Fact label="인원" value={`${state.data.game.players}인`} />
                 <Fact label="진행 단계" value={`${state.data.game.stages}단계`} />
@@ -64,12 +69,12 @@ export function MatchDetail() {
             ))}
           </>
         )}
-        <Link
-          to="/ranking?tab=games"
-          className="text-fog hover:text-bone mt-8 inline-block text-sm"
-        >
-          ← 전적 목록
-        </Link>
+        {/* 글을 못 찾으면 안내가 가운데라 돌아가기 버튼도 가운데에 둔다. */}
+        <div className={`mt-8 ${state.status === 'error' ? 'flex justify-center' : ''}`}>
+          <Link to="/ranking?tab=games" className="text-fog hover:text-bone text-sm">
+            ← 전적 목록
+          </Link>
+        </div>
       </div>
     </Page>
   );
@@ -115,7 +120,7 @@ function StageSection({ stage }: { stage: StageRecord }) {
                   </Link>
                 )}
                 {member.host && (
-                  <span className="border-ember/40 text-ember-light ml-2 rounded border px-1.5 py-0.5 text-[10px]">
+                  <span className="border-ember/40 text-ember-light ml-2 rounded border pt-0.5 pr-[7px] pb-[3px] pl-1.5 text-[10px]">
                     방장
                   </span>
                 )}
@@ -155,9 +160,9 @@ function StageSection({ stage }: { stage: StageRecord }) {
   );
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
+function Fact({ label, value, className }: { label: string; value: string; className?: string }) {
   return (
-    <div>
+    <div className={className}>
       <dt className="text-xs">{label}</dt>
       <dd className="text-bone/90 mt-1">{value}</dd>
     </div>

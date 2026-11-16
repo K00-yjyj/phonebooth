@@ -299,6 +299,11 @@ export function imageSrc(imageUrl: string) {
   return `${API_BASE}${imageUrl}`;
 }
 
+// 갤러리 글(스크린샷·팬아트)은 /gallery/:id, 자유게시판 글은 /board/:id. 목록·제목·삭제 후 이동이 각자 게시판으로 간다.
+export function postBase(category: PostCategory) {
+  return category === 'free' ? '/board' : '/gallery';
+}
+
 export function galleryLabel(category: PostCategory) {
   return galleryTypes.find((item) => item.value === category)?.label ?? '자유게시판';
 }
@@ -312,15 +317,23 @@ export function noticeLabel(type: NoticeType) {
   return noticeTypes.find((item) => item.value === type)?.label ?? '공지사항';
 }
 
+// 날짜·시간 안에서는 줄이 바뀌지 않게 칸을 줄바꿈 없는 공백(NBSP)으로 잇는다. 좁으면 날짜와 시간 사이에서만 바뀐다.
+const keepTogether = (text: string) => text.replace(/ /g, ' ');
+
 export function formatDateTime(value: string) {
-  return new Date(value).toLocaleString('ko-KR', {
+  const date = new Date(value);
+  const day = date.toLocaleDateString('ko-KR', {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
+    timeZone: 'Asia/Seoul',
+  });
+  const time = date.toLocaleTimeString('ko-KR', {
     hour: '2-digit',
     minute: '2-digit',
     timeZone: 'Asia/Seoul',
   });
+  return `${keepTogether(day)} ${keepTogether(time)}`;
 }
 
 export const outcomeLabels: Record<MatchOutcome, string> = {
@@ -378,10 +391,12 @@ export function formatPlayerStats(stats: PlayerStats | null) {
 }
 
 export function formatDate(value: string) {
-  return new Date(value).toLocaleDateString('ko-KR', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    timeZone: 'Asia/Seoul',
-  });
+  return keepTogether(
+    new Date(value).toLocaleDateString('ko-KR', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      timeZone: 'Asia/Seoul',
+    }),
+  );
 }

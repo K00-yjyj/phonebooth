@@ -50,7 +50,7 @@ function GameRow({ game }: { game: GameSummary }) {
     <li>
       <Link
         to={`/matches/${encodeURIComponent(game.gameId)}`}
-        className="group flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-4 sm:flex-nowrap sm:px-6"
+        className="group flex items-start gap-4 px-4 py-4 sm:items-center sm:gap-5 sm:px-6"
       >
         <span className="bg-ember/15 text-ember-light w-24 shrink-0 rounded px-2 py-1 text-center text-xs font-semibold whitespace-nowrap">
           {stageReached(game.stage)}
@@ -61,11 +61,30 @@ function GameRow({ game }: { game: GameSummary }) {
             {others > 0 && <span className="text-fog font-normal"> 외 {others}명</span>}
           </span>
           <span className="text-fog mt-1 block text-xs">
-            {game.players}인 · {game.stages}단계 진행 · 마지막 단계 탈출 {game.escaped}명
-            {game.version !== null && ` · ${formatVersion(game.version)}`}
+            {/* 좁은 화면에서 항목 중간이 아니라 항목 사이에서 줄이 바뀌게 한다. */}
+            {[
+              `${game.players}인`,
+              `${game.stages}단계 진행`,
+              `마지막 단계 탈출 ${game.escaped}명`,
+              ...(game.version !== null ? [formatVersion(game.version)] : []),
+            ].map((part, index, parts) => (
+              <span key={part}>
+                <span className="whitespace-nowrap">
+                  {part}
+                  {index < parts.length - 1 && ' ·'}
+                </span>{' '}
+              </span>
+            ))}
+          </span>
+          {/* 모바일은 오른쪽 칸을 둘 자리가 없어 시간을 설명 아래로 내린다. */}
+          <span className="text-fog mt-1 block text-xs tabular-nums sm:hidden">
+            <span className="text-bone/80">{formatDuration(game.seconds)}</span> ·{' '}
+            <time dateTime={game.playedAt} className="whitespace-nowrap">
+              {formatDateTime(game.playedAt)}
+            </time>
           </span>
         </span>
-        <span className="text-fog shrink-0 text-right text-xs tabular-nums">
+        <span className="text-fog hidden shrink-0 text-right text-xs tabular-nums sm:block">
           <span className="text-bone/80 block">{formatDuration(game.seconds)}</span>
           <time dateTime={game.playedAt}>{formatDateTime(game.playedAt)}</time>
         </span>
