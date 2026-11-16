@@ -9,9 +9,9 @@ export function Nav() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="bg-ink/80 fixed inset-x-0 top-0 z-30 backdrop-blur-md">
+    <header className="bg-ink/80 fixed inset-x-0 top-0 z-30 flex max-h-dvh flex-col backdrop-blur-md">
       <TopBar />
-      <nav className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-4 py-3 sm:px-6">
+      <nav className="mx-auto flex w-full max-w-7xl shrink-0 items-center justify-between gap-6 px-4 py-3 sm:px-6">
         <Link to="/" className="font-display flex items-center gap-2 text-xl tracking-wider">
           <span className="bg-ember inline-block size-2.5 rounded-sm" aria-hidden="true" />
           {site.name}
@@ -63,7 +63,7 @@ export function Nav() {
       </nav>
 
       {open && (
-        <div className="bg-surface border-t border-white/5 px-4 py-3 lg:hidden">
+        <div className="bg-surface min-h-0 overflow-y-auto overscroll-contain border-t border-white/5 px-4 py-3 lg:hidden">
           <ul>
             {navLinks.map((link) => (
               <li key={link.href}>
