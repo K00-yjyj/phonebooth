@@ -76,6 +76,36 @@ namespace FactoryEscape.Monster
         private const float DetourMargin = 0.1f;
         private const float DetourRejoinSeconds = 1.5f;
 
+        // 문틀 찾기: 주기, 경로를 살피는 간격, 폭을 재는 높이, 문틀로 볼 최대 폭·최대 두께, 두께를 재는 간격, 문틀 밖으로 볼 폭 증가.
+        private const float DoorScanInterval = 0.1f;
+        private const float DoorSampleStep = 0.25f;
+        private const float DoorProbeHeight = 1f;
+        private const float DoorMaxOpening = 2.6f;
+        private const float DoorMaxDepth = 0.8f;
+        private const float DoorDepthStep = 0.05f;
+        private const float DoorWiden = 0.4f;
+
+        // 통과선을 찾는 간격(옆·앞뒤), 문을 빠져나온 뒤 경로가 이 각도 안이면 바로 놓아준다.
+        private const float DoorLineStep = 0.1f;
+        private const float DoorStraightAngle = 35f;
+
+        // 루트에서 몸 외곽 모서리까지 가장 먼 거리. 이만큼 문틀에서 떨어지면 어느 방향으로 돌아도 문틀 벽면에 닿지 않는다.
+        private static readonly float _bodyReach = Mathf.Sqrt(
+            Mathf.Max(
+                SpiderCrabBody.BackZ * SpiderCrabBody.BackZ,
+                SpiderCrabBody.FrontZ * SpiderCrabBody.FrontZ
+            )
+                + Mathf.Max(
+                    SpiderCrabBody.MinX * SpiderCrabBody.MinX,
+                    SpiderCrabBody.MaxX * SpiderCrabBody.MaxX
+                )
+        );
+
+        // 목적지를 다시 잡을 때 살피는 간격·반경, 남은 거리가 이 안일 때만 목적지 자세를 검사한다.
+        private const float BodyReplanStep = 0.25f;
+        private const float BodyReplanRadius = 2.5f;
+        private const float BodyReplanLookAhead = 4f;
+
         // 몸통이 구조물에 들어갔을 때 벽 법선 방향으로 빠지는 최대 속도(m/s).
         private const float BodyPushSpeed = 2f;
 
@@ -240,6 +270,19 @@ namespace FactoryEscape.Monster
         private float _detourEndedAt = float.NegativeInfinity;
         private Vector3 _detourLastPosition;
 
+        // 문틀 통과: 지나는 중인지, 다음 문틀 찾기 시각, 문틀 중심·정면(지나가는 방향)·벽 방향·반두께·폭, 고른 통과선(옆 오프셋).
+        private bool _doorActive;
+        private float _nextDoorScan;
+        private Vector3 _doorCenter;
+        private Vector3 _doorNormal;
+        private Vector3 _doorAxis;
+        private float _doorHalfDepth;
+        private float _doorWidth;
+        private float _doorOffset;
+
+        // 몸 크기로 닿을 수 없는 목적지를 마지막으로 검사한 목적지.
+        private Vector3 _replanChecked = Vector3.positiveInfinity;
+
         // 바닥 몸통 보정: 몸통이 구조물에 들어가지 않던 마지막 회전, 이어진 보정 프레임 수, 가장 깊이 들어간 충돌체 이름.
         private Quaternion _bodyClearRotation = Quaternion.identity;
         private int _bodyGuardStreak;
@@ -273,6 +316,16 @@ namespace FactoryEscape.Monster
         public int DetourFrames { get; private set; }
         public int DetourBlockedFrames { get; private set; }
         public Vector3 LastDetourBlockedAt { get; private set; }
+
+        // 확인용(서버): 문틀 정렬 통과 시작 횟수·안내한 프레임, 몸 크기로 못 지나간다고 본 문틀 수와 마지막 위치,
+        // 몸 크기로 닿을 수 없는 목적지를 설 수 있는 자리로 바꾼 횟수와 마지막 내용.
+        public int DoorPassages { get; private set; }
+        public int DoorFrames { get; private set; }
+        public int DoorImpassable { get; private set; }
+        public string LastDoor { get; private set; } = string.Empty;
+        public string LastDoorImpassable { get; private set; } = string.Empty;
+        public int DestinationReplans { get; private set; }
+        public string LastDestinationReplan { get; private set; } = string.Empty;
 
         // 확인용(서버): 바닥에서 몸통이 구조물에 들어가려 해 회전을 늦춘 프레임, 벽 법선으로 옮긴 프레임, 옮기지 못한 프레임,
         // 가장 길게 이어진 보정 프레임 수와 마지막 원인.
@@ -393,7 +446,13 @@ namespace FactoryEscape.Monster
             {
                 TryStartClimb();
                 SteerAroundObstacles();
-                KeepBodyOffWalls(dt);
+                GuideThroughDoor();
+                if (!_doorActive)
+                {
+                    KeepBodyOffWalls(dt);
+                }
+
+                ReplanReachableDestination();
                 KeepBodyOutOfWalls(dt);
             }
             else
@@ -762,6 +821,445 @@ namespace FactoryEscape.Monster
             }
 
             return false;
+        }
+
+        // 바닥을 걷는 동안(서버) 경로 앞의 문틀을 몸통 크기에 맞춰 지난다. 공용 NavMesh 경로는 사람 크기(반지름 0.5 m) 기준이라
+        // 문 바로 앞뒤에서 꺾거나 문 안에서 되돌아 나가는 길을 주는데, 앞뒤 2.96 m인 몸통은 문 안에서 크게 돌면 뒤·옆이 문틀을 쓴다.
+        // 1) 경로를 따라 앞을 살펴 양옆이 구조물(벽·문틀)로 좁아졌다가 다시 넓어지는 자리(문틀)를 찾고, 그 문틀의 중심·벽 방향·두께를 잰다.
+        // 2) 문 정면 방향으로 몸통(SpiderCrabBody 상자)을 문 앞에서 문 뒤까지 쓸어 보아 들어가지 않는 통과선(옆 오프셋)을 고른다.
+        //    통과선이 없으면 이 문은 몸 크기로 못 지나가므로 손대지 않는다(DoorImpassable로 센다).
+        // 3) 앞부분이 문틀에 닿기 전에 통과선·문 정면 방향으로 정렬하고, 문 안에서는 정면으로만 걷는다(급회전·U턴 없음).
+        // 4) 몸 뒤끝이 문틀을 지나고, 어느 방향으로 돌아도 몸 외곽(루트에서 가장 먼 모서리)이 문틀 벽면에 닿지 않을 만큼 나온 뒤 놓아준다.
+        //    그 전에 앞이 막히면 뒤끝이 문틀을 지난 곳에서 놓아준다. 경로가 문 안에서 되돌아가도 먼저 끝까지 빠져나온 뒤 돈다.
+        // 목적지·속도(MonsterBrain)는 바꾸지 않고 걷는 방향만 정한다. 벽·천장 이동과 환풍구 길은 건드리지 않는다.
+        private void GuideThroughDoor()
+        {
+            if (
+                !_agent.enabled
+                || !_agent.isOnNavMesh
+                || _agent.isStopped
+                || _agent.pathPending
+                || _brain.IsInVent
+                || !_brain.IsVisible
+                || IsHeadingToVent()
+            )
+            {
+                _doorActive = false;
+                return;
+            }
+
+            Vector3 position = transform.position;
+            if (!_doorActive)
+            {
+                if (Time.time < _nextDoorScan)
+                {
+                    return;
+                }
+
+                _nextDoorScan = Time.time + DoorScanInterval;
+                if (!FindDoorAhead(position) || !FindDoorLine())
+                {
+                    return;
+                }
+
+                _doorActive = true;
+                DoorPassages++;
+                LastDoor = _doorCenter.ToString("F1");
+            }
+
+            Vector3 desired = _agent.desiredVelocity;
+            desired.y = 0f;
+            float speed = desired.magnitude;
+            float along = Vector3.Dot(position - _doorCenter, _doorNormal);
+            float front = along + SpiderCrabBody.FrontZ;
+            float back = along + SpiderCrabBody.BackZ;
+            float inner = _doorHalfDepth + SpiderCrabBody.Clearance;
+
+            // 아직 문에 들어서지 않았는데 경로가 이 문을 지나지 않게 바뀌면(뒤로 돌아감) 놓아준다.
+            bool entered = front > -inner;
+            if (!entered && (speed < 0.3f || Vector3.Dot(desired, _doorNormal) < 0f))
+            {
+                _doorActive = false;
+                return;
+            }
+
+            if (back > inner)
+            {
+                bool turnSafe = along - _bodyReach > inner;
+                bool straightOn =
+                    speed > 0.3f && Vector3.Angle(desired, _doorNormal) < DoorStraightAngle;
+                bool blocked =
+                    NavMesh.Raycast(
+                        position,
+                        position + _doorNormal * 0.5f,
+                        out _,
+                        NavMesh.AllAreas
+                    ) || !IsBodyPathClear(position, _doorNormal, _doorNormal, 0.5f, 0f, out _);
+                if (turnSafe || straightOn || blocked)
+                {
+                    _doorActive = false;
+                    return;
+                }
+            }
+
+            if (speed < 0.3f)
+            {
+                speed = Mathf.Min(_agent.speed, 1f);
+            }
+
+            // 통과선으로 다가가며 문 정면을 본다. 문에 닿기 전에는 남은 거리 안에서 옆 오차를 메우고, 문 안에서는 정면을 유지한다.
+            float lateral = Vector3.Dot(position - _doorCenter, _doorAxis) - _doorOffset;
+            float look = entered ? 1f : Mathf.Clamp(-front - inner, 0.4f, 1.5f);
+            Vector3 heading = (_doorNormal * look - _doorAxis * lateral).normalized;
+            _agent.velocity = heading * speed;
+            DoorFrames++;
+        }
+
+        // 경로를 따라 몸 길이 + 회전 반경까지 앞을 BodyStep 간격으로 살피며 문틀을 찾는다.
+        // 문틀: 그 자리를 지나는 가장 좁은 폭이 DoorMaxOpening 이하이고 양쪽 모두 구조물이며, 문 정면 앞뒤로 조금만 가도 폭이 넓어지는 곳.
+        private bool FindDoorAhead(Vector3 position)
+        {
+            Vector3[] corners = _agent.path.corners;
+            if (corners.Length < 2)
+            {
+                return false;
+            }
+
+            float reach = (SpiderCrabBody.FrontZ - SpiderCrabBody.BackZ) + _bodyReach;
+            float walked = 0f;
+            Vector3 from = position;
+            for (int i = 1; i < corners.Length && walked < reach; i++)
+            {
+                Vector3 segment = corners[i] - from;
+                segment.y = 0f;
+                float length = segment.magnitude;
+                if (length < 1e-3f)
+                {
+                    from = corners[i];
+                    continue;
+                }
+
+                for (float s = 0f; s < length && walked + s < reach; s += DoorSampleStep)
+                {
+                    Vector3 point = from + segment / length * s;
+                    point.y = corners[i].y;
+                    if (MeasureDoor(point, segment / length))
+                    {
+                        return true;
+                    }
+                }
+
+                walked += length;
+                from = corners[i];
+            }
+
+            return false;
+        }
+
+        private bool MeasureDoor(Vector3 point, Vector3 travel)
+        {
+            Vector3 eye = point + Vector3.up * DoorProbeHeight;
+            float best = float.MaxValue;
+            Vector3 bestAxis = Vector3.zero;
+            RaycastHit bestA = default;
+            RaycastHit bestB = default;
+            for (int k = 0; k < 12; k++)
+            {
+                Vector3 axis = Quaternion.Euler(0f, k * 15f, 0f) * Vector3.forward;
+                if (
+                    !Physics.Raycast(
+                        eye,
+                        axis,
+                        out RaycastHit a,
+                        DoorMaxOpening,
+                        Physics.DefaultRaycastLayers,
+                        QueryTriggerInteraction.Ignore
+                    )
+                    || !Physics.Raycast(
+                        eye,
+                        -axis,
+                        out RaycastHit b,
+                        DoorMaxOpening,
+                        Physics.DefaultRaycastLayers,
+                        QueryTriggerInteraction.Ignore
+                    )
+                )
+                {
+                    continue;
+                }
+
+                if (a.distance + b.distance < best)
+                {
+                    best = a.distance + b.distance;
+                    bestAxis = axis;
+                    bestA = a;
+                    bestB = b;
+                }
+            }
+
+            if (
+                best > DoorMaxOpening
+                || !IsStructure(bestA.collider)
+                || !IsStructure(bestB.collider)
+            )
+            {
+                return false;
+            }
+
+            Vector3 normal = Vector3.Cross(bestAxis, Vector3.up);
+            if (Vector3.Dot(normal, travel) < 0f)
+            {
+                normal = -normal;
+            }
+
+            // 문틀 두께: 문 정면 앞뒤로 옮겨 가며 같은 폭이 유지되는 구간. 적어도 한쪽 너머에서 폭이 넓어져야 문틀이다(긴 좁은 복도는 아니다).
+            // 좁은 복도로 이어지는 쪽은 DoorMaxDepth까지를 문틀로 보아 더 멀리 빠져나온 뒤 놓아준다.
+            float behind = OpeningDepth(eye, bestAxis, -normal, best);
+            float ahead = OpeningDepth(eye, bestAxis, normal, best);
+            if (behind >= DoorMaxDepth && ahead >= DoorMaxDepth)
+            {
+                return false;
+            }
+
+            Vector3 middle = (bestA.point + bestB.point) * 0.5f;
+            middle.y = point.y;
+            _doorCenter = middle + normal * ((ahead - behind) * 0.5f);
+            _doorHalfDepth = (ahead + behind) * 0.5f;
+            _doorNormal = normal;
+            _doorAxis = Vector3.Cross(Vector3.up, normal);
+            _doorWidth = best;
+            return true;
+        }
+
+        // eye에서 direction으로 DoorDepthStep씩 옮기며 axis 방향 폭이 width + 여유 안으로 유지되는 거리.
+        private static float OpeningDepth(Vector3 eye, Vector3 axis, Vector3 direction, float width)
+        {
+            float depth = 0f;
+            for (float s = DoorDepthStep; s < DoorMaxDepth; s += DoorDepthStep)
+            {
+                Vector3 probe = eye + direction * s;
+                float a = Physics.Raycast(
+                    probe,
+                    axis,
+                    out RaycastHit hitA,
+                    DoorMaxOpening,
+                    Physics.DefaultRaycastLayers,
+                    QueryTriggerInteraction.Ignore
+                )
+                    ? hitA.distance
+                    : DoorMaxOpening;
+                float b = Physics.Raycast(
+                    probe,
+                    -axis,
+                    out RaycastHit hitB,
+                    DoorMaxOpening,
+                    Physics.DefaultRaycastLayers,
+                    QueryTriggerInteraction.Ignore
+                )
+                    ? hitB.distance
+                    : DoorMaxOpening;
+                if (a + b > width + DoorWiden)
+                {
+                    return depth;
+                }
+
+                depth = s;
+            }
+
+            return DoorMaxDepth;
+        }
+
+        // 문 정면을 본 몸통을 앞부분이 문틀 앞에 있을 때부터 뒤끝이 문틀을 지날 때까지 쓸어 구조물에 들어가지 않는 옆 오프셋을 고른다.
+        // 가운데부터 DoorLineStep씩 바깥으로. 없으면 이 문은 몸 크기로 못 지나간다.
+        private bool FindDoorLine()
+        {
+            Quaternion facing = Quaternion.LookRotation(_doorNormal, Vector3.up);
+            float inner = _doorHalfDepth + SpiderCrabBody.Clearance;
+            float start = -inner - SpiderCrabBody.FrontZ - DoorLineStep;
+            float end = inner - SpiderCrabBody.BackZ + DoorLineStep;
+            float limit = Mathf.Max(
+                0f,
+                _doorWidth * 0.5f - (SpiderCrabBody.MaxX - SpiderCrabBody.MinX) * 0.5f
+            );
+            for (float distance = 0f; distance <= limit + 0.001f; distance += DoorLineStep)
+            {
+                for (int side = 0; side < (distance > 0f ? 2 : 1); side++)
+                {
+                    float offset = side == 0 ? distance : -distance;
+                    bool clear = true;
+                    for (float s = start; s <= end && clear; s += DoorLineStep)
+                    {
+                        Vector3 root = _doorCenter + _doorNormal * s + _doorAxis * offset;
+                        clear = BodyPenetration(root, facing, out _) <= 0f;
+                    }
+
+                    if (clear)
+                    {
+                        _doorOffset = offset;
+                        return true;
+                    }
+                }
+            }
+
+            DoorImpassable++;
+            LastDoorImpassable = _doorCenter.ToString("F1") + " width " + _doorWidth.ToString("F2");
+            return false;
+        }
+
+        // 목적지에 도착한 몸통(다가가는 방향을 본 채)이 벽·문틀에 들어가면 그 목적지는 몸 크기로는 닿을 수 없다.
+        // 경로를 따라 목적지에서 거꾸로, 그리고 목적지 둘레를 돌며 몸통이 들어가지 않고 길이 이어지는 가장 가까운 NavMesh 자리로 목적지를 바꾼다
+        // (MonsterBrain은 에이전트 남은 거리로 도착을 본다). MonsterBrain이 같은 목적지를 다시 주면 다시 고친다.
+        // 마땅한 자리가 없으면 그대로 둔다. 환풍구로 가는 목적지는 고치지 않는다.
+        private void ReplanReachableDestination()
+        {
+            if (
+                !_agent.enabled
+                || !_agent.isOnNavMesh
+                || !_agent.hasPath
+                || _agent.pathPending
+                || _agent.remainingDistance > BodyReplanLookAhead
+                || _agent.pathStatus != NavMeshPathStatus.PathComplete
+                || _brain.IsInVent
+                || IsHeadingToVent()
+            )
+            {
+                return;
+            }
+
+            Vector3 destination = _agent.destination;
+            if ((destination - _replanChecked).sqrMagnitude < 0.0025f)
+            {
+                return;
+            }
+
+            _replanChecked = destination;
+            Vector3[] corners = _agent.path.corners;
+            if (corners.Length < 2)
+            {
+                return;
+            }
+
+            Vector3 approach = corners[corners.Length - 1] - corners[corners.Length - 2];
+            approach.y = 0f;
+            if (approach.sqrMagnitude < 1e-4f)
+            {
+                return;
+            }
+
+            if (
+                BodyPenetration(
+                    destination,
+                    Quaternion.LookRotation(approach.normalized, Vector3.up),
+                    out _
+                ) <= 0f
+            )
+            {
+                return;
+            }
+
+            if (
+                TryFindStand(corners, destination, out Vector3 stand)
+                && _agent.SetDestination(stand)
+            )
+            {
+                _replanChecked = stand;
+                DestinationReplans++;
+                LastDestinationReplan = destination.ToString("F1") + " -> " + stand.ToString("F1");
+            }
+        }
+
+        private bool TryFindStand(Vector3[] corners, Vector3 destination, out Vector3 stand)
+        {
+            // 경로를 따라 목적지에서 거꾸로.
+            float walked = 0f;
+            for (int i = corners.Length - 1; i > 0 && walked <= BodyReplanRadius; i--)
+            {
+                Vector3 segment = corners[i - 1] - corners[i];
+                segment.y = 0f;
+                float length = segment.magnitude;
+                if (length < 1e-4f)
+                {
+                    continue;
+                }
+
+                Quaternion facing = Quaternion.LookRotation(-segment / length, Vector3.up);
+                for (
+                    float d = BodyReplanStep;
+                    d <= length && walked + d <= BodyReplanRadius;
+                    d += BodyReplanStep
+                )
+                {
+                    Vector3 point = corners[i] + segment / length * d;
+                    if (IsStandable(point, facing))
+                    {
+                        stand = point;
+                        return true;
+                    }
+                }
+
+                walked += length;
+            }
+
+            // 목적지 둘레(가까운 고리부터, 목적지를 바라보는 방향).
+            for (
+                float radius = BodyReplanStep;
+                radius <= BodyReplanRadius;
+                radius += BodyReplanStep
+            )
+            {
+                for (int k = 0; k < 12; k++)
+                {
+                    Vector3 offset = Quaternion.Euler(0f, k * 30f, 0f) * Vector3.forward * radius;
+                    if (
+                        !NavMesh.SamplePosition(
+                            destination + offset,
+                            out NavMeshHit hit,
+                            0.2f,
+                            NavMesh.AllAreas
+                        )
+                    )
+                    {
+                        continue;
+                    }
+
+                    Vector3 look = destination - hit.position;
+                    look.y = 0f;
+                    if (
+                        look.sqrMagnitude < 1e-4f
+                        || Mathf.Abs(hit.position.y - destination.y) > 0.5f
+                    )
+                    {
+                        continue;
+                    }
+
+                    if (
+                        IsStandable(
+                            hit.position,
+                            Quaternion.LookRotation(look.normalized, Vector3.up)
+                        )
+                    )
+                    {
+                        stand = hit.position;
+                        return true;
+                    }
+                }
+            }
+
+            stand = destination;
+            return false;
+        }
+
+        // 그 자리에 몸통이 구조물에 들어가지 않고 서 있을 수 있고, 지금 자리에서 NavMesh 길이 이어지는지.
+        private bool IsStandable(Vector3 point, Quaternion facing)
+        {
+            if (BodyPenetration(point, facing, out _) > 0f)
+            {
+                return false;
+            }
+
+            var path = new NavMeshPath();
+            return NavMesh.CalculatePath(transform.position, point, NavMesh.AllAreas, path)
+                && path.status == NavMeshPathStatus.PathComplete;
         }
 
         private float RootSpeed()
