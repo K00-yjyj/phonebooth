@@ -556,6 +556,12 @@ namespace FactoryEscape.UI
             GameKeyAction action
         )
         {
+            if (_pda != null && _pda.IsOpen)
+            {
+                SetEquipmentVisible(false);
+                return;
+            }
+
             if (_equipmentPrompt == null && _interactionPrompt != null)
             {
                 _equipmentPrompt = Instantiate(_interactionPrompt, _interactionParent);
