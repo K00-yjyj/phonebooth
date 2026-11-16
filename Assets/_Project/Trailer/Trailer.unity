@@ -343,7 +343,7 @@ MonoBehaviour:
   _idleState: Locomotion
   _attackAt: 0
   _attackState: SpecialAttack
-  _hideAt: 2.5
+  _hideAt: 2.46
   _rushAt: 0
   _rushSpeed: 5.5
 --- !u!1 &64732432
@@ -1169,6 +1169,63 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Trailer.TrailerGhost
   _take: {fileID: 11400000, guid: 76f852108d0115a4eaf3d0cd6235366c, type: 2}
+--- !u!1 &201063688
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 201063689}
+  - component: {fileID: 201063690}
+  m_Layer: 0
+  m_Name: Pop6_SpiderCrab
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &201063689
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 201063688}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 1, z: -0, w: -0.00000004371139}
+  m_LocalPosition: {x: 33, y: 0, z: 35.1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1568768154}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &201063690
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 201063688}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 91e8ecd77dcf34843927c1780fd30eb3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Trailer.TrailerMonster
+  _prefab: {fileID: 204183645213779433, guid: 425c35bd5e96b1c4ab6563627cf574a5, type: 3}
+  _controller: {fileID: 0}
+  _albedo: {fileID: 0}
+  _appearAt: 2.46
+  _moveState: Locomotion
+  _moveSpeed: 0
+  _moveDistance: 0
+  _idleState: Locomotion
+  _attackAt: 0
+  _attackState: SpecialAttack
+  _hideAt: 2.54
+  _rushAt: 0
+  _rushSpeed: 5.5
 --- !u!1 &202878172
 GameObject:
   m_ObjectHideFlags: 0
@@ -2660,7 +2717,7 @@ GameObject:
   - component: {fileID: 473586565}
   - component: {fileID: 473586566}
   m_Layer: 0
-  m_Name: Pop6_OfficeGirl
+  m_Name: Pop7_OfficeGirl
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2696,7 +2753,7 @@ MonoBehaviour:
   _prefab: {fileID: 1965552003729185210, guid: 9d4dec38f7838e04ebfaef6f5e15df62, type: 3}
   _controller: {fileID: 0}
   _albedo: {fileID: 0}
-  _appearAt: 2.5
+  _appearAt: 2.54
   _moveState: Locomotion
   _moveSpeed: 0
   _moveDistance: 0
@@ -11445,6 +11502,7 @@ Transform:
   - {fileID: 1801971161}
   - {fileID: 2115453652}
   - {fileID: 40174536}
+  - {fileID: 201063689}
   - {fileID: 473586565}
   m_Father: {fileID: 1843975849}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -11472,13 +11530,16 @@ MonoBehaviour:
     TailSeconds: 0.3
   - Profile: {fileID: 11400000, guid: a7201dda93474724b9f9ed844298bf46, type: 2}
     Monster: {fileID: 127881204968117445, guid: 62321569acc29c349942c41e0880e8ca, type: 3}
-    TailSeconds: 0.22
+    TailSeconds: 0.5
   - Profile: {fileID: 11400000, guid: b45fc8f758a84f94c87bf3c322164c61, type: 2}
     Monster: {fileID: 6568644500249652103, guid: ca0fc3760d6464740aee5cc786da3581, type: 3}
     TailSeconds: 0.16
   - Profile: {fileID: 11400000, guid: 768d94d95b5ec114f8a3b6c51a37dbcf, type: 2}
     Monster: {fileID: 3091934458069838743, guid: 8f2870e68c78d6b4db14f20a06cf51db, type: 3}
-    TailSeconds: 0.12
+    TailSeconds: 0.3
+  - Profile: {fileID: 11400000, guid: 0e66cffb6ac90c444a7c1e32c683c2b4, type: 2}
+    Monster: {fileID: 204183645213779433, guid: 425c35bd5e96b1c4ab6563627cf574a5, type: 3}
+    TailSeconds: 0.3
   - Profile: {fileID: 11400000, guid: 7f5a13879690ca6488caf495b1847d51, type: 2}
     Monster: {fileID: 1965552003729185210, guid: 9d4dec38f7838e04ebfaef6f5e15df62, type: 3}
     TailSeconds: 0
@@ -11525,7 +11586,7 @@ MonoBehaviour:
   _director: {fileID: 1568768159}
   _startOnEntryDoor: 0
   _hideEntryEyes: 1
-  _seconds: 9
+  _seconds: 10
   _seed: 0
 --- !u!320 &1568768159
 PlayableDirector:

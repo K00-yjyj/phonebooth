@@ -121,6 +121,9 @@ namespace FactoryEscape.Trailer
             );
             var animator = killer.GetComponentInChildren<Animator>();
             animator.applyRootMotion = false;
+            // 방금 만든 모습은 아직 화면에 그려진 적이 없어, 기본 컬링(CullUpdateTransforms)이면 Update해도 뼈가 T자 자세로 남는다.
+            // 점프스케어는 이 자세에서 시작해 섞으므로, 그대로 두면 장면 첫 프레임에 T자 자세가 번쩍 보인다.
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             animator.Update(0f);
             return killer;
         }
