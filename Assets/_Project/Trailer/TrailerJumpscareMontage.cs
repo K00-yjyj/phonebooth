@@ -99,7 +99,22 @@ namespace FactoryEscape.Trailer
             )
                 ? floor.point.y
                 : view.position.y - EyeHeight;
-            var killer = TrailerVisual.Copy(monster, transform, keepLights: false);
+            // 괴물 전용 사망 연출(BigEyes 삼키기 등, IJumpscareShot)은 죽인 괴물에 붙어 있어 점프스케어가 같이 복사해 쓴다.
+            // 지우면 일반 덮치기로 나오므로 남기고, 게임 괴물처럼 켜 둔다.
+            var killer = TrailerVisual.Copy(
+                monster,
+                transform,
+                keepLights: false,
+                typeof(IJumpscareShot)
+            );
+            foreach (var part in killer.GetComponentsInChildren<MonoBehaviour>(true))
+            {
+                if (part is IJumpscareShot)
+                {
+                    part.enabled = true;
+                }
+            }
+
             killer.transform.SetPositionAndRotation(
                 spot,
                 Quaternion.LookRotation(-forward, Vector3.up)
