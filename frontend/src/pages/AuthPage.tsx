@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui/Button';
 import { ApiError } from '../lib/api';
 
@@ -18,6 +18,7 @@ export function AuthPage({
   children: ReactNode;
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,7 +28,9 @@ export function AuthPage({
     setError(null);
     try {
       await onSubmit(new FormData(event.currentTarget));
-      navigate('/');
+      // 로그인이 필요해 넘어온 경우(state.from) 원래 가려던 주소로 돌려보낸다.
+      const from = (location.state as { from?: string } | null)?.from;
+      navigate(from ?? '/', { replace: !!from });
     } catch (cause) {
       if (cause instanceof ApiError && cause.isNotImplemented) {
         setError('아직 준비되지 않은 기능입니다. 곧 열립니다.');

@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Field } from '../components/ui/Field';
 import { useAuth } from '../lib/authContext';
 import { AuthPage } from './AuthPage';
@@ -17,6 +17,7 @@ function syncConfirm(event: FormEvent<HTMLInputElement>) {
 
 export function Signup() {
   const { signup } = useAuth();
+  const { state } = useLocation();
 
   return (
     <AuthPage
@@ -25,7 +26,7 @@ export function Signup() {
       footer={
         <>
           이미 계정이 있으신가요?{' '}
-          <Link to="/login" className="text-ember-light hover:underline">
+          <Link to="/login" state={state} className="text-ember-light hover:underline">
             로그인
           </Link>
         </>
