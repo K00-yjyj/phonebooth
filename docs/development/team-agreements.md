@@ -99,6 +99,12 @@
 - 옛 모델 `MonsterRoomChoice.onnx`(관측 76)는 더 이상 맞지 않는다. `Monster.prefab`에서는 연결을 뺐고 `Variants/` 6종(윤지 님 영역)에는 그대로 남아 있다. 게임은 `MonsterSettings._useLearnedRoomChoice`가 꺼져 있어 에이전트가 켜지지 않으므로 영향이 없다. 새 모델을 7개 프리팹에 모두 연결하기 전에는 이 설정을 켜지 않는다.
 - `MonsterBrain.VentRouteLength`는 관 안 시간을 이번 순찰 구간 속도로 환산한다. 순찰 달리기 수치(`PatrolRunSpeed`)를 바꾸면 학습 관측 값도 달라진다.
 
+## 괴물 순찰 방 예측 모델 (S15P31E107-609)
+
+- `MonsterSettings._usePresencePatrol`이 켜진 괴물은 순찰 방을 사람 판 로그로 학습한 확률(`PatrolPresence.json`)로 고른다. 입력은 `PatrolPresenceTracker`가 만들고 계산식·상수는 `docs/team/members/bongmin/notes/patrol_presence_train.py`와 같아야 한다. 한쪽만 바꾸면 모델이 학습 때와 다른 입력을 받는다.
+- 입력이 기대는 값: 층 판정 `MonsterSettings.FloorOf`(층 높이 9 m), 매치 로그 첫 줄 `players`와 같은 판 시작 인원(`MonsterTarget.Active.Count`), `Mission.All`·`IsCompleted`, `TelephoneBooth.All`, 매치 로그의 `heard`·괴물 `pos`(0.5초 간격). 이 값들의 뜻이나 로그 형식을 바꾸면 봉민에게 알리고 다시 학습한다.
+- 이렇게 고른 순찰은 매치 로그 `patrol.mode`가 `presence`다. `rule` 판과 나눠 분석한다.
+
 ## LongNeck 목 뻗기 공격 (S15P31E107-581)
 
 - `MonsterNeckLunge`가 붙은 괴물(LongNeck)만 한다. 쫓는 대상이 일반 공격 거리(1.3 m) 밖, 5 m 안에서 가려지지 않고 보이면 목을 뻗는다. 선딜레이 0.6초 뒤 6 m 안에서 여전히 보이면 한 대 맞고, 후딜레이는 일반(2초)의 2배인 4초다. 일반 공격 거리 안에서는 다른 괴물과 같은 공격·후딜레이다.

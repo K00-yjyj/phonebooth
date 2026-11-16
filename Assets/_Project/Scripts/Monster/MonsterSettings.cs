@@ -81,6 +81,19 @@ namespace FactoryEscape.Monster
         [SerializeField]
         private bool _useLearnedRoomChoice;
 
+        // 순찰 방을 사람 판 로그로 학습한 "그 방에 사람이 있을 확률"로 고를지(S15P31E107-609). 끄면 관심도 가중치 규칙이다.
+        // 위의 학습 모델 선택이 켜져 있으면 그쪽이 먼저다.
+        [SerializeField]
+        private bool _usePresencePatrol;
+
+        [SerializeField]
+        private TextAsset _presenceModel;
+
+        // 방을 뽑는 비중 = 확률의 이 값 제곱. 0이면 고른 무작위, 클수록 확률 1등 방만 간다.
+        // 로그 채점: 1이면 적중 8.9%, 3이면 11.1%, 1등만 가면 14.5%(지금 규칙 5.8%). 1등만 가면 동선이 읽힌다.
+        [SerializeField, Min(0f)]
+        private float _presenceSharpness = 3f;
+
         [Header(
             "소음 기억: 들은 소리마다 가까운 방의 관심도를 올리고, 순찰 때 관심도 높은 방을 더 자주 고른다"
         )]
@@ -322,6 +335,9 @@ namespace FactoryEscape.Monster
         public float MimicListenerDistance => _mimicListenerDistance;
         public float MimicCheckInterval => _mimicCheckInterval;
         public bool UseLearnedRoomChoice => _useLearnedRoomChoice;
+        public bool UsePresencePatrol => _usePresencePatrol;
+        public TextAsset PresenceModel => _presenceModel;
+        public float PresenceSharpness => _presenceSharpness;
         public float InterestPerNoise => _interestPerNoise;
         public float MaxInterest => _maxInterest;
         public float InterestDecay => _interestDecay;
