@@ -13,7 +13,10 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 // 게임이 판이 끝날 때 보낸 내 결과를 탈출 랭킹(player_stats)에 더한다. 플레이어 ID는 게임이 PC마다 한 번 만든 값이다.
@@ -48,17 +51,23 @@ public class GameResultService {
     private final int minIntervalSeconds;
     private final LegacyRunLinker legacyRuns;
     private final AuthService auth;
+    // 같은 결과가 동시에 두 번 오면 한쪽 INSERT가 중복 키로 실패한다. PostgreSQL은 실패한 문장이 트랜잭션 전체를 깨서
+    // 커밋이 500으로 끝나므로, 그런 INSERT는 savepoint(NESTED) 안에서 실행해 그 문장만 되돌린다.
+    private final TransactionTemplate savepoint;
 
     public GameResultService(
             JdbcTemplate jdbc,
             LegacyRunLinker legacyRuns,
             AuthService auth,
+            PlatformTransactionManager transactions,
             @Value("${app.game.result-key}") String resultKey,
             @Value("${app.game.min-escape-seconds}") int minEscapeSeconds,
             @Value("${app.game.min-result-interval-seconds}") int minIntervalSeconds) {
         this.jdbc = jdbc;
         this.legacyRuns = legacyRuns;
         this.auth = auth;
+        this.savepoint = new TransactionTemplate(transactions);
+        this.savepoint.setPropagationBehavior(TransactionDefinition.PROPAGATION_NESTED);
         this.resultKey = resultKey.getBytes(StandardCharsets.UTF_8);
         this.minEscapeSeconds = minEscapeSeconds;
         this.minIntervalSeconds = minIntervalSeconds;
@@ -103,42 +112,7 @@ public class GameResultService {
         }
 
         try {
-            jdbc.update(
-                    "INSERT INTO game_results (match_id, run_id, player_id, user_id, nickname,"
-                            + " host, escaped, outcome, players, difficulty, seconds,"
-                            + " missions_completed, missions_target, game_version,"
-                            + " missions_done, hits, survival_seconds, distance_m, call_seconds,"
-                            + " mimicked, chased, died_in_call, revived, revives, deaths, titles)"
-                            + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,"
-                            + " ?, ?, ?, ?, ?, ?, ?)",
-                    request.matchId(),
-                    request.runId(),
-                    playerId,
-                    userId,
-                    nickname,
-                    request.host(),
-                    request.escaped(),
-                    request.outcome(),
-                    request.players(),
-                    request.difficulty(),
-                    request.seconds(),
-                    request.missionsCompleted(),
-                    request.missionsTarget(),
-                    request.version(),
-                    request.missionsDone(),
-                    request.hits(),
-                    request.survivalSeconds(),
-                    request.distance(),
-                    request.callSeconds(),
-                    request.mimicked(),
-                    request.chased(),
-                    request.diedInCall(),
-                    request.revived(),
-                    request.revives(),
-                    request.deaths(),
-                    request.titles() == null || request.titles().isEmpty()
-                            ? null
-                            : String.join(",", request.titles()));
+            insertResult(request, playerId, userId, nickname);
         } catch (DuplicateKeyException duplicate) {
             return false;
         }
@@ -149,6 +123,55 @@ public class GameResultService {
             return true;
         }
 
+        addToStats(request, playerId, userId, nickname);
+        linkLegacyRun(request);
+        return true;
+    }
+
+    private void insertResult(
+            GameResultRequest request, String playerId, Long userId, String nickname) {
+        savepoint.executeWithoutResult(
+                status ->
+                        jdbc.update(
+                                "INSERT INTO game_results (match_id, run_id, player_id, user_id, nickname,"
+                                        + " host, escaped, outcome, players, difficulty, seconds,"
+                                        + " missions_completed, missions_target, game_version,"
+                                        + " missions_done, hits, survival_seconds, distance_m, call_seconds,"
+                                        + " mimicked, chased, died_in_call, revived, revives, deaths, titles)"
+                                        + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,"
+                                        + " ?, ?, ?, ?, ?, ?, ?)",
+                                request.matchId(),
+                                request.runId(),
+                                playerId,
+                                userId,
+                                nickname,
+                                request.host(),
+                                request.escaped(),
+                                request.outcome(),
+                                request.players(),
+                                request.difficulty(),
+                                request.seconds(),
+                                request.missionsCompleted(),
+                                request.missionsTarget(),
+                                request.version(),
+                                request.missionsDone(),
+                                request.hits(),
+                                request.survivalSeconds(),
+                                request.distance(),
+                                request.callSeconds(),
+                                request.mimicked(),
+                                request.chased(),
+                                request.diedInCall(),
+                                request.revived(),
+                                request.revives(),
+                                request.deaths(),
+                                request.titles() == null || request.titles().isEmpty()
+                                        ? null
+                                        : String.join(",", request.titles())));
+    }
+
+    private void addToStats(
+            GameResultRequest request, String playerId, Long userId, String nickname) {
         int escapes = request.escaped() ? 1 : 0;
 
         // 단계(difficulty)를 플레이했다면 그 단계에 도달한 것이다. 랭킹은 최고 도달 단계가 우선이다.
@@ -162,29 +185,37 @@ public class GameResultService {
                             request.runId());
             stage = Math.max(stage, rounds != null ? rounds : 0);
         }
-        int updated =
-                jdbc.update(
-                        "UPDATE player_stats SET nickname = ?, matches = matches + 1,"
-                                + " escapes = escapes + ?, best_stage = GREATEST(best_stage, ?)"
-                                + " WHERE player_id = ?",
-                        nickname,
-                        escapes,
-                        stage,
-                        playerId);
-        if (updated == 0) {
-            jdbc.update(
-                    "INSERT INTO player_stats"
-                            + " (player_id, user_id, nickname, escapes, matches, best_stage)"
-                            + " VALUES (?, ?, ?, ?, 1, ?)",
-                    playerId,
-                    userId,
-                    nickname,
-                    escapes,
-                    stage);
+        if (updateStats(playerId, nickname, escapes, stage) > 0) {
+            return;
         }
+        // 첫 판. 같은 계정의 다른 결과가 동시에 첫 줄을 넣었으면 중복 키가 나므로 그때는 더하기로 돌린다.
+        try {
+            int finalStage = stage;
+            savepoint.executeWithoutResult(
+                    status ->
+                            jdbc.update(
+                                    "INSERT INTO player_stats"
+                                            + " (player_id, user_id, nickname, escapes, matches, best_stage)"
+                                            + " VALUES (?, ?, ?, ?, 1, ?)",
+                                    playerId,
+                                    userId,
+                                    nickname,
+                                    escapes,
+                                    finalStage));
+        } catch (DuplicateKeyException createdMeanwhile) {
+            updateStats(playerId, nickname, escapes, stage);
+        }
+    }
 
-        linkLegacyRun(request);
-        return true;
+    private int updateStats(String playerId, String nickname, int escapes, int stage) {
+        return jdbc.update(
+                "UPDATE player_stats SET nickname = ?, matches = matches + 1,"
+                        + " escapes = escapes + ?, best_stage = GREATEST(best_stage, ?)"
+                        + " WHERE player_id = ?",
+                nickname,
+                escapes,
+                stage,
+                playerId);
     }
 
     // 게임 ID를 보내지 않는 1.0.6 이전 게임에서 온 다음 단계 결과는 앞 단계 판과 묶는다.

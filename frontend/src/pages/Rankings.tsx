@@ -21,22 +21,21 @@ export function Rankings() {
           : '최고 도달 단계가 높은 순, 같으면 살아서 엘리베이터에 탑승한 횟수 순으로 집계합니다.'
       }
     >
-      <nav aria-label="랭킹 보기" className="mx-auto mb-6 flex max-w-7xl gap-2 px-4 sm:px-6">
-        {tabs.map((item) => (
-          <Link
-            key={item.value}
-            to={item.value === 'games' ? '/ranking?tab=games' : '/ranking'}
-            aria-current={tab === item.value ? 'page' : undefined}
-            className={`rounded-full border px-4 py-1.5 text-sm transition ${
-              tab === item.value
-                ? 'border-ember bg-ember/15 text-bone'
-                : 'border-line text-fog hover:text-bone'
-            }`}
-          >
-            {item.label}
-          </Link>
-        ))}
-      </nav>
+      {/* 공지사항·갤러리와 같은 밑줄 탭. */}
+      <div className="mx-auto mb-6 max-w-7xl px-4 sm:px-6">
+        <nav aria-label="랭킹 보기" className="flex border-b border-white/10">
+          {tabs.map((item) => (
+            <Link
+              key={item.value}
+              to={item.value === 'games' ? '/ranking?tab=games' : '/ranking'}
+              aria-current={tab === item.value ? 'page' : undefined}
+              className={`-mb-px border-b-2 px-3 py-3 text-sm sm:px-5 ${tab === item.value ? 'border-ember text-bone font-semibold' : 'text-fog hover:text-bone border-transparent'}`}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+      </div>
       {tab === 'games' ? <GameHistory /> : <Ranking />}
     </Page>
   );

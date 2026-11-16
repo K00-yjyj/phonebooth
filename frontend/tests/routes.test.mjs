@@ -34,12 +34,12 @@ for (const [path, heading] of [
   ['/about', '게임소개'],
   ['/notices', '공지사항'],
   ['/notices/1', '공지사항'],
-  ['/notices/write', '공지 작성'],
   ['/board', '자유게시판'],
   ['/board/1', '자유게시판'],
+  ['/gallery/1', '갤러리'],
   ['/gallery', '갤러리'],
   ['/ranking', '랭킹'],
-  ['/guide', '플레이 가이드'],
+  ['/guide', '가이드'],
   ['/download', '다운로드'],
   ['/unknown-page', '페이지를 찾을 수 없습니다.'],
 ]) {
@@ -52,9 +52,9 @@ for (const [path, heading] of [
   });
 }
 
-test('비로그인은 게시판을 볼 수 있고 글쓰기·수정 주소는 안내 화면 없이 로그인으로 넘긴다', () => {
+test('비로그인은 게시판을 볼 수 있고 글쓰기·수정·공지 작성 주소는 안내 화면 없이 로그인으로 넘긴다', () => {
   assert.match(render('/board'), /href="\/board\/write"/);
-  for (const path of ['/board/write', '/board/1/edit']) {
+  for (const path of ['/board/write', '/board/1/edit', '/notices/write']) {
     const html = render(path);
     assert.doesNotMatch(html, /<h1\b/);
     assert.doesNotMatch(html, /로그인이 필요합니다/);
@@ -67,7 +67,7 @@ test('home contains previews and links without the full detail sections', () => 
     assert.ok(html.includes(`href="${path}"`));
   }
   assert.doesNotMatch(html, /id="(?:about|media|guide|download|faq)"/);
-  assert.match(html, /새 소식/);
+  assert.match(html, /공지사항/);
   assert.match(html, /탈출 랭킹/);
 });
 

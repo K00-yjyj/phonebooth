@@ -49,6 +49,9 @@ public class AuthService {
         if (trimmedNickname.length() < 2 || trimmedNickname.length() > 12) {
             throw badRequest("닉네임은 2~12자로 입력해 주세요.");
         }
+        if (trimmedNickname.codePoints().anyMatch(AuthService::forbiddenInNickname)) {
+            throw badRequest("닉네임에 쓸 수 없는 문자(<, >, 줄바꿈·보이지 않는 문자)가 있습니다.");
+        }
         validatePassword(password);
         if (exists("email", normalizedEmail)) {
             throw conflict("이미 가입된 이메일입니다.");
@@ -62,6 +65,18 @@ public class AuthService {
             throw conflict("이미 가입된 이메일 또는 닉네임입니다.");
         }
         return login(normalizedEmail, password);
+    }
+
+    // 게임 로비 규칙(LobbyRoster.IsValidNickname: 제어 문자·<·> 금지)과 같게 막고, 보이지 않는 서식 문자(폭 없는 공백,
+    // 방향 바꿈)도 막는다. 계정 닉네임은 게임 결과에 그대로 쓰이고, "관리자"+폭 없는 공백 같은 흉내를 막아야 한다.
+    private static boolean forbiddenInNickname(int codePoint) {
+        int type = Character.getType(codePoint);
+        return Character.isISOControl(codePoint)
+                || type == Character.FORMAT
+                || type == Character.LINE_SEPARATOR
+                || type == Character.PARAGRAPH_SEPARATOR
+                || codePoint == '<'
+                || codePoint == '>';
     }
 
     public SessionResponse login(String email, String password) {
@@ -131,6 +146,8 @@ public class AuthService {
     }
 
     private SessionResponse newSession(AuthUser user) {
+        // 만료된 세션은 다시 쓰이지 않으므로 새로 만들 때 함께 지운다(따로 정리 작업이 없어 계속 쌓인다).
+        jdbc.update("DELETE FROM user_sessions WHERE expires_at <= ?", OffsetDateTime.now());
         String token = randomToken();
         // 토큰 원문은 응답으로만 주고 DB에는 해시만 둔다.
         jdbc.update(
@@ -147,33 +164,44 @@ public class AuthService {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
-    /** Authorization 헤더(Bearer 토큰)의 사용자. 없거나 만료되면 비어 있다. */
-    @Transactional(readOnly = true)
+    /**
+     * Authorization 헤더(Bearer 토큰)의 사용자. 없거나 만료되면 비어 있다. 쓰고 있는 세션은 하루에 한 번 만료를 SESSION_DAYS 뒤로 미룬다.
+     * 게임은 시작할 때만 토큰을 확인하고 결과 전송이 401이어도 다시 보내지 않으므로, 계속 플레이하는 사람의 토큰이 도중에 만료돼 결과가 게스트로 쌓이지 않게 한다.
+     */
     public Optional<AuthUser> currentUser(String authorization) {
         String token = bearerToken(authorization);
         if (token == null) {
             return Optional.empty();
         }
-        return jdbc
-                .query(
-                        "SELECT u.id, u.nickname, u.is_admin FROM user_sessions s"
-                                + " JOIN users u ON u.id = s.user_id"
-                                + " WHERE s.token_hash = ? AND s.expires_at > ?",
-                        USER,
-                        hash(token),
-                        OffsetDateTime.now())
-                .stream()
-                .findFirst();
+        String tokenHash = hash(token);
+        OffsetDateTime now = OffsetDateTime.now();
+        Optional<AuthUser> user =
+                jdbc
+                        .query(
+                                "SELECT u.id, u.nickname, u.is_admin FROM user_sessions s"
+                                        + " JOIN users u ON u.id = s.user_id"
+                                        + " WHERE s.token_hash = ? AND s.expires_at > ?",
+                                USER,
+                                tokenHash,
+                                now)
+                        .stream()
+                        .findFirst();
+        if (user.isPresent()) {
+            jdbc.update(
+                    "UPDATE user_sessions SET expires_at = ? WHERE token_hash = ? AND expires_at < ?",
+                    now.plusDays(SESSION_DAYS),
+                    tokenHash,
+                    now.plusDays(SESSION_DAYS - 1));
+        }
+        return user;
     }
 
-    @Transactional(readOnly = true)
     public AuthUser requireUser(String authorization) {
         return currentUser(authorization)
                 .orElseThrow(
                         () -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."));
     }
 
-    @Transactional(readOnly = true)
     public AuthUser requireAdmin(String authorization) {
         AuthUser user = requireUser(authorization);
         if (!user.admin()) {

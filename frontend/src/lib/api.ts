@@ -3,6 +3,7 @@
 import { readToken } from './authStorage';
 
 export const API_BASE = '/api';
+export const SESSION_EXPIRED = 'phonebooth:session-expired';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -11,6 +12,11 @@ export class ApiError extends Error {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+  }
+
+  // 상세 페이지에서 "찾을 수 없음"으로 보여 줄 오류. 없는 글(404)과 숫자가 아닌 id 같은 잘못된 주소(400) 둘 다다.
+  get isMissing() {
+    return this.status === 404 || this.status === 400;
   }
 
   // 백엔드에 아직 없는 기능(404)과 서버 다운(네트워크 오류)을 화면에서 구분해 보여 준다.
@@ -39,6 +45,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
 
   if (!response.ok) {
+    // 보낸 토큰이 만료·폐기됐으면(401) 로그인 표시를 지운다. AuthProvider가 이 이벤트를 듣는다.
+    if (response.status === 401 && token) {
+      window.dispatchEvent(new Event(SESSION_EXPIRED));
+    }
     throw new ApiError(response.status, await readErrorMessage(response));
   }
   if (response.status === 204) {
@@ -55,6 +65,10 @@ async function readErrorMessage(response: Response) {
     const body = (await response.json()) as { message?: string; detail?: string; error?: string };
     return body.message ?? body.detail ?? body.error ?? `요청 실패 (${response.status})`;
   } catch {
+    // Nginx 요청 제한(429)은 JSON이 아닌 기본 페이지를 돌려준다.
+    if (response.status === 429) {
+      return '요청이 너무 잦습니다. 잠시 후 다시 시도해 주세요.';
+    }
     return `요청 실패 (${response.status})`;
   }
 }

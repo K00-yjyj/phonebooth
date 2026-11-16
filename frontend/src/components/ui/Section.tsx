@@ -17,8 +17,12 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <section id={id} className={`relative isolate border-t border-white/5 ${className}`}>
-      <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
+    // Page 제목(header) 바로 다음 구역은 제목 아래 여백·구분선이 이미 있어 위쪽 선·여백을 뺀다.
+    <section
+      id={id}
+      className={`relative isolate border-t border-white/5 [header+&]:border-t-0 ${className}`}
+    >
+      <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28 [header+section>&]:pt-0">
         {(eyebrow || title) && (
           <header className="max-w-3xl">
             {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}

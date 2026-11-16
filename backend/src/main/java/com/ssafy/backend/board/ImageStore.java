@@ -13,6 +13,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReadParam;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.MemoryCacheImageInputStream;
 import org.springframework.beans.factory.annotation.Value;
@@ -28,6 +29,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class ImageStore {
     public static final long MAX_BYTES = 5L * 1024 * 1024;
     private static final long MAX_PIXELS = 40_000_000L;
+    private static final long DECODE_PIXELS = 1_000_000L;
     private static final Map<String, String> TYPES =
             Map.of(
                     "jpg",
@@ -63,6 +65,11 @@ public class ImageStore {
         try {
             byte[] bytes = file.getBytes();
             String extension = decodedExtension(bytes).orElseThrow(ImageStore::invalidImage);
+            // 촬영 위치(GPS) 등 메타데이터는 공개 전에 지운다. 지운 결과가 깨졌으면(드문 구조) 원본을 쓴다.
+            byte[] stripped = ImageMetadata.strip(bytes, extension);
+            if (stripped != bytes && decodedExtension(stripped).isPresent()) {
+                bytes = stripped;
+            }
             String name = UUID.randomUUID() + "." + extension;
             Files.write(dir.resolve(name), bytes);
             return new StoredImage(name, TYPES.get(extension));
@@ -90,7 +97,14 @@ public class ImageStore {
                 }
                 AtomicBoolean warned = new AtomicBoolean();
                 reader.addIIOReadWarningListener((source, warning) -> warned.set(true));
-                return reader.read(0) != null && !warned.get()
+                // 끝까지 디코딩해 깨진 파일을 거르되, 큰 이미지는 건너뛰며 읽어(subsampling) 메모리에 올리는 픽셀을
+                // 약 100만 개로 줄인다. 4천만 픽셀을 그대로 풀면 한 장에 160 MB 넘게 써서 동시 업로드에 서버가 멈출 수 있다.
+                ImageReadParam param = reader.getDefaultReadParam();
+                int step = subsamplingStep((long) reader.getWidth(0) * reader.getHeight(0));
+                if (step > 1) {
+                    param.setSourceSubsampling(step, step, 0, 0);
+                }
+                return reader.read(0, param) != null && !warned.get()
                         ? Optional.of(extension)
                         : Optional.empty();
             } finally {
@@ -101,6 +115,10 @@ public class ImageStore {
         } catch (IOException | RuntimeException e) {
             return Optional.empty();
         }
+    }
+
+    private static int subsamplingStep(long pixels) {
+        return (int) Math.max(1, Math.ceil(Math.sqrt(pixels / (double) DECODE_PIXELS)));
     }
 
     private static String extensionOf(ImageReader reader) throws IOException {
