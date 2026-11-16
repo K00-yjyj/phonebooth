@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { NOT_AN_IMAGE, sniffImageType } from '../lib/imageType';
 
 export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 const ACCEPT = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
@@ -28,11 +29,13 @@ export function ImageDropzone({
     return () => URL.revokeObjectURL(preview);
   }, [picked, preview]);
 
-  const accept = (files: FileList | null) => {
+  const accept = async (files: FileList | null) => {
     const file = files?.[0];
     if (!file) return;
-    if (!ACCEPT.includes(file.type)) {
-      setError('JPG, PNG, WEBP, GIF 이미지만 올릴 수 있습니다.');
+    if (!(await sniffImageType(file))) {
+      // 고른 파일이 폼에 남아 제출되지 않게 비운다.
+      if (input.current?.files === files) input.current.value = '';
+      setError(NOT_AN_IMAGE);
       return;
     }
     if (file.size > IMAGE_MAX_BYTES) {
@@ -60,7 +63,7 @@ export function ImageDropzone({
   const onDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     setDragging(false);
-    accept(event.dataTransfer.files);
+    void accept(event.dataTransfer.files);
   };
 
   const removedExisting = initialUrl !== null && preview === null;
@@ -84,7 +87,7 @@ export function ImageDropzone({
           name={name}
           accept={ACCEPT.join(',')}
           required={required && !preview}
-          onChange={(event) => accept(event.target.files)}
+          onChange={(event) => void accept(event.target.files)}
           className="sr-only"
           aria-label="이미지 파일"
         />

@@ -11,7 +11,7 @@ import {
   formatVersion,
   outcomeLabels,
   siteApi,
-  stageResult,
+  stageReached,
   titleLabel,
   type PlayerProfile as Profile,
 } from '../lib/site';
@@ -196,12 +196,8 @@ function ProfileView({ profile }: { profile: Profile }) {
                 to={`/matches/${encodeURIComponent(game.gameId)}`}
                 className="group flex flex-wrap items-center gap-x-5 gap-y-1 px-4 py-3 sm:flex-nowrap sm:px-6"
               >
-                <span
-                  className={`w-24 shrink-0 text-xs font-semibold whitespace-nowrap ${
-                    game.cleared ? 'text-emerald-300' : 'text-ember-light'
-                  }`}
-                >
-                  {stageResult(game.stage, game.cleared)}
+                <span className="text-ember-light w-24 shrink-0 text-xs font-semibold whitespace-nowrap">
+                  {stageReached(game.stage)}
                 </span>
                 <span className="group-hover:text-ember-light min-w-0 flex-1 truncate text-sm transition">
                   {game.hostNickname}의 게임
