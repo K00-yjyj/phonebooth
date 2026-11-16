@@ -312,6 +312,7 @@ namespace FactoryEscape.Monster.Editor
                 {
                     AddSmoothNormals(root);
                     root.AddComponent<OfficeGirlLightsOut>();
+                    AddApparition(root);
                     UseHeelFootsteps(root);
                 }
 
@@ -398,6 +399,17 @@ namespace FactoryEscape.Monster.Editor
             }
 
             return avatar;
+        }
+
+        // 가짜 오피스녀 환영은 외형만 있는 점프스케어 모델을 복제해 쓴다.
+        private static void AddApparition(GameObject root)
+        {
+            var data = new SerializedObject(root.AddComponent<OfficeGirlApparition>());
+            data.FindProperty("_model").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<GameObject>(
+                    "Assets/_Project/Data/Player/DeathJumpscare/OfficeGirlModel/Monster_OfficeGirl_Jumpscare.prefab"
+                );
+            data.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // 작업자 괴물 발소리 대신 하이힐 한 걸음만 쓰고, 음을 낮추지 않아 날카롭게 낸다.
