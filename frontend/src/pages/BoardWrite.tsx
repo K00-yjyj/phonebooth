@@ -52,7 +52,7 @@ function Editor({ id, post }: { id?: string; post?: Awaited<ReturnType<typeof bo
     <PostEditor
       initial={post}
       maxTitle={100}
-      maxContent={gallery ? 200 : 5000}
+      maxContent={gallery ? 100 : 5000}
       cancelTo={id ? `/board/${id}` : '/board'}
       inlineImages={!gallery}
       footer={

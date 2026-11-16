@@ -5,6 +5,7 @@ import { Lightbox } from '../components/Lightbox';
 import { Icon } from '../components/Icon';
 import { Page } from '../components/ui/Page';
 import { Button } from '../components/ui/Button';
+import { CharCount } from '../components/ui/CharCount';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Pagination } from '../components/ui/Pagination';
 import { useApi } from '../hooks/useApi';
@@ -229,10 +230,13 @@ export function Gallery() {
   );
 }
 
+const CAPTION_MAX = 100;
+
 function UploadForm({ onUploaded }: { onUploaded: () => void }) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [captionLength, setCaptionLength] = useState(0);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -242,6 +246,7 @@ function UploadForm({ onUploaded }: { onUploaded: () => void }) {
     try {
       await boardApi.createPost(new FormData(form));
       form.reset();
+      setCaptionLength(0);
       setOpen(false);
       onUploaded();
     } catch (cause) {
@@ -283,15 +288,17 @@ function UploadForm({ onUploaded }: { onUploaded: () => void }) {
           </select>
         </label>
         <label htmlFor="gallery-caption" className="block">
-          <span className="text-fog text-xs tracking-widest uppercase">설명 (한두 문장)</span>
+          <span className="text-fog text-xs tracking-widest uppercase">설명</span>
           <input
             id="gallery-caption"
             name="content"
-            maxLength={200}
+            maxLength={CAPTION_MAX}
             required
+            onChange={(event) => setCaptionLength(event.target.value.length)}
             placeholder="어떤 장면인지 짧게 적어 주세요."
             className="border-line bg-ink text-bone focus:border-ember-light mt-1.5 w-full rounded border px-3 py-2.5 outline-none"
           />
+          <CharCount length={captionLength} max={CAPTION_MAX} />
         </label>
       </div>
       <ImageDropzone required compact />
