@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Page } from '../components/ui/Page';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Button } from '../components/ui/Button';
+import { CharCount } from '../components/ui/CharCount';
 import { buttonClass } from '../components/ui/buttonClass';
 import { Icon } from '../components/Icon';
 import { Lightbox } from '../components/Lightbox';
@@ -379,6 +380,8 @@ function CommentItem({
   );
 }
 
+const COMMENT_MAX = 1000;
+
 function CommentForm({
   initial = '',
   onSubmit,
@@ -406,11 +409,12 @@ function CommentForm({
         aria-label="댓글"
         value={content}
         onChange={(event) => setContent(event.target.value)}
-        maxLength={1000}
+        maxLength={COMMENT_MAX}
         required
         placeholder="댓글을 입력하세요."
         className="border-line bg-ink text-bone focus:border-ember-light min-h-20 w-full rounded border px-3 py-2.5 text-sm leading-6 transition outline-none"
       />
+      <CharCount length={content.length} max={COMMENT_MAX} className="-mt-1" />
       <div className="flex justify-end gap-2">
         {onCancel && (
           <Button variant="secondary" onClick={onCancel} className="px-4 py-2 text-sm">

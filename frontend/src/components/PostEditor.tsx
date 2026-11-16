@@ -61,7 +61,6 @@ export function PostEditor({
           label="내용"
           defaultValue={initial?.content}
           maxLength={maxContent}
-          required
         />
       ) : (
         <TextAreaField

@@ -8,6 +8,7 @@ import com.ssafy.backend.site.PageResponse;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
@@ -45,7 +46,13 @@ public class BoardController {
                     List.of("fanart"),
                     "gallery",
                     List.of("screenshot", "fanart"));
-    private static final int GALLERY_CAPTION_MAX = 200;
+    private static final int GALLERY_CAPTION_MAX = 100;
+    private static final int CONTENT_MAX = 5000;
+    private static final int COMMENT_MAX = 1000;
+    // 본문 이미지 줄(![](/board/images/이름)). 프론트 site.ts의 INLINE_IMAGE와 INLINE_IMAGE_MAX와 같게 둔다.
+    private static final int INLINE_IMAGE_MAX = 20;
+    private static final Pattern INLINE_IMAGE =
+            Pattern.compile("!\\[[^\\]]*\\]\\(/board/images/[0-9a-f-]+\\.(jpg|png|webp|gif)\\)");
 
     private final BoardRepository repository;
     private final AuthService auth;
@@ -276,7 +283,9 @@ public class BoardController {
         if (image == null || image.isEmpty()) {
             return null;
         }
-        return new StoredImage(images.save(image), image.getContentType());
+        // 업로드가 주장한 형식 대신 저장할 때 바이트로 확인한 형식을 남긴다.
+        String name = images.save(image);
+        return new StoredImage(name, images.typeOf(name).orElseThrow());
     }
 
     private static void requireAuthor(AuthUser user, long author, String message) {
@@ -286,11 +295,21 @@ public class BoardController {
     }
 
     private static String validContent(String content, boolean gallery) {
-        int max = gallery ? GALLERY_CAPTION_MAX : 5000;
-        if (content == null || content.isBlank() || content.strip().length() > max) {
-            throw badRequest(gallery ? "설명은 1~200자로 입력해 주세요." : "내용은 1~5000자로 입력해 주세요.");
+        int max = gallery ? GALLERY_CAPTION_MAX : CONTENT_MAX;
+        String text = normalizeLineBreaks(content);
+        if (text == null || text.isBlank() || text.strip().length() > max) {
+            throw badRequest(gallery ? "설명은 1~100자로 입력해 주세요." : "내용은 1~5000자로 입력해 주세요.");
         }
-        return content.strip();
+        if (text.lines().filter(line -> INLINE_IMAGE.matcher(line.strip()).matches()).count()
+                > INLINE_IMAGE_MAX) {
+            throw badRequest("이미지는 한 글에 " + INLINE_IMAGE_MAX + "장까지 넣을 수 있습니다.");
+        }
+        return text.strip();
+    }
+
+    // 브라우저는 form 전송 때 줄바꿈을 \r\n으로 바꾼다. 입력칸이 센 글자수(줄바꿈 1자)와 맞추려고 \n으로 되돌린다.
+    private static String normalizeLineBreaks(String text) {
+        return text == null ? null : text.replace("\r\n", "\n");
     }
 
     // 갤러리는 제목을 생략할 수 있다. 그때는 설명의 첫 줄 앞부분을 제목으로 쓴다.
@@ -307,12 +326,11 @@ public class BoardController {
     }
 
     private static String validComment(CommentRequest request) {
-        if (request.content() == null
-                || request.content().isBlank()
-                || request.content().strip().length() > 1000) {
+        String text = normalizeLineBreaks(request.content());
+        if (text == null || text.isBlank() || text.strip().length() > COMMENT_MAX) {
             throw badRequest("댓글은 1~1000자로 입력해 주세요.");
         }
-        return request.content().strip();
+        return text.strip();
     }
 
     private static ResponseStatusException postNotFound() {
