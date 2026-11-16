@@ -1,5 +1,6 @@
 package com.ssafy.backend;
 
+import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -77,6 +78,12 @@ class AuthEndpointTests {
     void invalidSignupInputIsRejected() throws Exception {
         signup("not-an-email", "플레이어", "password1").andExpect(status().isBadRequest());
         signup("a@example.com", "가", "password1").andExpect(status().isBadRequest());
+        // 게임이 거절하는 문자와 보이지 않는 문자(관리자 흉내)는 받지 않는다.
+        signup("a@example.com", "<b>굵게</b>", "password1").andExpect(status().isBadRequest());
+        signup("a@example.com", "관리자\u200B", "password1").andExpect(status().isBadRequest());
+        signup("a@example.com", "줄\\n바꿈", "password1")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(startsWith("닉네임에 쓸 수 없는")));
         signup("a@example.com", "플레이어", "short").andExpect(status().isBadRequest());
     }
 

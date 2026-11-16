@@ -49,6 +49,9 @@ public class AuthService {
         if (trimmedNickname.length() < 2 || trimmedNickname.length() > 12) {
             throw badRequest("닉네임은 2~12자로 입력해 주세요.");
         }
+        if (trimmedNickname.codePoints().anyMatch(AuthService::forbiddenInNickname)) {
+            throw badRequest("닉네임에 쓸 수 없는 문자(<, >, 줄바꿈·보이지 않는 문자)가 있습니다.");
+        }
         validatePassword(password);
         if (exists("email", normalizedEmail)) {
             throw conflict("이미 가입된 이메일입니다.");
@@ -62,6 +65,18 @@ public class AuthService {
             throw conflict("이미 가입된 이메일 또는 닉네임입니다.");
         }
         return login(normalizedEmail, password);
+    }
+
+    // 게임 로비 규칙(LobbyRoster.IsValidNickname: 제어 문자·<·> 금지)과 같게 막고, 보이지 않는 서식 문자(폭 없는 공백,
+    // 방향 바꿈)도 막는다. 계정 닉네임은 게임 결과에 그대로 쓰이고, "관리자"+폭 없는 공백 같은 흉내를 막아야 한다.
+    private static boolean forbiddenInNickname(int codePoint) {
+        int type = Character.getType(codePoint);
+        return Character.isISOControl(codePoint)
+                || type == Character.FORMAT
+                || type == Character.LINE_SEPARATOR
+                || type == Character.PARAGRAPH_SEPARATOR
+                || codePoint == '<'
+                || codePoint == '>';
     }
 
     public SessionResponse login(String email, String password) {
