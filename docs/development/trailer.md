@@ -14,6 +14,8 @@
 
 녹화: `Window > General > Recorder > Recorder Window` → Movie, 1920×1080, 60fps → Start Recording 후 Play.
 
+전체 녹화: `Factory Escape > Trailer > Record All Shots`. 모든 컷(03 계약서 포함)을 하나씩 켜고 Play를 새로 시작해 컷이 시작되는 순간부터 끝까지 찍는다. 결과는 프로젝트 폴더 `Recordings/Trailer/컷이름.mp4`(1920×1080, 60fps, H.264, 게임 소리 AAC, Git 제외). 녹화 중에는 Game 창 음소거를 풀고(끝나면 원래대로) 내 마이크 음량을 0으로 눌러 음성 채팅 소리가 섞이지 않는다. 끝나면 원래 켜 두었던 컷만 다시 켠다. 중간에 멈추려면 `Stop Recording All Shots`. 녹화 중에는 에디터 창을 앞에 두고 건드리지 않는다(뒤에 있으면 다음 컷 Play가 늦게 시작하고 fps가 크게 떨어진다). 에디터는 60fps가 안 나와서 녹화기가 게임 시간을 늦춰 60fps 영상을 만든다. 그래서 실제 시간(unscaledTime)으로 움직이는 연출은 영상에서 빨라진다. 사망 점프스케어는 녹화기가 게임 시간에 맞춰 늦추고, 계약서 컷은 게임 시간을 쓴다. 로비 서류철·결과 화면 같은 UI 애니메이션은 그대로라 조금 빠를 수 있다. 컷마다 Console에 `영상 n초, 실제 m초`가 찍힌다.
+
 ## 트레일러 패널
 
 `Factory Escape > Trailer > Trailer Panel` 창에서 컷 고르기, 팀원 기록·본 촬영 전환, Play·정지, Play 중 카메라 자리·줌 저장을 버튼으로 한다. 아래 수동 방법과 같은 필드를 바꾼다.

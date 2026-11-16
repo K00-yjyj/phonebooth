@@ -103,11 +103,12 @@ namespace FactoryEscape.Trailer
             }
 
             Debug.Log("[Trailer] Lobby 계약서 컷을 시작합니다.");
-            float start = Time.unscaledTime;
+            // 녹화기(Recorder)는 60fps가 안 나오면 게임 시간을 늦춰 찍으므로 실제 시간(unscaledTime)이 아닌 게임 시간으로 잰다.
+            float start = Time.time;
             for (int i = 0; i < _signers.Length; i++)
             {
                 float at = _signers[i].StampAt;
-                yield return new WaitUntil(() => Time.unscaledTime - start >= at);
+                yield return new WaitUntil(() => Time.time - start >= at);
                 Sign(roster, i == 0 ? network.LocalClientId : FakeClientIdBase + (ulong)i);
             }
 
@@ -116,7 +117,7 @@ namespace FactoryEscape.Trailer
                 yield break;
             }
 
-            yield return new WaitUntil(() => Time.unscaledTime - start >= _departAt);
+            yield return new WaitUntil(() => Time.time - start >= _departAt);
             var dossier = FindFirstObjectByType<LobbyDossier>();
             if (dossier == null)
             {
