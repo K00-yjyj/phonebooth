@@ -10,11 +10,12 @@
 
 ## 오피스녀 지나간 자리 조명 끄기 (S15P31E107-583)
 
-- 오피스녀(`Monster_OfficeGirl`)의 `OfficeGirlLightsOut`이 작동 중일 때 괴물 등 뒤 10 m 안, 같은 층(발 기준 -1~+7 m)의 `GeneratedMap` 조명을 벽 너머까지 한 번에 끄고 60초 뒤 0.6초 깜빡이며 다시 켠다. 30초 주기 중 10초만 작동하고 추격 중·환풍구 안에서는 끄지 않는다. 수치는 프리팹 인스펙터에서 바꾼다.
+- 오피스녀(`Monster_OfficeGirl`)의 `OfficeGirlLightsOut`이 작동 중일 때 괴물 등 뒤 10 m 안과 앞 5 m 안(`_frontReach`, S15P31E107-594), 같은 층(발 기준 -1~+7 m)의 `GeneratedMap` 조명을 벽 너머까지 한 번에 끄고 60초 뒤 0.6초 깜빡이며 다시 켠다. 30초 주기 중 10초만 작동하고 추격 중·환풍구 안에서는 끄지 않는다. 수치는 프리팹 인스펙터에서 바꾼다.
 - 서버는 작동 여부(NetworkVariable bool)만 보내고, 조명은 피어마다 동기화된 괴물 위치로 각자 끈다. 꺼지는 순간이 피어마다 조금 다를 수 있다.
 - 조명은 `enabled`가 아니라 `intensity`를 0으로 해서 끈다(`FloorCulling`이 `enabled`를 쓴다). 켤 때는 끌 때의 세기로 돌리되, 그사이 다른 기능이 세기를 바꿨으면 덮어쓰지 않는다. 맵 조명 세기를 바꾸는 기능을 추가하면 이 규칙을 지킨다.
 - 빛나는 형광등 모델(`_EMISSION` 재질)은 1.5 m 안 가장 가까운 조명 하나에 묶여 `MaterialPropertyBlock`의 `_EmissionColor`로 같이 꺼진다. 맵 렌더러에 다른 PropertyBlock을 쓰면 겹치지 않는지 확인한다.
 - 엘리베이터(`ElevatorEntrySequence`·`ElevatorShaft` 아래) 조명은 끄지 않는다. 백룸 맵은 조명 대신 환경광을 써서 어두워지지 않는다(별도 작업).
+- 전화부스(`TelephoneBooth`)는 `GeneratedMap` 밖에 스폰되므로 1초마다 새 부스를 찾아 같이 끈다(S15P31E107-594). 부스 조명 7개(간판·실내등·경광등)는 같은 기준으로 `intensity`를 0으로 하고, `_EMISSION` 재질 부분(경광등 렌즈·라이트바·화면)은 부스 스크립트(`TelephoneBooth`·`TelephoneBeacon`·`TelephoneRepairVisual`)가 매 프레임 다시 칠하므로 꺼진 동안 `LateUpdate`에서 `_EmissionColor`를 검게 덮는다. 켤 때는 꺼지기 직전의 PropertyBlock으로 돌린다. 꺼진 동안은 울리는 부스의 램프·경광등 빛도 안 보이고 벨 소리만 난다. 부스 쪽에서 발광을 `LateUpdate`로 칠하도록 바꾸면 이 덮어쓰기와 순서가 겹친다.
 - 변형 괴물 프리팹을 `MonsterVariantPrefabBuilder`로 다시 만들면 빌더가 오피스녀에 이 컴포넌트를 다시 붙인다. 인스펙터에서 바꾼 수치는 기본값으로 돌아간다.
 
 ## 오피스녀 하이힐 발소리 (S15P31E107-587)
