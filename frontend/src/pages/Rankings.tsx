@@ -33,7 +33,7 @@ export function Rankings() {
                 : 'border-line text-fog hover:text-bone'
             }`}
           >
-            {item.label}
+            <span className="nudge-r">{item.label}</span>
           </Link>
         ))}
       </nav>

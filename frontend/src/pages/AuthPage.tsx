@@ -56,7 +56,7 @@ export function AuthPage({
           </p>
         )}
         <Button type="submit" disabled={pending} className="mt-7 w-full">
-          {pending ? '처리 중…' : submitLabel}
+          <span className="nudge-r">{pending ? '처리 중…' : submitLabel}</span>
         </Button>
         <p className="text-fog mt-5 text-center text-sm">{footer}</p>
         <p className="text-fog mt-2 text-center text-xs">

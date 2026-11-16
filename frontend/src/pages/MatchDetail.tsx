@@ -115,7 +115,7 @@ function StageSection({ stage }: { stage: StageRecord }) {
                   </Link>
                 )}
                 {member.host && (
-                  <span className="border-ember/40 text-ember-light ml-2 rounded border px-1.5 py-0.5 text-[10px]">
+                  <span className="border-ember/40 text-ember-light ml-2 rounded border pt-0.5 pr-[7px] pb-[3px] pl-1.5 text-[10px]">
                     방장
                   </span>
                 )}

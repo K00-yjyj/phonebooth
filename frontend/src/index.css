@@ -68,6 +68,17 @@
   }
 }
 
+/* 글자 좌우 반 픽셀 보정. 글꼴의 글자별 좌우 여백 차이로 버튼·배지 안 글자가 한쪽으로 1px 치우쳐
+   보일 때 글자만 감싼다. 글자를 바꾸면 화면에서 다시 확인한다(QA 픽셀 측정 기준). */
+@utility nudge-r {
+  position: relative;
+  left: 0.5px;
+}
+@utility nudge-l {
+  position: relative;
+  left: -0.5px;
+}
+
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 7rem;

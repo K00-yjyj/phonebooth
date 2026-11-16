@@ -269,7 +269,7 @@ function UploadForm({ onUploaded }: { onUploaded: (category: PostCategory) => vo
     return (
       <div className="mb-8">
         <Button onClick={() => setOpen(true)} className="px-5 py-2.5 text-sm">
-          이미지 올리기
+          <span className="nudge-r">이미지 올리기</span>
         </Button>
       </div>
     );

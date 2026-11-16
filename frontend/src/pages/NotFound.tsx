@@ -32,14 +32,14 @@ export function NotFound() {
         <p className="text-fog mt-3 font-mono text-xs break-all">요청한 주소: {pathname}</p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link to="/" className={buttonClass('primary', 'px-5 py-2.5 text-sm')}>
-            메인으로 탈출하기
+            <span className="nudge-r">메인으로 탈출하기</span>
           </Link>
           <button
             type="button"
             onClick={() => navigate(-1)}
             className={buttonClass('secondary', 'px-5 py-2.5 text-sm')}
           >
-            이전 화면으로
+            <span className="nudge-l">이전 화면으로</span>
           </button>
         </div>
       </div>

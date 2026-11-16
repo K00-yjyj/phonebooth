@@ -83,7 +83,7 @@ export function PostEditor({
       )}
       <div className="flex gap-3">
         <Button type="submit" disabled={pending || uploadingImages}>
-          {pending ? '저장 중…' : '저장'}
+          <span className="nudge-l">{pending ? '저장 중…' : '저장'}</span>
         </Button>
         <Link to={cancelTo} className={buttonClass('secondary')}>
           취소

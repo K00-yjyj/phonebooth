@@ -13,7 +13,7 @@ export function About() {
             loading="lazy"
             className="w-full rounded-lg border border-white/10 object-cover shadow-2xl shadow-black/60"
           />
-          <figcaption className="bg-ink/80 text-fog absolute bottom-4 left-4 rounded px-3 py-1.5 text-xs backdrop-blur">
+          <figcaption className="bg-ink/80 text-fog absolute bottom-4 left-4 rounded pt-[7px] pr-[13px] pb-1.5 pl-3 text-xs backdrop-blur">
             다른 층의 팀원과 통화할 수 있는 전화부스
           </figcaption>
         </figure>

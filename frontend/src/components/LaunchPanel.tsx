@@ -26,7 +26,7 @@ export function LaunchPanel({ layout = 'column' }: { layout?: 'row' | 'column' }
     <>
       <Link
         to="/login"
-        className="hover:border-ember-light hover:text-ember-light rounded border border-white/15 px-4 py-1.5 transition"
+        className="hover:border-ember-light hover:text-ember-light rounded border border-white/15 px-4 pt-[7px] pb-1.5 transition"
       >
         로그인
       </Link>
@@ -74,10 +74,10 @@ export function LaunchPanel({ layout = 'column' }: { layout?: 'row' | 'column' }
         <a
           href={downloadHref}
           download={release ? true : undefined}
-          className="border-ember/60 bg-ink text-bone/90 hover:border-ember-light hover:bg-ember hover:text-bone absolute bottom-0 left-1/2 flex -translate-x-1/2 translate-y-1/2 items-center gap-1.5 rounded-full border px-5 py-1.5 text-xs font-semibold tracking-widest whitespace-nowrap shadow-lg transition"
+          className="border-ember/60 bg-ink text-bone/90 hover:border-ember-light hover:bg-ember hover:text-bone absolute inset-x-0 -bottom-3.5 mx-auto flex w-fit items-center gap-1.5 rounded-full border pt-[7px] pr-5 pb-1.5 pl-[21px] text-xs font-semibold tracking-widest whitespace-nowrap shadow-lg transition"
         >
           다운로드
-          {/* 아이콘 안쪽 여백(좌우 3px) 때문에 오른쪽이 넓어 보이지 않게 당긴다. */}
+          {/* 아이콘 안쪽 여백(좌우 약 2.4px)만큼 오른쪽이 넓어 보여 당기고, 왼쪽 여백을 1px 더 줘 글자 가운데를 맞춘다. */}
           <svg
             className="-mr-[2px] size-3"
             viewBox="0 0 24 24"

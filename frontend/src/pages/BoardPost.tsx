@@ -108,7 +108,7 @@ export function BoardPost() {
           )}
           <div className="mt-10">
             <Link to="/board" className={buttonClass('secondary', 'px-5 py-2.5 text-sm')}>
-              목록으로
+              <span className="nudge-r">목록으로</span>
             </Link>
           </div>
         </div>
@@ -422,7 +422,7 @@ function CommentForm({
           </Button>
         )}
         <Button type="submit" disabled={pending} className="px-4 py-2 text-sm">
-          {initial ? '댓글 수정' : '댓글 등록'}
+          <span className="nudge-l">{initial ? '댓글 수정' : '댓글 등록'}</span>
         </Button>
       </div>
     </form>
