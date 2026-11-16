@@ -48,6 +48,14 @@ namespace FactoryEscape.Trailer
         [SerializeField, Min(0f)]
         private float _hideAt;
 
+        // 0이 아니면 다가와 선 뒤 이 시각부터 바라보는 방향으로 Rush Speed로 뛰어온다(Move State, 게임 추격).
+        // 공격보다 먼저 확인하지 않으므로 공격과 같이 쓰려면 Attack At을 더 늦게 둔다.
+        [SerializeField, Min(0f)]
+        private float _rushAt;
+
+        [SerializeField, Min(0f)]
+        private float _rushSpeed = 5.5f;
+
         private GameObject _visual;
         private Animator _animator;
         private Vector3 _startPosition;
@@ -57,7 +65,11 @@ namespace FactoryEscape.Trailer
         private void Awake()
         {
             _startPosition = transform.position;
-            _visual = TrailerVisual.Copy(_prefab, transform, keepLights: true);
+            // 목 뻗기 컷은 게임의 목 뻗기 연출 스크립트를 꺼진 채로 남겨 TrailerNeckLunge가 쓴다.
+            var keep = TryGetComponent<TrailerNeckLunge>(out _)
+                ? TrailerNeckLunge.KeptScript
+                : null;
+            _visual = TrailerVisual.Copy(_prefab, transform, keepLights: true, keep);
             _animator = _visual.GetComponentInChildren<Animator>();
             if (_controller != null)
             {
@@ -117,8 +129,18 @@ namespace FactoryEscape.Trailer
             }
 
             transform.position = _startPosition + transform.forward * _moveDistance;
+            if (_rushAt > 0f && elapsed >= _rushAt)
+            {
+                transform.position += transform.forward * (_rushSpeed * (elapsed - _rushAt));
+                Play(_moveState, _rushSpeed);
+                return;
+            }
+
             Play(_idleState, 0f);
         }
+
+        // 능력 연출(목 뻗기·눈맞춤 등)이 뼈를 움직일 때 쓴다. 모습이 아직 없으면 null이다.
+        public Animator Animator => _animator;
 
         // 같은 상태를 매 프레임 다시 틀면 첫 프레임에 멈춰 있으므로 바뀔 때만 튼다.
         private void Play(string state, float speed)

@@ -1,9 +1,12 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Net;
+using System.Net.Sockets;
 using FactoryEscape.Escape;
 using FactoryEscape.Networking;
 using FactoryEscape.UI;
 using Unity.Netcode;
+using Unity.Netcode.Transports.UTP;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -118,6 +121,7 @@ namespace FactoryEscape.Trailer
             yield return new WaitForSecondsRealtime(SettleSeconds);
 
             NetworkManager network = NetworkManager.Singleton;
+            UseFreeLocalPort(network);
             if (!network.IsListening && !network.StartHost())
             {
                 Debug.LogError("[Trailer] 로컬 호스트를 시작하지 못했습니다.");
@@ -147,6 +151,26 @@ namespace FactoryEscape.Trailer
         }
 
         // 시작화면에 있는 동안 심약자 경고문과 로그인 창을 숨긴다. 게임으로 넘어가는 컷에서도 잠깐 비치지 않게 한다.
+        // 다른 에디터(워크트리 등)가 Play 중이면 기본 포트 7777이 잡혀 호스트가 실패한다.
+        // 트레일러는 혼자 여는 판이라 루프백의 빈 포트로 연다. 03 계약서 컷(TrailerContract)도 같이 쓴다.
+        internal static void UseFreeLocalPort(NetworkManager network)
+        {
+            if (network.IsListening)
+            {
+                return;
+            }
+
+            ushort port;
+            using (var probe = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0)))
+            {
+                port = (ushort)((IPEndPoint)probe.Client.LocalEndPoint).Port;
+            }
+
+            network
+                .GetComponent<UnityTransport>()
+                .SetConnectionData("127.0.0.1", port, "127.0.0.1");
+        }
+
         // 03 계약서 컷(TrailerContract)도 같은 시작화면을 지나므로 같이 쓴다.
         internal static IEnumerator HideOpeningScreens()
         {

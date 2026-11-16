@@ -68,6 +68,7 @@ namespace FactoryEscape.Trailer
             }
 
             NetworkManager network = NetworkManager.Singleton;
+            TrailerLauncher.UseFreeLocalPort(network);
             if (!network.IsListening && !network.StartHost())
             {
                 Debug.LogError("[Trailer] 로컬 호스트를 시작하지 못했습니다.");

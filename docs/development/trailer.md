@@ -40,7 +40,7 @@ Play 중에 바꾼 다른 값은 Play를 끄면 사라진다. 한 번에 카메�
 
 직접 플레이하는 동안은 진짜 괴물 AI를 꺼 둔다(`Hide Monster`). 켜 두면 괴물이 캐릭터를 잡아 판이 끝나고 로비로 돌아간다. 고스트는 위치·방향·애니메이션만 따라 한다. 미션·문·알람은 본 촬영의 내 캐릭터에만 반응한다. 시작 자리는 컷 아래 `PlayerStart`·`RecordStart`를 옮겨 바꾼다.
 
-Trailer 씬은 빌드 목록에 넣지 않는다. 시드 고정은 `MapSeedSync.SeedOverride`(0이면 평소처럼 무작위)를 쓴다.
+Trailer 씬은 빌드 목록에 넣지 않는다. 트레일러 호스트는 루프백의 빈 포트로 열어, 다른 에디터(워크트리 등)가 Play 중이어도 포트 7777 충돌 없이 같이 돌린다. 시드 고정은 `MapSeedSync.SeedOverride`(0이면 평소처럼 무작위)를 쓴다.
 
 ## 구조
 
@@ -58,6 +58,12 @@ Trailer 씬은 빌드 목록에 넣지 않는다. 시드 고정은 `MapSeedSync.
 - `TrailerBlink`: 컷 손전등(비우면 손전등 없는 컷)을 `Flashlight Off` 구간(x~y초)마다 끄고, `Blackout At`부터 검은 화면(`Blackout`)을 덮는다. 점프스케어 Canvas가 그 위라, 점프스케어 시작에 맞추면 끝나고 걷힐 때 검은 화면이 남는다. 암전 동안 손전등도 끈다(게임도 죽으면 꺼지고, 켜 두면 코앞 괴물이 하얗게 탄다).
 - `TrailerEscape`: 1인칭 탈출 컷. 컷 카메라 없이 내 플레이어 카메라 화면을 쓴다. 입장 연출이 시작되면 남은 대기·흔들림 시간을 0으로 줄여 바로 끝내고, 시작 엘리베이터 문을 소리 없이 바로 연 뒤 배치된 미션을 탈출 목표만큼 실제 완료 경로(`Mission.Complete`, 조작자는 나)로 끝낸다. 그래서 처음부터 탈출이 열려 문이 열린 장면으로 시작하고, 게임의 "탈출 문이 열렸습니다" 안내가 위에 뜬다. 입장 연출의 운행 시작음·도착음은 컷 처음 1.5초 안에 짧게 난다. 내 캐릭터를 `Path` 첫 점(엘리베이터 밖)에 세우고 입력을 막은 뒤 `Run Delay` 뒤 `Path`를 따라 엘리베이터 안으로 달려 들어가(`Speed`) `Face Yaw` 쪽으로 돌아서 닫기 버튼과 같은 출발 요청(`ElevatorSync.RequestDeparture`)을 보낸다. 그 뒤는 게임 그대로 문이 닫히고 출발해 탈출 결과 화면이 뜬다. 트레일러 호스트는 로그인하지 않아 이름이 "플레이어 1"이므로 `Nickname`을 채우면 출발 직전 서버 자리 목록의 내 닉네임을 바꾼다. `Teammates`(닉네임·결과·미션 수·생존 초·추격 횟수, 사망이면 피격 2번)는 결과 화면이 열린 프레임에 내 아래 줄로 덧붙여 다시 그린다. 칭호(`RoundTitles`, 기록 1위에게 주고 줄마다 첫 칭호만 보임)도 이 목록으로 다시 고르므로 숫자로 누가 무슨 칭호를 받을지 정한다. 화면에만 그리는 줄이라 서버 기록·랭킹 전송은 없다. 호스트에서만 된다.
 - `TrailerContract`: 03 계약서 컷(`Trailer03_Contract.unity`). Gameplay 촬영 씬(`TrailerLauncher`)과 따로 돈다. Bootstrap → 로컬 호스트 → 실제 Lobby를 열고, 호스트 로스터에만 가짜 팀원 줄을 넣어 계약서·작업자 목록·교신 기록에 이름이 뜨게 한다(접속·서버 기록 없음). `Signers`의 0번이 나(게스트 이름을 이번 실행에만 바꿈, 저장값 그대로), 나머지가 팀원이고 `Stamp At`에 도장이 찍힌다. `Depart At`에 실제 출발 연출(`LobbyDossier.Depart`)을 부르되 게임 씬은 열지 않고, 서류철이 3초 뒤 제자리로 돌아오지 않게 내려간 채로 멈춘다. 0이면 도장까지만 찍는다.
+- 괴물 능력 컷(`Shot_Ability1~5`): 괴물마다 게임 고유 능력을 `TrailerMonster`와 아래 능력 스크립트로 재현한다. 진짜 괴물 AI는 무작위라 타이밍을 맞출 수 없어 쓰지 않는다. `TrailerMonster`의 `Rush At`·`Rush Speed`를 주면 다가와 선 뒤 그 시각부터 뛰어온다(멈칫 뒤 돌진).
+- `TrailerLightsOut`(오피스녀): 지나간 등 뒤 조명을 게임 `OfficeGirlLightsOut`과 같은 기준(같은 층, 10m, 등 뒤, 엘리베이터 제외)으로 끄고 하이힐 발소리(`OfficeGirl_HeelStep`)를 낸다. 게임의 30초 주기 대신 컷 내내 켜져 있고 컷이 꺼지면 조명을 되돌린다.
+- `TrailerNeckLunge`(LongNeck): 게임 `MonsterNeckLunge`를 복사본에 꺼진 채 남겨(그 스크립트가 요구하는 괴물 AI·NavMeshAgent도 꺼 둠) 머리 떼기·목 늘이기는 게임 코드가 하고, 트레일러는 대상·시작 시각만 넣고 LateUpdate를 대신 부른다. 비공개 이름(`_target`·`_aim`·`_startedAt`·`LateUpdate`)을 쓰므로 게임 쪽 이름이 바뀌면 컷 시작 때 오류로 알린다. `Target`은 카메라 아래 바닥 점이다.
+- `TrailerTwinSplit`(TwistedHead): `Split At`에 본체가 0.8배로 작아지고 오른쪽 1.2m에 쌍둥이(`Monster_TwistedHeadTwin`)가 게임 효과(`TwistedHeadSplitEffect`)·비명과 함께 나타나 `Twin Turn`만큼 돌아 걸어간다.
+- `TrailerEyeContact`(BigEyes): `Contact At`에 게임 눈맞춤과 같은 시간(0.67초)·각도로 고개를 카메라 쪽으로 꺾는다. 그 뒤 추격은 `Rush At`.
+- `TrailerVisual.Copy`: `keepScript`를 주면 그 게임 스크립트와 RequireComponent로 요구되는 컴포넌트를 지우지 않고 꺼 둔다.
 - `TrailerFigure`: 실제 `Monster.prefab`을 복사해 AI·네트워크·충돌을 뗀 연출용 괴물. Timeline 활성화 트랙으로 켜고 끈다. `Crawl`을 켜면 켜지는 순간 처음 자리에서 게임의 Creepy Crawl 애니메이션으로 바라보는 방향을 따라 `Crawl Speed`만큼 기어온다(게임의 불규칙한 박자·고개 꺾기는 없음). `Run`을 켜면 Locomotion `Speed`로 뛰는 모습이 되어 `Run Speed`(기본 5m/s)로 바라보는 방향을 따라 뛰어온다.
 - `TrailerFlashlight`: 실제 `Flashlight.prefab`(`FlashlightModel`)을 카메라에 들려 켜고 끈다. `Brightness`로 게임 세기에 배율을 곱한다(괴물이 코앞까지 오는 컷에서 하얗게 타지 않게). 거리 밖 어둠 처리도 게임과 같다.
 - `TrailerPlayer`: 직접 플레이 컷. 내 캐릭터를 `Start`로 옮기고 몸을 보이게 하며 컷 카메라가 캐릭터를 바라보게 한다. `Record Take`가 있으면 `Record Start`에서 시작해 그 테이크에 기록한다.
@@ -88,6 +94,7 @@ Trailer 씬은 빌드 목록에 넣지 않는다. 시드 고정은 `MapSeedSync.
 | 괴물 팟팟·처형 몽타주 | 진행 중 | `Shot_Approach`. 시드 1, 01과 같은 1층 복도 1인칭 손전등 (33, 1.55, 31.8) +Z, 손전등 세기 0.5배. 9초. 1초 빈 복도 뒤 게임 괴물 → TwistedHead → LongNeck → BigEyes → FacilityStalker → OfficeGirl이 한 마리씩 끊어 바뀌며(0.5초에서 0.1초로 빨라짐) 8.2m에서 3m까지 가까워진다. 2.6초부터 같은 순서로 게임 사망 점프스케어를 덮치는 순간 직후에 끊어 잇고(`TrailerJumpscareMontage`), 마지막 OfficeGirl만 끝까지 재생한 뒤 암전. 점프스케어는 실제 시간(unscaled)으로 돌아 녹화 프레임이 밀리면 영상에서 빨라질 수 있다 |
 | PDA 보며 이동 | 진행 중 | `Shot_PdaWalk`. 시드 1. 시작 엘리베이터 (33, 27.5)에서 PDA를 들고, 문이 열리면 북쪽 복도로 (33, 46.3)까지 걷는다(문 앞, 그 너머 방 문은 닫혀 있어 막힌다). 걸음 2.6m/s. 1인칭은 어두워서 TrailerTopLight로 머리 위를 비춘다. 지도는 처음에 비어 있고 지나간 복도만 채워진다. 9초 |
 | 탈출 | 진행 중 | `Shot_Escape`(마지막 컷). 시드 1, 1인칭 손전등. 1층 복도 (33, 40)에서 문이 열린 엘리베이터를 보고, 안에서 팀원 하나(`Dancer`, (34, 25.6) 북쪽 보고 `Dance`)가 춤춘다. 1초 뒤 (33, 31) 문을 지나 (33, 26.5)까지 4.5m/s로 달려 들어가 북쪽(문)으로 돌아서고 출발한다. 결과 화면: NightShift(나, 이달의 우수사원)·MoonWalker(미션 0·생존 600초, 월급 루팡) 탈출, LastCall(추격 5, 최애의 아이) 낙오, NoSignal(피격 2, 걸어 다니는 샌드백) 사망. 탈출 시간은 씬을 연 뒤 시간이라 약 8초로 나온다. `Seconds` 40 |
+| 괴물 능력 몽타주 | 진행 중 | 시드 1, 모두 01과 같은 1층 복도 1인칭 (33, 1.55, 31.8) +Z. `Shot_Ability1_OfficeGirl`(7초, 손전등 없음): z56에서 2m/s로 걸어오며 지나간 벽등(z51·z45)이 꺼진다. 복도가 원래 어두워 효과가 은은하다. `Shot_Ability2_LongNeck`(3.2초): z38에서 1.5m 걸어와 1.8초에 목을 뻗어 머리가 카메라 코앞까지 오고 2.75초 암전. `Shot_Ability3_TwistedHead`(5초): z40에서 2m 걸어와 2초에 갈라지고 쌍둥이가 돌아서 멀어진다. 게임 번개 효과가 이 조명에서는 어두운 선으로만 보인다. `Shot_Ability4_BigEyes`(3초): z35.8(4m)에 서서 1.2초 눈맞춤, 1.9초 6m/s 돌진, 2.55초 암전. `Shot_Ability5_FacilityStalker`(5.6초): z45에서 1.5m/s로 4m 미행하다 멈칫, 3.8초 6m/s 돌진, 5.2초 암전 |
 | 06~13 | 미작업 | 06·07·09·11은 실제 4인 플레이 녹화 |
 
 ## 다음 작업
