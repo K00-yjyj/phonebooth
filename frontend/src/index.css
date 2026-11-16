@@ -84,6 +84,16 @@ html {
   scroll-padding-top: 7rem;
 }
 
+/* 내용이 짧은 페이지에서도 푸터가 화면 바닥에 붙게 한다(헤더는 fixed라 흐름 밖이다). */
+#root {
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
+}
+#root > footer {
+  margin-top: auto;
+}
+
 body {
   @apply bg-ink text-bone font-sans antialiased;
   /* 한글은 띄어쓰기 단위로만 줄을 바꾼다. 띄어쓰기 없는 긴 글(URL, 같은 글자 반복)은 넘치지 않게
