@@ -41,7 +41,7 @@ export function Nav() {
           >
             다운로드
           </Link>
-          <GameStartButton className="[&_button]:px-5 [&_button]:py-2 [&_button]:text-sm [&_p]:hidden" />
+          <GameStartButton className="[&_button]:px-5 [&_button]:py-2 [&_button]:text-sm" />
         </div>
 
         <button

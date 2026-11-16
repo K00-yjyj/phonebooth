@@ -8,7 +8,7 @@ import { useLoginReturn } from '../hooks/useLoginReturn';
 // layout="row" 면 버튼 오른쪽에 계정 상태를 두고(히어로), "column" 이면 아래에 둔다.
 export function LaunchPanel({ layout = 'column' }: { layout?: 'row' | 'column' }) {
   const loginReturn = useLoginReturn();
-  const { start, notice } = useGameLaunch();
+  const { start } = useGameLaunch();
   const { user, logout } = useAuth();
   const state = useRelease();
   const release = state.status === 'ready' ? state.data : null;
@@ -108,11 +108,6 @@ export function LaunchPanel({ layout = 'column' }: { layout?: 'row' | 'column' }
         >
           로그인하면 전적이 내 계정에 남습니다. 로그인 없이 게스트로 플레이할 수 있습니다.
         </p>
-        {notice && (
-          <p role="status" className="text-ember-light max-w-xs text-sm">
-            {notice}
-          </p>
-        )}
       </div>
     </div>
   );

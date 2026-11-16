@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { requirements } from '../content';
 import { useRelease } from '../hooks/useRelease';
 import { Button, ButtonLink } from './ui/Button';
@@ -5,6 +7,15 @@ import { Section } from './ui/Section';
 
 export function Download() {
   const state = useRelease();
+  // 게임 시작을 눌렀는데 실행되지 않아 넘어온 경우(useGameLaunch). 안내는 한 번만 보이게 기억해 두고
+  // 주소의 state는 지운다(새로고침해도 다시 뜨지 않게).
+  const { pathname, state: routeState } = useLocation();
+  const navigate = useNavigate();
+  const fromLaunch = !!(routeState as { launchFailed?: boolean } | null)?.launchFailed;
+  const [launchFailed] = useState(fromLaunch);
+  useEffect(() => {
+    if (fromLaunch) navigate(pathname, { replace: true, state: null });
+  }, [fromLaunch, navigate, pathname]);
   const release = state.status === 'ready' ? state.data : null;
   const unavailable = state.status === 'error';
   const downloadStatus =
@@ -14,6 +25,14 @@ export function Download() {
       <div className="border-ember/40 from-ember/25 via-surface to-surface relative overflow-hidden rounded-xl border bg-gradient-to-br p-6 sm:p-12">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-5">
           <div className="lg:col-span-3">
+            {launchFailed && (
+              <p
+                role="status"
+                className="border-ember/50 bg-ember/15 text-bone mb-6 rounded border px-4 py-3 text-sm"
+              >
+                게임이 실행되지 않았습니다. 아직 설치하지 않았다면 아래에서 설치 파일을 받아 주세요.
+              </p>
+            )}
             <h2 className="font-display text-3xl tracking-tight sm:text-4xl lg:text-5xl">
               공장에 들어갈 준비
             </h2>
