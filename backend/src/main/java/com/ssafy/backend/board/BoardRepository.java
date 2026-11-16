@@ -223,8 +223,12 @@ public class BoardRepository {
         jdbc.update("DELETE FROM board_comments WHERE id = ?", id);
     }
 
-    /** 이미 눌렀으면 그대로 둔다. PostgreSQL은 실패한 INSERT가 트랜잭션을 깨므로 먼저 확인한다. */
+    /**
+     * 이미 눌렀으면 그대로 둔다. PostgreSQL은 실패한 INSERT가 트랜잭션을 깨므로 먼저 확인한다. 같은 사람이 동시에 두 번 누르면 둘 다 "안 눌렀음"을 보고
+     * 두 줄을 넣을 수 있어(PostgreSQL READ COMMITTED), 그 사람의 users 행을 잠가 확인과 넣기를 한 번에 하나씩 한다.
+     */
     public LikeStatus like(LikeTarget target, long targetId, long userId) {
+        jdbc.queryForObject("SELECT id FROM users WHERE id = ? FOR UPDATE", Long.class, userId);
         if (!likeStatus(target, targetId, userId).liked()) {
             jdbc.update(
                     "INSERT INTO board_likes (user_id, " + target.column + ") VALUES (?, ?)",

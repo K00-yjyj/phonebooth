@@ -11,6 +11,7 @@ import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.UUID;
+import java.util.stream.Stream;
 import java.util.zip.GZIPInputStream;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -27,27 +28,36 @@ public class MatchLogStore {
     private final Path directory;
     private final long maxBytes;
     private final long minFreeBytes;
+    private final long maxDayBytes;
 
     public MatchLogStore(
             @Value("${app.telemetry.dir:./data/telemetry}") Path directory,
             @Value("${app.telemetry.max-bytes:1048576}") long maxBytes,
-            @Value("${app.telemetry.min-free-bytes:1073741824}") long minFreeBytes) {
+            @Value("${app.telemetry.min-free-bytes:1073741824}") long minFreeBytes,
+            @Value("${app.telemetry.matches-max-day-bytes:524288000}") long maxDayBytes) {
         this.directory = directory;
         this.maxBytes = maxBytes;
         this.minFreeBytes = minFreeBytes;
+        this.maxDayBytes = maxDayBytes;
     }
 
     public long maxBytes() {
         return maxBytes;
     }
 
-    public Path save(byte[] gzip) throws IOException {
+    // 로그인 없이 받는 주소라 반복 업로드로 디스크를 채우지 못하게 하루(UTC) 받는 양에도 한도를 둔다.
+    // 한도 확인과 쓰기 사이에 다른 요청이 끼지 않게 한 번에 하나씩 저장한다.
+    public synchronized Path save(byte[] gzip) throws IOException {
         if (!startsWithMatchHeader(gzip)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "매치 로그 형식이 아닙니다.");
         }
 
         Path day = directory.resolve(LocalDate.now(ZoneOffset.UTC).toString());
         Files.createDirectories(day);
+        if (dayBytes(day) >= maxDayBytes) {
+            throw new ResponseStatusException(
+                    HttpStatus.TOO_MANY_REQUESTS, "오늘 받을 수 있는 매치 로그 양을 넘었습니다.");
+        }
         if (Files.getFileStore(day).getUsableSpace() < minFreeBytes + gzip.length) {
             throw new ResponseStatusException(HttpStatus.INSUFFICIENT_STORAGE, "서버 저장 공간이 부족합니다.");
         }
@@ -57,6 +67,16 @@ public class MatchLogStore {
         Path partial = day.resolve(name + ".part");
         Files.write(partial, gzip);
         return Files.move(partial, day.resolve(name), StandardCopyOption.ATOMIC_MOVE);
+    }
+
+    private static long dayBytes(Path day) throws IOException {
+        try (Stream<Path> files = Files.list(day)) {
+            long total = 0;
+            for (Path file : (Iterable<Path>) files::iterator) {
+                total += Files.size(file);
+            }
+            return total;
+        }
     }
 
     private static boolean startsWithMatchHeader(byte[] gzip) {

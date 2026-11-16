@@ -1,7 +1,8 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui/Button';
 import { ApiError } from '../lib/api';
+import { useAuth } from '../lib/authContext';
 
 // 로그인·회원가입 공통 틀. 제출 중 상태와 서버 오류 표시를 한곳에서 처리한다.
 export function AuthPage({
@@ -21,6 +22,7 @@ export function AuthPage({
   const location = useLocation();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { user } = useAuth();
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -42,13 +44,19 @@ export function AuthPage({
     }
   };
 
+  // 이미 로그인한 채로 들어오면(뒤로 가기·주소 입력) 폼 대신 가려던 곳으로 보낸다. 제출 중에는 handleSubmit이 보낸다.
+  if (user && !pending) {
+    const from = (location.state as { from?: string } | null)?.from;
+    return <Navigate to={from ?? '/'} replace />;
+  }
+
   return (
     <main className="flex min-h-svh items-center justify-center px-4 pt-32 pb-16">
       <form
         onSubmit={handleSubmit}
         className="border-line bg-surface w-full max-w-sm rounded-xl border p-7 sm:p-9"
       >
-        <h1 className="font-display text-3xl tracking-tight">{title}</h1>
+        <h1 className="font-display text-center text-3xl tracking-tight">{title}</h1>
         <div className="mt-7 space-y-4">{children}</div>
         {error && (
           <p role="alert" className="text-ember-light mt-4 text-sm">
@@ -56,7 +64,7 @@ export function AuthPage({
           </p>
         )}
         <Button type="submit" disabled={pending} className="mt-7 w-full">
-          {pending ? '처리 중…' : submitLabel}
+          <span className="nudge-r">{pending ? '처리 중…' : submitLabel}</span>
         </Button>
         <p className="text-fog mt-5 text-center text-sm">{footer}</p>
         <p className="text-fog mt-2 text-center text-xs">

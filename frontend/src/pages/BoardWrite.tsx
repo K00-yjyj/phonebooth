@@ -5,9 +5,9 @@ import { Page } from '../components/ui/Page';
 import { EmptyState } from '../components/ui/EmptyState';
 import { useApi } from '../hooks/useApi';
 import { useAuth } from '../lib/authContext';
-import { boardApi, imageSrc } from '../lib/site';
+import { boardApi, imageSrc, postBase } from '../lib/site';
 
-// /board/write 는 새 글, /board/:id/edit 는 수정.
+// /board/write 는 새 글, /board/:id/edit·/gallery/:id/edit 는 수정.
 // 자유게시판 글은 내용 중간에 이미지를 넣고, 갤러리 글(스크린샷·팬아트)은 대표 이미지 하나와 짧은 설명이다.
 export function BoardWrite() {
   const { id } = useParams();
@@ -47,7 +47,7 @@ function Editor({ id, post }: { id?: string; post?: Awaited<ReturnType<typeof bo
       initial={post}
       maxTitle={100}
       maxContent={gallery ? 100 : 5000}
-      cancelTo={id ? `/board/${id}` : '/board'}
+      cancelTo={post ? `${postBase(post.category)}/${post.id}` : '/board'}
       inlineImages={!gallery}
       footer={
         gallery && (
@@ -61,7 +61,7 @@ function Editor({ id, post }: { id?: string; post?: Awaited<ReturnType<typeof bo
       }
       onSubmit={async (form) => {
         const saved = id ? await boardApi.updatePost(id, form) : await boardApi.createPost(form);
-        return `/board/${saved.id}`;
+        return `${postBase(saved.category)}/${saved.id}`;
       }}
     />
   );
