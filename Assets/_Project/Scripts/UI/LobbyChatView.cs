@@ -262,7 +262,8 @@ namespace FactoryEscape.UI
         private void AppendMessage(string name, string body)
         {
             var first = StringInfo.GetNextTextElement(body);
-            var label = Escape(name) + ":";
+            // Spaces inside the nickname must not become fallback wrap points in TMP.
+            var label = Escape(name.Replace(' ', '\u00A0')) + ":";
             var width = _scroll.viewport.rect.width - _history.margin.x - _history.margin.z;
             var safeWidth = width - 8f;
             var bodyStart = "\u00A0" + Escape(first);
@@ -295,11 +296,7 @@ namespace FactoryEscape.UI
             }
             _text.Append("</color>").Append(bodyStart).Append("</nobr>");
 
-            // Anchor TMP's first possible wrap point after the nickname and the first text element.
-            if (first.Length < body.Length)
-            {
-                _text.Append('\u200B').Append(Escape(body.Substring(first.Length)));
-            }
+            _text.Append(Escape(body.Substring(first.Length)));
         }
 
         // 사용자 문장의 '<'를 문자 하나씩 감싸 TMP 태그로 해석되지 않게 한다.

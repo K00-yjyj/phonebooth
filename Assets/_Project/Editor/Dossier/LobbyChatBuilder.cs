@@ -88,19 +88,23 @@ namespace FactoryEscape.Editor
             DossierUi.Fill(panel, "Accent", 15, 19, 5, 27, DossierUi.Red);
             DossierUi.Fill(panel, "HeaderRule", 18, 61, 398, 1, border);
 
-            var scrollRoot = DossierUi.Rect(panel, "Scroll", 18, 74, 398, 190);
+            var scrollRoot = DossierUi.Rect(panel, "Scroll", 18, 62, 398, 212);
             var scroll = scrollRoot.gameObject.AddComponent<UnityEngine.UI.ScrollRect>();
             scroll.horizontal = false;
             scroll.movementType = UnityEngine.UI.ScrollRect.MovementType.Clamped;
             scroll.scrollSensitivity = 30;
             var viewport = DossierUi.Full(scrollRoot, "Viewport");
-            viewport.gameObject.AddComponent<UnityEngine.UI.Image>();
-            viewport.gameObject.AddComponent<UnityEngine.UI.Mask>().showMaskGraphic = false;
+            viewport.gameObject.AddComponent<UnityEngine.UI.Image>().color = Color.clear;
+            viewport.gameObject.AddComponent<UnityEngine.UI.RectMask2D>().softness = new Vector2Int(
+                0,
+                24
+            );
             var content = DossierUi.Full(viewport, "Content");
             content.anchorMin = new Vector2(0, 1);
             content.anchorMax = Vector2.one;
             content.pivot = new Vector2(.5f, 1);
             var layout = content.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            layout.padding = new RectOffset(0, 0, 12, 12);
             layout.childControlWidth = layout.childControlHeight = true;
             layout.childForceExpandWidth = true;
             layout.childForceExpandHeight = false;
@@ -126,6 +130,8 @@ namespace FactoryEscape.Editor
             textArea.offsetMax = new Vector2(-10, -3);
             textArea.gameObject.AddComponent<UnityEngine.UI.RectMask2D>();
             var text = DossierUi.Text(textArea, "Text", "", font, 0, 0, 0, 0, 25, pale);
+            // TMP centers the caret around the text pivot in Midline alignment.
+            text.rectTransform.pivot = new Vector2(0, .5f);
             Stretch(text.rectTransform);
             text.alignment = TextAlignmentOptions.MidlineLeft;
             text.richText = false;
@@ -147,6 +153,7 @@ namespace FactoryEscape.Editor
                 DossierUi.Pale
             );
             Stretch(placeholder.rectTransform);
+            placeholder.margin = new Vector4(8, 0, 0, 0);
             placeholder.alignment = text.alignment;
             input.textViewport = textArea;
             input.textComponent = text;
@@ -158,6 +165,7 @@ namespace FactoryEscape.Editor
             input.richText = false;
             input.customCaretColor = true;
             input.caretColor = pale;
+            input.caretWidth = 2;
 
             var sendRect = DossierUi.Rect(panel, "Send", 365, 285, 51, 38);
             var sendFace = sendRect.gameObject.AddComponent<UnityEngine.UI.Image>();
@@ -252,10 +260,12 @@ namespace FactoryEscape.Editor
 
         private static void Frame(Transform parent, float width, float height, Color color)
         {
-            DossierUi.Fill(parent, "Top", 0, 0, width, 1, color);
-            DossierUi.Fill(parent, "Bottom", 0, height - 1, width, 1, color);
-            DossierUi.Fill(parent, "Left", 0, 0, 1, height, color);
-            DossierUi.Fill(parent, "Right", width - 1, 0, 1, height, color);
+            const float Stroke = 2;
+            var sideHeight = height - 2 * Stroke;
+            DossierUi.Fill(parent, "Top", 0, 0, width, Stroke, color);
+            DossierUi.Fill(parent, "Bottom", 0, height - Stroke, width, Stroke, color);
+            DossierUi.Fill(parent, "Left", 0, Stroke, Stroke, sideHeight, color);
+            DossierUi.Fill(parent, "Right", width - Stroke, Stroke, Stroke, sideHeight, color);
         }
 
         private static void Place(RectTransform rect, float x, float y, float width, float height)
