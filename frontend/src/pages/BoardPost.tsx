@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Page } from '../components/ui/Page';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Button } from '../components/ui/Button';
@@ -16,6 +16,7 @@ import {
   formatDateTime,
   galleryLabel,
   imageSrc,
+  postBase,
   type Comment,
   type LikeStatus,
   type PostDetail,
@@ -59,8 +60,12 @@ export function BoardPost() {
   const { id = '' } = useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [error, setError] = useState<string | null>(null);
   const state = useApi(() => boardApi.post(id), [id]);
+  // 주소로 어느 게시판인지 정한다. 글을 받은 뒤 분류가 다르면 맞는 주소로 옮긴다(예전 /board 링크의 갤러리 글).
+  const base = pathname.startsWith('/gallery') ? '/gallery' : '/board';
+  const boardName = base === '/gallery' ? '갤러리' : '자유게시판';
 
   const run = async (action: () => Promise<unknown>) => {
     setError(null);
@@ -75,12 +80,16 @@ export function BoardPost() {
 
   const removePost = async () => {
     if (window.confirm('이 글을 삭제할까요?') && (await run(() => boardApi.deletePost(id)))) {
-      navigate('/board');
+      navigate(base);
     }
   };
 
+  if (state.status === 'ready' && postBase(state.data.category) !== base) {
+    return <Navigate to={`${postBase(state.data.category)}/${id}`} replace />;
+  }
+
   return (
-    <Page title="자유게시판">
+    <Page title={boardName}>
       <div className="mx-auto max-w-7xl px-4 pb-20 sm:px-6">
         <div>
           {state.status === 'loading' && <p className="text-fog py-12">불러오는 중…</p>}
@@ -108,7 +117,7 @@ export function BoardPost() {
           )}
           {/* 글을 못 찾으면 안내가 가운데라 돌아가기 버튼도 가운데에 둔다. */}
           <div className={`mt-10 ${state.status === 'error' ? 'flex justify-center' : ''}`}>
-            <Link to="/board" className={buttonClass('secondary', 'px-5 py-2.5 text-sm')}>
+            <Link to={base} className={buttonClass('secondary', 'px-5 py-2.5 text-sm')}>
               <span className="nudge-r">목록으로</span>
             </Link>
           </div>
@@ -183,7 +192,7 @@ function PostBody({
             {(mine || user?.admin) && (
               <span className="ml-auto flex gap-3">
                 {mine && (
-                  <Link to={`/board/${id}/edit`} className={textButton}>
+                  <Link to={`${postBase(post.category)}/${id}/edit`} className={textButton}>
                     수정
                   </Link>
                 )}

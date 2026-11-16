@@ -218,7 +218,7 @@ export function Gallery() {
                 </p>
               </div>
               <div className="flex shrink-0 gap-3 text-xs">
-                <Link to={`/board/${current.id}`} className="text-fog hover:text-bone">
+                <Link to={`/gallery/${current.id}`} className="text-fog hover:text-bone">
                   댓글 {current.commentCount} · 좋아요 {current.likeCount}
                 </Link>
                 {(user?.id === current.authorId || user?.admin) && (

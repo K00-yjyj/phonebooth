@@ -37,6 +37,7 @@ for (const [path, heading] of [
   ['/notices/write', '공지 작성'],
   ['/board', '자유게시판'],
   ['/board/1', '자유게시판'],
+  ['/gallery/1', '갤러리'],
   ['/gallery', '갤러리'],
   ['/ranking', '랭킹'],
   ['/guide', '가이드'],

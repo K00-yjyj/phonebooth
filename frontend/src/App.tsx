@@ -34,6 +34,7 @@ const legacyPaths: Record<string, string> = {
 const pageTitles = [
   ['/notices/*', '공지사항'],
   ['/board/*', '자유게시판'],
+  ['/gallery/*', '갤러리'],
   ['/matches/:id', '전적 상세'],
   ['/players/:id', '개인 전적'],
   ['/download', '다운로드'],
@@ -81,6 +82,8 @@ function App() {
         <Route path="/board/:id" element={<BoardPost />} />
         <Route path="/board/:id/edit" element={<BoardWrite />} />
         <Route path="/gallery" element={<Gallery />} />
+        <Route path="/gallery/:id" element={<BoardPost />} />
+        <Route path="/gallery/:id/edit" element={<BoardWrite />} />
         <Route path="/ranking" element={<Rankings />} />
         <Route path="/matches" element={<Navigate to="/ranking?tab=games" replace />} />
         <Route path="/matches/:id" element={<MatchDetail />} />

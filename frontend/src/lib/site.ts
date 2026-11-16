@@ -299,6 +299,11 @@ export function imageSrc(imageUrl: string) {
   return `${API_BASE}${imageUrl}`;
 }
 
+// 갤러리 글(스크린샷·팬아트)은 /gallery/:id, 자유게시판 글은 /board/:id. 목록·제목·삭제 후 이동이 각자 게시판으로 간다.
+export function postBase(category: PostCategory) {
+  return category === 'free' ? '/board' : '/gallery';
+}
+
 export function galleryLabel(category: PostCategory) {
   return galleryTypes.find((item) => item.value === category)?.label ?? '자유게시판';
 }
