@@ -31,11 +31,11 @@ export function MatchDetail() {
         {state.status === 'error' && (
           <EmptyState
             title={
-              state.error.status === 404
+              state.error.isMissing
                 ? '게임 기록을 찾을 수 없습니다.'
                 : '전적을 불러오지 못했습니다.'
             }
-            detail={state.error.status === 404 ? undefined : state.error.message}
+            detail={state.error.isMissing ? undefined : state.error.message}
           />
         )}
         {state.status === 'ready' && (

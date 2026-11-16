@@ -13,6 +13,11 @@ export class ApiError extends Error {
     this.status = status;
   }
 
+  // 상세 페이지에서 "찾을 수 없음"으로 보여 줄 오류. 없는 글(404)과 숫자가 아닌 id 같은 잘못된 주소(400) 둘 다다.
+  get isMissing() {
+    return this.status === 404 || this.status === 400;
+  }
+
   // 백엔드에 아직 없는 기능(404)과 서버 다운(네트워크 오류)을 화면에서 구분해 보여 준다.
   get isNotImplemented() {
     return this.status === 404;

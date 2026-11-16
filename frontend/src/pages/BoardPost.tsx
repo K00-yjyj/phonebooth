@@ -97,10 +97,8 @@ export function BoardPost() {
           {state.status === 'loading' && <p className="text-fog py-12">불러오는 중…</p>}
           {state.status === 'error' && (
             <EmptyState
-              title={
-                state.error.status === 404 ? '글을 찾을 수 없습니다.' : '글을 불러오지 못했습니다.'
-              }
-              detail={state.error.status === 404 ? '삭제된 글입니다.' : state.error.message}
+              title={state.error.isMissing ? '글을 찾을 수 없습니다.' : '글을 불러오지 못했습니다.'}
+              detail={state.error.isMissing ? '삭제된 글입니다.' : state.error.message}
             />
           )}
           {state.status === 'ready' && (
