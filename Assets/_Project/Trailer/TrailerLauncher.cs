@@ -147,7 +147,8 @@ namespace FactoryEscape.Trailer
         }
 
         // 시작화면에 있는 동안 심약자 경고문과 로그인 창을 숨긴다. 게임으로 넘어가는 컷에서도 잠깐 비치지 않게 한다.
-        private IEnumerator HideOpeningScreens()
+        // 03 계약서 컷(TrailerContract)도 같은 시작화면을 지나므로 같이 쓴다.
+        internal static IEnumerator HideOpeningScreens()
         {
             var warningObject = GameObject.Find(OpeningWarningName);
             var warning = warningObject != null ? warningObject.GetComponent<CanvasGroup>() : null;
