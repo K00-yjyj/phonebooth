@@ -85,6 +85,10 @@ namespace FactoryEscape.Monster
         private readonly List<MonsterWaypoint> _candidates = new List<MonsterWaypoint>();
         private readonly List<float> _exitWeights = new List<float>();
 
+        // 순찰 방마다 "사람이 있을 확률"을 내는 예측. 설정에서 켜고 모델이 읽혔을 때만 있다.
+        private PatrolPresenceTracker _presence;
+        private readonly List<float> _presenceWeights = new List<float>();
+
         // 시작 엘리베이터. 탈출이 열리면(문이 다시 열려 출발할 수 있으면) 그 근처 방을 우선 순찰한다.
         private ElevatorEntrySequence _exit;
 
@@ -308,6 +312,21 @@ namespace FactoryEscape.Monster
             );
             _appearedTime = Time.time;
             _roomChooser = UsesLearnedRoomChoice ? GetComponent<IPatrolRoomChooser>() : null;
+            PatrolPresenceModel presenceModel = _settings.UsePresencePatrol
+                ? PatrolPresenceModel.Load(_settings.PresenceModel)
+                : null;
+            if (presenceModel != null)
+            {
+                // 인원은 매치 로그 첫 줄(players)과 같은 값이다. 모델이 그 값으로 학습했다.
+                _presence = new PatrolPresenceTracker(
+                    presenceModel,
+                    _settings,
+                    _appearedTime,
+                    MonsterTarget.Active.Count,
+                    _stage
+                );
+            }
+
             EnterPatrol();
         }
 
@@ -345,6 +364,7 @@ namespace FactoryEscape.Monster
                     room.Interest + _settings.InterestPerNoise,
                     _settings.MaxInterest
                 );
+                _presence?.Heard(room);
                 NoiseHeard?.Invoke(room);
             }
 
@@ -654,6 +674,7 @@ namespace FactoryEscape.Monster
         private void Update()
         {
             CoolInterest();
+            _presence?.Tick(transform.position);
             if (Time.time < _executionEndsAt)
             {
                 if (_executionFacingPoint.HasValue)
@@ -872,7 +893,10 @@ namespace FactoryEscape.Monster
             _patrolWaypoint = PickPatrolWaypoint();
             if (_patrolWaypoint != null)
             {
-                PatrolChosen?.Invoke("rule", new PatrolChoice { Room = _patrolWaypoint });
+                PatrolChosen?.Invoke(
+                    _presence != null ? "presence" : "rule",
+                    new PatrolChoice { Room = _patrolWaypoint }
+                );
                 MoveTo(_patrolWaypoint.Position);
             }
         }
@@ -955,13 +979,18 @@ namespace FactoryEscape.Monster
 
         private MonsterWaypoint PickPatrolWaypoint()
         {
-            // 최근에 소리가 난 방일수록 자주 고른다. 가중치 = 1 + 관심도.
             CollectPatrolRooms();
             if (_candidates.Count == 0)
             {
                 return null;
             }
 
+            if (_presence != null)
+            {
+                return PickByPresence();
+            }
+
+            // 최근에 소리가 난 방일수록 자주 고른다. 가중치 = 1 + 관심도.
             float totalWeight = 0f;
             foreach (MonsterWaypoint waypoint in _candidates)
             {
@@ -975,6 +1004,34 @@ namespace FactoryEscape.Monster
                 if (pick <= 0f)
                 {
                     return waypoint;
+                }
+            }
+
+            return _candidates[_candidates.Count - 1];
+        }
+
+        // 사람이 있을 확률이 높은 방일수록 자주 고른다. 들은 소리는 모델 입력에 들어 있어 관심도를 따로 곱하지 않는다.
+        private MonsterWaypoint PickByPresence()
+        {
+            _presenceWeights.Clear();
+            float totalWeight = 0f;
+            foreach (MonsterWaypoint waypoint in _candidates)
+            {
+                float weight = Mathf.Pow(
+                    _presence.Probability(waypoint, transform.position),
+                    _settings.PresenceSharpness
+                );
+                _presenceWeights.Add(weight);
+                totalWeight += weight;
+            }
+
+            float pick = Random.value * totalWeight;
+            for (int i = 0; i < _candidates.Count; i++)
+            {
+                pick -= _presenceWeights[i];
+                if (pick <= 0f)
+                {
+                    return _candidates[i];
                 }
             }
 
