@@ -15,6 +15,11 @@ namespace FactoryEscape.Trailer
         [SerializeField, Range(0f, 1f)]
         private float _brightness = 1f;
 
+        // 0보다 크면 이 세기로 고정한다(Brightness 무시). 게임 손전등은 비친 곳이 가까우면 세기를 낮춰서,
+        // 괴물이 다가오는 컷에서는 괴물이 가까워질수록 복도 전체가 어두워진다.
+        [SerializeField, Min(0f)]
+        private float _fixedIntensity;
+
         private Light _beam;
 
         private void LateUpdate()
@@ -25,7 +30,8 @@ namespace FactoryEscape.Trailer
                 _beam = _model.GetComponentInChildren<Light>(true);
             }
 
-            _beam.intensity *= _brightness;
+            _beam.intensity =
+                _fixedIntensity > 0f ? _fixedIntensity : _beam.intensity * _brightness;
         }
 
         private void OnDisable()

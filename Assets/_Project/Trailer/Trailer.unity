@@ -2041,6 +2041,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Trailer.TrailerFlashlight
   _model: {fileID: 1214131834}
   _brightness: 0.5
+  _fixedIntensity: 0
 --- !u!1 &423692327
 GameObject:
   m_ObjectHideFlags: 0
@@ -2966,6 +2967,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Trailer.TrailerFlashlight
   _model: {fileID: 1098728941}
   _brightness: 0.5
+  _fixedIntensity: 14
 --- !u!1 &541875368
 GameObject:
   m_ObjectHideFlags: 0
@@ -4389,6 +4391,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Trailer.TrailerFlashlight
   _model: {fileID: 454651956}
   _brightness: 0.5
+  _fixedIntensity: 0
 --- !u!1 &801031004
 GameObject:
   m_ObjectHideFlags: 0
@@ -8965,6 +8968,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Trailer.TrailerFlashlight
   _model: {fileID: 1432146448}
   _brightness: 0.5
+  _fixedIntensity: 0
 --- !u!1 &1247044370
 GameObject:
   m_ObjectHideFlags: 0
@@ -10071,6 +10075,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Trailer.TrailerFlashlight
   _model: {fileID: 1498065953}
   _brightness: 1
+  _fixedIntensity: 0
 --- !u!1 &1344772302
 GameObject:
   m_ObjectHideFlags: 0
@@ -11362,6 +11367,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Trailer.TrailerFlashlight
   _model: {fileID: 1973216475}
   _brightness: 0.5
+  _fixedIntensity: 0
 --- !u!1 &1567453342
 GameObject:
   m_ObjectHideFlags: 0

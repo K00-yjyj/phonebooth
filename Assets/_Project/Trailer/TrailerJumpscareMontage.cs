@@ -8,9 +8,7 @@ namespace FactoryEscape.Trailer
     // 각 장면은 덮치는 순간(프로필 PreRush + Rush)에서 Tail Seconds만큼 더 보여 주고 다음 괴물로 넘어가며, 마지막 장면만 끝까지 재생한다.
     // 매 장면 그 괴물을 카메라 정면 Distance 거리에 순간이동시켜 두고, 그 괴물이 죽인 것처럼 점프스케어를 시작한다.
     // 점프스케어는 시작하는 순간에만 괴물의 자리·자세를 읽으므로, 세워 둔 괴물은 같은 프레임에 지운다(화면에 그려지지 않음).
-    // 시점은 컷 카메라에 고정한다. 게임 점프스케어는 장면마다 시점을 괴물 쪽으로 돌리고 흔들고 줌을 당겨서,
-    // 끊어 이으면 장면이 바뀔 때마다 그 시작값으로 화면이 튄다. 점프스케어 LateUpdate 뒤에 돌도록 실행 순서를 늦춘다.
-    [DefaultExecutionOrder(100)]
+    // 시점·흔들림·줌·끌려가기는 게임 점프스케어 그대로 둔다. 괴물을 카메라 정면에 세워 장면마다 같은 시점에서 시작한다.
     public sealed class TrailerJumpscareMontage : MonoBehaviour
     {
         // 플레이어 눈높이(m). 바닥을 못 찾을 때 카메라에서 이만큼 내린다.
@@ -126,26 +124,6 @@ namespace FactoryEscape.Trailer
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             animator.Update(0f);
             return killer;
-        }
-
-        private void LateUpdate()
-        {
-            if (_presenter == null)
-            {
-                return;
-            }
-
-            // 점프스케어의 배경 카메라는 점프스케어 바로 아래, 괴물 카메라는 그 아래에 있다. 괴물 카메라는 배경을 따라간다.
-            var view = _camera.transform;
-            foreach (var jumpscareCamera in _presenter.GetComponentsInChildren<Camera>())
-            {
-                if (jumpscareCamera.transform.parent == _presenter.transform)
-                {
-                    jumpscareCamera.transform.SetPositionAndRotation(view.position, view.rotation);
-                }
-
-                jumpscareCamera.fieldOfView = _camera.fieldOfView;
-            }
         }
 
         private void OnDisable()
