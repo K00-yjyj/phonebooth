@@ -48,7 +48,7 @@ export function AuthPage({
         onSubmit={handleSubmit}
         className="border-line bg-surface w-full max-w-sm rounded-xl border p-7 sm:p-9"
       >
-        <h1 className="font-display text-3xl tracking-tight">{title}</h1>
+        <h1 className="font-display text-center text-3xl tracking-tight">{title}</h1>
         <div className="mt-7 space-y-4">{children}</div>
         {error && (
           <p role="alert" className="text-ember-light mt-4 text-sm">

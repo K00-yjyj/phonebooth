@@ -106,7 +106,8 @@ export function BoardPost() {
               {error}
             </p>
           )}
-          <div className="mt-10">
+          {/* 글을 못 찾으면 안내가 가운데라 돌아가기 버튼도 가운데에 둔다. */}
+          <div className={`mt-10 ${state.status === 'error' ? 'flex justify-center' : ''}`}>
             <Link to="/board" className={buttonClass('secondary', 'px-5 py-2.5 text-sm')}>
               <span className="nudge-r">목록으로</span>
             </Link>

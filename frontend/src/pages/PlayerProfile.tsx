@@ -41,9 +41,12 @@ export function PlayerProfile() {
           />
         )}
         {state.status === 'ready' && <ProfileView profile={state.data} />}
-        <Link to="/ranking" className="text-fog hover:text-bone mt-8 inline-block text-sm">
-          ← 랭킹
-        </Link>
+        {/* 글을 못 찾으면 안내가 가운데라 돌아가기 버튼도 가운데에 둔다. */}
+        <div className={`mt-8 ${state.status === 'error' ? 'flex justify-center' : ''}`}>
+          <Link to="/ranking" className="text-fog hover:text-bone text-sm">
+            ← 랭킹
+          </Link>
+        </div>
       </div>
     </Page>
   );

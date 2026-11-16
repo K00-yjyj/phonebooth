@@ -98,7 +98,11 @@ export function LaunchPanel({ layout = 'column' }: { layout?: 'row' | 'column' }
         }
       >
         <div className="flex items-center gap-3">{account}</div>
-        <p className="text-fog text-xs">
+        <p
+          className={
+            row ? 'text-fog text-center text-xs sm:text-left' : 'text-fog text-center text-xs'
+          }
+        >
           로그인하면 전적이 내 계정에 남습니다. 로그인 없이 게스트로 플레이할 수 있습니다.
         </p>
         {notice && (

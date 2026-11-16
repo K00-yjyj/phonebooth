@@ -64,12 +64,12 @@ export function MatchDetail() {
             ))}
           </>
         )}
-        <Link
-          to="/ranking?tab=games"
-          className="text-fog hover:text-bone mt-8 inline-block text-sm"
-        >
-          ← 전적 목록
-        </Link>
+        {/* 글을 못 찾으면 안내가 가운데라 돌아가기 버튼도 가운데에 둔다. */}
+        <div className={`mt-8 ${state.status === 'error' ? 'flex justify-center' : ''}`}>
+          <Link to="/ranking?tab=games" className="text-fog hover:text-bone text-sm">
+            ← 전적 목록
+          </Link>
+        </div>
       </div>
     </Page>
   );
