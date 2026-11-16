@@ -65,6 +65,10 @@ async function readErrorMessage(response: Response) {
     const body = (await response.json()) as { message?: string; detail?: string; error?: string };
     return body.message ?? body.detail ?? body.error ?? `요청 실패 (${response.status})`;
   } catch {
+    // Nginx 요청 제한(429)은 JSON이 아닌 기본 페이지를 돌려준다.
+    if (response.status === 429) {
+      return '요청이 너무 잦습니다. 잠시 후 다시 시도해 주세요.';
+    }
     return `요청 실패 (${response.status})`;
   }
 }

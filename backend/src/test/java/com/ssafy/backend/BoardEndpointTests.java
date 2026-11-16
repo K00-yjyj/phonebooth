@@ -359,6 +359,37 @@ class BoardEndpointTests {
     }
 
     @Test
+    void largeImageIsDecodedWithSubsamplingAndBrokenOneIsStillRejected() throws Exception {
+        String token = signup("large@example.com", "큰그림");
+        // 384만 픽셀이면 2칸씩 건너뛰며 읽는다. 끝까지 읽으므로 뒤가 잘린 파일은 여전히 걸러진다.
+        var picture = new BufferedImage(2400, 1600, BufferedImage.TYPE_INT_RGB);
+        for (int y = 0; y < picture.getHeight(); y++) {
+            for (int x = 0; x < picture.getWidth(); x++) {
+                picture.setRGB(x, y, (x & 0xFF) << 16 | (y & 0xFF) << 8 | ((x + y) & 0xFF));
+            }
+        }
+        var output = new ByteArrayOutputStream();
+        ImageIO.write(picture, "png", output);
+        byte[] png = output.toByteArray();
+
+        send(
+                        multipart("/board/images")
+                                .file(new MockMultipartFile("image", "big.png", "image/png", png)),
+                        token)
+                .andExpect(status().isCreated());
+        send(
+                        multipart("/board/images")
+                                .file(
+                                        new MockMultipartFile(
+                                                "image",
+                                                "cut.png",
+                                                "image/png",
+                                                Arrays.copyOf(png, png.length / 2))),
+                        token)
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void postTakesAtMostTwentyInlineImages() throws Exception {
         String token = signup("writer@example.com", "작성자");
         String line = "![](/api/board/images/00000000-0000-0000-0000-000000000000.png)\n";

@@ -131,6 +131,8 @@ public class AuthService {
     }
 
     private SessionResponse newSession(AuthUser user) {
+        // 만료된 세션은 다시 쓰이지 않으므로 새로 만들 때 함께 지운다(따로 정리 작업이 없어 계속 쌓인다).
+        jdbc.update("DELETE FROM user_sessions WHERE expires_at <= ?", OffsetDateTime.now());
         String token = randomToken();
         // 토큰 원문은 응답으로만 주고 DB에는 해시만 둔다.
         jdbc.update(
