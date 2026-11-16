@@ -5,6 +5,7 @@ using FactoryEscape.Escape;
 using FactoryEscape.Missions;
 using FactoryEscape.Networking;
 using FactoryEscape.Player;
+using FactoryEscape.Telephone;
 using FactoryEscape.UI;
 using TMPro;
 using Unity.Netcode;
@@ -23,6 +24,11 @@ namespace FactoryEscape.Audio.Narration
         // 결과 화면(30500)보다 위, 로딩 화면(31000)보다 아래.
         private const int SortingOrder = 30600;
         private const float SubtitleWidth = 1100f;
+        private const float SubtitleFontSize = 30f;
+        private const float SubtitlePadding = 28f;
+
+        // The health and stamina labels start 520 units from the right edge of the HUD.
+        private const float PhoneSubtitleSideInset = 544f;
         private const float DeathPollSeconds = 0.5f;
         private const int MaxQueued = 4;
 
@@ -33,6 +39,15 @@ namespace FactoryEscape.Audio.Narration
             public int Target;
         }
 
+        private enum SubtitleLayout
+        {
+            Gameplay,
+            Pda,
+            Telephone,
+            Emote,
+            Hidden,
+        }
+
         private readonly List<Request> _queue = new List<Request>();
         private readonly Dictionary<PlayerHealth, bool> _alive =
             new Dictionary<PlayerHealth, bool>();
@@ -40,9 +55,15 @@ namespace FactoryEscape.Audio.Narration
         private NarrationScript _script;
         private AudioSource _source;
         private GameObject _panel;
+        private RectTransform _canvasRect;
         private RectTransform _panelRect;
         private TextMeshProUGUI _text;
         private Coroutine _running;
+        private PauseMenu _pause;
+        private PdaController _pda;
+        private bool _hasSubtitle;
+        private SubtitleLayout _subtitleLayout;
+        private Vector2 _subtitleViewport;
 
         private MissionDirector _director;
         private ElevatorSync _elevator;
@@ -92,6 +113,8 @@ namespace FactoryEscape.Audio.Narration
             gameObject.AddComponent<AudioVolumeBinding>();
 
             CreateSubtitle();
+            _pause = FindFirstObjectByType<PauseMenu>();
+            _pda = FindFirstObjectByType<PdaController>();
             ElevatorEntrySequence.EntryDoorOpened += OnEntryDoorOpened;
             InfoExchangeMission.WrongInputAlarmed += OnWrongInput;
         }
@@ -312,7 +335,7 @@ namespace FactoryEscape.Audio.Narration
             }
 
             _source.Stop();
-            _panel.SetActive(false);
+            HideSubtitle();
         }
 
         private IEnumerator Run()
@@ -358,7 +381,7 @@ namespace FactoryEscape.Audio.Narration
             }
 
             yield return new WaitForSeconds(hold);
-            _panel.SetActive(false);
+            HideSubtitle();
         }
 
         private static string Format(string text, Request request)
@@ -392,14 +415,127 @@ namespace FactoryEscape.Audio.Narration
             string speaker = korean ? _script.SpeakerKorean : _script.SpeakerEnglish;
             _text.text = string.IsNullOrEmpty(speaker) ? text : $"[{speaker}]\n{text}";
             ApplyShadow();
+            _hasSubtitle = true;
+            _subtitleViewport = Vector2.zero;
+            LateUpdate();
+        }
 
-            Vector2 size = _text.GetPreferredValues(_text.text, SubtitleWidth, 0f);
+        private void HideSubtitle()
+        {
+            _hasSubtitle = false;
+            _panel.SetActive(false);
+        }
+
+        private void LateUpdate()
+        {
+            if (!_hasSubtitle)
+            {
+                return;
+            }
+
+            SubtitleLayout layout = GetSubtitleLayout();
+            Vector2 viewport = _canvasRect.rect.size;
+            if (viewport.x <= 0f || viewport.y <= 0f)
+            {
+                return;
+            }
+
+            if (layout == _subtitleLayout && viewport == _subtitleViewport)
+            {
+                return;
+            }
+
+            _subtitleLayout = layout;
+            _subtitleViewport = viewport;
+            if (layout == SubtitleLayout.Hidden)
+            {
+                _panel.SetActive(false);
+                return;
+            }
+
+            Vector2 anchor = new Vector2(0.5f, 0f);
+            Vector2 position = new Vector2(0f, 172f);
+            float width = Mathf.Min(SubtitleWidth, viewport.x - 2f * SubtitlePadding);
+            _text.enableAutoSizing = false;
+            _text.fontSize = SubtitleFontSize;
+            if (layout == SubtitleLayout.Pda)
+            {
+                anchor.x = 0.71f;
+                width = Mathf.Min(width, viewport.x * 0.52f - 2f * SubtitlePadding);
+            }
+            else if (layout == SubtitleLayout.Emote)
+            {
+                float left = viewport.x * 0.5f + EmoteWheel.RightEdgeFromCenter + 12f;
+                float right = viewport.x - 12f;
+                anchor = new Vector2((left + right) * 0.5f / viewport.x, 0.5f);
+                position = Vector2.zero;
+                width = Mathf.Min(width, right - left - 2f * SubtitlePadding);
+            }
+            else if (layout == SubtitleLayout.Telephone)
+            {
+                anchor.y = 1f;
+                position.y = -16f;
+                width = Mathf.Min(
+                    width,
+                    viewport.x - 2f * (PhoneSubtitleSideInset + SubtitlePadding)
+                );
+                _text.enableAutoSizing = true;
+            }
+
+            if (width < 160f)
+            {
+                _panel.SetActive(false);
+                return;
+            }
+
+            _panelRect.anchorMin = _panelRect.anchorMax = anchor;
+            _panelRect.pivot = new Vector2(0.5f, anchor.y);
+            _panelRect.anchoredPosition = position;
+            Vector2 size = _text.GetPreferredValues(_text.text, width, 0f);
+            float height = size.y + 32f;
+            if (layout == SubtitleLayout.Telephone)
+            {
+                // 전화기의 화면 상단과 HUD 양끝 사이로만 자막을 배치한다.
+                height = Mathf.Min(height, viewport.y * 0.15f);
+            }
+
             _panelRect.sizeDelta = new Vector2(
-                // 반올림으로 마지막 단어가 한 줄 더 내려가지 않게 조금 여유를 둔다.
-                Mathf.Min(size.x, SubtitleWidth) + 64f,
-                size.y + 32f
+                Mathf.Min(size.x + 8f, width) + 2f * SubtitlePadding,
+                height
             );
             _panel.SetActive(true);
+        }
+
+        private SubtitleLayout GetSubtitleLayout()
+        {
+            if (_pause != null && _pause.isActiveAndEnabled && _pause.CapturesInput)
+            {
+                return SubtitleLayout.Hidden;
+            }
+
+            if (EmoteWheel.Active != null)
+            {
+                return SubtitleLayout.Emote;
+            }
+
+            if (_pda != null && _pda.isActiveAndEnabled && _pda.IsOpen)
+            {
+                return SubtitleLayout.Pda;
+            }
+
+            var network = NetworkManager.Singleton;
+            if (network != null && network.IsListening)
+            {
+                foreach (var booth in TelephoneBooth.All)
+                {
+                    if (booth != null && booth.IsSpawned && booth.Holder == network.LocalClientId)
+                    {
+                        return SubtitleLayout.Telephone;
+                    }
+                }
+            }
+
+            return SubtitleLayout.Gameplay;
         }
 
         // 손전등에 비친 밝은 벽 위에서도 읽히도록 번진 검은 외곽선을 그림자처럼 두른다(타자기 셰이더엔 Underlay가 없다).
@@ -422,6 +558,7 @@ namespace FactoryEscape.Audio.Narration
             var canvas = root.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = SortingOrder;
+            _canvasRect = (RectTransform)root.transform;
             var scaler = root.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
@@ -430,22 +567,20 @@ namespace FactoryEscape.Audio.Narration
             _panel = new GameObject("Panel");
             _panelRect = _panel.AddComponent<RectTransform>();
             _panelRect.SetParent(root.transform, false);
-            _panelRect.anchorMin = _panelRect.anchorMax = new Vector2(0.5f, 0f);
-            _panelRect.pivot = new Vector2(0.5f, 0f);
-            // 핫바(HUDCanvas 기준 위쪽 끝 y=152) 바로 위에 둔다.
-            _panelRect.anchoredPosition = new Vector2(0f, 172f);
 
             var label = new GameObject("Text");
             var labelRect = label.AddComponent<RectTransform>();
             labelRect.SetParent(_panelRect, false);
             labelRect.anchorMin = Vector2.zero;
             labelRect.anchorMax = Vector2.one;
-            labelRect.offsetMin = new Vector2(28f, 16f);
-            labelRect.offsetMax = new Vector2(-28f, -16f);
+            labelRect.offsetMin = new Vector2(SubtitlePadding, 16f);
+            labelRect.offsetMax = new Vector2(-SubtitlePadding, -16f);
             _text = label.AddComponent<TextMeshProUGUI>();
             _text.font = TMP_Settings.defaultFontAsset;
-            _text.fontSize = 30f;
-            _text.alignment = TextAlignmentOptions.Center;
+            _text.fontSize = SubtitleFontSize;
+            _text.fontSizeMin = 18f;
+            _text.fontSizeMax = SubtitleFontSize;
+            _text.alignment = TextAlignmentOptions.MidlineGeoAligned;
             // 배경 상자 없이 어두운 화면 위에 바로 띄우므로 흰 글자 하나로 쓴다.
             _text.color = Color.white;
             _text.textWrappingMode = TextWrappingModes.Normal;

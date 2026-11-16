@@ -33,6 +33,9 @@ namespace FactoryEscape.Player
         private TMP_Text[] _labels;
         private TMP_Text _title;
 
+        internal static EmoteWheel Active { get; private set; }
+        internal static float RightEdgeFromCenter => Radius + _slotSize.x * 0.5f;
+
         public bool IsOpen => _canvas.gameObject.activeSelf;
 
         public int HoveredSlot { get; private set; } = -1;
@@ -100,6 +103,22 @@ namespace FactoryEscape.Player
             }
         }
 
+        private void OnEnable()
+        {
+            if (_canvas != null)
+            {
+                Active = this;
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (Active == this)
+            {
+                Active = null;
+            }
+        }
+
         public void UpdateHover()
         {
             Vector2 center = new Vector2(Screen.width, Screen.height) * 0.5f;
@@ -153,7 +172,7 @@ namespace FactoryEscape.Player
             label.fontSize = fontSize;
             label.color = _textColor;
             label.richText = false;
-            label.alignment = TextAlignmentOptions.Center;
+            label.alignment = TextAlignmentOptions.MidlineGeoAligned;
             label.textWrappingMode = TextWrappingModes.NoWrap;
             label.raycastTarget = false;
             label.rectTransform.sizeDelta = _slotSize;
