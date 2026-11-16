@@ -26,6 +26,13 @@ namespace FactoryEscape.Monster
         // 천장에 매달린 몸통 아래와 벽에 붙은 몸통 아래에 남길 플레이어 공간(서 있는 플레이어 키 + 여유).
         public const float PlayerSpace = 1.95f;
 
+        // 몸통 아래가 PlayerSpace보다 낮아도 이 높이(서 있는 플레이어 카메라 1.6 m + 여유) 이상이면 "낮은 표면"으로 쓴다.
+        // 공장 맵 방 대부분(천장 약 3.9 m)이 여기에 든다. 낮은 표면에서는 플레이어가 몸 아래로 오기 전에 떨어지거나 내려간다.
+        public const float HeadSpace = 1.7f;
+
+        // 기는 동안 몸통 흔들림(SpiderCrabSurfaceCrawl.ApplySway)이 표면에서 멀어지는 최대 거리.
+        public const float SwayReach = 0.06f;
+
         // 옆에서 본 몸통 + 앞다리 한 쌍의 볼록 외곽선(z, y). 직사각형보다 실제 모양에 가까워 모서리를 돌 수 있다.
         public static readonly Vector2[] SectionHull =
         {
@@ -269,8 +276,10 @@ namespace FactoryEscape.Monster
     }
 
     // SpiderCrab 전용 표면 경로망(S15P31E107-582). 서버가 판 시작 뒤 여러 프레임에 나눠 만든다. 공용 NavMesh는 읽기만 한다.
-    // - 천장 칸: NavMesh 위 0.5 m 간격. 매달린 몸통이 어느 방향으로든 돌 수 있고, 몸통 아래에 플레이어 공간(PlayerSpace)이 남는 천장만.
-    // - 벽 칸: 곧은 벽을 따라 0.5 m 간격의 "기둥". 몸을 옆으로 눕혀 벽을 따라가는 높이(레인)는 플레이어 머리 위로 잡는다.
+    // - 천장 칸: NavMesh 위 0.5 m 간격. 매달린 몸통이 어느 방향으로든 돌 수 있고, 몸통 아래가 HeadSpace 이상인 천장만.
+    //   PlayerSpace보다 낮으면 낮은 칸(Node.Low)이다.
+    // - 벽 칸: 곧은 벽을 따라 0.5 m 간격의 "기둥". 몸을 옆으로 눕혀 벽을 따라가는 높이(레인)는 플레이어 머리 위로 잡고,
+    //   천장이 낮아 안 되면 천장 바로 아래로 잡아 낮은 칸으로 둔다.
     // - 바닥 칸: 기둥마다 벽을 보고 서는 바닥 자리. 여기서만 바닥 ↔ 벽 ↔ 천장을 오간다.
     // 같은 방·복도 안에서만 이어진다(문틀을 넘는 볼록 모서리는 없다). 다른 방은 바닥으로 내려가 기존 NavMesh로 간다.
     public sealed class SpiderCrabSurfaceNav
@@ -289,6 +298,9 @@ namespace FactoryEscape.Monster
             public Kind Kind;
             public int Column;
             public int Island;
+
+            // 몸통 아래가 PlayerSpace보다 낮다(서 있는 플레이어 머리 높이에 걸린다).
+            public bool Low;
         }
 
         public struct Column
@@ -303,6 +315,10 @@ namespace FactoryEscape.Monster
             public float TurnDown;
             public bool CanTurnUp;
             public bool CanTurnDown;
+
+            // 이 기둥에서 레인 진행 방향을 뒤집을 때(머리를 위·아래로 거쳐 벽 위에서 반 바퀴) 몸통이 옆 문틀·벽에 닿지 않는지.
+            public bool TurnClearUp;
+            public bool TurnClearDown;
             public int FloorNode;
             public int WallNode;
             public int CeilingNode;
@@ -335,6 +351,7 @@ namespace FactoryEscape.Monster
         public int NodeCount => _nodes.Count;
         public int ColumnCount => _columns.Count;
         public int CeilingCount { get; private set; }
+        public int LowCount { get; private set; }
         public int LaneCount { get; private set; }
         public int ClimbCount { get; private set; }
         public int CeilingLinkCount { get; private set; }
@@ -356,6 +373,7 @@ namespace FactoryEscape.Monster
             _columns.Clear();
             _ceilingCells.Clear();
             _columnKeys.Clear();
+            LowCount = 0;
 
             List<Vector3> floor = SampleFloor();
             yield return null;
@@ -439,7 +457,7 @@ namespace FactoryEscape.Monster
             BuildSeconds = Time.realtimeSinceStartup - started;
             Ready = true;
             Debug.Log(
-                $"[SpiderCrabSurfaceNav] 천장 {CeilingCount}칸, 기둥 {ColumnCount}개(벽 레인 {LaneCount}, 오르기 {ClimbCount}, 천장 연결 {CeilingLinkCount}), {BuildSeconds:F1}초"
+                $"[SpiderCrabSurfaceNav] 천장 {CeilingCount}칸, 낮은 칸 {LowCount}개(천장·벽), 기둥 {ColumnCount}개(벽 레인 {LaneCount}, 오르기 {ClimbCount}, 천장 연결 {CeilingLinkCount}), {BuildSeconds:F1}초"
             );
         }
 
@@ -516,10 +534,12 @@ namespace FactoryEscape.Monster
             return height >= MinCeiling && height <= MaxCeiling;
         }
 
-        // 천장 칸: 매달린 몸통 아래에 플레이어 공간이 남고, 어느 방향으로든 돌 수 있어야 한다.
+        // 천장 칸: 매달린 몸통 아래가 HeadSpace 이상이고, 어느 방향으로든 돌 수 있어야 한다.
         private void TryAddCeilingCell(Vector3 floor, float ceiling)
         {
-            if (ceiling - SpiderCrabBody.Lift - SpiderCrabBody.TopY < SpiderCrabBody.PlayerSpace)
+            float below =
+                ceiling - SpiderCrabBody.Lift - SpiderCrabBody.TopY - SpiderCrabBody.SwayReach;
+            if (below < SpiderCrabBody.HeadSpace)
             {
                 return;
             }
@@ -535,7 +555,13 @@ namespace FactoryEscape.Monster
                 Mathf.RoundToInt(floor.y),
                 Mathf.RoundToInt(floor.z / Cell)
             );
-            _ceilingCells[key] = AddNode(origin, Vector3.down, Kind.Ceiling, -1);
+            _ceilingCells[key] = AddNode(
+                origin,
+                Vector3.down,
+                Kind.Ceiling,
+                -1,
+                below < SpiderCrabBody.PlayerSpace
+            );
         }
 
         // 바닥 근처를 피해(걸레받이) 1 m·가운데·천장 아래에서 같은 평면 벽이 이어지는지 본다.
@@ -621,8 +647,17 @@ namespace FactoryEscape.Monster
             };
 
             // 벽을 따라 옆으로 가는 높이: 몸통 아래가 플레이어 머리보다 위, 위는 천장 아래.
+            // 천장이 낮아 플레이어 머리 위로 못 잡으면 천장 바로 아래(몸통 아래가 HeadSpace 이상)로 잡고 낮은 칸으로 둔다.
             float laneLow = SpiderCrabBody.PlayerSpace + LaneHalfWidth + SpiderCrabBody.Clearance;
             float laneHigh = ceiling - LaneHalfWidth - SpiderCrabBody.Clearance;
+            bool low = laneLow > laneHigh;
+            if (low)
+            {
+                laneLow = Mathf.Max(
+                    SpiderCrabBody.HeadSpace + LaneHalfWidth + SpiderCrabBody.Clearance,
+                    laneHigh
+                );
+            }
             Vector2 turnUp = SpiderCrabBody.WallTurnRange(ceiling, false);
             Vector2 turnDown = SpiderCrabBody.WallTurnRange(ceiling, true);
             float climbTop = SpiderCrabBody.CornerPose(90f, false, true, distance, ceiling).y;
@@ -661,9 +696,12 @@ namespace FactoryEscape.Monster
                 SpiderCrabSurfaceMotion.LanePoint(column),
                 normal,
                 Kind.Wall,
-                index
+                index,
+                low
             );
             LaneCount++;
+            column.TurnClearUp = column.CanTurnUp && IsTurnClear(column, true);
+            column.TurnClearDown = column.CanTurnDown && IsTurnClear(column, false);
             _columns.Add(column);
             _columnKeys[key] = index;
 
@@ -695,6 +733,35 @@ namespace FactoryEscape.Monster
             _columns[index] = column;
         }
 
+        // 레인 방향(+) → 머리 위(아래) → 레인 방향(-)으로 벽 위에서 반 바퀴 도는 동안 15도마다 몸통이 막히지 않는지.
+        private static bool IsTurnClear(Column column, bool viaUp)
+        {
+            Vector3 point = SpiderCrabSurfaceMotion.WallPoint(
+                column,
+                viaUp ? column.TurnUp : column.TurnDown
+            );
+            Quaternion from = SpiderCrabSurfaceMotion.LaneRotation(column, 1f);
+            Quaternion middle = Quaternion.LookRotation(
+                viaUp ? Vector3.up : Vector3.down,
+                column.Normal
+            );
+            Quaternion to = SpiderCrabSurfaceMotion.LaneRotation(column, -1f);
+            for (int step = 0; step <= 12; step++)
+            {
+                float t = step / 12f;
+                Quaternion rotation =
+                    t < 0.5f
+                        ? Quaternion.Slerp(from, middle, t * 2f)
+                        : Quaternion.Slerp(middle, to, t * 2f - 1f);
+                if (SpiderCrabBody.IsBlocked(point, rotation))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
         // 오르기 시작·착지 자리가 NavMesh 위여야 MonsterBrain이 바로 이어서 걸을 수 있다.
         private static bool IsOnFloor(Vector3 point)
         {
@@ -715,8 +782,19 @@ namespace FactoryEscape.Monster
             return true;
         }
 
-        private int AddNode(Vector3 position, Vector3 normal, Kind kind, int column)
+        private int AddNode(
+            Vector3 position,
+            Vector3 normal,
+            Kind kind,
+            int column,
+            bool low = false
+        )
         {
+            if (low)
+            {
+                LowCount++;
+            }
+
             _nodes.Add(
                 new Node
                 {
@@ -725,6 +803,7 @@ namespace FactoryEscape.Monster
                     Kind = kind,
                     Column = column,
                     Island = -1,
+                    Low = low,
                 }
             );
             _edges.Add(new List<Edge>());

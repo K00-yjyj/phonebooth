@@ -10,7 +10,9 @@ namespace FactoryEscape.Monster
     //   모서리를 도는 동안에는 다리를 몸 쪽으로 접고 걸음을 낮췄다가, 벽·천장에 붙으면 다시 넓게 뻗는다.
     // - 천장·떨어지는 중: 디딘 다리만 표면에 닿게 하고 들린 다리는 애니메이션 높이를 둔다.
     // 다리 끝과 관절은 실제 메시에서 잰 다리 굵기만큼 어느 면에서든 떨어지게 하고, 관절은 애니메이션 자세에서 MaxJointBendDegrees까지만 돈다.
-    // 바닥 이동(평소)에서는 손대지 않는다. 보이는 모습만 바꾸므로 모든 피어가 각자 계산한다.
+    // - 어디서든(바닥 이동 포함): 다리가 실제 벽·장애물을 뚫으려 하면 그 면을 짚게 한다(AvoidObstacles).
+    //   공용 NavMesh가 사람 크기(벽에서 0.5 m)라 다리를 넓게 벌린 SpiderCrab이 벽 옆을 지날 때 다리가 벽을 뚫던 것을 막는다.
+    // 보이는 모습만 바꾸므로 모든 피어가 각자 계산한다.
     [DefaultExecutionOrder(60)]
     [RequireComponent(typeof(SpiderCrabSurfaceCrawl))]
     public sealed class SpiderCrabLegGrounding : MonoBehaviour
@@ -26,6 +28,12 @@ namespace FactoryEscape.Monster
         // 다리 끝을 면에서 띄울 거리. 관절은 메시에서 잰 굵기 + 이 값만큼 띄운다.
         private const float ContactGap = 0.04f;
         private const float JointExtraGap = 0.015f;
+
+        // 마디 굵기 상한. 엉덩이 쪽 마디는 몸통 정점이 섞여 더 크게 재지므로 자른다.
+        private const float MaxMargin = 0.45f;
+
+        // 다리 끝(가장 바깥 정점)을 짚은 장애물 면에서 띄우는 거리.
+        private const float BraceTipGap = 0.06f;
 
         // 다리 끝이 몸 기준으로 이 높이보다 낮으면 디딘 다리로 본다. 애니메이션의 최저 높이를 따라 천천히 맞춘다.
         private const float StanceBand = 0.04f;
@@ -52,6 +60,20 @@ namespace FactoryEscape.Monster
         private const float FoldStartDistance = 0.8f;
         private const float FoldRange = 1.0f;
 
+        // 다리가 실제 충돌체를 뚫으려 하면 그 면을 짚는다. 미리 알아채도록 마디 굵기에 더하는 여유와, 짚기·떼기 속도(초당).
+        private const float BraceLookAhead = 0.06f;
+        private const float BraceRate = 12f;
+
+        // 관통 없음 보장 접기(FoldUntilClear). 접은 자세로 섞는 단계 수, 펴는 속도(초당 비율), 접은 자세의 무릎 높이·다리 끝 자리,
+        // 겹침 검사 캡슐 반지름 배율(재어 둔 마디 굵기는 가장 굵은 무릎 기준이라 마디 전체에 쓰면 너무 크다).
+        private const int FoldSteps = 4;
+        private const float FoldRelease = 1.5f;
+        private const float FoldedKneeLift = 0.25f;
+        private const float FoldedSide = 0.45f;
+        private const float FoldedTipHeight = 0.08f;
+        private const float CapsuleShrink = 0.9f;
+        private const int HookSamples = 24;
+
         private sealed class Leg
         {
             public Transform[] Joints;
@@ -69,12 +91,28 @@ namespace FactoryEscape.Monster
             public float StepSeconds;
             public float StepHeight;
             public float ThresholdScale = 1f;
+
+            // 실제 벽·장애물을 뚫으려는 다리를 그 면에 짚게 하는 정도(0~1)와 그 면.
+            public float BraceWeight;
+            public Plane BracePlane;
+
+            // 관통을 막으려고 접은 자세로 섞은 비율(0 펼침 ~ 1 다 접음)과 그 계산에 쓰는 자세들.
+            public float Fold;
+            public Quaternion[] Current;
+            public Quaternion[] Folded;
+
+            // 다리 끝 갈고리 쪽 실제 메시 정점(뼈와 그 뼈 로컬 위치). 캡슐 근사로 놓치는 휜 갈고리 끝을 직접 검사한다.
+            public Transform[] HookBones;
+            public Vector3[] HookPoints;
         }
 
         private readonly List<Leg> _legs = new List<Leg>();
         private readonly Plane[] _planes = new Plane[MaxPlanes];
         private readonly int[] _stepping = new int[2];
+        private readonly RaycastHit[] _hits = new RaycastHit[8];
+        private readonly Collider[] _overlaps = new Collider[8];
         private SpiderCrabSurfaceCrawl _crawl;
+        private Transform _bodyCenter;
         private float _weight;
         private float _fold;
         private Vector3 _lastOrigin;
@@ -96,6 +134,8 @@ namespace FactoryEscape.Monster
                 byName[bone.name] = bone;
             }
 
+            byName.TryGetValue("Body_Main", out _bodyCenter);
+
             foreach (string side in new[] { "L", "R" })
             {
                 for (int index = 1; index <= 4; index++)
@@ -116,22 +156,95 @@ namespace FactoryEscape.Monster
                     }
 
                     Vector3 tip = FindTip(renderer, joints);
-                    _legs.Add(
-                        new Leg
-                        {
-                            Joints = joints,
-                            TipLocal = tip,
-                            Margins = MeasureThickness(renderer, joints, tip),
-                            Animated = new Quaternion[joints.Length],
-                            // 좌우가 엇갈린 두 무리: L1·R2·L3·R4 / R1·L2·R3·L4.
-                            Group = ((side == "L" ? 0 : 1) + index) % 2,
-                        }
-                    );
+                    Leg built = new Leg
+                    {
+                        Joints = joints,
+                        TipLocal = tip,
+                        Margins = MeasureThickness(renderer, joints, tip),
+                        Animated = new Quaternion[joints.Length],
+                        Current = new Quaternion[joints.Length],
+                        Folded = new Quaternion[joints.Length],
+                        // 좌우가 엇갈린 두 무리: L1·R2·L3·R4 / R1·L2·R3·L4.
+                        Group = ((side == "L" ? 0 : 1) + index) % 2,
+                    };
+                    SampleHook(renderer, joints, built);
+                    _legs.Add(built);
                 }
             }
         }
 
-        // 마지막 관절에 묶인 정점 중 관절에서 가장 먼 점을 다리 끝으로 쓴다(마지막 관절 뒤로 뼈가 없다).
+        // 마지막 두 마디에 묶인 정점 중 엉덩이에서 먼 순서로 서로 4 cm 이상 떨어진 것을 HookSamples개 고른다(기본 자세 기준).
+        private static void SampleHook(SkinnedMeshRenderer renderer, Transform[] joints, Leg leg)
+        {
+            leg.HookBones = new Transform[0];
+            leg.HookPoints = new Vector3[0];
+            if (renderer == null || renderer.sharedMesh == null)
+            {
+                return;
+            }
+
+            Mesh mesh = renderer.sharedMesh;
+            Transform[] bones = renderer.bones;
+            int last = System.Array.IndexOf(bones, joints[joints.Length - 1]);
+            int previous = System.Array.IndexOf(bones, joints[joints.Length - 2]);
+            int hipIndex = System.Array.IndexOf(bones, joints[0]);
+            if (last < 0 || previous < 0 || hipIndex < 0)
+            {
+                return;
+            }
+
+            Vector3 hip = mesh.bindposes[hipIndex].inverse.MultiplyPoint3x4(Vector3.zero);
+            Vector3[] vertices = mesh.vertices;
+            BoneWeight[] weights = mesh.boneWeights;
+            var candidates = new List<int>();
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                int bone = weights[i].boneIndex0;
+                if (bone == last || bone == previous)
+                {
+                    candidates.Add(i);
+                }
+            }
+
+            candidates.Sort(
+                (a, b) =>
+                    (vertices[b] - hip).sqrMagnitude.CompareTo((vertices[a] - hip).sqrMagnitude)
+            );
+            var picked = new List<int>();
+            foreach (int index in candidates)
+            {
+                bool far = true;
+                foreach (int other in picked)
+                {
+                    if ((vertices[index] - vertices[other]).sqrMagnitude < 0.04f * 0.04f)
+                    {
+                        far = false;
+                        break;
+                    }
+                }
+
+                if (far)
+                {
+                    picked.Add(index);
+                    if (picked.Count >= HookSamples)
+                    {
+                        break;
+                    }
+                }
+            }
+
+            leg.HookBones = new Transform[picked.Count];
+            leg.HookPoints = new Vector3[picked.Count];
+            for (int k = 0; k < picked.Count; k++)
+            {
+                int bone = weights[picked[k]].boneIndex0;
+                leg.HookBones[k] = bones[bone];
+                leg.HookPoints[k] = mesh.bindposes[bone].MultiplyPoint3x4(vertices[picked[k]]);
+            }
+        }
+
+        // 다리 끝 = 마지막 두 마디에 묶인 정점 중 엉덩이(첫 관절)에서 가장 먼 점(기본 자세 기준), 마지막 관절 로컬 좌표.
+        // 앞다리(L1·R1)는 마지막 관절(_04)에 묶인 정점이 없고 집게 끝이 _03에 묶여 있어, _04 정점만 보면 끝을 놓친다.
         private static Vector3 FindTip(SkinnedMeshRenderer renderer, Transform[] joints)
         {
             Transform last = joints[joints.Length - 1];
@@ -144,30 +257,34 @@ namespace FactoryEscape.Monster
             }
 
             Mesh mesh = renderer.sharedMesh;
-            int boneIndex = System.Array.IndexOf(renderer.bones, last);
-            if (boneIndex < 0)
+            int lastIndex = System.Array.IndexOf(renderer.bones, last);
+            int previousIndex = System.Array.IndexOf(renderer.bones, joints[joints.Length - 2]);
+            int hipIndex = System.Array.IndexOf(renderer.bones, joints[0]);
+            if (lastIndex < 0 || previousIndex < 0 || hipIndex < 0)
             {
                 return fallback;
             }
 
-            // bindpose는 메시 공간 → 뼈 로컬 공간이므로 곱한 결과를 뼈 로컬 좌표로 바로 쓴다.
-            Matrix4x4 bind = mesh.bindposes[boneIndex];
+            // bindpose는 메시 공간 → 뼈 로컬 공간이다. 엉덩이 위치(메시 공간)는 그 역행렬의 원점이다.
+            Vector3 hip = mesh.bindposes[hipIndex].inverse.MultiplyPoint3x4(Vector3.zero);
+            Matrix4x4 bind = mesh.bindposes[lastIndex];
             Vector3[] vertices = mesh.vertices;
             BoneWeight[] weights = mesh.boneWeights;
             Vector3 best = fallback;
             float bestDistance = -1f;
             for (int i = 0; i < vertices.Length; i++)
             {
-                if (weights[i].boneIndex0 != boneIndex || weights[i].weight0 < 0.5f)
+                int bone = weights[i].boneIndex0;
+                if ((bone != lastIndex && bone != previousIndex) || weights[i].weight0 < 0.5f)
                 {
                     continue;
                 }
 
-                Vector3 local = bind.MultiplyPoint3x4(vertices[i]);
-                if (local.sqrMagnitude > bestDistance)
+                float distance = (vertices[i] - hip).sqrMagnitude;
+                if (distance > bestDistance)
                 {
-                    bestDistance = local.sqrMagnitude;
-                    best = local;
+                    bestDistance = distance;
+                    best = bind.MultiplyPoint3x4(vertices[i]);
                 }
             }
 
@@ -215,9 +332,10 @@ namespace FactoryEscape.Monster
 
                 Matrix4x4 bind = mesh.bindposes[boneIndex];
                 float radius = 0f;
+                // 관절 사이(무릎) 정점은 두 뼈에 나눠 묶여 있어 가장 큰 가중치가 0.5보다 작기도 하다. 이 부분이 가장 굵으므로 모두 센다.
                 for (int i = 0; i < vertices.Length; i++)
                 {
-                    if (weights[i].boneIndex0 != boneIndex || weights[i].weight0 < 0.5f)
+                    if (weights[i].boneIndex0 != boneIndex)
                     {
                         continue;
                     }
@@ -227,7 +345,7 @@ namespace FactoryEscape.Monster
                     radius = Mathf.Max(radius, (local - axis * along).magnitude);
                 }
 
-                margins[j] = Mathf.Clamp(radius, 0.03f, 0.2f) + JointExtraGap;
+                margins[j] = Mathf.Clamp(radius, 0.03f, MaxMargin) + JointExtraGap;
             }
 
             return margins;
@@ -241,6 +359,14 @@ namespace FactoryEscape.Monster
             Vector3 bodyVelocity =
                 Time.deltaTime > 0f ? (origin - _lastOrigin) / Time.deltaTime : Vector3.zero;
             _lastOrigin = origin;
+            foreach (Leg leg in _legs)
+            {
+                for (int j = 0; j < leg.Joints.Length; j++)
+                {
+                    leg.Animated[j] = leg.Joints[j].localRotation;
+                }
+            }
+
             if (planeCount == 0)
             {
                 foreach (Leg leg in _legs)
@@ -248,6 +374,8 @@ namespace FactoryEscape.Monster
                     leg.Baseline = float.MaxValue;
                     leg.Planted = false;
                     leg.Stepping = false;
+                    AvoidObstacles(leg);
+                    FoldUntilClear(leg);
                 }
 
                 CornerFactor = 0f;
@@ -312,11 +440,6 @@ namespace FactoryEscape.Monster
             int planted = 0;
             foreach (Leg leg in _legs)
             {
-                for (int j = 0; j < leg.Joints.Length; j++)
-                {
-                    leg.Animated[j] = leg.Joints[j].localRotation;
-                }
-
                 Vector3 target;
                 float kneeLift = 0f;
                 if (walking && home >= 0)
@@ -340,6 +463,8 @@ namespace FactoryEscape.Monster
                 }
 
                 Pose(leg, target, kneeLift, planeCount);
+                AvoidObstacles(leg);
+                FoldUntilClear(leg);
                 if (!leg.Stepping && IsTouching(leg, planeCount))
                 {
                     planted++;
@@ -524,15 +649,389 @@ namespace FactoryEscape.Monster
             ClampToAnimation(leg);
         }
 
+        // 바닥·벽·천장 어디서든 다리 마디(몸 가운데 → 엉덩이 → 관절 → 다리 끝, 마디 굵기 포함)가 실제 충돌체를 넘으려 하면,
+        // 부딪힌 그 면을 짚게 한다(좁은 복도에서 벽을 버티며 걷는 모습). 다리 끝을 그 면 위로 옮기고 관절도 면 밖으로 접는다.
+        // 면은 다리마다 실제 레이로 찾으므로 문틀·기둥·배관처럼 작은 물체도 따른다. 짚기·떼기는 다리마다 부드럽게 바뀐다.
+        private void AvoidObstacles(Leg leg)
+        {
+            bool found = FindCrossing(leg, out Plane plane);
+            if (found)
+            {
+                leg.BracePlane = plane;
+            }
+
+            leg.BraceWeight = Mathf.MoveTowards(
+                leg.BraceWeight,
+                found ? 1f : 0f,
+                Time.deltaTime * BraceRate
+            );
+            if (leg.BraceWeight <= 0.001f)
+            {
+                return;
+            }
+
+            Transform[] joints = leg.Joints;
+            plane = leg.BracePlane;
+            Vector3 tip = TipOf(leg);
+            float tipGap = BraceTipGap;
+            float tipDistance = plane.GetDistanceToPoint(tip);
+            if (tipDistance < tipGap)
+            {
+                Vector3 onSurface = tip + plane.normal * (tipGap - tipDistance);
+                Solve(
+                    joints,
+                    0,
+                    joints.Length,
+                    leg.TipLocal,
+                    Vector3.Lerp(tip, onSurface, leg.BraceWeight)
+                );
+            }
+
+            for (int round = 0; round < 2; round++)
+            {
+                for (int j = 1; j < joints.Length; j++)
+                {
+                    Vector3 joint = joints[j].position;
+                    float margin = Mathf.Max(leg.Margins[j - 1], leg.Margins[j]);
+                    float distance = plane.GetDistanceToPoint(joint);
+                    if (distance < margin)
+                    {
+                        Vector3 outside = joint + plane.normal * (margin - distance);
+                        Solve(
+                            joints,
+                            0,
+                            j + 1,
+                            Vector3.zero,
+                            Vector3.Lerp(joint, outside, leg.BraceWeight)
+                        );
+                    }
+                }
+
+                ClampToAnimation(leg);
+            }
+        }
+
+        // 모든 보정이 끝난 실제 자세에서 다리가 벽·장애물을 넘거나 메시 굵기만큼 겹치면, 관절 회전을 몸통 아래로 접은 자세로
+        // 25%씩 섞어 관통이 없어지는 가장 작은 비율을 쓴다. 끝까지 접은 자세는 몸통 폭 안쪽이라 몸통이 벽 앞에 있는 한
+        // 다리만 벽 너머로 나가지 않는다. 접을 때는 바로 접고(튀어나오는 프레임이 없게) 펼 때는 천천히 편다.
+        // 벽 직전에서 다리 끝·관절을 하나씩 밀어내는 IK(AvoidObstacles)만으로는 관절 90도 한도와 무릎이 반대로 튀어나가는
+        // 문제 때문에 문틀·모서리에서 관통이 남았다.
+        private void FoldUntilClear(Leg leg)
+        {
+            Transform[] joints = leg.Joints;
+            for (int j = 0; j < joints.Length; j++)
+            {
+                leg.Current[j] = joints[j].localRotation;
+            }
+
+            float needed = 0f;
+            bool built = false;
+            if (!IsLegClear(leg))
+            {
+                BuildFoldedPose(leg);
+                built = true;
+                needed = 1f;
+                for (int step = 1; step < FoldSteps; step++)
+                {
+                    float t = (float)step / FoldSteps;
+                    ApplyFold(leg, t);
+                    if (IsLegClear(leg))
+                    {
+                        needed = t;
+                        break;
+                    }
+                }
+            }
+
+            leg.Fold = Mathf.Max(
+                needed,
+                Mathf.MoveTowards(leg.Fold, 0f, Time.deltaTime * FoldRelease)
+            );
+            if (leg.Fold <= 0.001f)
+            {
+                ApplyFold(leg, 0f);
+                return;
+            }
+
+            if (!built)
+            {
+                BuildFoldedPose(leg);
+            }
+
+            ApplyFold(leg, leg.Fold);
+
+            // 천천히 펴는 중에 다시 닿으면 그 자리에서 더 접는다.
+            while (leg.Fold < 1f && !IsLegClear(leg))
+            {
+                leg.Fold = Mathf.Min(1f, leg.Fold + 1f / FoldSteps);
+                ApplyFold(leg, leg.Fold);
+            }
+        }
+
+        private static void ApplyFold(Leg leg, float t)
+        {
+            for (int j = 0; j < leg.Joints.Length; j++)
+            {
+                leg.Joints[j].localRotation = Quaternion.Slerp(leg.Current[j], leg.Folded[j], t);
+            }
+        }
+
+        // 접은 자세: 무릎은 엉덩이 바로 위로 들고, 다리 끝은 몸통 아래(몸 가운데 선에서 옆으로 FoldedSide, 엉덩이와 같은 앞뒤)에 둔다.
+        private void BuildFoldedPose(Leg leg)
+        {
+            Transform[] joints = leg.Joints;
+            Vector3 up = _crawl.BodyUp;
+            Vector3 origin = _crawl.BodyOrigin;
+
+            // 정면 벽 앞에서 몸을 뒤로 물렸을 수 있어(보이는 것만) 몸통 가운데 아래를 기준으로 접는다.
+            if (_bodyCenter != null)
+            {
+                origin += Vector3.ProjectOnPlane(_bodyCenter.position - origin, up);
+            }
+
+            Vector3 forward = Vector3.ProjectOnPlane(_crawl.BodyRotation * Vector3.forward, up);
+            forward =
+                forward.sqrMagnitude > 1e-4f
+                    ? forward.normalized
+                    : Vector3.Cross(up, Vector3.right);
+            Vector3 right = Vector3.Cross(up, forward);
+            Vector3 hip = joints[0].position;
+            float side = Mathf.Sign(Vector3.Dot(hip - origin, right));
+            float ahead = Vector3.Dot(hip - origin, forward);
+            Vector3 knee = hip + up * FoldedKneeLift - right * side * 0.15f;
+            Vector3 tip =
+                origin + right * (side * FoldedSide) + forward * ahead + up * FoldedTipHeight;
+            Solve(joints, 0, 2, Vector3.zero, knee);
+            Solve(joints, 1, joints.Length, leg.TipLocal, tip);
+            for (int j = 0; j < joints.Length; j++)
+            {
+                leg.Folded[j] = joints[j].localRotation;
+                joints[j].localRotation = leg.Current[j];
+            }
+        }
+
+        // 다리가 장애물을 넘거나(몸 가운데 → 엉덩이 → 관절 → 다리 끝 중심선) 마디 굵기만큼 겹치지 않는지.
+        private bool IsLegClear(Leg leg)
+        {
+            Transform[] joints = leg.Joints;
+            Vector3 origin = _crawl.BodyOrigin;
+            Vector3 up = _crawl.BodyUp;
+            Vector3 from = _bodyCenter != null ? _bodyCenter.position : joints[0].position;
+            for (int j = 0; j <= joints.Length; j++)
+            {
+                Vector3 to = j < joints.Length ? joints[j].position : TipOf(leg);
+                if (Crosses(from, to, origin, up))
+                {
+                    return false;
+                }
+
+                // 마디(관절 j-1 ~ j) 굵기만큼의 캡슐. 엉덩이 마디는 몸통 정점이 섞여 재어진 굵기 대신 무릎 굵기를 쓴다.
+                if (
+                    j >= 1
+                    && Overlaps(
+                        from,
+                        to,
+                        leg.Margins[Mathf.Max(1, j - 1)] * CapsuleShrink,
+                        origin,
+                        up
+                    )
+                )
+                {
+                    return false;
+                }
+
+                from = to;
+            }
+
+            for (int k = 0; k < leg.HookPoints.Length; k++)
+            {
+                Transform bone = leg.HookBones[k];
+                if (Crosses(bone.position, bone.TransformPoint(leg.HookPoints[k]), origin, up))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private bool Crosses(Vector3 from, Vector3 to, Vector3 origin, Vector3 up)
+        {
+            Vector3 segment = to - from;
+            float length = segment.magnitude;
+            if (length < 1e-4f)
+            {
+                return false;
+            }
+
+            int count = Physics.RaycastNonAlloc(
+                from,
+                segment / length,
+                _hits,
+                length,
+                Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore
+            );
+            for (int i = 0; i < count; i++)
+            {
+                if (!IsIgnored(_hits[i], origin, up))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool Overlaps(Vector3 a, Vector3 b, float radius, Vector3 origin, Vector3 up)
+        {
+            int count = Physics.OverlapCapsuleNonAlloc(
+                a,
+                b,
+                radius,
+                _overlaps,
+                Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore
+            );
+            Vector3 middle = (a + b) * 0.5f;
+            for (int i = 0; i < count; i++)
+            {
+                Collider collider = _overlaps[i];
+                if (
+                    collider.GetComponentInParent<MonsterTarget>() != null
+                    || collider is MeshCollider { convex: false }
+                )
+                {
+                    continue;
+                }
+
+                Vector3 closest = collider.ClosestPoint(middle);
+                Vector3 away = middle - closest;
+                bool home =
+                    away.sqrMagnitude > 1e-6f
+                    && Vector3.Dot(away.normalized, up) > 0.7f
+                    && Vector3.Dot(closest - origin, up) < 0.25f;
+                if (!home)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // 몸이 서 있는 면(법선이 몸 위쪽과 같고 발 높이에 있는 바닥·벽·천장)과 플레이어는 다리가 피할 장애물이 아니다.
+        private static bool IsIgnored(RaycastHit hit, Vector3 origin, Vector3 up)
+        {
+            bool home =
+                Vector3.Dot(hit.normal, up) > 0.7f && Vector3.Dot(hit.point - origin, up) < 0.25f;
+            return home || hit.collider.GetComponentInParent<MonsterTarget>() != null;
+        }
+
+        // 다리가 넘었거나 닿은 장애물 면. 플레이어·괴물 자신과 몸이 서 있는 면(법선이 몸 위쪽과 같고 발 높이에 있는
+        // 바닥·벽·천장, 원래 짚는 면)은 장애물로 보지 않는다. 두 가지로 찾는다.
+        // 1) 몸 가운데 → 엉덩이 → 관절 → 다리 끝 마디 중심선이 넘은 면(굵은 구를 쏘면 시작부터 벽에 겹친 마디는 Unity가 무시한다).
+        // 2) 관절마다 마디 굵기만큼 겹친 물체의 가장 가까운 점(이미 벽에 붙어 있는 무릎 등).
+        private bool FindCrossing(Leg leg, out Plane plane)
+        {
+            plane = default;
+            Vector3 origin = _crawl.BodyOrigin;
+            Vector3 up = _crawl.BodyUp;
+            Transform[] joints = leg.Joints;
+            for (int j = 1; j < joints.Length; j++)
+            {
+                Vector3 joint = joints[j].position;
+                int count = Physics.OverlapSphereNonAlloc(
+                    joint,
+                    Mathf.Max(leg.Margins[j - 1], leg.Margins[j]),
+                    _overlaps,
+                    Physics.DefaultRaycastLayers,
+                    QueryTriggerInteraction.Ignore
+                );
+                for (int i = 0; i < count; i++)
+                {
+                    Collider collider = _overlaps[i];
+                    if (
+                        collider.GetComponentInParent<MonsterTarget>() != null
+                        || collider is MeshCollider { convex: false }
+                    )
+                    {
+                        continue;
+                    }
+
+                    Vector3 closest = collider.ClosestPoint(joint);
+                    Vector3 away = joint - closest;
+                    if (away.sqrMagnitude < 1e-6f)
+                    {
+                        continue;
+                    }
+
+                    away.Normalize();
+                    bool home =
+                        Vector3.Dot(away, up) > 0.7f && Vector3.Dot(closest - origin, up) < 0.25f;
+                    if (!home)
+                    {
+                        plane = new Plane(away, closest);
+                        return true;
+                    }
+                }
+            }
+
+            Vector3 from = _bodyCenter != null ? _bodyCenter.position : joints[0].position;
+            for (int j = 0; j <= joints.Length; j++)
+            {
+                Vector3 to = j < joints.Length ? joints[j].position : TipOf(leg);
+                Vector3 segment = to - from;
+                float length = segment.magnitude + BraceLookAhead;
+                if (segment.sqrMagnitude > 1e-6f)
+                {
+                    int count = Physics.RaycastNonAlloc(
+                        from,
+                        segment.normalized,
+                        _hits,
+                        length,
+                        Physics.DefaultRaycastLayers,
+                        QueryTriggerInteraction.Ignore
+                    );
+                    float nearest = float.MaxValue;
+                    for (int i = 0; i < count; i++)
+                    {
+                        RaycastHit hit = _hits[i];
+                        if (
+                            hit.distance <= 0f
+                            || hit.distance >= nearest
+                            || IsIgnored(hit, origin, up)
+                        )
+                        {
+                            continue;
+                        }
+
+                        nearest = hit.distance;
+                        plane = new Plane(hit.normal, hit.point);
+                    }
+
+                    if (nearest < float.MaxValue)
+                    {
+                        return true;
+                    }
+                }
+
+                from = to;
+            }
+
+            return false;
+        }
+
         private static void ClampToAnimation(Leg leg)
         {
+            float limit = MaxJointBendDegrees;
             for (int j = 0; j < leg.Joints.Length; j++)
             {
                 Transform joint = leg.Joints[j];
                 joint.localRotation = Quaternion.RotateTowards(
                     leg.Animated[j],
                     joint.localRotation,
-                    MaxJointBendDegrees
+                    limit
                 );
             }
         }

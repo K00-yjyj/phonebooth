@@ -444,7 +444,7 @@ MonoBehaviour:
   _climbCooldown: {x: 8, y: 20}
   _ceilingStay: {x: 6, y: 18}
   _noClimbPlayerDistance: 6
-  _maxClimbRootSpeed: 2.6
+  _maxClimbRootSpeed: 3.2
   _surfaceEyeOffset: 0.45
   _surfaceEyeForward: 0.6
 --- !u!114 &5763215347839532870

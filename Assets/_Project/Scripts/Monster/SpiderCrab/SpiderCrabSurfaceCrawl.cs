@@ -54,6 +54,67 @@ namespace FactoryEscape.Monster
         // 천장에서 이 수평 거리 안 아래에 노린 플레이어가 있으면 떨어져 덮친다.
         private const float AmbushRadius = 1.8f;
 
+        // 낮은 표면(몸통 아래가 플레이어 키보다 낮음)에서 보이는 플레이어가 몸통 가운데에서 이 수평 거리 안에 오면 반응한다.
+        // 몸통 절반 길이(약 1.5 m) + 플레이어가 한 걸음에 다가오는 여유.
+        private const float LowSurfaceSenseRadius = 2.8f;
+
+        // 바닥에서 통로 폭이 WideWidth보다 좁아지면 느려지기 시작해 TightWidth에서 TightSpeedScale배가 된다.
+        // 다리를 다 펴면 약 3.6 m, 접으면 몸통 폭(1.63 m)에 가깝다.
+        private const float WideWidth = 3f;
+        private const float TightWidth = 2f;
+        private const float TightSpeedScale = 0.5f;
+
+        // 정면 벽 앞에서 몸을 뒤로 물리는 최대 거리와 속도(m/s).
+        private const float MaxLean = 1.1f;
+
+        // 바닥 이동 중 앞을 미리 보는 거리와, 장애물 옆으로 비킬 때 시험하는 간격·최대 거리.
+        private const float DetourLookAhead = 3f;
+        private const float DetourStep = 0.05f;
+        private const float DetourMaxOffset = 1.5f;
+
+        // 비킬 때 몸통 좌우에 먼저 두는 여유와, 같은 장애물에서 다시 막혔다고 보는 시간(우회가 끝난 뒤 초).
+        private const float DetourMargin = 0.1f;
+        private const float DetourRejoinSeconds = 1.5f;
+
+        // 몸통이 구조물에 들어갔을 때 벽 법선 방향으로 빠지는 최대 속도(m/s).
+        private const float BodyPushSpeed = 2f;
+
+        // 바닥 몸통 보정에 쓰는 몸통 상자(가운데·뒤·위). 앞다리가 들어 있는 앞쪽 낮은 상자와 외곽선 점은 뺀다(다리 보정이 맡는다).
+        private struct BodyBox
+        {
+            public float Back;
+            public float Front;
+            public float Bottom;
+            public float Top;
+        }
+
+        private static readonly BodyBox[] _bodyBoxes =
+        {
+            new BodyBox
+            {
+                Back = -1.0f,
+                Front = 0.6f,
+                Bottom = 0.35f,
+                Top = 1.6f,
+            },
+            new BodyBox
+            {
+                Back = -1.55f,
+                Front = -1.0f,
+                Bottom = 0.6f,
+                Top = 1.1f,
+            },
+            new BodyBox
+            {
+                Back = -0.9f,
+                Front = -0.1f,
+                Bottom = 1.6f,
+                Top = 1.95f,
+            },
+        };
+        private const float LeanRate = 1.5f;
+        private static readonly Vector3 _bodyCenter = new Vector3(0f, 1.1f, -0.16f);
+
         [Header("이동")]
         [SerializeField, Min(0.5f)]
         private float _climbSpeed = 2.4f;
@@ -80,8 +141,9 @@ namespace FactoryEscape.Monster
         [SerializeField, Min(0f)]
         private float _noClimbPlayerDistance = 6f;
 
+        // 이 속도보다 빨리 걷는 중(달려서 순찰·추격)이면 오르지 않는다. 조사 걸음(3 m/s)에서는 오를 수 있어야 한다.
         [SerializeField, Min(0.5f)]
-        private float _maxClimbRootSpeed = 2.6f;
+        private float _maxClimbRootSpeed = 3.2f;
 
         [Header("벽·천장 시야")]
         [SerializeField, Min(0f)]
@@ -132,6 +194,9 @@ namespace FactoryEscape.Monster
 
         // 바닥으로 내려가는 경로를 이미 만들었다(그 뒤로는 칸을 지나도 다시 찾지 않는다).
         private bool _exitPlanned;
+
+        // 벽에 오르기 시작한 바닥의 층. 표면에 있는 동안 "다른 층으로 가려 하는지"를 이 층과 비교한다.
+        private int _surfaceFloor;
         private bool _urgent;
         private float _lastRetargetAt;
         private int _island = -1;
@@ -140,6 +205,11 @@ namespace FactoryEscape.Monster
         private float _leaveSurfaceAt;
         private float _surfaceSpeed;
         private Vector3 _lastPosition;
+
+        // 좁은 곳 감속: MonsterBrain이 정한 속도, 이 컴포넌트가 마지막으로 쓴 속도, 지금 배율.
+        private float _speedBase;
+        private float _speedWritten = -1f;
+        private float _speedScale = 1f;
         private MonsterTarget _pendingTarget;
         private MonsterTarget _stalked;
         private float _awareness;
@@ -153,6 +223,28 @@ namespace FactoryEscape.Monster
         // 몸통 흔들림(보이는 것만, 피어마다 계산).
         private float _swayPhase;
         private float _swayWeight;
+
+        // 정면 벽·닫힌 문 앞에서 몸을 뒤로 물린 거리(보이는 것만, 피어마다 계산).
+        private float _leanBack;
+        private readonly RaycastHit[] _leanHits = new RaycastHit[8];
+
+        // 앞 장애물을 피할 때 마지막으로 고른 쪽(+1 오른쪽, -1 왼쪽, 0 없음). 좌우로 흔들리지 않게 같은 쪽을 먼저 본다.
+        private float _detourSide;
+
+        // 비켜 지나가는 중: 시작 자리, 원래 진행 방향, 옆으로 옮긴 거리(부호 포함), 그 선을 따라 갈 길이.
+        private bool _detourActive;
+        private Vector3 _detourAnchor;
+        private Vector3 _detourAxis;
+        private float _detourOffset;
+        private float _detourLength;
+        private float _detourEndedAt = float.NegativeInfinity;
+        private Vector3 _detourLastPosition;
+
+        // 바닥 몸통 보정: 몸통이 구조물에 들어가지 않던 마지막 회전, 이어진 보정 프레임 수, 가장 깊이 들어간 충돌체 이름.
+        private Quaternion _bodyClearRotation = Quaternion.identity;
+        private int _bodyGuardStreak;
+        private string _bodyGuardCollider = string.Empty;
+        private readonly Collider[] _bodyOverlaps = new Collider[8];
 
         public Mode CurrentMode => _mode;
 
@@ -176,6 +268,19 @@ namespace FactoryEscape.Monster
         public int GoalNode => _goalNode;
         public int CurrentNode => _currentNode;
         public int ReplanCount { get; private set; }
+
+        // 확인용(서버): 바닥에서 앞 장애물을 피해 방향을 튼 프레임 수와, 막혔는데 피할 방향이 없던 프레임 수.
+        public int DetourFrames { get; private set; }
+        public int DetourBlockedFrames { get; private set; }
+        public Vector3 LastDetourBlockedAt { get; private set; }
+
+        // 확인용(서버): 바닥에서 몸통이 구조물에 들어가려 해 회전을 늦춘 프레임, 벽 법선으로 옮긴 프레임, 옮기지 못한 프레임,
+        // 가장 길게 이어진 보정 프레임 수와 마지막 원인.
+        public int BodyGuardTurnFrames { get; private set; }
+        public int BodyGuardPushFrames { get; private set; }
+        public int BodyGuardStuckFrames { get; private set; }
+        public int MaxBodyGuardStreak { get; private set; }
+        public string LastBodyGuardCause { get; private set; } = string.Empty;
 
         // 확인용: 마지막으로 표면을 떠나기로 한 이유.
         public string LastExitReason { get; private set; } = string.Empty;
@@ -287,12 +392,16 @@ namespace FactoryEscape.Monster
             if (_mode == Mode.Floor)
             {
                 TryStartClimb();
+                SteerAroundObstacles();
+                KeepBodyOffWalls(dt);
+                KeepBodyOutOfWalls(dt);
             }
             else
             {
                 UpdateSurface(dt);
             }
 
+            SlowInTightSpace(dt);
             MeasureSpeed(dt);
             bool rootVision = _mode == Mode.Floor;
             if (_vision.enabled != rootVision && _brain.enabled)
@@ -319,6 +428,340 @@ namespace FactoryEscape.Monster
             float step = Vector3.Distance(position, _lastPosition);
             _surfaceSpeed = step < 2f ? step / dt : 0f;
             _lastPosition = position;
+        }
+
+        // 바닥을 걷는 동안 몸통이 벽·장애물에 파묻히지 않게 에이전트를 조금씩 밀어낸다(서버).
+        // 공용 NavMesh는 사람 크기(벽에서 0.5 m)로 구워져 있어 SpiderCrab 몸통(좌우 0.83 m, 앞뒤 1.3~1.6 m)이 벽에 들어간다.
+        // 몸통 둘레 8방향·두 높이로 실제 충돌체까지 거리를 재고, 몸통 외곽선 + 간격보다 가까운 만큼 반대로 민다.
+        // Move는 NavMesh 밖으로 나가지 않으므로 좁은 문틀에서는 양쪽 힘이 상쇄된다. 다리는 SpiderCrabLegGrounding이 맞춘다.
+        private void KeepBodyOffWalls(float dt)
+        {
+            if (!_agent.enabled || !_agent.isOnNavMesh || _brain.IsInVent || !_brain.IsVisible)
+            {
+                return;
+            }
+
+            // 멈춰 있거나(공격·노려보기) 목적지 2 m 안이면 옆으로만 민다. 캐비닛·숨는 곳처럼 벽 바로 앞의 목적지에 닿아야 하는
+            // MonsterBrain 동작(도착 판정·문 열기)은 앞뒤 거리에 달려 있어 그대로 둔다.
+            bool arriving = _agent.isStopped || _agent.pathPending || _agent.remainingDistance < 2f;
+
+            const float HalfWidth = (SpiderCrabBody.MaxX - SpiderCrabBody.MinX) * 0.5f;
+            const float HalfLength = (SpiderCrabBody.FrontZ - SpiderCrabBody.BackZ) * 0.5f;
+            // 걷는 속도(3 m/s)보다 한참 느리게 비킨다.
+            const float PushSpeed = 1f;
+            Vector3 centerLocal = new Vector3(
+                (SpiderCrabBody.MinX + SpiderCrabBody.MaxX) * 0.5f,
+                0f,
+                (SpiderCrabBody.BackZ + SpiderCrabBody.FrontZ) * 0.5f
+            );
+            Vector3 push = Vector3.zero;
+            for (int level = 0; level < 2; level++)
+            {
+                Vector3 center =
+                    transform.position
+                    + transform.rotation * (centerLocal + Vector3.up * (level == 0 ? 0.6f : 1.5f));
+                for (int i = 0; i < 8; i++)
+                {
+                    float angle = i * 45f * Mathf.Deg2Rad;
+                    float x = Mathf.Sin(angle);
+                    float z = Mathf.Cos(angle);
+                    float reach =
+                        Mathf.Min(
+                            Mathf.Abs(x) > 1e-3f ? HalfWidth / Mathf.Abs(x) : float.MaxValue,
+                            Mathf.Abs(z) > 1e-3f ? HalfLength / Mathf.Abs(z) : float.MaxValue
+                        ) + SpiderCrabBody.Clearance;
+                    Vector3 direction = transform.rotation * new Vector3(x, 0f, z);
+                    if (!Cast(center, direction, reach, out RaycastHit hit))
+                    {
+                        continue;
+                    }
+
+                    Vector3 away = Vector3.ProjectOnPlane(hit.normal, Vector3.up);
+                    if (away.sqrMagnitude < 0.01f)
+                    {
+                        continue;
+                    }
+
+                    push += away.normalized * (reach - hit.distance);
+                }
+            }
+
+            push.y = 0f;
+
+            // 가려는 방향을 거스르는 성분은 뺀다. 문 앞에서 몸통 앞이 문틀에 닿을 때 걷는 만큼 되밀어 멈춰 서던 것을 막는다.
+            // 옆으로 비켜 벽에서 떨어지는 보정만 남는다.
+            Vector3 travel = _agent.desiredVelocity;
+            travel.y = 0f;
+            if (travel.sqrMagnitude > 0.01f)
+            {
+                travel.Normalize();
+                float against = Vector3.Dot(push, travel);
+                if (against < 0f)
+                {
+                    push -= travel * against;
+                }
+            }
+
+            if (arriving)
+            {
+                Vector3 ahead = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
+                push -= ahead * Vector3.Dot(push, ahead);
+            }
+
+            if (push.sqrMagnitude > 1e-6f)
+            {
+                _agent.Move(Vector3.ClampMagnitude(push, PushSpeed * dt));
+            }
+        }
+
+        // 바닥을 걷는 동안 좁은 곳(문틀·좁은 복도)에서는 다리를 접고 천천히 비집고 지나간다(서버). 다리 접기는 SpiderCrabLegGrounding이 한다.
+        // MonsterBrain이 상태마다 정한 속도에 배율만 곱한다. MonsterBrain이 속도를 새로 정하면 그 값을 기준으로 삼는다.
+        private void SlowInTightSpace(float dt)
+        {
+            float wanted = 1f;
+            if (_mode == Mode.Floor && _agent.enabled && _brain.IsVisible)
+            {
+                float width = PassageWidth();
+                float tight = Mathf.Clamp01((WideWidth - width) / (WideWidth - TightWidth));
+                wanted = Mathf.Lerp(1f, TightSpeedScale, tight);
+            }
+
+            if (!Mathf.Approximately(_agent.speed, _speedWritten))
+            {
+                _speedBase = _agent.speed;
+            }
+
+            _speedScale = Mathf.MoveTowards(_speedScale, wanted, dt * 1.5f);
+            if (_speedBase > 0f)
+            {
+                _agent.speed = _speedBase * _speedScale;
+                _speedWritten = _agent.speed;
+            }
+        }
+
+        // 몸통 가운데에서 좌우·대각선 두 쌍으로 잰 가장 좁은 통로 폭(두 높이).
+        private float PassageWidth()
+        {
+            float width = WideWidth;
+            Vector3 right = transform.right;
+            Vector3 forward = transform.forward;
+            for (int level = 0; level < 2; level++)
+            {
+                Vector3 center =
+                    transform.position
+                    + transform.rotation * new Vector3(0f, level == 0 ? 0.6f : 1.2f, -0.16f);
+                for (int pair = 0; pair < 3; pair++)
+                {
+                    Vector3 side = pair switch
+                    {
+                        0 => right,
+                        1 => (right + forward).normalized,
+                        _ => (right - forward).normalized,
+                    };
+                    float a = Cast(center, side, WideWidth, out RaycastHit hitA)
+                        ? hitA.distance
+                        : WideWidth;
+                    float b = Cast(center, -side, WideWidth, out RaycastHit hitB)
+                        ? hitB.distance
+                        : WideWidth;
+                    width = Mathf.Min(width, a + b);
+                }
+            }
+
+            return width;
+        }
+
+        // 바닥을 걷는 동안(서버) 몸통(가운데·뒤·위 상자 3개, 앞다리 제외)이 벽·문틀·닫힌 문 같은 구조물에 들어가지 않게 한다.
+        // 문틀을 꺾어 지나갈 때 몸통 뒤·옆이 휘어 들어가는 것을 막는다. 앞다리는 SpiderCrabLegGrounding, 가구는 SteerAroundObstacles가 맡는다.
+        // 1) 이번 프레임 회전이 몸통을 넣으면 직전(안 겹치던) 회전과의 사이에서 겹치지 않는 가장 큰 회전만 쓴다(필요한 만큼만 늦춤).
+        // 2) 그래도(또는 직진 중) 들어가 있으면 벽 법선 방향으로 들어간 깊이만큼만 옮긴다. 옮기는 길이 NavMesh 안이고 옮긴 자리에서
+        //    다른 구조물에 새로 들어가지 않을 때만. 못 옮기면 그대로 두고 기록한다(보정을 끄고 밀어붙이지 않는다).
+        // 옮긴 쪽은 다음 장애물 우회가 먼저 보는 쪽으로 넘긴다. 멈춰 있을 때(공격·노려보기·도착)와 플레이어는 건드리지 않는다.
+        private void KeepBodyOutOfWalls(float dt)
+        {
+            Quaternion rotation = transform.rotation;
+            if (
+                !_agent.enabled
+                || !_agent.isOnNavMesh
+                || _agent.isStopped
+                || _brain.IsInVent
+                || !_brain.IsVisible
+                || _agent.velocity.sqrMagnitude < 0.04f
+            )
+            {
+                _bodyClearRotation = rotation;
+                _bodyGuardStreak = 0;
+                return;
+            }
+
+            Vector3 position = transform.position;
+            if (BodyPenetration(position, rotation, out Vector3 push) <= 0f)
+            {
+                _bodyClearRotation = rotation;
+                _bodyGuardStreak = 0;
+                return;
+            }
+
+            _bodyGuardStreak++;
+            MaxBodyGuardStreak = Mathf.Max(MaxBodyGuardStreak, _bodyGuardStreak);
+
+            // 1) 회전을 필요한 만큼만 늦춘다.
+            if (
+                Quaternion.Angle(_bodyClearRotation, rotation) > 0.5f
+                && BodyPenetration(position, _bodyClearRotation, out _) <= 0f
+            )
+            {
+                float low = 0f;
+                float high = 1f;
+                for (int i = 0; i < 6; i++)
+                {
+                    float middle = (low + high) * 0.5f;
+                    Quaternion candidate = Quaternion.Slerp(_bodyClearRotation, rotation, middle);
+                    if (BodyPenetration(position, candidate, out _) <= 0f)
+                    {
+                        low = middle;
+                    }
+                    else
+                    {
+                        high = middle;
+                    }
+                }
+
+                rotation = Quaternion.Slerp(_bodyClearRotation, rotation, low);
+                transform.rotation = rotation;
+                _bodyClearRotation = rotation;
+                BodyGuardTurnFrames++;
+                return;
+            }
+
+            // 2) 벽 법선 방향으로 들어간 만큼만 옮긴다.
+            float depth = push.magnitude;
+            Vector3 step = push / depth * Mathf.Min(depth + 0.02f, BodyPushSpeed * dt);
+            Vector3 from = _agent.nextPosition;
+            float after = BodyPenetration(position + step, rotation, out _);
+            if (NavMesh.Raycast(from, from + step, out _, NavMesh.AllAreas) || after >= depth)
+            {
+                BodyGuardStuckFrames++;
+                LastBodyGuardCause = _bodyGuardCollider + " at " + position.ToString("F1");
+                return;
+            }
+
+            _agent.Move(step);
+            BodyGuardPushFrames++;
+            Vector3 travel = _agent.desiredVelocity;
+            if (travel.sqrMagnitude > 0.01f)
+            {
+                _detourSide = Mathf.Sign(Vector3.Dot(step, Vector3.Cross(Vector3.up, travel)));
+            }
+
+            if (_bodyGuardStreak > 30)
+            {
+                LastBodyGuardCause = _bodyGuardCollider + " at " + position.ToString("F1");
+            }
+        }
+
+        // 몸통 상자 3개(가운데·뒤·위)가 구조물(벽·문틀·문)에 들어간 가장 큰 깊이와, 빠져나올 방향·거리(수평)를 더한 값.
+        private float BodyPenetration(Vector3 origin, Quaternion rotation, out Vector3 push)
+        {
+            push = Vector3.zero;
+            float deepest = 0f;
+            foreach (BodyBox box in _bodyBoxes)
+            {
+                Vector3 center =
+                    origin
+                    + rotation
+                        * new Vector3(
+                            (SpiderCrabBody.MinX + SpiderCrabBody.MaxX) * 0.5f,
+                            (box.Bottom + box.Top) * 0.5f,
+                            (box.Back + box.Front) * 0.5f
+                        );
+                Vector3 half =
+                    new Vector3(
+                        (SpiderCrabBody.MaxX - SpiderCrabBody.MinX) * 0.5f,
+                        (box.Top - box.Bottom) * 0.5f,
+                        (box.Front - box.Back) * 0.5f
+                    )
+                    - Vector3.one * SpiderCrabBody.Clearance;
+                int count = Physics.OverlapBoxNonAlloc(
+                    center,
+                    half,
+                    _bodyOverlaps,
+                    rotation,
+                    Physics.DefaultRaycastLayers,
+                    QueryTriggerInteraction.Ignore
+                );
+                for (int i = 0; i < count; i++)
+                {
+                    Collider collider = _bodyOverlaps[i];
+                    if (!IsStructure(collider) || collider is MeshCollider { convex: false })
+                    {
+                        continue;
+                    }
+
+                    Vector3 closest = collider.ClosestPoint(center);
+                    Vector3 away = Vector3.ProjectOnPlane(center - closest, Vector3.up);
+                    float distance = away.magnitude;
+                    if (distance < 1e-4f)
+                    {
+                        continue;
+                    }
+
+                    away /= distance;
+                    float reach =
+                        Mathf.Abs(Vector3.Dot(away, rotation * Vector3.right)) * half.x
+                        + Mathf.Abs(Vector3.Dot(away, rotation * Vector3.forward)) * half.z;
+                    float depth = reach - distance;
+                    if (depth <= 0f)
+                    {
+                        continue;
+                    }
+
+                    if (depth > deepest)
+                    {
+                        deepest = depth;
+                        _bodyGuardCollider = collider.name;
+                    }
+
+                    push += away * depth;
+                }
+            }
+
+            if (push.sqrMagnitude > deepest * deepest)
+            {
+                push = push.normalized * deepest;
+            }
+
+            return deepest;
+        }
+
+        // 방의 벽·문틀·문·엘리베이터 문(맵 구조물)인지. 미션 장치·가구·소품은 아니다.
+        private static bool IsStructure(Collider collider)
+        {
+            for (Transform t = collider.transform; t != null; t = t.parent)
+            {
+                string name = t.name;
+                if (
+                    name.StartsWith("Props")
+                    || name.StartsWith("Clutter")
+                    || t.GetComponent<Missions.Mission>() != null
+                )
+                {
+                    return false;
+                }
+
+                if (
+                    name == "Structure"
+                    || name.StartsWith("W_")
+                    || name.StartsWith("Wall")
+                    || name.StartsWith("Door")
+                    || t.GetComponent<Escape.ElevatorDoor>() != null
+                )
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private float RootSpeed()
@@ -387,6 +830,8 @@ namespace FactoryEscape.Monster
         // 이동 권한을 가져온다. MonsterBrain·에이전트는 계속 돌지만 루트 위치·회전(위쪽 축 맞춤 포함)에 쓰지 않는다.
         private void TakeControl()
         {
+            ResetDetour();
+            _surfaceFloor = _settings.FloorOf(transform.position);
             _agent.updatePosition = false;
             _agent.updateRotation = false;
             _agent.updateUpAxis = false;
@@ -456,25 +901,52 @@ namespace FactoryEscape.Monster
                 return;
             }
 
-            // MonsterBrain이 쫓기·수색에 들어가거나 다른 층으로 가려 하면 내려간다.
-            if (
-                !_pendingExit
-                && (
-                    !IsSurfaceState()
-                    || _settings.FloorOf(_agent.destination) != _brain.Floor
-                    || IsHeadingToVent()
-                )
-            )
+            // MonsterBrain이 쫓기·수색에 들어가거나 다른 층으로 가려 하면 내려간다. 층은 오르기 시작한 바닥 층(_surfaceFloor)과 비교한다.
+            // MonsterBrain.Floor는 루트 높이로 정해져, 바닥이 높은 방(바닥 y≈4.2·천장 y≈8.9)의 천장에서는 위층으로 잘못 나온다.
+            if (!_pendingExit)
             {
-                LeaveSurface(
-                    _brain.State == MonsterState.Chase,
-                    "brain state " + _brain.State + " / other floor or vent"
-                );
+                if (!IsSurfaceState())
+                {
+                    LeaveSurface(_brain.State == MonsterState.Chase, "brain state " + _brain.State);
+                }
+                else if (_settings.FloorOf(_agent.destination) != _surfaceFloor)
+                {
+                    LeaveSurface(false, "destination on another floor");
+                }
+                else if (IsHeadingToVent())
+                {
+                    LeaveSurface(false, "heading to vent");
+                }
+                else if (
+                    _agent.hasPath
+                    && !_agent.pathPending
+                    && _agent.pathStatus != NavMeshPathStatus.PathComplete
+                )
+                {
+                    // 경로가 있는데 끊긴 때만 본다. 목적지에 도착해 서 있으면(경로 없음) 내려오지 않는다.
+                    // 길이 끊기면 MonsterBrain이 몇 초 뒤 "갇힘"을 확인하는데, 그 경로 계산은 루트(벽·천장 위)에서 시작해 늘 실패하므로
+                    // 거미가 표면에서 환풍구로 사라진다. 그 전에 바닥으로 내려온다(천장이면 바로 떨어진다).
+                    LastExitReason = "agent path incomplete";
+                    if (_mode == Mode.Ceiling)
+                    {
+                        _pendingExit = true;
+                        StartDrop();
+                    }
+                    else
+                    {
+                        LeaveSurface(true, LastExitReason);
+                    }
+                }
             }
 
             if (!_pendingExit && Time.time >= _leaveSurfaceAt)
             {
                 LeaveSurface(false, "surface time over");
+            }
+
+            if (_mode is Mode.Ceiling or Mode.Wall)
+            {
+                ReactToPlayerBelow();
             }
 
             if (_mode is Mode.Ceiling or Mode.Wall)
@@ -783,7 +1255,7 @@ namespace FactoryEscape.Monster
                 && b.Kind == SpiderCrabSurfaceNav.Kind.Wall
             )
             {
-                AppendLaneMove(a, b, buffer);
+                AppendLaneMove(from, a, b, buffer);
             }
             else
             {
@@ -810,6 +1282,7 @@ namespace FactoryEscape.Monster
 
         // 벽 레인을 따라 옆으로 간다. 진행 방향이 반대로 바뀌면 몸을 돌릴 수 있는 높이(TurnUp)에서 머리를 위로 거쳐 돈다.
         private void AppendLaneMove(
+            int from,
             SpiderCrabSurfaceNav.Node a,
             SpiderCrabSurfaceNav.Node b,
             List<SpiderCrabSurfaceMotion.Key> buffer
@@ -821,27 +1294,103 @@ namespace FactoryEscape.Monster
             Quaternion last = _keys[_keys.Count - 1].Rotation;
             if (Quaternion.Angle(last, lane) > 100f)
             {
-                // 머리를 위(안 되면 아래)로 거쳐 돈다. 그 높이에서 몸통이 바닥·천장에 닿지 않는 기둥이어야 한다.
-                bool viaUp = column.CanTurnUp || !column.CanTurnDown;
+                // 이 기둥에서는 반 바퀴 돌 자리가 좁으면(옆 문틀·벽) 가던 방향으로 돌 수 있는 기둥까지 가서 돌고 돌아온다.
+                // 가던 방향에 없으면(레인 끝·문 앞) 머리 방향은 그대로 두고 뒤쪽(새로 갈 방향)의 돌 수 있는 기둥까지 물러나서 돈다.
+                SpiderCrabSurfaceNav.Column turnColumn = column;
+                bool turnedBehind = false;
+                if (!column.TurnClearUp && !column.TurnClearDown)
+                {
+                    bool found = FindTurnColumn(from, -direction, out int spot);
+                    if (!found)
+                    {
+                        found = FindTurnColumn(from, direction, out spot);
+                        turnedBehind = found;
+                    }
+
+                    if (found)
+                    {
+                        buffer.Add(
+                            Key(_nav[spot].Position, last, SpiderCrabSurfaceNav.Kind.Wall, false)
+                        );
+                        turnColumn = _nav.ColumnAt(_nav[spot].Column);
+                    }
+                }
+
+                // 머리를 위(안 되면 아래)로 거쳐 돈다. 몸통이 바닥·천장·옆 문틀에 닿지 않는 쪽을 고른다.
+                bool viaUp =
+                    turnColumn.TurnClearUp
+                    || (
+                        !turnColumn.TurnClearDown
+                        && (turnColumn.CanTurnUp || !turnColumn.CanTurnDown)
+                    );
                 Vector3 turn = SpiderCrabSurfaceMotion.WallPoint(
-                    column,
-                    viaUp ? column.TurnUp : column.TurnDown
+                    turnColumn,
+                    viaUp ? turnColumn.TurnUp : turnColumn.TurnDown
                 );
                 Vector3 pivot = viaUp ? Vector3.up : Vector3.down;
                 buffer.Add(Key(turn, last, SpiderCrabSurfaceNav.Kind.Wall, false));
                 buffer.Add(
                     Key(
                         turn,
-                        Quaternion.LookRotation(pivot, column.Normal),
+                        Quaternion.LookRotation(pivot, turnColumn.Normal),
                         SpiderCrabSurfaceNav.Kind.Wall,
                         false
                     )
                 );
                 buffer.Add(Key(turn, lane, SpiderCrabSurfaceNav.Kind.Wall, false));
+                if (turnedBehind)
+                {
+                    // 이미 새로 갈 방향 쪽에 와 있으므로 a로 되돌아가지 않고 b로 간다.
+                    buffer.Add(Key(b.Position, lane, SpiderCrabSurfaceNav.Kind.Wall, false));
+                    return;
+                }
             }
 
             buffer.Add(Key(a.Position, lane, SpiderCrabSurfaceNav.Kind.Wall, false));
             buffer.Add(Key(b.Position, lane, SpiderCrabSurfaceNav.Kind.Wall, false));
+        }
+
+        // from 칸에서 같은 벽 레인을 heading 방향(Along 기준 부호)으로 따라가며, 몸을 반 바퀴 돌릴 수 있는 가장 가까운 칸(최대 8칸).
+        private bool FindTurnColumn(int from, float heading, out int found)
+        {
+            found = -1;
+            int current = from;
+            Vector3 normal = _nav[from].Normal;
+            Vector3 along = _nav.ColumnAt(_nav[from].Column).Along;
+            for (int step = 0; step < 8; step++)
+            {
+                int next = -1;
+                foreach (SpiderCrabSurfaceNav.Edge edge in _nav.EdgesOf(current))
+                {
+                    SpiderCrabSurfaceNav.Node node = _nav[edge.To];
+                    if (
+                        node.Kind == SpiderCrabSurfaceNav.Kind.Wall
+                        && Vector3.Dot(node.Normal, normal) > 0.99f
+                        && Vector3.Dot(node.Position - _nav[current].Position, along) * heading
+                            > 0.2f
+                    )
+                    {
+                        next = edge.To;
+                        break;
+                    }
+                }
+
+                if (next < 0)
+                {
+                    return false;
+                }
+
+                SpiderCrabSurfaceNav.Column column = _nav.ColumnAt(_nav[next].Column);
+                if (column.TurnClearUp || column.TurnClearDown)
+                {
+                    found = next;
+                    return true;
+                }
+
+                current = next;
+            }
+
+            return false;
         }
 
         // 다음에 레인을 따라 갈 방향(다음 칸이 같은 벽이면 그쪽, 아니면 지금 방향 유지).
@@ -950,6 +1499,7 @@ namespace FactoryEscape.Monster
         // landed가 false면(환풍구로 숨음) 에이전트 자리로 루트를 옮긴다. 모델이 숨어 있어 보이지 않는다.
         private void ReturnControl(bool landed)
         {
+            ResetDetour();
             if (landed)
             {
                 Vector3 position = transform.position;
@@ -970,7 +1520,15 @@ namespace FactoryEscape.Monster
                 );
                 if (_agent.enabled)
                 {
+                    // Warp는 에이전트의 목적지·경로를 지운다. 그러면 MonsterBrain이 "도착했다"고 보고 하던 이동(환풍구로 걸어가기 등)을
+                    // 접으므로, 표면에 있는 동안 MonsterBrain이 정해 둔 목적지를 그대로 다시 준다.
+                    bool hadDestination = _agent.hasPath || _agent.pathPending;
+                    Vector3 destination = _agent.destination;
                     _agent.Warp(position);
+                    if (hadDestination)
+                    {
+                        _agent.SetDestination(destination);
+                    }
                 }
             }
 
@@ -1071,17 +1629,7 @@ namespace FactoryEscape.Monster
         // 몸통 외곽선이 floorY 위로 간격만큼 떠 있으려면 기준점이 가장 낮게 내려갈 수 있는 높이.
         private static float LowestOriginAbove(float floorY, Quaternion rotation)
         {
-            float lowest = float.MaxValue;
-            foreach (Vector2 point in SpiderCrabBody.SectionHull)
-            {
-                for (int row = 0; row < 2; row++)
-                {
-                    float x = row == 0 ? SpiderCrabBody.MinX : SpiderCrabBody.MaxX;
-                    lowest = Mathf.Min(lowest, (rotation * new Vector3(x, point.y, point.x)).y);
-                }
-            }
-
-            return floorY + SpiderCrabBody.Clearance * 0.5f - lowest;
+            return floorY + SpiderCrabBody.Clearance * 0.5f - LowestOffset(rotation);
         }
 
         // 다리 보정이 쓰는 주변 면. 몸 아래(붙은 면)와 몸 앞뒤·좌우·위로 가까운 면을 레이로 찾는다. 모든 피어가 같은 방식으로 잰다.
@@ -1199,6 +1747,12 @@ namespace FactoryEscape.Monster
                 );
             }
 
+            // 바닥에서 몸 앞쪽이 정면 벽·닫힌 문에 겹치면 겹친 만큼 몸(뼈대·메시)을 뒤로 물린다. 보이는 모습만 바꾸고
+            // 루트·에이전트 위치(MonsterBrain 도착 판정)는 그대로다. 몸을 돌리지 않으며, 뒤쪽 여유 공간만큼만 물린다.
+            float wanted = FrontOverlap(out float room);
+            _leanBack = Mathf.Min(Mathf.MoveTowards(_leanBack, wanted, dt * LeanRate), room);
+            offset.z -= _leanBack;
+
             // Animator가 이번 프레임에 뼈대를 쓰지 않았으면(화면 밖 컬링) 지난 프레임 애니메이션 자세를 다시 쓴다.
             if (
                 _rig.localPosition != _rigWrittenPosition
@@ -1224,6 +1778,379 @@ namespace FactoryEscape.Monster
                 _breath.localPosition = offset + tilt * _breathBasePosition;
                 _breath.localRotation = tilt * _breathBaseRotation;
             }
+        }
+
+        // 낮은 표면에서 보이는 플레이어가 몸통 가까이 오면 몸 아래로 들어오기 전에 반응한다(몸통을 뚫고 지나가지 않게).
+        // 천장이면 그 자리에서 떨어져 덮치고, 벽이면 빠르게 내려간다. 몸통 아래가 플레이어 키보다 높은 표면에서는 반응하지 않는다.
+        private void ReactToPlayerBelow()
+        {
+            if (_pendingExit)
+            {
+                return;
+            }
+
+            float bottom = transform.position.y + LowestOffset(transform.rotation);
+            Vector3 center = transform.position + transform.rotation * _bodyCenter;
+            foreach (MonsterTarget target in MonsterTarget.Active)
+            {
+                float gap = bottom - target.Position.y;
+                Vector3 offset = target.Position - center;
+                offset.y = 0f;
+                if (
+                    !target.IsAlive
+                    || gap < 0f
+                    || gap >= SpiderCrabBody.PlayerSpace
+                    || offset.sqrMagnitude > LowSurfaceSenseRadius * LowSurfaceSenseRadius
+                )
+                {
+                    continue;
+                }
+
+                Vector3 chest = target.Position + Vector3.up * (_settings.TargetHeight * 0.6f);
+                if (IsBlocked(center, chest, target))
+                {
+                    continue;
+                }
+
+                _pendingTarget = target;
+                _stalked = target;
+                _awareness = 1f;
+                if (_mode == Mode.Ceiling)
+                {
+                    LastExitReason = "player under low ceiling";
+                    StartDrop();
+                }
+                else
+                {
+                    LeaveSurface(true, "player near low wall");
+                }
+
+                return;
+            }
+        }
+
+        // 몸통 외곽선에서 가장 낮은 점이 기준점보다 얼마나 아래(-) 또는 위(+)에 있는지.
+        private static float LowestOffset(Quaternion rotation)
+        {
+            float lowest = float.MaxValue;
+            foreach (Vector2 point in SpiderCrabBody.SectionHull)
+            {
+                for (int row = 0; row < 2; row++)
+                {
+                    float x = row == 0 ? SpiderCrabBody.MinX : SpiderCrabBody.MaxX;
+                    lowest = Mathf.Min(lowest, (rotation * new Vector3(x, point.y, point.x)).y);
+                }
+            }
+
+            return lowest;
+        }
+
+        // 바닥에서 몸 앞쪽(앞다리 포함 외곽선 앞 끝)이 정면·좌우 25도 벽에 들어간 깊이(물리고 싶은 거리).
+        // room은 몸통 전체를 지금 자세에서 뒤로 쓸어 보았을 때 새로 닿는 벽·물체 바로 앞까지의 거리(물려도 되는 최대 거리)다.
+        private float FrontOverlap(out float room)
+        {
+            room = 0f;
+            if (_mode is not (Mode.Floor or Mode.Return))
+            {
+                return 0f;
+            }
+
+            room = FreeRoomBehind();
+
+            Vector3 forward = transform.forward;
+            Vector3 up = transform.up;
+            float need = 0f;
+            for (int level = 0; level < 2; level++)
+            {
+                Vector3 center = transform.position + up * (level == 0 ? 0.6f : 1.3f);
+                for (int i = -1; i <= 1; i++)
+                {
+                    float angle = 25f * i;
+                    float cos = Mathf.Cos(angle * Mathf.Deg2Rad);
+                    float reach = (SpiderCrabBody.FrontZ + SpiderCrabBody.Clearance) / cos;
+                    Vector3 direction = Quaternion.AngleAxis(angle, up) * forward;
+                    if (Cast(center, direction, reach, out RaycastHit hit))
+                    {
+                        need = Mathf.Max(need, (reach - hit.distance) * cos);
+                    }
+                }
+            }
+
+            if (need <= 0f)
+            {
+                return 0f;
+            }
+
+            return Mathf.Min(need, room);
+        }
+
+        // 바닥을 걷는 동안(서버) NavMesh에 없는 실제 충돌체(미션 장치·열린 문짝 등)를 앞에서 미리 보고 옆으로 짧게 비켜 지나간다.
+        // 가려는 방향으로 몸통 전체를 DetourLookAhead까지 쓸어 막히면, 좌우로 DetourStep씩 DetourMaxOffset까지 옮긴 선 중
+        // (1) 옆으로 옮기는 동안 (2) 옮긴 선을 따라 앞으로 몸통 전체가 비어 있고 (3) 두 길 모두 NavMesh 안인 가장 가까운 선을 고른다.
+        // 그 선을 따라 장애물 + 몸통 길이만큼 지나간 뒤 원래 경로로 돌아간다. 목적지·속도(MonsterBrain)는 바꾸지 않고 걷는 방향만 튼다.
+        // 비킬 선이 없으면 억지로 밀지 않고 원래 경로를 따른다(DetourBlockedFrames로 센다).
+        private void SteerAroundObstacles()
+        {
+            Vector3 position = transform.position;
+
+            // 순간이동(Warp·환풍구)으로 크게 옮겨졌으면 이전 우회 상태를 지운다.
+            if ((position - _detourLastPosition).sqrMagnitude > 4f)
+            {
+                ResetDetour();
+            }
+
+            _detourLastPosition = position;
+            if (
+                !_agent.enabled
+                || !_agent.isOnNavMesh
+                || _agent.isStopped
+                || _agent.pathPending
+                || _agent.remainingDistance < 1.5f
+                || _brain.IsInVent
+                || !_brain.IsVisible
+            )
+            {
+                ResetDetour();
+                return;
+            }
+
+            Vector3 desired = _agent.desiredVelocity;
+            desired.y = 0f;
+            float speed = desired.magnitude;
+            if (speed < 0.3f)
+            {
+                return;
+            }
+
+            desired /= speed;
+            if (_detourActive)
+            {
+                float passed = Vector3.Dot(position - _detourAnchor, _detourAxis);
+                if (passed > _detourLength || Vector3.Angle(desired, _detourAxis) > 60f)
+                {
+                    _detourActive = false;
+                    _detourEndedAt = Time.time;
+                }
+                else
+                {
+                    // 옮긴 선으로 다가가며(옆 오차를 1.5 m 앞에서 메움) 장애물 옆을 지난다.
+                    Vector3 side = Vector3.Cross(Vector3.up, _detourAxis);
+                    float error = _detourOffset - Vector3.Dot(position - _detourAnchor, side);
+                    Vector3 heading = (_detourAxis * 1.5f + side * error).normalized;
+                    DetourFrames++;
+                    _agent.velocity = heading * speed;
+                    return;
+                }
+            }
+
+            float look = Mathf.Min(_agent.remainingDistance - 0.5f, DetourLookAhead);
+            if (IsBodyPathClear(position, desired, desired, look, 0f, out float hit))
+            {
+                return;
+            }
+
+            // 같은 장애물 근처에서 다시 막히면(우회가 끝나고 DetourRejoinSeconds 안, 방향 30도 안) 처음 경로 선을 기준으로 다시 잰다.
+            // 그래야 비킨 자리에서 또 비켜 원래 경로에서 점점 멀어지지 않는다(처음 선에서 DetourMaxOffset 이내).
+            bool same =
+                Time.time - _detourEndedAt < DetourRejoinSeconds
+                && Vector3.Angle(desired, _detourAxis) < 30f;
+            Vector3 anchor = same ? _detourAnchor : position;
+            Vector3 axis = same ? _detourAxis : desired;
+            Vector3 right = Vector3.Cross(Vector3.up, axis);
+            float current = Vector3.Dot(position - anchor, right);
+            if (
+                TryFindDetour(position, axis, right, current, look, DetourMargin, out float offset)
+                || TryFindDetour(position, axis, right, current, look, 0f, out offset)
+            )
+            {
+                _detourSide = Mathf.Sign(offset);
+                _detourActive = true;
+                _detourAnchor = anchor;
+                _detourAxis = axis;
+                _detourOffset = offset;
+                _detourLength =
+                    Vector3.Dot(position - anchor, axis)
+                    + hit
+                    + (SpiderCrabBody.FrontZ - SpiderCrabBody.BackZ)
+                    + DetourMargin;
+                DetourFrames++;
+                return;
+            }
+
+            DetourBlockedFrames++;
+            LastDetourBlockedAt = position;
+        }
+
+        // 경로 선(anchor·axis)에서 옆으로 DetourStep씩 DetourMaxOffset까지, 가까운 거리부터 찾는다. 옆으로 옮기는 동안과 옮긴 선을 따라
+        // 앞으로 몸통(좌우로 grow만큼 넓힌 상자)이 닿는 것이 없고 두 길 모두 NavMesh 안인 가장 가까운 선(경로 선 기준 옆 거리)을 돌려준다.
+        private bool TryFindDetour(
+            Vector3 position,
+            Vector3 axis,
+            Vector3 right,
+            float current,
+            float look,
+            float grow,
+            out float offset
+        )
+        {
+            offset = 0f;
+            float first = _detourSide != 0f ? _detourSide : 1f;
+            for (
+                float distance = DetourStep;
+                distance <= DetourMaxOffset + 0.001f;
+                distance += DetourStep
+            )
+            {
+                for (int k = 0; k < 2; k++)
+                {
+                    float total = (k == 0 ? first : -first) * distance;
+                    float amount = total - current;
+                    if (Mathf.Abs(amount) < 0.01f)
+                    {
+                        continue;
+                    }
+
+                    Vector3 shift = right * amount;
+                    Vector3 from = _agent.nextPosition;
+                    if (
+                        NavMesh.Raycast(from, from + shift, out _, NavMesh.AllAreas)
+                        || NavMesh.Raycast(
+                            from + shift,
+                            from + shift + axis * look,
+                            out _,
+                            NavMesh.AllAreas
+                        )
+                        || !IsBodyPathClear(
+                            position,
+                            axis,
+                            shift / Mathf.Abs(amount),
+                            Mathf.Abs(amount),
+                            grow,
+                            out _
+                        )
+                        || !IsBodyPathClear(position + shift, axis, axis, look, grow, out _)
+                    )
+                    {
+                        continue;
+                    }
+
+                    offset = total;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void ResetDetour()
+        {
+            _detourActive = false;
+            _detourSide = 0f;
+            _detourEndedAt = float.NegativeInfinity;
+        }
+
+        // origin에 facing 방향을 보고 선 몸통(앞다리 포함 외곽선을 감싸는 상자)을 direction으로 distance만큼 쓸었을 때 닿는 것이 없는지.
+        // 시작부터 겹쳐 있는 물체는 Unity가 빼므로, 이미 옆에 붙은 물체는 그쪽으로 다가갈 때만 막힌다. hit은 처음 닿은 거리.
+        // grow는 몸통 좌우에 더하는 여유(벽·물체에 바짝 붙어 지나가지 않게).
+        private bool IsBodyPathClear(
+            Vector3 origin,
+            Vector3 facing,
+            Vector3 direction,
+            float distance,
+            float grow,
+            out float hit
+        )
+        {
+            hit = distance;
+            Quaternion rotation = Quaternion.LookRotation(facing, Vector3.up);
+            Vector3 center =
+                origin
+                + rotation
+                    * new Vector3(
+                        (SpiderCrabBody.MinX + SpiderCrabBody.MaxX) * 0.5f,
+                        (SpiderCrabBody.BottomY + SpiderCrabBody.TopY) * 0.5f,
+                        (SpiderCrabBody.BackZ + SpiderCrabBody.FrontZ) * 0.5f
+                    );
+            Vector3 half =
+                new Vector3(
+                    (SpiderCrabBody.MaxX - SpiderCrabBody.MinX) * 0.5f,
+                    (SpiderCrabBody.TopY - SpiderCrabBody.BottomY) * 0.5f,
+                    (SpiderCrabBody.FrontZ - SpiderCrabBody.BackZ) * 0.5f
+                )
+                - Vector3.one * (SpiderCrabBody.Clearance * 0.5f)
+                + Vector3.right * grow;
+            int count = Physics.BoxCastNonAlloc(
+                center,
+                half,
+                direction,
+                _leanHits,
+                rotation,
+                distance,
+                Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore
+            );
+            bool clear = true;
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit candidate = _leanHits[i];
+                if (
+                    candidate.distance > 0f
+                    && candidate.collider.GetComponentInParent<MonsterTarget>() == null
+                )
+                {
+                    clear = false;
+                    hit = Mathf.Min(hit, candidate.distance);
+                }
+            }
+
+            return clear;
+        }
+
+        // 몸통 상자(앞다리 포함 앞 끝 ~ 뒤 끝, 몸통 아래 ~ 위)를 지금 자세에서 뒤로 MaxLean까지 쓸어 처음 닿는 물체 바로 앞까지의 거리.
+        // 시작할 때 이미 겹쳐 있는 물체(물리는 이유인 앞쪽 벽·문)는 Unity가 빼므로, 물리면서 새로 닿는 뒤쪽·옆 물체만 막는다.
+        private float FreeRoomBehind()
+        {
+            Vector3 center =
+                transform.position
+                + transform.rotation
+                    * new Vector3(
+                        (SpiderCrabBody.MinX + SpiderCrabBody.MaxX) * 0.5f,
+                        (SpiderCrabBody.BottomY + SpiderCrabBody.TopY) * 0.5f,
+                        (SpiderCrabBody.BackZ + SpiderCrabBody.FrontZ) * 0.5f
+                    );
+            Vector3 half =
+                new Vector3(
+                    (SpiderCrabBody.MaxX - SpiderCrabBody.MinX) * 0.5f,
+                    (SpiderCrabBody.TopY - SpiderCrabBody.BottomY) * 0.5f,
+                    (SpiderCrabBody.FrontZ - SpiderCrabBody.BackZ) * 0.5f
+                )
+                - Vector3.one * (SpiderCrabBody.Clearance * 0.5f);
+            int count = Physics.BoxCastNonAlloc(
+                center,
+                half,
+                -transform.forward,
+                _leanHits,
+                transform.rotation,
+                MaxLean,
+                Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore
+            );
+            float room = MaxLean;
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = _leanHits[i];
+                if (
+                    hit.distance <= 0f
+                    || hit.collider.GetComponentInParent<MonsterTarget>() != null
+                )
+                {
+                    continue;
+                }
+
+                room = Mathf.Min(room, hit.distance - SpiderCrabBody.Clearance);
+            }
+
+            return Mathf.Max(0f, room);
         }
 
         private bool IsPlayerNear(float distance)
