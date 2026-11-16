@@ -149,33 +149,44 @@ public class AuthService {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
-    /** Authorization 헤더(Bearer 토큰)의 사용자. 없거나 만료되면 비어 있다. */
-    @Transactional(readOnly = true)
+    /**
+     * Authorization 헤더(Bearer 토큰)의 사용자. 없거나 만료되면 비어 있다. 쓰고 있는 세션은 하루에 한 번 만료를 SESSION_DAYS 뒤로 미룬다.
+     * 게임은 시작할 때만 토큰을 확인하고 결과 전송이 401이어도 다시 보내지 않으므로, 계속 플레이하는 사람의 토큰이 도중에 만료돼 결과가 게스트로 쌓이지 않게 한다.
+     */
     public Optional<AuthUser> currentUser(String authorization) {
         String token = bearerToken(authorization);
         if (token == null) {
             return Optional.empty();
         }
-        return jdbc
-                .query(
-                        "SELECT u.id, u.nickname, u.is_admin FROM user_sessions s"
-                                + " JOIN users u ON u.id = s.user_id"
-                                + " WHERE s.token_hash = ? AND s.expires_at > ?",
-                        USER,
-                        hash(token),
-                        OffsetDateTime.now())
-                .stream()
-                .findFirst();
+        String tokenHash = hash(token);
+        OffsetDateTime now = OffsetDateTime.now();
+        Optional<AuthUser> user =
+                jdbc
+                        .query(
+                                "SELECT u.id, u.nickname, u.is_admin FROM user_sessions s"
+                                        + " JOIN users u ON u.id = s.user_id"
+                                        + " WHERE s.token_hash = ? AND s.expires_at > ?",
+                                USER,
+                                tokenHash,
+                                now)
+                        .stream()
+                        .findFirst();
+        if (user.isPresent()) {
+            jdbc.update(
+                    "UPDATE user_sessions SET expires_at = ? WHERE token_hash = ? AND expires_at < ?",
+                    now.plusDays(SESSION_DAYS),
+                    tokenHash,
+                    now.plusDays(SESSION_DAYS - 1));
+        }
+        return user;
     }
 
-    @Transactional(readOnly = true)
     public AuthUser requireUser(String authorization) {
         return currentUser(authorization)
                 .orElseThrow(
                         () -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."));
     }
 
-    @Transactional(readOnly = true)
     public AuthUser requireAdmin(String authorization) {
         AuthUser user = requireUser(authorization);
         if (!user.admin()) {
