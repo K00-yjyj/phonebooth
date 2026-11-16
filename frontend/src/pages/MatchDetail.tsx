@@ -9,7 +9,7 @@ import {
   formatVersion,
   outcomeLabels,
   siteApi,
-  stageResult,
+  stageReached,
   titleLabel,
   type StageRecord,
 } from '../lib/site';
@@ -41,12 +41,8 @@ export function MatchDetail() {
         {state.status === 'ready' && (
           <>
             <section className="border-line bg-surface rounded-lg border p-5 sm:p-6">
-              <p
-                className={`text-sm font-semibold ${
-                  state.data.game.cleared ? 'text-emerald-300' : 'text-ember-light'
-                }`}
-              >
-                {stageResult(state.data.game.stage, state.data.game.cleared)}
+              <p className="text-ember-light text-sm font-semibold">
+                {stageReached(state.data.game.stage)}
               </p>
               <h2 className="mt-1 text-xl font-bold">{state.data.game.hostNickname}의 게임</h2>
               <dl className="text-fog mt-5 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">

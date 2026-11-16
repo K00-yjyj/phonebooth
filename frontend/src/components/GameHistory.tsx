@@ -6,7 +6,7 @@ import {
   formatVersion,
   pageIndex,
   siteApi,
-  stageResult,
+  stageReached,
   type GameSummary,
 } from '../lib/site';
 import { EmptyState } from './ui/EmptyState';
@@ -52,12 +52,8 @@ function GameRow({ game }: { game: GameSummary }) {
         to={`/matches/${encodeURIComponent(game.gameId)}`}
         className="group flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-4 sm:flex-nowrap sm:px-6"
       >
-        <span
-          className={`w-24 shrink-0 rounded px-2 py-1 text-center text-xs font-semibold whitespace-nowrap ${
-            game.cleared ? 'bg-emerald-500/15 text-emerald-300' : 'bg-ember/15 text-ember-light'
-          }`}
-        >
-          {stageResult(game.stage, game.cleared)}
+        <span className="bg-ember/15 text-ember-light w-24 shrink-0 rounded px-2 py-1 text-center text-xs font-semibold whitespace-nowrap">
+          {stageReached(game.stage)}
         </span>
         <span className="min-w-0 flex-1">
           <span className="group-hover:text-ember-light block truncate font-semibold transition">

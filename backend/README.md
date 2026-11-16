@@ -66,7 +66,7 @@ macOS/Linux에서는 `sh ./gradlew bootRun`을 사용한다.
 | `POST /notices`, `PUT /notices/{id}`, `DELETE /notices/{id}` | 관리자 | `{ type, title, content }`. 제목 1~200자, 내용 1~20000자. 작성 시 공개일은 지금 |
 | `GET /board/posts` | 누구나 | 목록 `{ id, category, title, content, authorId, authorNickname, imageUrl, commentCount, likeCount, liked, createdAt }`. category=free(기본)/screenshot/fanart/gallery(스크린샷+팬아트), page=0, size=20, 최신순. 토큰을 보내면 `liked`가 내 좋아요 여부, 없으면 false |
 | `GET /board/posts/{id}` | 누구나 | 본문, `imageUrl`, 댓글 목록(`comments`, 댓글마다 `likeCount`·`liked`), `likeCount`, `liked` |
-| `POST /board/posts` | 회원 | multipart form `category`(free·screenshot·fanart), `title`, `content`, `image`(선택). 자유게시판은 제목 1~100자·내용 1~5000자, 갤러리는 이미지 필수·설명 1~200자이며 제목을 비우면 설명 첫 줄을 쓴다 |
+| `POST /board/posts` | 회원 | multipart form `category`(free·screenshot·fanart), `title`, `content`, `image`(선택). 자유게시판은 제목 1~100자·내용 1~5000자, 갤러리는 이미지 필수·설명 1~100자이며 제목을 비우면 설명 첫 줄을 쓴다 |
 | `PUT /board/posts/{id}` | 작성자 | multipart form `title`, `content`, `image`(바꿀 때), `removeImage=true`(떼기, 갤러리 글은 불가) |
 | `DELETE /board/posts/{id}` | 작성자·관리자 | 댓글·좋아요·대표 이미지 파일도 함께 삭제 |
 | `GET /board/posts/{id}/image` | 누구나 | 대표 이미지. `imageUrl`에 파일명(v)이 붙어 오래 캐시한다 |
@@ -77,7 +77,7 @@ macOS/Linux에서는 `sh ./gradlew bootRun`을 사용한다.
 | `PUT /board/comments/{id}` | 작성자 | 같은 형식 |
 | `DELETE /board/comments/{id}` | 작성자·관리자 | |
 
-관리자도 남의 글·댓글은 수정하지 못하고 삭제만 한다. 이미지는 JPG·PNG·WEBP·GIF 5MB 이하만 받고(넘으면 400, 요청 전체 6MB), `app.uploads.dir`(로컬 `./uploads`, 배포 compose `uploads` 볼륨 `/app/uploads`)에 무작위 이름으로 저장한다. 본문 이미지는 글을 지워도 파일이 남는다.
+관리자도 남의 글·댓글은 수정하지 못하고 삭제만 한다. 이미지는 JPG·PNG·WEBP·GIF 5MB 이하만 받고(넘으면 400, 요청 전체 6MB), 형식은 업로드가 주장하는 Content-Type이 아니라 파일 앞 바이트(매직 바이트)로 판단한다. 자유게시판 본문 이미지(`![](url)` 줄)는 한 글에 20장까지다. 글·댓글 글자수는 줄바꿈 `\r\n`을 `\n` 한 글자로 세어 입력칸과 맞춘다. 파일은 `app.uploads.dir`(로컬 `./uploads`, 배포 compose `uploads` 볼륨 `/app/uploads`)에 무작위 이름으로 저장한다. 본문 이미지는 글을 지워도 파일이 남는다.
 
 공지 등록은 위 API로 관리자만 한다. 게임 결과는 `POST /game/results`로 받는다(S15P31E107-413). 판 ID는 8~64자 영문·숫자·하이픈, 플레이어 ID는 1~128자 영문·숫자·`_`·`-`(게임이 PC마다 한 번 만든 값), 닉네임은 1~16자(제어 문자·꺾쇠 불가)다. 원본은 `game_results`에 남기고 `player_stats`에 판 수·탈출 수를 더하며 닉네임은 마지막 값으로 바꾼다. 로그인 없이 받으므로 완벽히 막지는 못하고 쉬운 조작만 막는다. ① 게임 키 `app.game.result-key`(게임 `MatchTelemetry.asset`의 `_resultKey`와 같은 값, 서버에서 바꾸려면 compose backend 환경에 `GAME_RESULT_KEY`를 넘기고 게임도 다시 빌드), ② 탈출이면 완료 미션 ≥ 목표 미션, 판 길이 ≥ `app.game.min-escape-seconds`(60초), 결과 종류와 탈출 여부 일치, ③ 같은 플레이어의 다른 판 제출 간격 ≥ `app.game.min-result-interval-seconds`(30초), ④ 웹 Nginx(`frontend/nginx/default.conf`)가 IP당 분당 10회(버스트 10)로 제한. 뚫리면 `game_results` 원본에서 지우고 `player_stats`를 다시 계산한다. 가짜 공지·랭킹은 넣지 않으며, 등록된 기록이 없으면 빈 목록을 반환한다.
 

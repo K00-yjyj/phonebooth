@@ -1,6 +1,7 @@
 package com.ssafy.backend.board;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -48,11 +49,13 @@ public class ImageStore {
         }
     }
 
-    /** 저장한 파일명을 돌려준다. 이미지가 아니거나 5MB를 넘으면 400. */
+    /**
+     * 저장한 파일명을 돌려준다. 형식은 업로드가 주장하는 Content-Type이 아니라 파일 앞 바이트(매직 바이트)로 정한다. 이미지가 아니거나 5MB를 넘으면 400.
+     */
     public String save(MultipartFile file) {
-        String type = file.getContentType();
+        String type = file.isEmpty() ? null : sniffType(file);
         String extension = type == null ? null : EXTENSIONS.get(type);
-        if (file.isEmpty() || extension == null) {
+        if (extension == null) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "JPG, PNG, WEBP, GIF 이미지만 올릴 수 있습니다.");
         }
@@ -67,6 +70,43 @@ public class ImageStore {
             throw new UncheckedIOException(e);
         }
         return name;
+    }
+
+    // 프론트 lib/imageType.ts와 같은 기준이다.
+    private static String sniffType(MultipartFile file) {
+        byte[] head;
+        try (InputStream in = file.getInputStream()) {
+            head = in.readNBytes(12);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        if (startsWith(head, 0, 0xFF, 0xD8, 0xFF)) {
+            return "image/jpeg";
+        }
+        if (startsWith(head, 0, 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A)) {
+            return "image/png";
+        }
+        if (startsWith(head, 0, 'G', 'I', 'F', '8')
+                && (startsWith(head, 4, '7', 'a') || startsWith(head, 4, '9', 'a'))) {
+            return "image/gif";
+        }
+        // RIFF....WEBP, 가운데 4바이트는 파일 크기.
+        if (startsWith(head, 0, 'R', 'I', 'F', 'F') && startsWith(head, 8, 'W', 'E', 'B', 'P')) {
+            return "image/webp";
+        }
+        return null;
+    }
+
+    private static boolean startsWith(byte[] data, int offset, int... expected) {
+        if (data.length < offset + expected.length) {
+            return false;
+        }
+        for (int i = 0; i < expected.length; i++) {
+            if ((data[offset + i] & 0xFF) != expected[i]) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public Resource open(String name) {
