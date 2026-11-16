@@ -21,9 +21,11 @@ import {
   type PostCategory,
   type PostSummary,
 } from '../lib/site';
+import { useLoginReturn } from '../hooks/useLoginReturn';
 
 // 스크린샷·팬아트 갤러리. 글은 자유게시판과 같은 board_posts이며 category만 다르다.
 export function Gallery() {
+  const loginReturn = useLoginReturn();
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const type = galleryTypes.find((item) => item.value === params.get('type'))?.value;
@@ -67,7 +69,7 @@ export function Gallery() {
           <UploadForm onUploaded={showUploadedImage} />
         ) : (
           <p className="text-fog mb-8 text-sm">
-            <Link to="/login" className="text-ember-light hover:underline">
+            <Link to="/login" state={loginReturn} className="text-ember-light hover:underline">
               로그인
             </Link>
             하면 스크린샷·팬아트를 올릴 수 있습니다.

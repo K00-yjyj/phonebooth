@@ -21,6 +21,7 @@ import {
   type LikeStatus,
   type PostDetail,
 } from '../lib/site';
+import { useLoginReturn } from '../hooks/useLoginReturn';
 
 const textButton = 'text-fog hover:text-bone text-xs transition';
 
@@ -57,6 +58,7 @@ function useLocalCopy<T>(source: T) {
 }
 
 export function BoardPost() {
+  const loginReturn = useLoginReturn();
   const { id = '' } = useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -107,7 +109,7 @@ export function BoardPost() {
               user={user}
               run={run}
               onRemove={removePost}
-              onLoginNeeded={() => navigate('/login')}
+              onLoginNeeded={() => navigate('/login', { state: loginReturn })}
             />
           )}
           {error && (
@@ -140,6 +142,7 @@ function PostBody({
   onRemove: () => void;
   onLoginNeeded: () => void;
 }) {
+  const loginReturn = useLoginReturn();
   const [post, update] = useLocalCopy(source);
   const [likePending, setLikePending] = useState(false);
   const [zoomed, setZoomed] = useState(false);
@@ -278,7 +281,7 @@ function PostBody({
           />
         ) : (
           <p className="text-fog mt-6 text-sm">
-            <Link to="/login" className="text-ember-light hover:underline">
+            <Link to="/login" state={loginReturn} className="text-ember-light hover:underline">
               로그인
             </Link>
             하면 댓글을 쓸 수 있습니다.

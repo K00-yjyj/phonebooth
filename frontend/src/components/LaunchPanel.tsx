@@ -2,10 +2,12 @@ import { Link } from 'react-router-dom';
 import { useGameLaunch } from '../hooks/useGameLaunch';
 import { useRelease } from '../hooks/useRelease';
 import { useAuth } from '../lib/authContext';
+import { useLoginReturn } from '../hooks/useLoginReturn';
 
 // 큰 "GAME START" 원형 버튼, 아래 다운로드 탭, 계정 상태. 공포 분위기(녹슨 테두리, 계속 퍼지는 붉은 파장).
 // layout="row" 면 버튼 오른쪽에 계정 상태를 두고(히어로), "column" 이면 아래에 둔다.
 export function LaunchPanel({ layout = 'column' }: { layout?: 'row' | 'column' }) {
+  const loginReturn = useLoginReturn();
   const { start, notice } = useGameLaunch();
   const { user, logout } = useAuth();
   const state = useRelease();
@@ -26,11 +28,12 @@ export function LaunchPanel({ layout = 'column' }: { layout?: 'row' | 'column' }
     <>
       <Link
         to="/login"
+        state={loginReturn}
         className="hover:border-ember-light hover:text-ember-light rounded border border-white/15 px-4 pt-[7px] pb-1.5 transition"
       >
         로그인
       </Link>
-      <Link to="/signup" className="text-fog hover:text-bone transition">
+      <Link to="/signup" state={loginReturn} className="text-fog hover:text-bone transition">
         회원가입
       </Link>
     </>
