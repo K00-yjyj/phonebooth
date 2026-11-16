@@ -1,5 +1,11 @@
 # 팀 합의 기록
 
+## 일반 수리 경보 (S15P31E107-610)
+
+- 일반 수리(`RepairMission`, 성웅 님 영역)는 진행도가 50%를 넘는 순간 기계 시동 소리(`MissionSettings.RepairHalfAlarm`, `Audio/SFX/Mission/Mission_RepairHalfEngine.wav` 3.9초, Sci-Fi Construction Kit `enginestart.wav`를 모노로 복사)를, 끝나는 순간 증기 터지는 소리(`MissionSettings.RepairCompleteSound`, `Mission_RepairCompleteSteam.wav` 3.6초, 같은 키트 `pressure_release_01.wav`를 모노로 복사)를 낸다. 사이렌은 실패처럼 들려 쓰지 않는다. 소리는 모든 피어에서 3D(4~40 m)로 나고, 서버는 각각 경보 소음(`NoiseType.Alarm`, 기본 60 m)을 한 번 낸다. 괴물은 이 소리를 듣고 수리 장소로 조사하러 온다.
+- 작업 중 1.5초마다 나는 기계 소음은 그대로다. FacilityStalker는 경보 소음을 돌진 소리로 보므로 15 m 안이면 바로 돌진한다.
+- 소리 클립은 프리팹에 꽂지 않고 `MissionSettings`에서 받는다. 수리 프리팹은 바꾸지 않았고 `AudioSource`는 스폰 때 코드로 붙인다.
+
 ## 오피스녀 가짜 환영 (S15P31E107-594)
 
 - 오피스녀(`Monster_OfficeGirl`)의 `OfficeGirlApparition`이 피어마다 자기 플레이어에게만 가짜 오피스녀를 보여 준다. 네트워크로 보내지 않아 다른 사람 화면·서버·괴물 AI에는 없다.
