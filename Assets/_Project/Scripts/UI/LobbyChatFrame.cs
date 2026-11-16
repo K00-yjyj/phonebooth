@@ -11,7 +11,7 @@ namespace FactoryEscape.UI
         private float _cornerRadius = 18;
 
         [SerializeField]
-        private float _borderWidth = 1.7f;
+        private float _borderWidth = 2.4f;
 
         [SerializeField]
         private Color _borderColor = new(.58f, .54f, .45f, .8f);
