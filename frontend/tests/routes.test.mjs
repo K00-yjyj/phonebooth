@@ -36,7 +36,6 @@ for (const [path, heading] of [
   ['/notices/write', '공지 작성'],
   ['/board', '자유게시판'],
   ['/board/1', '자유게시판'],
-  ['/board/write', '글쓰기'],
   ['/gallery', '갤러리'],
   ['/ranking', '랭킹'],
   ['/guide', '플레이 가이드'],
@@ -51,6 +50,15 @@ for (const [path, heading] of [
     assert.doesNotMatch(html, /href="\/#/);
   });
 }
+
+test('비로그인은 게시판을 볼 수 있고 글쓰기·수정 주소는 안내 화면 없이 로그인으로 넘긴다', () => {
+  assert.match(render('/board'), /href="\/board\/write"/);
+  for (const path of ['/board/write', '/board/1/edit']) {
+    const html = render(path);
+    assert.doesNotMatch(html, /<h1\b/);
+    assert.doesNotMatch(html, /로그인이 필요합니다/);
+  }
+});
 
 test('home contains previews and links without the full detail sections', () => {
   const html = render('/');
