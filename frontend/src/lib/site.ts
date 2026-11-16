@@ -251,7 +251,8 @@ export const boardApi = {
 };
 
 // 본문에서 이 형식의 한 줄만 이미지로 바꿔 보여 준다. 서버가 준 /board/images/ 주소만 받는다.
-const INLINE_IMAGE = /^!\[[^\]]*\]\((\/board\/images\/[0-9a-f-]+\.(?:jpg|png|webp|gif))\)$/;
+const INLINE_IMAGE =
+  /^!\[[^\]]*\]\((?:\/api)?(\/board\/images\/[0-9a-f-]+\.(?:jpg|png|webp|gif))\)$/;
 
 // 한 글에 넣을 수 있는 본문 이미지 수. 서버(BoardController.INLINE_IMAGE_MAX)와 같게 둔다.
 export const INLINE_IMAGE_MAX = 20;

@@ -29,10 +29,12 @@ export function PostEditor({
 }) {
   const navigate = useNavigate();
   const [pending, setPending] = useState(false);
+  const [uploadingImages, setUploadingImages] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (pending || uploadingImages) return;
     setPending(true);
     setError(null);
     try {
@@ -61,6 +63,7 @@ export function PostEditor({
           label="내용"
           defaultValue={initial?.content}
           maxLength={maxContent}
+          onUploadingChange={setUploadingImages}
         />
       ) : (
         <TextAreaField
@@ -79,7 +82,7 @@ export function PostEditor({
         </p>
       )}
       <div className="flex gap-3">
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending || uploadingImages}>
           {pending ? '저장 중…' : '저장'}
         </Button>
         <Link to={cancelTo} className={buttonClass('secondary')}>

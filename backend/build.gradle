@@ -26,6 +26,7 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-jdbc'
 	// 비밀번호 BCrypt 해시만 쓴다. 필터 체인(spring-boot-starter-security)은 넣지 않는다.
 	implementation 'org.springframework.security:spring-security-crypto'
+	runtimeOnly 'com.twelvemonkeys.imageio:imageio-webp:3.15.3'
 	runtimeOnly 'org.postgresql:postgresql'
 	runtimeOnly 'com.h2database:h2'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
