@@ -343,7 +343,7 @@ MonoBehaviour:
   _idleState: Locomotion
   _attackAt: 0
   _attackState: SpecialAttack
-  _hideAt: 2.46
+  _hideAt: 2.5
   _rushAt: 0
   _rushSpeed: 5.5
 --- !u!1 &64732432
@@ -1216,14 +1216,14 @@ MonoBehaviour:
   _prefab: {fileID: 204183645213779433, guid: 425c35bd5e96b1c4ab6563627cf574a5, type: 3}
   _controller: {fileID: 0}
   _albedo: {fileID: 0}
-  _appearAt: 2.46
+  _appearAt: 2.5
   _moveState: Locomotion
   _moveSpeed: 0
   _moveDistance: 0
   _idleState: Locomotion
   _attackAt: 0
   _attackState: SpecialAttack
-  _hideAt: 2.54
+  _hideAt: 2.61
   _rushAt: 0
   _rushSpeed: 5.5
 --- !u!1 &202878172
@@ -2753,14 +2753,14 @@ MonoBehaviour:
   _prefab: {fileID: 1965552003729185210, guid: 9d4dec38f7838e04ebfaef6f5e15df62, type: 3}
   _controller: {fileID: 0}
   _albedo: {fileID: 0}
-  _appearAt: 2.54
+  _appearAt: 2.61
   _moveState: Locomotion
   _moveSpeed: 0
   _moveDistance: 0
   _idleState: Locomotion
   _attackAt: 0
   _attackState: SpecialAttack
-  _hideAt: 2.6
+  _hideAt: 2.7
   _rushAt: 0
   _rushSpeed: 5.5
 --- !u!1 &482348746
@@ -11519,7 +11519,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Trailer.TrailerJumpscareMontage
   _camera: {fileID: 1652852225}
-  _startAt: 2.6
+  _startAt: 2.7
   _distance: 1.6
   _clips:
   - Profile: {fileID: 11400000, guid: fb33fbe9b7e77014a926a3a9a187c394, type: 2}
@@ -11557,7 +11557,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Trailer.TrailerBlink
   _flashlight: {fileID: 524721762}
   _flashlightOff: []
-  _blackoutAt: 2.6
+  _blackoutAt: 2.7
   _blackout: {fileID: 1264315380}
 --- !u!114 &1568768157
 MonoBehaviour:
@@ -11586,7 +11586,7 @@ MonoBehaviour:
   _director: {fileID: 1568768159}
   _startOnEntryDoor: 0
   _hideEntryEyes: 1
-  _seconds: 10
+  _seconds: 10.1
   _seed: 0
 --- !u!320 &1568768159
 PlayableDirector:
