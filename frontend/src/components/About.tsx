@@ -1,6 +1,6 @@
 import { pillars, site } from '../content';
 import { Icon } from './Icon';
-import { Eyebrow, Section } from './ui/Section';
+import { Section } from './ui/Section';
 
 export function About() {
   return (
@@ -19,8 +19,7 @@ export function About() {
         </figure>
 
         <div>
-          <Eyebrow>게임 소개</Eyebrow>
-          <h2 className="font-display mt-3 text-3xl tracking-tight sm:text-4xl lg:text-5xl">
+          <h2 className="font-display text-3xl tracking-tight sm:text-4xl lg:text-5xl">
             수리를 마치고
             <br />
             공장을 탈출하세요

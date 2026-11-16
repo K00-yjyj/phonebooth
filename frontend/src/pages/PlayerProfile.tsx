@@ -85,7 +85,7 @@ function ProfileView({ profile }: { profile: Profile }) {
           <Fact label="걸은 거리" value={totalText(profile.totals?.distance, formatDistance)} />
           <Fact label="통화 시간" value={totalText(profile.totals?.callSeconds, formatDuration)} />
           <Fact
-            label="부활 (살아남 · 살림)"
+            label="부활 (받음 · 살려 줌)"
             value={`${totalText(profile.totals?.revived, (n) => `${n}회`)} · ${totalText(
               profile.totals?.revives,
               (n) => `${n}회`,

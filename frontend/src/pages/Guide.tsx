@@ -5,7 +5,7 @@ import { Page } from '../components/ui/Page';
 
 export function Guide() {
   return (
-    <Page title="플레이 가이드">
+    <Page title="가이드">
       <HowToPlay />
       <Controls />
       <Faq />

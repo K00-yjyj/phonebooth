@@ -39,7 +39,7 @@ for (const [path, heading] of [
   ['/board/1', '자유게시판'],
   ['/gallery', '갤러리'],
   ['/ranking', '랭킹'],
-  ['/guide', '플레이 가이드'],
+  ['/guide', '가이드'],
   ['/download', '다운로드'],
   ['/unknown-page', '페이지를 찾을 수 없습니다.'],
 ]) {
@@ -67,7 +67,7 @@ test('home contains previews and links without the full detail sections', () => 
     assert.ok(html.includes(`href="${path}"`));
   }
   assert.doesNotMatch(html, /id="(?:about|media|guide|download|faq)"/);
-  assert.match(html, /새 소식/);
+  assert.match(html, /공지사항/);
   assert.match(html, /탈출 랭킹/);
 });
 

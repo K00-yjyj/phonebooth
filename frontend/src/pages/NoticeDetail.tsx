@@ -31,8 +31,8 @@ export function NoticeDetail() {
           <EmptyState
             title={
               state.error.status === 404
-                ? '소식을 찾을 수 없습니다.'
-                : '소식을 불러오지 못했습니다.'
+                ? '공지를 찾을 수 없습니다.'
+                : '공지를 불러오지 못했습니다.'
             }
             detail={
               state.error.status === 404

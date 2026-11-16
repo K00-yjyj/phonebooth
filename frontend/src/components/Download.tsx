@@ -1,7 +1,7 @@
 import { requirements } from '../content';
 import { useRelease } from '../hooks/useRelease';
 import { Button, ButtonLink } from './ui/Button';
-import { Eyebrow, Section } from './ui/Section';
+import { Section } from './ui/Section';
 
 export function Download() {
   const state = useRelease();
@@ -14,8 +14,7 @@ export function Download() {
       <div className="border-ember/40 from-ember/25 via-surface to-surface relative overflow-hidden rounded-xl border bg-gradient-to-br p-6 sm:p-12">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-5">
           <div className="lg:col-span-3">
-            <Eyebrow>다운로드</Eyebrow>
-            <h2 className="font-display mt-3 text-3xl tracking-tight sm:text-4xl lg:text-5xl">
+            <h2 className="font-display text-3xl tracking-tight sm:text-4xl lg:text-5xl">
               공장에 들어갈 준비
             </h2>
             {unavailable ? (
