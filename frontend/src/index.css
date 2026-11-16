@@ -18,7 +18,7 @@
 /* 게임 UI와 같은 검붉은 강조색(#88322C)과 어두운 공장 톤. docs/development/ui-asset-skin.md */
 @theme {
   --color-ember: #88322c;
-  --color-ember-light: #c0463c;
+  --color-ember-light: #df7066;
   --color-ink: #0b0a0a;
   --color-surface: #151214;
   --color-line: #2a2224;
@@ -75,4 +75,11 @@ html {
 
 body {
   @apply bg-ink text-bone font-sans antialiased;
+}
+
+@layer base {
+  p a {
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
 }

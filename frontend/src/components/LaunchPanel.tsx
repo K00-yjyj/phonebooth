@@ -8,7 +8,8 @@ import { useAuth } from '../lib/authContext';
 export function LaunchPanel({ layout = 'column' }: { layout?: 'row' | 'column' }) {
   const { start, notice } = useGameLaunch();
   const { user, logout } = useAuth();
-  const release = useRelease();
+  const state = useRelease();
+  const release = state.status === 'ready' ? state.data : null;
   const downloadHref = release?.downloadUrl ?? '/download';
   const row = layout === 'row';
 
