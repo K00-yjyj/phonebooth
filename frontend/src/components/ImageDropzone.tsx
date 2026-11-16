@@ -18,6 +18,8 @@ export function ImageDropzone({
   compact?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const selectedFile = useRef<File | null>(null);
+  const selection = useRef(0);
   const [preview, setPreview] = useState<string | null>(initialUrl);
   const [picked, setPicked] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -29,31 +31,42 @@ export function ImageDropzone({
     return () => URL.revokeObjectURL(preview);
   }, [picked, preview]);
 
+  const restoreSelection = () => {
+    if (!input.current) return;
+    const transfer = new DataTransfer();
+    if (selectedFile.current) transfer.items.add(selectedFile.current);
+    input.current.files = transfer.files;
+  };
+
   const accept = async (files: FileList | null) => {
     const file = files?.[0];
     if (!file) return;
-    if (!(await sniffImageType(file))) {
-      // 고른 파일이 폼에 남아 제출되지 않게 비운다.
-      if (input.current?.files === files) input.current.value = '';
-      setError(NOT_AN_IMAGE);
+    const selectionId = ++selection.current;
+    restoreSelection();
+    if (files.length > 1) {
+      setError('이미지는 한 번에 1장만 첨부할 수 있습니다.');
       return;
     }
     if (file.size > IMAGE_MAX_BYTES) {
       setError('이미지는 5MB 이하만 올릴 수 있습니다.');
       return;
     }
-    if (input.current && input.current.files !== files) {
-      // 드롭한 파일을 폼 입력에 넣어 일반 제출과 같은 경로로 보낸다.
-      const transfer = new DataTransfer();
-      transfer.items.add(file);
-      input.current.files = transfer.files;
+    const type = await sniffImageType(file).catch(() => null);
+    if (selection.current !== selectionId) return;
+    if (!type) {
+      setError(NOT_AN_IMAGE);
+      return;
     }
+    selectedFile.current = file;
+    restoreSelection();
     setError(null);
     setPicked(true);
     setPreview(URL.createObjectURL(file));
   };
 
   const clear = () => {
+    selection.current++;
+    selectedFile.current = null;
     if (input.current) input.current.value = '';
     setPicked(false);
     setPreview(null);
@@ -122,7 +135,7 @@ export function ImageDropzone({
             }`}
           >
             <span className="text-bone">이미지를 여기에 끌어다 놓거나 클릭해서 선택</span>
-            <span className="text-xs">JPG · PNG · WEBP · GIF, 5MB 이하</span>
+            <span className="text-xs">JPG · PNG · WEBP · GIF 1장, 5MB 이하</span>
           </button>
         )}
       </div>

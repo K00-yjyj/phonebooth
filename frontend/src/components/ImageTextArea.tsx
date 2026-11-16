@@ -59,14 +59,17 @@ export function ImageTextArea({
   label,
   defaultValue = '',
   maxLength,
+  onUploadingChange,
 }: {
   id: string;
   name: string;
   label: string;
   defaultValue?: string;
   maxLength: number;
+  onUploadingChange: (uploading: boolean) => void;
 }) {
   const picker = useRef<HTMLInputElement>(null);
+  const uploadInProgress = useRef(false);
   const [blocks, setBlocks] = useState(() => toBlocks(defaultValue));
   // 이미지를 넣을 자리. 글 칸에서 커서가 움직일 때마다 기억한다.
   const caret = useRef<{ id: number; at: number } | null>(null);
@@ -75,6 +78,10 @@ export function ImageTextArea({
   const [error, setError] = useState<string | null>(null);
 
   const content = toContent(blocks);
+  const imageLimit = Math.max(
+    INLINE_IMAGE_MAX,
+    defaultValue.split('\n').filter(inlineImageUrl).length,
+  );
   const firstTextId = blocks.find((block) => block.kind === 'text')?.id;
 
   const setText = (blockId: number, text: string) =>
@@ -98,46 +105,54 @@ export function ImageTextArea({
     });
 
   const insertImages = async (files: File[]) => {
-    const types = await Promise.all(files.map(sniffImageType));
-    const images = files.filter((_, index) => types[index] !== null);
-    if (!images.length) {
-      setError(NOT_AN_IMAGE);
-      return;
-    }
-    if (images.some((file) => file.size > IMAGE_MAX_BYTES)) {
-      setError('이미지는 5MB 이하만 넣을 수 있습니다.');
-      return;
-    }
-    // 올리는 중인 것까지 세어 올리기 전에 막는다(서버에 남는 파일을 만들지 않게).
-    const imageCount = blocks.filter((block) => block.kind === 'image').length;
-    if (imageCount + uploading + images.length > INLINE_IMAGE_MAX) {
-      setError(`이미지는 한 글에 ${INLINE_IMAGE_MAX}장까지 넣을 수 있습니다.`);
-      return;
-    }
-    setError(null);
-    // 업로드 중에 커서가 움직여도 처음 고른 자리에 넣는다.
+    if (!files.length || uploadInProgress.current) return;
+    uploadInProgress.current = true;
     const at = caret.current;
-    setUploading((count) => count + images.length);
+    setError(null);
+    setUploading(files.length);
+    onUploadingChange(true);
     try {
-      const urls = [];
-      for (const file of images) {
-        urls.push((await boardApi.uploadInlineImage(file)).url);
+      const candidates = files.filter((file) => file.size <= IMAGE_MAX_BYTES);
+      const oversized = files.find((file) => file.size > IMAGE_MAX_BYTES);
+      const types = await Promise.all(
+        candidates.map((file) => sniffImageType(file).catch(() => null)),
+      );
+      const images = candidates.filter((_, index) => types[index] !== null);
+      const invalid = candidates.find((_, index) => types[index] === null);
+      let uploadError = oversized
+        ? `${oversized.name} · 이미지는 5MB 이하만 넣을 수 있습니다.`
+        : null;
+      if (invalid) uploadError ??= `${invalid.name} · ${NOT_AN_IMAGE}`;
+
+      const imageCount = blocks.filter((block) => block.kind === 'image').length;
+      if (imageCount + images.length > imageLimit) {
+        setError(`이미지는 한 글에 ${imageLimit}장까지 넣을 수 있습니다.`);
+        return;
       }
-      setBlocks((current) => {
-        const next = splitAndInsert(current, at, urls);
-        // 코드로 넣은 내용은 textarea maxLength가 막지 않으므로 직접 확인한다.
+      const urls: string[] = [];
+      for (const file of images) {
+        try {
+          urls.push((await boardApi.uploadInlineImage(file)).url);
+        } catch (cause) {
+          const message = cause instanceof Error ? cause.message : '이미지를 올리지 못했습니다.';
+          uploadError ??= `${file.name} · ${message}`;
+        }
+      }
+      if (urls.length) {
+        const next = splitAndInsert(blocks, at, urls);
         if (toContent(next).length > maxLength) {
           setError(
             `이미지를 넣으면 ${maxLength.toLocaleString()}자를 넘습니다. 내용을 줄여 주세요.`,
           );
-          return current;
+          return;
         }
-        return next;
-      });
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '이미지를 올리지 못했습니다.');
+        setBlocks(next);
+      }
+      setError(uploadError);
     } finally {
-      setUploading((count) => count - images.length);
+      uploadInProgress.current = false;
+      setUploading(0);
+      onUploadingChange(false);
     }
   };
 
@@ -164,6 +179,7 @@ export function ImageTextArea({
         <button
           type="button"
           onClick={() => picker.current?.click()}
+          disabled={uploading > 0}
           className="text-fog hover:text-bone text-xs transition"
         >
           + 이미지 넣기
@@ -214,7 +230,8 @@ export function ImageTextArea({
               id={block.id === firstTextId ? id : undefined}
               value={block.text}
               // 다른 칸까지 합친 글자수가 최대를 넘지 않게 이 칸의 남은 길이만 허용한다.
-              maxLength={maxLength - (content.length - block.text.length)}
+              maxLength={Math.max(0, maxLength - (content.length - block.text.length))}
+              readOnly={uploading > 0}
               placeholder={blocks.length === 1 ? '내용을 입력하세요.' : undefined}
               onChange={(event) => setText(block.id, event.target.value)}
               onSelect={(event) =>
@@ -231,6 +248,7 @@ export function ImageTextArea({
               <button
                 type="button"
                 onClick={() => removeImage(block.id)}
+                disabled={uploading > 0}
                 aria-label="이미지 빼기"
                 className="bg-ink/80 text-bone hover:text-ember-light absolute top-2 right-2 rounded px-2 py-1 text-xs opacity-80 transition group-hover:opacity-100"
               >
@@ -244,7 +262,7 @@ export function ImageTextArea({
         <p className="text-fog text-xs">
           {uploading > 0
             ? `이미지 ${uploading}장 올리는 중…`
-            : `이미지를 끌어다 놓거나 붙여넣으면 커서 위치에 들어갑니다. ${INLINE_IMAGE_MAX}장까지, 장당 5MB 이하.`}
+            : `이미지를 끌어다 놓거나 붙여넣으세요. ${imageLimit}장까지, 장당 5MB 이하.`}
         </p>
         <CharCount length={content.length} max={maxLength} className="shrink-0" />
       </div>
