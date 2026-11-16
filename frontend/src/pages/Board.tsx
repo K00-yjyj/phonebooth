@@ -5,12 +5,10 @@ import { Pagination } from '../components/ui/Pagination';
 import { buttonClass } from '../components/ui/buttonClass';
 import { Icon } from '../components/Icon';
 import { useApi } from '../hooks/useApi';
-import { useAuth } from '../lib/authContext';
 import { boardApi, firstInlineImage, formatDate, imageSrc, pageIndex } from '../lib/site';
 import type { PostSummary } from '../lib/site';
 
 export function Board() {
-  const { user } = useAuth();
   const [params] = useSearchParams();
   const page = pageIndex(params);
   const state = useApi(() => boardApi.posts(page), [page]);
@@ -22,15 +20,10 @@ export function Board() {
           <p className="text-fog text-xs">
             {state.status === 'ready' ? `총 ${state.data.totalElements}건` : ''}
           </p>
-          {user ? (
-            <Link to="/board/write" className={buttonClass('primary', 'px-4 py-2 text-sm')}>
-              글쓰기
-            </Link>
-          ) : (
-            <Link to="/login" className="text-fog hover:text-bone text-sm">
-              로그인하고 글쓰기
-            </Link>
-          )}
+          {/* 비로그인이면 글쓰기 페이지가 로그인으로 보낸다. */}
+          <Link to="/board/write" className={buttonClass('primary', 'px-4 py-2 text-sm')}>
+            글쓰기
+          </Link>
         </div>
         <div className="min-h-64" aria-live="polite">
           {state.status === 'loading' && (
