@@ -78,7 +78,7 @@ macOS/Linux에서는 `sh ./gradlew bootRun`을 사용한다.
 | `PUT /board/comments/{id}` | 작성자 | 같은 형식 |
 | `DELETE /board/comments/{id}` | 작성자·관리자 | |
 
-관리자도 남의 글·댓글은 수정하지 못하고 삭제만 한다. 업로드한 파일을 디코딩해 실제 JPG·PNG·WEBP·GIF인지 확인한다. 한 장은 5MB·4천만 픽셀 이하이며 요청 전체는 6MB 이하이다. 자유게시판 본문 이미지(`![](url)` 줄)는 한 글에 20장, 갤러리는 게시물당 1장까지다. 본문 이미지가 20장을 넘는 기존 글은 원래 장수까지 수정할 수 있다. 글·댓글 글자수는 줄바꿈 `\r\n`을 `\n` 한 글자로 세어 입력칸과 맞춘다. 파일은 `app.uploads.dir`(로컬 `./uploads`, 배포 compose `uploads` 볼륨 `/app/uploads`)에 무작위 이름으로 저장한다. 본문 이미지는 글을 지워도 파일이 남는다.
+관리자도 남의 글·댓글은 수정하지 못하고 삭제만 한다. 업로드한 파일을 디코딩해 실제 JPG·PNG·WEBP·GIF인지 확인한다. 한 장은 5MB·4천만 픽셀 이하이며 요청 전체는 6MB 이하이다. 자유게시판 본문 이미지(`![](url)` 줄)는 한 글에 20장, 갤러리는 게시물당 1장까지다. 본문 이미지가 20장을 넘는 기존 글은 원래 장수까지 수정할 수 있다. 글·댓글 글자수는 줄바꿈 `\r\n`을 `\n` 한 글자로 세어 입력칸과 맞춘다. 저장 전에 사진 메타데이터(JPEG EXIF·XMP·IPTC·주석, PNG eXIf·텍스트, WebP EXIF·XMP)를 지워 촬영 위치(GPS)가 공개되지 않게 하고, JPEG는 회전 정보(Orientation)만 남긴다. 다시 인코딩하지 않아 화질은 그대로다. 파일은 `app.uploads.dir`(로컬 `./uploads`, 배포 compose `uploads` 볼륨 `/app/uploads`)에 무작위 이름으로 저장한다. 본문 이미지는 글을 지워도 파일이 남는다.
 
 공지 등록은 위 API로 관리자만 한다. 게임 결과는 `POST /game/results`로 받는다(S15P31E107-413). 판 ID는 8~64자 영문·숫자·하이픈, 플레이어 ID는 1~128자 영문·숫자·`_`·`-`(게임이 PC마다 한 번 만든 값), 닉네임은 1~16자(제어 문자·꺾쇠 불가)다. 원본은 `game_results`에 남기고 `player_stats`에 판 수·탈출 수를 더하며 닉네임은 마지막 값으로 바꾼다. 로그인 없이 받으므로 완벽히 막지는 못하고 쉬운 조작만 막는다. ① 게임 키 `app.game.result-key`(게임 `MatchTelemetry.asset`의 `_resultKey`와 같은 값, 서버에서 바꾸려면 compose backend 환경에 `GAME_RESULT_KEY`를 넘기고 게임도 다시 빌드), ② 탈출이면 완료 미션 ≥ 목표 미션, 판 길이 ≥ `app.game.min-escape-seconds`(60초), 결과 종류와 탈출 여부 일치, ③ 같은 플레이어의 다른 판 제출 간격 ≥ `app.game.min-result-interval-seconds`(30초), ④ 웹 Nginx(`frontend/nginx/default.conf`)가 IP당 분당 10회(버스트 10)로 제한. 뚫리면 `game_results` 원본에서 지우고 `player_stats`를 다시 계산한다. 가짜 공지·랭킹은 넣지 않으며, 등록된 기록이 없으면 빈 목록을 반환한다.
 

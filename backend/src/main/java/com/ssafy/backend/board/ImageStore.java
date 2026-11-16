@@ -65,6 +65,11 @@ public class ImageStore {
         try {
             byte[] bytes = file.getBytes();
             String extension = decodedExtension(bytes).orElseThrow(ImageStore::invalidImage);
+            // 촬영 위치(GPS) 등 메타데이터는 공개 전에 지운다. 지운 결과가 깨졌으면(드문 구조) 원본을 쓴다.
+            byte[] stripped = ImageMetadata.strip(bytes, extension);
+            if (stripped != bytes && decodedExtension(stripped).isPresent()) {
+                bytes = stripped;
+            }
             String name = UUID.randomUUID() + "." + extension;
             Files.write(dir.resolve(name), bytes);
             return new StoredImage(name, TYPES.get(extension));
