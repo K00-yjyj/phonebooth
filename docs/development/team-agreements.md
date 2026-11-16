@@ -1,5 +1,19 @@
 # 팀 합의 기록
 
+## 일반 수리 경보 (S15P31E107-610)
+
+- 일반 수리(`RepairMission`, 성웅 님 영역)는 진행도가 50%를 넘는 순간 기계 시동 소리(`MissionSettings.RepairHalfAlarm`, `Audio/SFX/Mission/Mission_RepairHalfEngine.wav` 3.9초, Sci-Fi Construction Kit `enginestart.wav`를 모노로 복사)를, 끝나는 순간 증기 터지는 소리(`MissionSettings.RepairCompleteSound`, `Mission_RepairCompleteSteam.wav` 3.6초, 같은 키트 `pressure_release_01.wav`를 모노로 복사)를 낸다. 사이렌은 실패처럼 들려 쓰지 않는다. 소리는 모든 피어에서 3D(4~40 m)로 나고, 서버는 각각 경보 소음(`NoiseType.Alarm`, 기본 60 m)을 한 번 낸다. 괴물은 이 소리를 듣고 수리 장소로 조사하러 온다.
+- 작업 중 1.5초마다 나는 기계 소음은 그대로다. FacilityStalker는 경보 소음을 돌진 소리로 보므로 15 m 안이면 바로 돌진한다.
+- 소리 클립은 프리팹에 꽂지 않고 `MissionSettings`에서 받는다. 수리 프리팹은 바꾸지 않았고 `AudioSource`는 스폰 때 코드로 붙인다.
+
+## 오피스녀 가짜 환영 (S15P31E107-594)
+
+- 오피스녀(`Monster_OfficeGirl`)의 `OfficeGirlApparition`이 피어마다 자기 플레이어에게만 가짜 오피스녀를 보여 준다. 네트워크로 보내지 않아 다른 사람 화면·서버·괴물 AI에는 없다.
+- 살아 있는 동안 60~90초마다(무작위) 화면 가장자리 쪽(정면에서 좌우 25~38°), 8~15 m 떨어진 같은 층 내비 메시 위, 카메라에서 벽에 가리지 않는 자리에 나타난다. 진짜 오피스녀가 15 m 안이면 나오지 않는다. 자리를 못 찾으면 2초 뒤 다시 찾는다.
+- 나타나면 진짜 오피스녀의 순찰 속도(`MonsterSettings.PatrolSpeed`)로 걷는다. 나를 향한 방향에서 좌우 50~75°(±15° 천천히 흔들림, 최대 85°) 꺾어 비스듬히 돌며 다가오고, 2.5 m 안에서는 옆으로만 돈다. 길찾기 없이 내비 메시 위만 걷고, 앞이 막히면 반대쪽으로 돈다. 발소리는 내지 않는다(진짜 하이힐 소리는 위험 판단 단서라 흉내 내지 않는다).
+- 화면 중앙 20° 안에서 0.35초 쳐다보면 사라지고, 끝까지 안 보면 4초 뒤 사라진다. 수치는 프리팹 인스펙터에서 바꾼다. 나타나는 각도는 쳐다보는 각도보다 바깥이어야 나오자마자 사라지지 않는다.
+- 외형은 점프스케어용 모델(`Data/Player/DeathJumpscare/OfficeGirlModel/Monster_OfficeGirl_Jumpscare.prefab`)을 복제하고, 이 괴물의 재질·Animator Controller·Avatar를 입혀 Idle로 세운다. 복제본에서 `JumpscareHairTendrils`는 지운다. 점프스케어 모델을 바꾸면 환영도 같이 바뀐다.
+
 ## BigEyes 은신 감지·처형과 눈맞춤 추격 (S15P31E107-603)
 
 - BigEyes의 평소 시야와 은신 진입 시야는 135°다. 기존 시야각 바깥에서 플레이어를 발견하기까지 걸리는 시간은 1.4배다. 캐비닛·드럼통에 들어가는 순간에는 시야가 확보되면 기본 시야 거리의 1.5배에서 즉시 알아챈다. 1단계에서 손전등을 끈 기준은 14 m에서 21 m다.
@@ -58,11 +72,12 @@
 
 ## 오피스녀 지나간 자리 조명 끄기 (S15P31E107-583)
 
-- 오피스녀(`Monster_OfficeGirl`)의 `OfficeGirlLightsOut`이 작동 중일 때 괴물 등 뒤 10 m 안, 같은 층(발 기준 -1~+7 m)의 `GeneratedMap` 조명을 벽 너머까지 한 번에 끄고 60초 뒤 0.6초 깜빡이며 다시 켠다. 30초 주기 중 10초만 작동하고 추격 중·환풍구 안에서는 끄지 않는다. 수치는 프리팹 인스펙터에서 바꾼다.
+- 오피스녀(`Monster_OfficeGirl`)의 `OfficeGirlLightsOut`이 작동 중일 때 괴물 등 뒤 10 m 안과 앞 5 m 안(`_frontReach`, S15P31E107-594), 같은 층(발 기준 -1~+7 m)의 `GeneratedMap` 조명을 벽 너머까지 한 번에 끄고 60초 뒤 0.6초 깜빡이며 다시 켠다. 30초 주기 중 10초만 작동하고 추격 중·환풍구 안에서는 끄지 않는다. 수치는 프리팹 인스펙터에서 바꾼다.
 - 서버는 작동 여부(NetworkVariable bool)만 보내고, 조명은 피어마다 동기화된 괴물 위치로 각자 끈다. 꺼지는 순간이 피어마다 조금 다를 수 있다.
 - 조명은 `enabled`가 아니라 `intensity`를 0으로 해서 끈다(`FloorCulling`이 `enabled`를 쓴다). 켤 때는 끌 때의 세기로 돌리되, 그사이 다른 기능이 세기를 바꿨으면 덮어쓰지 않는다. 맵 조명 세기를 바꾸는 기능을 추가하면 이 규칙을 지킨다.
 - 빛나는 형광등 모델(`_EMISSION` 재질)은 1.5 m 안 가장 가까운 조명 하나에 묶여 `MaterialPropertyBlock`의 `_EmissionColor`로 같이 꺼진다. 맵 렌더러에 다른 PropertyBlock을 쓰면 겹치지 않는지 확인한다.
 - 엘리베이터(`ElevatorEntrySequence`·`ElevatorShaft` 아래) 조명은 끄지 않는다. 백룸 맵은 조명 대신 환경광을 써서 어두워지지 않는다(별도 작업).
+- 전화부스(`TelephoneBooth`)는 `GeneratedMap` 밖에 스폰되므로 1초마다 새 부스를 찾아 같이 끈다(S15P31E107-594). 부스 조명 7개(간판·실내등·경광등)는 같은 기준으로 `intensity`를 0으로 하고, `_EMISSION` 재질 부분(경광등 렌즈·라이트바·화면)은 부스 스크립트(`TelephoneBooth`·`TelephoneBeacon`·`TelephoneRepairVisual`)가 매 프레임 다시 칠하므로 꺼진 동안 `LateUpdate`에서 `_EmissionColor`를 검게 덮는다. 켤 때는 꺼지기 직전의 PropertyBlock으로 돌린다. 꺼진 동안은 울리는 부스의 램프·경광등 빛도 안 보이고 벨 소리만 난다. 부스 쪽에서 발광을 `LateUpdate`로 칠하도록 바꾸면 이 덮어쓰기와 순서가 겹친다.
 - 변형 괴물 프리팹을 `MonsterVariantPrefabBuilder`로 다시 만들면 빌더가 오피스녀에 이 컴포넌트를 다시 붙인다. 인스펙터에서 바꾼 수치는 기본값으로 돌아간다.
 
 ## 오피스녀 하이힐 발소리 (S15P31E107-587)
