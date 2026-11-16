@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: NoiseSettings
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Audio.NoiseSettings
   _walkRadius: 4
-  _runRadius: 12
+  _runRadius: 16
   _phoneRingRadius: 35
   _phoneCallRadius: 10
   _elevatorRadius: 40
