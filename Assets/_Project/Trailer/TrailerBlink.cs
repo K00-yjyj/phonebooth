@@ -19,6 +19,10 @@ namespace FactoryEscape.Trailer
         [SerializeField, Min(0f)]
         private float _blackoutAt;
 
+        // 켜면 암전 뒤에도 손전등을 끄지 않는다. 점프스케어 동안에도 손전등 빛이 복도를 비춘다.
+        [SerializeField]
+        private bool _flashlightThroughBlackout;
+
         [SerializeField]
         private GameObject _blackout;
 
@@ -48,7 +52,7 @@ namespace FactoryEscape.Trailer
             // 렌즈 코앞까지 오는 점프스케어 괴물을 비추면 하얗게 타고, 점프스케어는 자체 조명을 쓴다.
             if (_flashlight != null)
             {
-                _flashlight.SetActive(lit && !blackout);
+                _flashlight.SetActive(lit && (!blackout || _flashlightThroughBlackout));
             }
 
             _blackout.SetActive(blackout);

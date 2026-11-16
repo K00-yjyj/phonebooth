@@ -41,6 +41,12 @@ namespace FactoryEscape.Trailer
         [SerializeField]
         private Clip[] _clips = Array.Empty<Clip>();
 
+        // 점프스케어 괴물만 은은하게 비추는 빛의 세기. 컷 손전등은 렌즈 코앞 괴물을 하얗게 태워서 괴물을 비추지 않으므로(TrailerFlashlight),
+        // 이 빛이 없으면 자체 조명이 없는 괴물은 어둠에 묻힌다. 0이면 끈다.
+        [SerializeField, Min(0f)]
+        private float _glow = 0.6f;
+
+        private Light _glowLight;
         private float _enabledAt;
         private int _index;
         private float _clipEnd;
@@ -135,6 +141,23 @@ namespace FactoryEscape.Trailer
                 return;
             }
 
+            if (_glowLight == null)
+            {
+                _glowLight = new GameObject("JumpscareGlow").AddComponent<Light>();
+                _glowLight.transform.SetParent(transform, false);
+                _glowLight.type = LightType.Point;
+                _glowLight.range = 4f;
+                _glowLight.color = new Color(1f, 0.88f, 0.7f);
+                _glowLight.shadows = LightShadows.None;
+                _glowLight.cullingMask = 1 << DeathJumpscarePresenter.ModelLayer;
+            }
+
+            // 카메라 조금 위에서 비춰 얼굴에 그늘이 살짝 진다.
+            _glowLight.transform.position = _camera.transform.TransformPoint(
+                new Vector3(0f, 0.3f, 0f)
+            );
+            _glowLight.intensity = _glow;
+
             // 점프스케어의 배경 카메라는 점프스케어 바로 아래, 괴물 카메라는 그 아래에 있다. 괴물 카메라는 배경을 따라간다.
             var view = _camera.transform;
             foreach (var jumpscareCamera in _presenter.GetComponentsInChildren<Camera>())
@@ -161,6 +184,10 @@ namespace FactoryEscape.Trailer
             }
 
             _presenter = null;
+            if (_glowLight != null)
+            {
+                _glowLight.intensity = 0f;
+            }
         }
     }
 }
