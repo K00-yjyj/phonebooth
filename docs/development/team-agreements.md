@@ -1,5 +1,10 @@
 # 팀 합의 기록
 
+## 웹 이미지 업로드 (S15P31E107-608)
+
+- 자유게시판 본문 이미지는 글당 최대 20장, 갤러리 첨부는 게시물당 1장이다. 본문 이미지가 20장을 넘는 기존 글은 원래 장수까지 수정할 수 있다. 한 파일은 5MB·4천만 픽셀 이하이며 서버가 실제 디코딩 결과로 형식을 확인한다.
+- 자유게시판에서 실패한 파일과 정상 파일을 같이 고르면 정상 파일은 계속 업로드한다. 게시글 저장은 이미지 업로드가 끝나면 가능하다.
+
 ## 일반 수리 경보 (S15P31E107-610)
 
 - 일반 수리(`RepairMission`, 성웅 님 영역)는 진행도가 50%를 넘는 순간 기계 시동 소리(`MissionSettings.RepairHalfAlarm`, `Audio/SFX/Mission/Mission_RepairHalfEngine.wav` 3.9초, Sci-Fi Construction Kit `enginestart.wav`를 모노로 복사)를, 끝나는 순간 증기 터지는 소리(`MissionSettings.RepairCompleteSound`, `Mission_RepairCompleteSteam.wav` 3.6초, 같은 키트 `pressure_release_01.wav`를 모노로 복사)를 낸다. 사이렌은 실패처럼 들려 쓰지 않는다. 소리는 모든 피어에서 3D(4~40 m)로 나고, 서버는 각각 경보 소음(`NoiseType.Alarm`, 기본 60 m)을 한 번 낸다. 괴물은 이 소리를 듣고 수리 장소로 조사하러 온다.

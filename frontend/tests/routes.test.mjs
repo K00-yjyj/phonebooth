@@ -1,5 +1,6 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
@@ -126,9 +127,21 @@ test('inline image lines become images only for uploaded board images', () => {
     { kind: 'image', url },
     { kind: 'text', text: '뒤 문단' },
   ]);
+  assert.deepEqual(splitContent(`![](/api${url})`), [{ kind: 'image', url }]);
   // 외부 주소나 다른 경로는 이미지로 바꾸지 않고 글자 그대로 둔다.
   for (const line of ['![](https://evil.example/x.png)', '![](/board/images/../x.png)']) {
     assert.deepEqual(splitContent(line), [{ kind: 'text', text: line }]);
+  }
+});
+
+test('gallery displays nine official screenshots with matching files', () => {
+  const html = render('/gallery');
+  assert.match(html, /공식 스크린샷 9장/);
+  const images = [...html.matchAll(/<img\b[^>]* src="(\/media\/[^"]+\.webp)"/g)];
+  assert.equal(images.length, 9);
+  assert.equal(new Set(images.map(([, path]) => path)).size, 9);
+  for (const [, path] of images) {
+    assert.ok(existsSync(new URL(`../public${path}`, import.meta.url)), path);
   }
 });
 
