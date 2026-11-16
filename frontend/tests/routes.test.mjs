@@ -34,7 +34,6 @@ for (const [path, heading] of [
   ['/about', '게임소개'],
   ['/notices', '공지사항'],
   ['/notices/1', '공지사항'],
-  ['/notices/write', '공지 작성'],
   ['/board', '자유게시판'],
   ['/board/1', '자유게시판'],
   ['/gallery/1', '갤러리'],
@@ -53,9 +52,9 @@ for (const [path, heading] of [
   });
 }
 
-test('비로그인은 게시판을 볼 수 있고 글쓰기·수정 주소는 안내 화면 없이 로그인으로 넘긴다', () => {
+test('비로그인은 게시판을 볼 수 있고 글쓰기·수정·공지 작성 주소는 안내 화면 없이 로그인으로 넘긴다', () => {
   assert.match(render('/board'), /href="\/board\/write"/);
-  for (const path of ['/board/write', '/board/1/edit']) {
+  for (const path of ['/board/write', '/board/1/edit', '/notices/write']) {
     const html = render(path);
     assert.doesNotMatch(html, /<h1\b/);
     assert.doesNotMatch(html, /로그인이 필요합니다/);

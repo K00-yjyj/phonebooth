@@ -34,7 +34,11 @@ export function Gallery() {
   const [version, setVersion] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const state = useApi(() => boardApi.posts(page, type ?? 'gallery'), [page, type, version]);
+  // 좋아요 표시(liked)는 보는 사람마다 달라 로그인·로그아웃하면 다시 불러온다.
+  const state = useApi(
+    () => boardApi.posts(page, type ?? 'gallery'),
+    [page, type, version, user?.id],
+  );
   const tabs = [{ value: undefined, label: '전체' }, ...galleryTypes];
   const items = state.status === 'ready' ? state.data.items : [];
   const current = selected === null ? null : items[selected];

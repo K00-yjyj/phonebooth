@@ -5,13 +5,16 @@ import { Pagination } from '../components/ui/Pagination';
 import { buttonClass } from '../components/ui/buttonClass';
 import { Icon } from '../components/Icon';
 import { useApi } from '../hooks/useApi';
+import { useAuth } from '../lib/authContext';
 import { boardApi, firstInlineImage, formatDate, imageSrc, pageIndex } from '../lib/site';
 import type { PostSummary } from '../lib/site';
 
 export function Board() {
   const [params] = useSearchParams();
   const page = pageIndex(params);
-  const state = useApi(() => boardApi.posts(page), [page]);
+  const { user } = useAuth();
+  // 좋아요 표시(liked)는 보는 사람마다 달라 로그인·로그아웃하면 다시 불러온다.
+  const state = useApi(() => boardApi.posts(page), [page, user?.id]);
 
   return (
     <Page title="자유게시판" lead="플레이어끼리 자유롭게 이야기를 나누세요.">

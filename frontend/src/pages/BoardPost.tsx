@@ -64,7 +64,8 @@ export function BoardPost() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [error, setError] = useState<string | null>(null);
-  const state = useApi(() => boardApi.post(id), [id]);
+  // 좋아요 표시(liked)는 보는 사람마다 달라 로그인·로그아웃하면 다시 불러온다.
+  const state = useApi(() => boardApi.post(id), [id, user?.id]);
   // 주소로 어느 게시판인지 정한다. 글을 받은 뒤 분류가 다르면 맞는 주소로 옮긴다(예전 /board 링크의 갤러리 글).
   const base = pathname.startsWith('/gallery') ? '/gallery' : '/board';
   const boardName = base === '/gallery' ? '갤러리' : '자유게시판';

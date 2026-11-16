@@ -3,6 +3,7 @@
 import { readToken } from './authStorage';
 
 export const API_BASE = '/api';
+export const SESSION_EXPIRED = 'phonebooth:session-expired';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -44,6 +45,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
 
   if (!response.ok) {
+    // 보낸 토큰이 만료·폐기됐으면(401) 로그인 표시를 지운다. AuthProvider가 이 이벤트를 듣는다.
+    if (response.status === 401 && token) {
+      window.dispatchEvent(new Event(SESSION_EXPIRED));
+    }
     throw new ApiError(response.status, await readErrorMessage(response));
   }
   if (response.status === 204) {
