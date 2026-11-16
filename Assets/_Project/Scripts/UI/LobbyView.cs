@@ -1,10 +1,12 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using FactoryEscape.Networking;
 using TMPro;
 using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
 using UnityEngine.SceneManagement;
@@ -19,6 +21,7 @@ namespace FactoryEscape.UI
 
         // 설정 씬 캔버스를 로비 화면 위에 그린다.
         private const int SettingsSortingOrder = 100;
+        private const float CopyUnderlineHeight = 3f;
 
         [SerializeField]
         private LobbyRoster _roster;
@@ -68,6 +71,9 @@ namespace FactoryEscape.UI
         private TMP_Text _startLabel;
         private FrontendButtonFeedback _startFeedback;
         private TMP_Text _hostWaiting;
+        private TMP_Text _codeCopyLink;
+        private TMP_Text _passwordCopyLink;
+        private Coroutine _passwordCopied;
 
         [SerializeField]
         private LobbyDossier _dossier;
@@ -106,7 +112,28 @@ namespace FactoryEscape.UI
             _roster.Changed += Refresh;
             LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
             PlayerAccount.Changed += Refresh;
+            NetworkSession.JoinCodeChanged += RefreshJoinCode;
             _copyButton.onClick.AddListener(CopyJoinCode);
+            if (_dossier != null && !string.IsNullOrEmpty(NetworkSession.HostRoomPassword))
+            {
+                var sourceLabel = _copyButton.GetComponentInChildren<TMP_Text>();
+                _copyButton.gameObject.SetActive(false);
+                _joinCode.rectTransform.anchoredPosition += Vector2.up * 22f;
+                _codeCopyLink = CreateCopyLink(
+                    "CopyCodeLink",
+                    .091f,
+                    .151f,
+                    sourceLabel,
+                    CopyJoinCode
+                );
+                _passwordCopyLink = CreateCopyLink(
+                    "CopyPasswordLink",
+                    .158f,
+                    .223f,
+                    sourceLabel,
+                    CopyRoomPassword
+                );
+            }
             _leaveButton.onClick.AddListener(() => RequestAction(Leave));
             _settingsButton.onClick.AddListener(() => RequestAction(OpenSettings));
             SceneManager.sceneLoaded += OnSceneLoaded;
@@ -144,6 +171,7 @@ namespace FactoryEscape.UI
 
             LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
             PlayerAccount.Changed -= Refresh;
+            NetworkSession.JoinCodeChanged -= RefreshJoinCode;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneUnloaded -= OnSceneUnloaded;
         }
@@ -230,7 +258,104 @@ namespace FactoryEscape.UI
 
         private void CopyJoinCode()
         {
-            GUIUtility.systemCopyBuffer = NetworkSession.JoinCode;
+            if (!string.IsNullOrEmpty(NetworkSession.JoinCode))
+            {
+                GUIUtility.systemCopyBuffer = NetworkSession.JoinCode;
+            }
+        }
+
+        private void RefreshJoinCode()
+        {
+            var code = NetworkSession.JoinCode;
+            _joinCode.text =
+                _dossier != null ? code : string.Format(Translate("contractJoinCode"), code);
+            _copyButton.interactable = !string.IsNullOrEmpty(code);
+        }
+
+        private TMP_Text CreateCopyLink(
+            string name,
+            float left,
+            float right,
+            TMP_Text source,
+            UnityAction copy
+        )
+        {
+            var rect = DossierUi.Rect(_copyButton.transform.parent, name, 0, 0, 0, 0);
+            rect.anchorMin = new Vector2(left, .734f);
+            rect.anchorMax = new Vector2(right, .770f);
+            var hitArea = rect.gameObject.AddComponent<Image>();
+            hitArea.color = Color.clear;
+
+            var label = DossierUi.Text(
+                rect,
+                "Label",
+                "",
+                source.font,
+                0,
+                0,
+                0,
+                0,
+                27,
+                source.color,
+                true
+            );
+            label.rectTransform.anchorMin = Vector2.zero;
+            label.rectTransform.anchorMax = Vector2.one;
+            label.rectTransform.offsetMin = label.rectTransform.offsetMax = Vector2.zero;
+            label.margin = source.margin;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 21;
+            label.fontSizeMax = 27;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+
+            var underline = DossierUi.Fill(
+                label.transform,
+                "Underline",
+                0,
+                0,
+                0,
+                CopyUnderlineHeight,
+                label.color
+            );
+            var line = underline.rectTransform;
+            line.anchorMin = line.anchorMax = label.rectTransform.pivot;
+            line.pivot = new Vector2(.5f, .5f);
+            label.OnPreRenderText += _ =>
+            {
+                var bounds = label.textBounds;
+                line.anchoredPosition = new Vector2(bounds.center.x, bounds.min.y - 7f);
+                line.sizeDelta = new Vector2(bounds.size.x + 3f, CopyUnderlineHeight);
+            };
+
+            var button = rect.gameObject.AddComponent<Button>();
+            button.targetGraphic = label;
+            button.colors = _copyButton.colors;
+            button.onClick.AddListener(copy);
+            return label;
+        }
+
+        private void CopyRoomPassword()
+        {
+            var password = NetworkSession.HostRoomPassword;
+            if (string.IsNullOrEmpty(password))
+            {
+                return;
+            }
+
+            GUIUtility.systemCopyBuffer = password;
+            if (_passwordCopied != null)
+            {
+                StopCoroutine(_passwordCopied);
+            }
+            _passwordCopied = StartCoroutine(ShowPasswordCopied());
+        }
+
+        private IEnumerator ShowPasswordCopied()
+        {
+            _passwordCopyLink.text = Translate("contractCopyCopied");
+            yield return new WaitForSecondsRealtime(1.5f);
+            _passwordCopyLink.text = Translate("contractCopyPassword");
+            _passwordCopied = null;
         }
 
         // 서버도 보낸 사람 자신의 서명만 바꾸지만, 화면에서도 내 칸이 아니면 무시한다.
@@ -252,12 +377,18 @@ namespace FactoryEscape.UI
         {
             var localClientId = NetworkManager.Singleton.LocalClientId;
 
-            _joinCode.text =
-                _dossier != null
-                    ? NetworkSession.JoinCode
-                    : string.Format(Translate("contractJoinCode"), NetworkSession.JoinCode);
-            var copyLabel = _copyButton.GetComponentInChildren<TMP_Text>();
+            RefreshJoinCode();
+            var copyLabel = _copyButton.GetComponentInChildren<TMP_Text>(true);
             copyLabel.text = Translate("contractCopy");
+            if (_passwordCopyLink != null)
+            {
+                CenterButtonLabel(_codeCopyLink);
+                CenterButtonLabel(_passwordCopyLink);
+                _codeCopyLink.text = Translate("contractCopyCode");
+                _passwordCopyLink.text = Translate(
+                    _passwordCopied == null ? "contractCopyPassword" : "contractCopyCopied"
+                );
+            }
             _leaveButton.GetComponentInChildren<TMP_Text>().text = Translate("lobbyLeave");
             _settingsButton.GetComponentInChildren<TMP_Text>().text = Translate("settings");
             _playerCount.text = string.Format(

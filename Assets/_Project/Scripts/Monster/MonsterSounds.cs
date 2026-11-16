@@ -16,8 +16,6 @@ namespace FactoryEscape.Monster
         private const float ChaseStrideDistance = 2.4f;
         private const float MovingSpeedThreshold = 0.15f;
         private const float TeleportStepDistance = 1f;
-        private const float FootstepPitchMinimum = 0.72f;
-        private const float FootstepPitchMaximum = 0.84f;
         private const float WalkFootstepVolume = 0.65f;
         private const float ChaseFootstepVolume = 1f;
 
@@ -27,6 +25,13 @@ namespace FactoryEscape.Monster
         [Header("지상 이동 발소리")]
         [SerializeField]
         private AudioClip[] _footstepClips;
+
+        // 걸음마다 이 범위에서 음높이를 고른다. 작업자 발소리는 낮춰 묵직하게, 오피스녀 하이힐은 1로 날카롭게 둔다.
+        [SerializeField]
+        private float _footstepPitchMinimum = 0.72f;
+
+        [SerializeField]
+        private float _footstepPitchMaximum = 0.84f;
 
         [Header("숨소리 음량: 서 있을 때와 추격 속도일 때. 사이는 속도에 비례")]
         [SerializeField]
@@ -48,6 +53,7 @@ namespace FactoryEscape.Monster
         private Vector3 _lastFootstepPosition;
         private float _distanceSinceFootstep;
         private int _lastFootstepIndex = -1;
+        private float _lastFootstepAt = float.NegativeInfinity;
 
         private void Awake()
         {
@@ -70,6 +76,14 @@ namespace FactoryEscape.Monster
             if (_breath != null && !_breath.isPlaying)
             {
                 _breath.Play();
+            }
+        }
+
+        internal void SetBreathMuted(bool muted)
+        {
+            if (_breath != null)
+            {
+                _breath.mute = muted;
             }
         }
 
@@ -137,11 +151,24 @@ namespace FactoryEscape.Monster
             }
 
             _distanceSinceFootstep %= stride;
-            PlayFootstep(chasing);
+            PlayFootstep(chasing ? ChaseFootstepVolume : WalkFootstepVolume);
         }
 
-        private void PlayFootstep(bool chasing)
+        internal void PlayHideoutArrivalStep()
         {
+            if (Time.time - _lastFootstepAt >= .12f)
+            {
+                PlayFootstep(1f);
+            }
+        }
+
+        private void PlayFootstep(float volume)
+        {
+            if (_footsteps == null || _footstepClips == null || _footstepClips.Length == 0)
+            {
+                return;
+            }
+
             int index = Random.Range(0, _footstepClips.Length);
             if (_footstepClips.Length > 1 && index == _lastFootstepIndex)
             {
@@ -150,14 +177,15 @@ namespace FactoryEscape.Monster
 
             _lastFootstepIndex = index;
             AudioClip clip = _footstepClips[index];
-            if (_footsteps == null || clip == null)
+            if (clip == null)
             {
                 return;
             }
 
-            _footsteps.pitch = Random.Range(FootstepPitchMinimum, FootstepPitchMaximum);
-            _footsteps.PlayOneShot(clip, chasing ? ChaseFootstepVolume : WalkFootstepVolume);
+            _footsteps.pitch = Random.Range(_footstepPitchMinimum, _footstepPitchMaximum);
+            _footsteps.PlayOneShot(clip, volume);
             _footsteps.pitch = 1f;
+            _lastFootstepAt = Time.time;
         }
     }
 }

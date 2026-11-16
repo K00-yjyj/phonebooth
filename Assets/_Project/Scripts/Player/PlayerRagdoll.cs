@@ -45,6 +45,32 @@ namespace FactoryEscape.Player
         private Quaternion _hipsCarryRotation;
         private float _nextKickTime;
         private bool _active;
+        private bool _staged;
+        private Transform _visualRoot;
+        private Vector3 _visualPosition;
+        private Quaternion _visualRotation;
+        private Transform _leftLeg;
+        private Transform _rightLeg;
+        private Transform _leftShin;
+        private Transform _rightShin;
+        private Quaternion _leftLegRest;
+        private Quaternion _rightLegRest;
+        private Quaternion _leftShinRest;
+        private Quaternion _rightShinRest;
+
+        internal Transform VisualRoot => _visualRoot;
+        internal Transform VisualHead =>
+            _animator.GetBoneTransform(HumanBodyBones.Head) ?? _visualRoot;
+        internal Transform VisualChest =>
+            _animator.GetBoneTransform(HumanBodyBones.UpperChest)
+            ?? _animator.GetBoneTransform(HumanBodyBones.Chest)
+            ?? VisualHead;
+        internal Transform VisualHips =>
+            _animator.GetBoneTransform(HumanBodyBones.Hips) ?? _visualRoot;
+        internal Transform VisualLeftShoulder =>
+            _animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+        internal Transform VisualRightShoulder =>
+            _animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
 
         public bool IsCarried => _carryTarget != null;
         public Transform DraggedBodyTransform => GetBody(HumanBodyBones.Chest)?.transform;
@@ -52,6 +78,7 @@ namespace FactoryEscape.Player
         private void Awake()
         {
             _animator = GetComponentInChildren<Animator>(true);
+            _visualRoot = _animator != null ? _animator.transform : null;
             _characterController = GetComponent<CharacterController>();
             _renderers = GetComponentsInChildren<SkinnedMeshRenderer>(true);
             _obstacle = GetComponent<NavMeshObstacle>();
@@ -85,6 +112,138 @@ namespace FactoryEscape.Player
             // 위치만 옮기면 운반자가 돌 때 가슴·골반 방향이 잡은 순간에 멈춰 척추 관절이 늘어난다.
             chest.MoveRotation(_carryTarget.rotation * _chestCarryRotation);
             hips.MoveRotation(_carryTarget.rotation * _hipsCarryRotation);
+        }
+
+        internal bool Stage()
+        {
+            if (_visualRoot == null || _visualRoot == transform || !_animator.isHuman)
+            {
+                return false;
+            }
+
+            if (_active)
+            {
+                SetActive(false);
+                foreach (Rigidbody body in _bodies.Values)
+                {
+                    body.isKinematic = true;
+                    body.detectCollisions = false;
+                }
+            }
+
+            _visualPosition = _visualRoot.localPosition;
+            _visualRotation = _visualRoot.localRotation;
+            _leftLeg = _animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
+            _rightLeg = _animator.GetBoneTransform(HumanBodyBones.RightUpperLeg);
+            _leftShin = _animator.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
+            _rightShin = _animator.GetBoneTransform(HumanBodyBones.RightLowerLeg);
+            _leftLegRest = _leftLeg.localRotation;
+            _rightLegRest = _rightLeg.localRotation;
+            _leftShinRest = _leftShin.localRotation;
+            _rightShinRest = _rightShin.localRotation;
+            _animator.enabled = false;
+            if (_characterController != null)
+            {
+                _characterController.enabled = false;
+            }
+
+            _staged = true;
+            return true;
+        }
+
+        internal void PoseStage(
+            Vector3 position,
+            Quaternion rotation,
+            float knees,
+            float step,
+            Vector3? feetPosition,
+            float chestHeight = 0f,
+            float chestWeight = 0f
+        )
+        {
+            if (!_staged)
+            {
+                return;
+            }
+
+            _visualRoot.SetPositionAndRotation(position, rotation);
+            _leftLeg.localRotation = _leftLegRest;
+            _rightLeg.localRotation = _rightLegRest;
+            _leftShin.localRotation = _leftShinRest;
+            _rightShin.localRotation = _rightShinRest;
+            Vector3 right = _visualRoot.right;
+            _leftLeg.rotation =
+                Quaternion.AngleAxis(-34f * knees - step, right) * _leftLeg.rotation;
+            _rightLeg.rotation =
+                Quaternion.AngleAxis(-27f * knees + step, right) * _rightLeg.rotation;
+            _leftShin.rotation =
+                Quaternion.AngleAxis(57f * knees + Mathf.Max(0f, step), right) * _leftShin.rotation;
+            _rightShin.rotation =
+                Quaternion.AngleAxis(49f * knees + Mathf.Max(0f, -step), right)
+                * _rightShin.rotation;
+
+            if (feetPosition.HasValue)
+            {
+                // Align by the hips: some player rigs keep animated root offsets below the Animator.
+                Vector3 feet = feetPosition.Value;
+                Vector3 hips = VisualHips.position;
+                var leftFoot = _animator.GetBoneTransform(HumanBodyBones.LeftFoot);
+                var rightFoot = _animator.GetBoneTransform(HumanBodyBones.RightFoot);
+                float lowestFoot = Mathf.Min(leftFoot.position.y, rightFoot.position.y);
+                _visualRoot.position += new Vector3(
+                    feet.x - hips.x,
+                    feet.y - lowestFoot,
+                    feet.z - hips.z
+                );
+            }
+
+            if (chestWeight > 0f)
+            {
+                _visualRoot.position +=
+                    Vector3.up * ((chestHeight - VisualChest.position.y) * chestWeight);
+            }
+        }
+
+        internal void FinishStage()
+        {
+            if (!_staged)
+            {
+                return;
+            }
+
+            BuildBodies();
+            var poses = new List<(Rigidbody Body, Vector3 Position, Quaternion Rotation)>(
+                _bodies.Count
+            );
+            foreach (Rigidbody body in _bodies.Values)
+            {
+                poses.Add((body, body.transform.position, body.transform.rotation));
+            }
+
+            RestoreVisualRoot();
+            SetActive(true);
+            foreach (var pose in poses)
+            {
+                pose.Body.transform.SetPositionAndRotation(pose.Position, pose.Rotation);
+                pose.Body.position = pose.Position;
+                pose.Body.rotation = pose.Rotation;
+                pose.Body.linearVelocity = Vector3.zero;
+                pose.Body.angularVelocity = Vector3.zero;
+                pose.Body.WakeUp();
+            }
+        }
+
+        private void RestoreVisualRoot()
+        {
+            if (_staged)
+            {
+                _visualRoot.SetLocalPositionAndRotation(_visualPosition, _visualRotation);
+                _leftLeg.localRotation = _leftLegRest;
+                _rightLeg.localRotation = _rightLegRest;
+                _leftShin.localRotation = _leftShinRest;
+                _rightShin.localRotation = _rightShinRest;
+                _staged = false;
+            }
         }
 
         public void SetActive(bool active)
@@ -147,6 +306,7 @@ namespace FactoryEscape.Player
         // rootPosition을 주면(소유자만) 몸 전체를 그 자리로 옮긴 뒤 켜서, 시체가 있던 곳에서 일어나게 한다.
         public void Restore(Vector3? rootPosition)
         {
+            RestoreVisualRoot();
             if (!_active)
             {
                 return;
@@ -208,7 +368,10 @@ namespace FactoryEscape.Player
 
         public float DistanceToBody(Vector3 position)
         {
-            float closest = Vector3.Distance(transform.position, position);
+            float closest =
+                _active && _bodies.Count > 0
+                    ? float.PositiveInfinity
+                    : Vector3.Distance(transform.position, position);
             foreach (Rigidbody body in _bodies.Values)
             {
                 closest = Mathf.Min(closest, Vector3.Distance(body.position, position));

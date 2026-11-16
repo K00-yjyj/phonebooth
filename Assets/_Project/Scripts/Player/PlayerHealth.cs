@@ -33,6 +33,7 @@ namespace FactoryEscape.Player
         private MonsterSettings _monsterSettings;
 
         private readonly NetworkVariable<int> _hits = new NetworkVariable<int>();
+        private readonly NetworkVariable<BigEyesExecution> _execution = new();
         private readonly NetworkVariable<bool> _isDead = new NetworkVariable<bool>();
         private readonly NetworkVariable<ulong> _draggerClientId = new NetworkVariable<ulong>(
             NoDragger
@@ -51,6 +52,21 @@ namespace FactoryEscape.Player
         private PlayerRagdoll _ragdoll;
         private NavMeshObstacle _corpseObstacle;
         private int? _initialHits;
+
+        private BigEyesDeathMouth _executionMouth;
+        private Vector3 _executionStart;
+        private Quaternion _executionRotation;
+        private Vector3 _executionHeadOffset;
+        private Vector3 _lastMouth;
+        private Vector3 _heldHead;
+        private Vector3 _heldChest;
+        private Vector3 _heldLeftShoulder;
+        private Vector3 _heldRightShoulder;
+        private bool _executionStaged;
+
+        internal BigEyesExecution Execution => _execution.Value;
+
+        private bool CorpseAvailable => IsDead && !_executionStaged;
 
         // 내 화면에서 이 시체에 재세동기를 대고 누르고 있는 동안의 시작 시각. 누르지 않으면 null.
         private float? _reviveHeldSince;
@@ -122,9 +138,7 @@ namespace FactoryEscape.Player
             if (_isDead.Value)
             {
                 _target.IsAlive = false;
-                _ragdoll.SetActive(true);
-                BecomeCorpse();
-                _ragdoll.Shift(_corpseShift.Value - _corpseShiftAtRevive.Value);
+                BeginCorpsePresentation();
             }
 
             ApplyDragState(_draggerClientId.Value);
@@ -135,6 +149,7 @@ namespace FactoryEscape.Player
             _draggerClientId.OnValueChanged -= OnDraggerChanged;
             ClearDraggingPlayer();
             _ragdoll.SetDragTarget(null);
+            ClearBigEyesExecution();
         }
 
         private void OnEnable()
@@ -143,6 +158,7 @@ namespace FactoryEscape.Player
             _hits.OnValueChanged += OnHitsChanged;
             _isDead.OnValueChanged += OnDeadChanged;
             _corpseShift.OnValueChanged += OnCorpseShifted;
+            _execution.OnValueChanged += OnExecutionChanged;
         }
 
         private void OnDisable()
@@ -151,6 +167,7 @@ namespace FactoryEscape.Player
             _hits.OnValueChanged -= OnHitsChanged;
             _isDead.OnValueChanged -= OnDeadChanged;
             _corpseShift.OnValueChanged -= OnCorpseShifted;
+            _execution.OnValueChanged -= OnExecutionChanged;
         }
 
         // 서버에서 스폰 직후 부른다. 게임이 시작된 뒤 들어온 사람은 시작 엘리베이터에 시체로 두고 바로 관전하게 한다.
@@ -231,10 +248,7 @@ namespace FactoryEscape.Player
             if (dead)
             {
                 _target.IsAlive = false;
-                _ragdoll.SetActive(true);
-                BecomeCorpse();
-                // 보통은 0이다. 사망과 엘리베이터 도착이 같은 순간이라 이동 값이 먼저 도착해 건너뛴 경우만 여기서 맞춘다.
-                _ragdoll.Shift(_corpseShift.Value - _corpseShiftAtRevive.Value);
+                BeginCorpsePresentation();
                 if (IsServer)
                 {
                     _draggerClientId.Value = NoDragger;
@@ -249,10 +263,282 @@ namespace FactoryEscape.Player
             Changed?.Invoke();
         }
 
+        internal void BeginBigEyesExecution(BigEyesExecution execution)
+        {
+            if (IsServer && !IsDead)
+            {
+                _execution.Value = execution;
+            }
+        }
+
+        private void OnExecutionChanged(BigEyesExecution previous, BigEyesExecution execution)
+        {
+            // Death and the execution can arrive in either order on an observing peer.
+            if (IsDead && execution.Started > 0d && !_executionStaged)
+            {
+                TryStageExecution(execution);
+            }
+        }
+
+        private bool TryStageExecution(BigEyesExecution execution)
+        {
+            if (!IsSpawned || execution.Started <= 0d || !_ragdoll.Stage())
+            {
+                return false;
+            }
+
+            var visual = _ragdoll.VisualRoot;
+            _executionStart = execution.VictimStart + (visual.position - transform.position);
+            _executionRotation = visual.rotation;
+            _executionHeadOffset =
+                Quaternion.Inverse(visual.rotation)
+                * (_ragdoll.VisualHead.position - visual.position);
+            _lastMouth = _executionStart + Vector3.up * 1.5f;
+            _executionStaged = true;
+            _corpseObstacle.enabled = false;
+            // Barrel occupancy and death can reach spectators in either order.
+            if (execution.FromHideout && _controller != null && !_controller.HasInputAuthority)
+            {
+                _controller.SetCharacterVisible(true);
+            }
+
+            if (NetworkManager.ServerTime.Time - execution.Started >= execution.ReleaseTime)
+            {
+                PoseExecutionBody(execution, execution.ReleaseTime);
+            }
+
+            return true;
+        }
+
+        private void BeginCorpsePresentation()
+        {
+            if (_executionStaged || TryStageExecution(_execution.Value))
+            {
+                return;
+            }
+
+            _ragdoll.SetActive(true);
+            BecomeCorpse();
+            _ragdoll.Shift(_corpseShift.Value - _corpseShiftAtRevive.Value);
+        }
+
+        private void LateUpdate()
+        {
+            if (!_executionStaged && _executionMouth == null)
+            {
+                return;
+            }
+
+            BigEyesExecution execution = _execution.Value;
+            float elapsed = Mathf.Max(
+                0f,
+                (float)(NetworkManager.ServerTime.Time - execution.Started)
+            );
+            if (elapsed >= execution.EndTime)
+            {
+                ClearBigEyesExecution();
+                return;
+            }
+
+            if (
+                _executionMouth == null
+                && execution.Monster.TryGet(out var monster, NetworkManager)
+            )
+            {
+                monster.TryGetComponent(out _executionMouth);
+            }
+
+            if (execution.FromHideout && _executionStaged)
+            {
+                PoseExecutionBody(execution, elapsed);
+                return;
+            }
+
+            if (_executionMouth != null)
+            {
+                if (execution.FromHideout)
+                {
+                    PoseExecutionAttacker(execution, elapsed);
+                }
+                else
+                {
+                    _lastMouth = _executionMouth.PoseWorldExecution(elapsed, execution);
+                }
+            }
+
+            if (_executionStaged)
+            {
+                PoseExecutionBody(execution, elapsed);
+            }
+        }
+
+        private void PoseExecutionBody(BigEyesExecution execution, float elapsed)
+        {
+            float knees = BigEyesExecution.Ease(
+                execution.BiteTime(elapsed),
+                BigEyesExecution.BiteContact - .06f,
+                BigEyesExecution.Release
+            );
+            if (execution.FromHideout)
+            {
+                PosePulledVictim(execution, elapsed, knees);
+            }
+            else
+            {
+                float grab = BigEyesExecution.Ease(
+                    elapsed,
+                    BigEyesExecution.Swallow,
+                    BigEyesExecution.BiteContact
+                );
+                Vector3 right = Vector3.Cross(Vector3.up, -execution.Facing);
+                Quaternion rotation =
+                    Quaternion.AngleAxis(17f * grab + 9f * knees, right) * _executionRotation;
+                Vector3 neck = _lastMouth + execution.Facing * .075f - Vector3.up * .055f;
+                Vector3 offset = neck - rotation * _executionHeadOffset - _executionStart;
+                offset.y = 0f;
+                Vector3 position =
+                    _executionStart
+                    + Vector3.ClampMagnitude(offset, .38f) * grab
+                    - Vector3.up * (.13f * knees);
+                _ragdoll.PoseStage(position, rotation, knees, 0f, null);
+            }
+            if (elapsed >= execution.ReleaseTime)
+            {
+                ReleaseExecutionBody();
+            }
+        }
+
+        private void PosePulledVictim(BigEyesExecution execution, float elapsed, float knees)
+        {
+            float pull = BigEyesExecution.Ease(
+                elapsed,
+                BigEyesExecution.GrabContact,
+                BigEyesExecution.PullEnd
+            );
+            Vector3 feet = Vector3.Lerp(execution.VictimStart, execution.BitePosition, pull);
+            float hang = Mathf.Sin(pull * Mathf.PI);
+            float pitch = 26f * hang;
+            float roll = 8f * hang;
+            float bend = .36f * hang;
+            float step = 0f;
+            float chestHeight = 0f;
+            float chestWeight = 0f;
+            Quaternion towardAttacker = Quaternion.LookRotation(-execution.Facing);
+            Quaternion facing = Quaternion.Slerp(
+                _executionRotation,
+                towardAttacker,
+                BigEyesExecution.Ease(pull, .1f, .92f)
+            );
+            if (execution.FromBarrel)
+            {
+                execution.BarrelPull(elapsed, out float lift, out float cross, out float lower);
+                Vector3 beyondRim = Vector3.MoveTowards(
+                    execution.BarrelRim,
+                    execution.BitePosition,
+                    .25f
+                );
+                feet = Vector3.Lerp(execution.VictimStart, beyondRim, cross);
+                feet = Vector3.Lerp(feet, execution.BitePosition, lower);
+                feet.y = execution.BitePosition.y;
+                chestHeight = execution.BarrelRim.y + Mathf.Lerp(-.33f, .28f, lift);
+                chestWeight = 1f - lower;
+                float folded = BigEyesExecution.Ease(
+                    elapsed,
+                    BigEyesExecution.BarrelLiftStart,
+                    BigEyesExecution.BarrelLiftTop + .14f
+                );
+                float settle = BigEyesExecution.Ease(
+                    elapsed,
+                    BigEyesExecution.BarrelCrossEnd,
+                    BigEyesExecution.BarrelPullEnd + .10f
+                );
+                pitch = 15f + 36f * folded - 43f * settle;
+                roll = 6f * folded * (1f - lower);
+                bend = .42f + .46f * folded - .53f * settle;
+                step = 13f * Mathf.Sin(cross * Mathf.PI) * (1f - lower);
+                facing = towardAttacker;
+            }
+
+            float biteTime = execution.BiteTime(elapsed);
+            float bite = BigEyesExecution.Ease(
+                biteTime,
+                BigEyesExecution.BiteLunge,
+                BigEyesExecution.BiteContact
+            );
+            float recoil = BigEyesExecution.Ease(
+                biteTime,
+                BigEyesExecution.BiteContact + .04f,
+                BigEyesExecution.BiteContact + .22f
+            );
+            feet -= execution.Facing * (.10f * bite - .05f * recoil);
+            feet += Vector3.up * .09f;
+            Vector3 right = Vector3.Cross(Vector3.up, -execution.Facing);
+            Quaternion rotation =
+                Quaternion.AngleAxis(pitch + 11f * bite + 12f * knees, right)
+                * facing
+                * Quaternion.Euler(0f, 0f, roll);
+            _ragdoll.PoseStage(
+                feet,
+                rotation,
+                Mathf.Max(bend, knees),
+                step,
+                feet,
+                chestHeight,
+                chestWeight
+            );
+            _heldHead = _ragdoll.VisualHead.position;
+            _heldChest = _ragdoll.VisualChest.position;
+            if (execution.FromBarrel)
+            {
+                _heldLeftShoulder = _ragdoll.VisualLeftShoulder.position;
+                _heldRightShoulder = _ragdoll.VisualRightShoulder.position;
+            }
+
+            if (_executionMouth != null)
+            {
+                PoseExecutionAttacker(execution, elapsed);
+            }
+        }
+
+        private void PoseExecutionAttacker(BigEyesExecution execution, float elapsed)
+        {
+            _executionMouth.PoseHideoutExecution(
+                elapsed,
+                execution,
+                _heldHead,
+                _heldChest,
+                _heldLeftShoulder,
+                _heldRightShoulder
+            );
+        }
+
+        private void ReleaseExecutionBody()
+        {
+            _ragdoll.FinishStage();
+            _executionStaged = false;
+            BecomeCorpse();
+            _ragdoll.Shift(_corpseShift.Value - _corpseShiftAtRevive.Value);
+        }
+
+        private void ClearBigEyesExecution()
+        {
+            if (_executionStaged)
+            {
+                PoseExecutionBody(_execution.Value, _execution.Value.ReleaseTime);
+            }
+
+            if (_executionMouth != null)
+            {
+                _executionMouth.ClearWorldExecution();
+                _executionMouth = null;
+            }
+        }
+
         // 재세동기 부활은 모든 피어에서 시체를 되돌린다. 루트 위치는 소유자 쪽 시체 자리로 옮기고
         // (OwnerNetworkTransform이 그 위치를 다른 피어에 보낸다), 다른 피어는 동기화된 위치를 따라간다.
         private void StandUp()
         {
+            ClearBigEyesExecution();
             if (_settings.ReviveSound != null)
             {
                 PlayWorldSound(_settings.ReviveSound, CorpsePosition + Vector3.up);
@@ -289,6 +575,10 @@ namespace FactoryEscape.Player
             _draggerClientId.Value = NoDragger;
             _hits.Value = _settings.HitsToDie - 1;
             _isDead.Value = false;
+            if (IsSpawned)
+            {
+                _execution.Value = default;
+            }
             _corpseShiftAtRevive.Value = _corpseShift.Value;
         }
 
@@ -337,17 +627,22 @@ namespace FactoryEscape.Player
             _corpseObstacle.radius = radius;
             _corpseObstacle.height = height;
             _corpseObstacle.carving = true;
+            Vector3 corpseOffset = CorpsePosition - transform.position;
+            _corpseObstacle.center += transform.InverseTransformVector(
+                new Vector3(corpseOffset.x, 0f, corpseOffset.z)
+            );
             _corpseObstacle.enabled = _draggerClientId.Value == NoDragger;
         }
 
         public bool IsUnderfoot(FirstPersonPlayerController player) =>
-            _ragdoll.DistanceToClosestGrabBody(player.transform.position) <= UnderfootDistance;
+            CorpseAvailable
+            && _ragdoll.DistanceToClosestGrabBody(player.transform.position) <= UnderfootDistance;
 
         public bool CanInteract(FirstPersonPlayerController player)
         {
             var playerHealth = player != null ? player.GetComponent<PlayerHealth>() : null;
             if (
-                !IsDead
+                !CorpseAvailable
                 || player == null
                 || playerHealth == null
                 || playerHealth.IsDead
@@ -483,7 +778,7 @@ namespace FactoryEscape.Player
             ulong sender = rpcParams.Receive.SenderClientId;
             var inventories = Inventories.Instance;
             if (
-                !IsDead
+                !CorpseAvailable
                 || inventories == null
                 || !NetworkManager.ConnectedClients.TryGetValue(sender, out var client)
                 || client.PlayerObject == null
@@ -526,7 +821,7 @@ namespace FactoryEscape.Player
         {
             ulong sender = rpcParams.Receive.SenderClientId;
             if (
-                !IsDead
+                !CorpseAvailable
                 || !NetworkManager.ConnectedClients.TryGetValue(sender, out var client)
                 || client.PlayerObject == null
             )
@@ -593,7 +888,7 @@ namespace FactoryEscape.Player
                 _ragdoll.SetDragTarget(null);
                 if (_corpseObstacle != null)
                 {
-                    _corpseObstacle.enabled = IsDead;
+                    _corpseObstacle.enabled = CorpseAvailable;
                 }
 
                 return;

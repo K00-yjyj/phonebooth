@@ -465,9 +465,9 @@ MonoBehaviour:
   _lid: {fileID: 7258176503947428057}
   _height: 2.1244516
   _radius: 0.6915279
-  _eyeBelowRim: 0.12
+  _eyeBelowRim: -0.005
   _pitchLimit: 8
-  _peekBand: 0.22
+  _peekBand: 0.35
   _audio: {fileID: 2413935416035547643}
   _enterClip: {fileID: 8300000, guid: 1dd7a76bb7f9e754bafc18323e659458, type: 3}
   _lidBurstClip: {fileID: 8300000, guid: 75d3328ad56541da907fd899c43ba9ab, type: 3}

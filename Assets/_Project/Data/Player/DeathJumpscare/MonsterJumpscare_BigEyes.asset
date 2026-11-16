@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 96ba4fd0e2b72524fb2eb6eb4af7ab39, type: 3}
   m_Name: MonsterJumpscare_BigEyes
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Player.MonsterJumpscareProfile
-  _model: {fileID: 919132149155446097, guid: 0706591728f0f13419ce21af3337624b, type: 3}
+  _model: {fileID: 6568644500249652103, guid: ca0fc3760d6464740aee5cc786da3581, type: 3}
   _modelFromKiller: 1
   _planted: 0
   _turnLead: 0.55
@@ -31,7 +31,7 @@ MonoBehaviour:
   _rushSeconds: 0.28
   _pullViewer: 0
   _rushSharpness: 4
-  _holdSeconds: 1.2
+  _holdSeconds: 2.06
   _holdLean: 0.03
   _bodyEuler: {x: 0, y: 0, z: 0}
   _boneMotions: []
@@ -39,7 +39,7 @@ MonoBehaviour:
   _faceForward: {x: 0, y: 0, z: 1}
   _faceAnchor: {x: -0.00059008365, y: 0.13793947, z: 0.20438826}
   _faceNormal: {x: -3.410604e-13, y: -0.00000007450578, z: 1}
-  _faceDistance: 0.45
+  _faceDistance: 0.53
   _headEuler: {x: -10, y: 0, z: 0}
   _headJitterDegrees: 1.5
   _headJitterRate: 6

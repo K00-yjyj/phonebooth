@@ -23,8 +23,8 @@ namespace FactoryEscape.Hiding.Editor
         private const string SlatMaterialPath =
             "Assets/_Project/Art/Materials/Hiding/CabinetSlats.mat";
 
-        // 가로 살 한 칸(텍스처 한 바퀴) 가운데 뚫린 비율과, 유리판 높이(UV 0.86, 1.87 m)에 들어갈 살 수. 살 간격 약 5 cm, 틈 약 1.2 cm.
-        private const float SlatGap = 0.25f;
+        // 가로 살 한 칸에서 뚫린 비율. 가까운 얼굴의 눈과 입이 읽히도록 약 2.4 cm를 열어 둔다.
+        private const float SlatGap = 0.48f;
         private const float SlatCount = 37f;
         private const float GlassUvHeight = 0.86f;
 

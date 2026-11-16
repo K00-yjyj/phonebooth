@@ -12,4 +12,14 @@ namespace FactoryEscape.Player
         // 카메라와 괴물 자세가 정해진 뒤 부른다.
         void Apply(float time, Camera camera);
     }
+
+    public interface IJumpscareShot
+    {
+        void Frame(Camera camera, Vector3 eye, Quaternion view, Transform previousHead);
+
+        float BackgroundVolume(float time);
+
+        // Updates the shot and returns its black overlay opacity.
+        float Apply(float time, Camera camera);
+    }
 }
