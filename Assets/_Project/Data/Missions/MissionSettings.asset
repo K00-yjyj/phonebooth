@@ -73,3 +73,5 @@ MonoBehaviour:
   _infoFailLockSeconds: 10
   _wrongInputAlarm: {fileID: 8300000, guid: 527dcb4070a348c6a5194b44dc82fa46, type: 3}
   _sirenLoop: {fileID: 8300000, guid: e6ad26a1b49044dba6422d2241ce5810, type: 3}
+  _repairHalfAlarm: {fileID: 8300000, guid: 5e5bbcd0c6448cf4dbf589b189f680bb, type: 3}
+  _repairCompleteSound: {fileID: 8300000, guid: ae72c003ac4df5d409361e2cebb8f955, type: 3}
