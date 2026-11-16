@@ -6,7 +6,7 @@ export function TopBar() {
   const { user, logout } = useAuth();
 
   return (
-    <div className="text-fog border-b border-white/5 bg-black/60 text-xs">
+    <div className="text-fog shrink-0 border-b border-white/5 bg-black/60 text-xs">
       <div className="mx-auto flex max-w-7xl items-center justify-end gap-4 px-4 py-1.5 sm:px-6">
         {user ? (
           <>
