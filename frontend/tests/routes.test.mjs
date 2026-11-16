@@ -149,11 +149,37 @@ test('설치본 목록에서 가장 높은 전체 패키지 버전을 고른다'
   assert.deepEqual(latestRelease(assets), {
     version: '1.0.2-beta.2',
     downloadUrl: '/downloads/PhoneBooth-win-Setup.exe',
-    sizeBytes: 2,
   });
   assert.deepEqual(latestRelease([...assets].reverse())?.version, '1.0.2-beta.2');
   assert.equal(latestRelease([]), null);
   assert.ok(compareVersions('1.0.2', '1.0.2-beta.2') > 0);
   assert.ok(compareVersions('1.0.2-beta.10', '1.0.2-beta.2') > 0);
   assert.ok(compareVersions('1.0.10', '1.0.9') > 0);
+});
+
+const { fetchLatestRelease } = await server.ssrLoadModule('/src/lib/release.ts');
+
+test('다운로드 크기를 실제 설치 파일에서 읽는다', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (url.endsWith('releases.win.json')) {
+      return Response.json({ Assets: [{ Version: '2.0.4', Type: 'Full', Size: 10 }] });
+    }
+    assert.equal(url, '/downloads/PhoneBooth-win-Setup.exe');
+    assert.equal(options.method, 'HEAD');
+    return new Response(null, { headers: { 'Content-Length': '732843175' } });
+  });
+  assert.deepEqual(await fetchLatestRelease(), {
+    version: '2.0.4',
+    downloadUrl: '/downloads/PhoneBooth-win-Setup.exe',
+    sizeBytes: 732843175,
+  });
+  assert.equal(fetch.mock.callCount(), 2);
+});
+
+test('릴리스 목록 없음과 서버 오류를 구분한다', async (t) => {
+  let status = 404;
+  t.mock.method(globalThis, 'fetch', async () => new Response(null, { status }));
+  assert.equal(await fetchLatestRelease(), null);
+  status = 503;
+  await assert.rejects(fetchLatestRelease(), /배포 정보를 불러오지 못했습니다/);
 });

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, Route, Routes, matchPath, useLocation, useNavigate } from 'react-router-dom';
 import { Footer } from './components/Footer';
 import { Nav } from './components/Nav';
 import { Home } from './pages/Home';
@@ -31,6 +31,16 @@ const legacyPaths: Record<string, string> = {
   '#faq': '/guide#faq',
 };
 
+const pageTitles = [
+  ['/notices/*', '공지사항'],
+  ['/board/*', '자유게시판'],
+  ['/matches/:id', '전적 상세'],
+  ['/players/:id', '개인 전적'],
+  ['/download', '다운로드'],
+  ['/login', '로그인'],
+  ['/signup', '회원가입'],
+] as const;
+
 function RouteEffects() {
   const { pathname, search, hash } = useLocation();
   const navigate = useNavigate();
@@ -42,17 +52,8 @@ function RouteEffects() {
     }
     const title =
       navLinks.find((link) => link.href === pathname)?.label ??
-      (pathname.startsWith('/notices/')
-        ? '공지사항'
-        : pathname.startsWith('/board/')
-          ? '자유게시판'
-          : pathname === '/download'
-            ? '다운로드'
-            : pathname === '/login'
-              ? '로그인'
-              : pathname === '/signup'
-                ? '회원가입'
-                : '페이지 안내');
+      pageTitles.find(([pattern]) => matchPath(pattern, pathname))?.[1] ??
+      '페이지 안내';
     document.title = `${title} | ${site.name}`;
     if (hash) {
       document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'instant' });

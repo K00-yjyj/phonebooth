@@ -83,4 +83,8 @@ GitLab CI는 `frontend/` 변경 MR에서 `npm ci`·lint·test·build와 Docker �
 ## 배포
 
 `develop` 머지 시 CI가 `Dockerfile`(Nginx + `dist/` + `nginx/default.conf`)로 이미지를 만들어 EC2 Docker Compose의 `web` 서비스(80 포트)에 올린다.
-절차·되돌리기는 `docs/development/deployment.md`를 본다. 게임 파일 다운로드 링크는 파일 위치가 정해지면 `src/content.ts`의 `release.downloadUrl`에 연결한다.
+절차와 되돌리기는 `docs/development/deployment.md`를 본다.
+
+React 화면 경로를 추가하거나 바꿀 때는 `src/App.tsx`와 `nginx/default.conf`의 화면 경로도 함께 갱신한다. 운영 Nginx는 `/media`와 `/media/`를 `/gallery`로 보내고, 등록되지 않은 화면 주소에는 안내 페이지를 HTTP 404로 제공한다.
+
+설치본 버전은 `/downloads/releases.win.json`에서 고른다. 다운로드 화면의 크기는 사용자가 받는 `PhoneBooth-win-Setup.exe`의 HEAD 응답에서 읽는다.
