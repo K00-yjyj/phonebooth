@@ -8,6 +8,7 @@ import com.ssafy.backend.site.PageResponse;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
@@ -45,7 +46,14 @@ public class BoardController {
                     List.of("fanart"),
                     "gallery",
                     List.of("screenshot", "fanart"));
-    private static final int GALLERY_CAPTION_MAX = 200;
+    private static final int GALLERY_CAPTION_MAX = 100;
+    private static final int CONTENT_MAX = 5000;
+    private static final int COMMENT_MAX = 1000;
+    // 본문 이미지 줄(![](/board/images/이름)). 프론트 site.ts의 INLINE_IMAGE와 INLINE_IMAGE_MAX와 같게 둔다.
+    private static final int INLINE_IMAGE_MAX = 20;
+    private static final Pattern INLINE_IMAGE =
+            Pattern.compile(
+                    "(?U)[\\s\\uFEFF]*!\\[[^\\]]*\\]\\((?:/api)?/board/images/[0-9a-f-]+\\.(?:jpg|png|webp|gif)\\)[\\s\\uFEFF]*");
 
     private final BoardRepository repository;
     private final AuthService auth;
@@ -84,11 +92,7 @@ public class BoardController {
     @GetMapping("/board/posts/{id}/image")
     public ResponseEntity<Resource> image(@PathVariable long id) {
         StoredImage image = repository.image(id).orElseThrow(BoardController::postNotFound);
-        return ResponseEntity.ok()
-                // 주소에 파일명(v)이 붙어 바뀌면 주소도 바뀌므로 오래 캐시해도 된다.
-                .cacheControl(CacheControl.maxAge(365, TimeUnit.DAYS).cachePublic().immutable())
-                .contentType(MediaType.parseMediaType(image.type()))
-                .body(images.open(image.name()));
+        return inlineImage(image.name());
     }
 
     /** 본문 중간에 넣을 이미지. 회원만 올린다. 응답 url을 글 내용에 ![](url) 한 줄로 넣으면 그 자리에 보인다. 파일만 저장하고 DB에는 남기지 않는다. */
@@ -96,9 +100,13 @@ public class BoardController {
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String, String> uploadInlineImage(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String header,
-            @RequestParam MultipartFile image) {
+            @RequestParam("image") List<MultipartFile> uploads) {
         auth.requireUser(header);
-        return Map.of("url", "/board/images/" + images.save(image));
+        MultipartFile image = singleImage(uploads);
+        if (image == null) {
+            throw badRequest("이미지를 선택해 주세요.");
+        }
+        return Map.of("url", "/board/images/" + images.save(image).name());
     }
 
     @GetMapping("/board/images/{name}")
@@ -110,8 +118,9 @@ public class BoardController {
                                         new ResponseStatusException(
                                                 HttpStatus.NOT_FOUND, "이미지를 찾을 수 없습니다."));
         return ResponseEntity.ok()
-                // 파일 이름이 무작위라 내용이 바뀌지 않는다.
+                // 본문 주소에는 파일명, 갤러리 주소에는 버전(v)이 들어간다.
                 .cacheControl(CacheControl.maxAge(365, TimeUnit.DAYS).cachePublic().immutable())
+                .header("X-Content-Type-Options", "nosniff")
                 .contentType(MediaType.parseMediaType(type))
                 .body(images.open(name));
     }
@@ -127,16 +136,17 @@ public class BoardController {
             @RequestParam(defaultValue = FREE) String category,
             @RequestParam(required = false) String title,
             @RequestParam(required = false) String content,
-            @RequestParam(required = false) MultipartFile image) {
+            @RequestParam(name = "image", required = false) List<MultipartFile> uploads) {
         AuthUser user = auth.requireUser(header);
         boolean gallery = !FREE.equals(category);
         if (!LISTS.containsKey(category) || "gallery".equals(category)) {
             throw badRequest("분류는 free, screenshot, fanart 중 하나여야 합니다.");
         }
-        if (gallery && (image == null || image.isEmpty())) {
+        MultipartFile image = singleImage(uploads);
+        if (gallery && image == null) {
             throw badRequest("갤러리에는 이미지를 올려야 합니다.");
         }
-        String text = validContent(content, gallery);
+        String text = validContent(content, gallery, INLINE_IMAGE_MAX);
         String heading = validTitle(title, text, gallery);
         StoredImage stored = store(image);
         long userId = Long.parseLong(user.id());
@@ -158,17 +168,18 @@ public class BoardController {
             @PathVariable long id,
             @RequestParam(required = false) String title,
             @RequestParam(required = false) String content,
-            @RequestParam(required = false) MultipartFile image,
+            @RequestParam(name = "image", required = false) List<MultipartFile> uploads,
             @RequestParam(defaultValue = "false") boolean removeImage) {
         AuthUser user = auth.requireUser(header);
         PostDetail current = post(id, null);
         requireAuthor(user, Long.parseLong(current.authorId()), "본인 글만 수정할 수 있습니다.");
         boolean gallery = !FREE.equals(current.category());
-        boolean hasNewImage = image != null && !image.isEmpty();
-        if (gallery && removeImage && !hasNewImage) {
+        MultipartFile image = singleImage(uploads);
+        if (gallery && removeImage && image == null) {
             throw badRequest("갤러리 글의 이미지는 뗄 수 없습니다. 다른 이미지로 바꿔 주세요.");
         }
-        String text = validContent(content, gallery);
+        long imageLimit = Math.max(INLINE_IMAGE_MAX, inlineImageCount(current.content()));
+        String text = validContent(content, gallery, imageLimit);
         String heading = validTitle(title, text, gallery);
         StoredImage stored = store(image);
         repository.updatePost(id, heading, text);
@@ -273,10 +284,18 @@ public class BoardController {
     }
 
     private StoredImage store(MultipartFile image) {
-        if (image == null || image.isEmpty()) {
+        return image == null ? null : images.save(image);
+    }
+
+    private static MultipartFile singleImage(List<MultipartFile> uploads) {
+        if (uploads == null || uploads.isEmpty()) {
             return null;
         }
-        return new StoredImage(images.save(image), image.getContentType());
+        if (uploads.size() > 1) {
+            throw badRequest("이미지는 한 번에 1장만 첨부할 수 있습니다.");
+        }
+        MultipartFile image = uploads.getFirst();
+        return image.isEmpty() && "".equals(image.getOriginalFilename()) ? null : image;
     }
 
     private static void requireAuthor(AuthUser user, long author, String message) {
@@ -285,12 +304,25 @@ public class BoardController {
         }
     }
 
-    private static String validContent(String content, boolean gallery) {
-        int max = gallery ? GALLERY_CAPTION_MAX : 5000;
-        if (content == null || content.isBlank() || content.strip().length() > max) {
-            throw badRequest(gallery ? "설명은 1~200자로 입력해 주세요." : "내용은 1~5000자로 입력해 주세요.");
+    private static long inlineImageCount(String content) {
+        return content.lines().filter(line -> INLINE_IMAGE.matcher(line).matches()).count();
+    }
+
+    private static String validContent(String content, boolean gallery, long imageLimit) {
+        int max = gallery ? GALLERY_CAPTION_MAX : CONTENT_MAX;
+        String text = normalizeLineBreaks(content);
+        if (text == null || text.isBlank() || text.strip().length() > max) {
+            throw badRequest(gallery ? "설명은 1~100자로 입력해 주세요." : "내용은 1~5000자로 입력해 주세요.");
         }
-        return content.strip();
+        if (inlineImageCount(text) > imageLimit) {
+            throw badRequest("이미지는 한 글에 " + imageLimit + "장까지 넣을 수 있습니다.");
+        }
+        return text.strip();
+    }
+
+    // 브라우저는 form 전송 때 줄바꿈을 \r\n으로 바꾼다. 입력칸이 센 글자수(줄바꿈 1자)와 맞추려고 \n으로 되돌린다.
+    private static String normalizeLineBreaks(String text) {
+        return text == null ? null : text.replace("\r\n", "\n");
     }
 
     // 갤러리는 제목을 생략할 수 있다. 그때는 설명의 첫 줄 앞부분을 제목으로 쓴다.
@@ -307,12 +339,11 @@ public class BoardController {
     }
 
     private static String validComment(CommentRequest request) {
-        if (request.content() == null
-                || request.content().isBlank()
-                || request.content().strip().length() > 1000) {
+        String text = normalizeLineBreaks(request.content());
+        if (text == null || text.isBlank() || text.strip().length() > COMMENT_MAX) {
             throw badRequest("댓글은 1~1000자로 입력해 주세요.");
         }
-        return request.content().strip();
+        return text.strip();
     }
 
     private static ResponseStatusException postNotFound() {

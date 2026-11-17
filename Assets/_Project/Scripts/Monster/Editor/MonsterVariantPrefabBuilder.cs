@@ -331,6 +331,7 @@ namespace FactoryEscape.Monster.Editor
                 {
                     AddSmoothNormals(root);
                     root.AddComponent<OfficeGirlLightsOut>();
+                    AddApparition(root);
                     UseHeelFootsteps(root);
                 }
 
@@ -363,6 +364,27 @@ namespace FactoryEscape.Monster.Editor
                     TwistedHeadScreamSetup.Apply(root);
                 }
 
+                if (variant.Name == "BigEyes")
+                {
+                    var peek = new SerializedObject(root.AddComponent<BigEyesHideoutPeek>());
+                    peek.FindProperty("_grinClip").objectReferenceValue =
+                        AssetDatabase.LoadAssetAtPath<AudioClip>(
+                            "Assets/_Project/Audio/SFX/Monster/BigEyes_Grin.wav"
+                        );
+                    peek.ApplyModifiedPropertiesWithoutUndo();
+
+                    var mouth = new SerializedObject(root.AddComponent<BigEyesDeathMouth>());
+                    mouth.FindProperty("_mouthOpenSound").objectReferenceValue =
+                        AssetDatabase.LoadAssetAtPath<AudioClip>(
+                            "Assets/_Project/Audio/SFX/Monster/BigEyes_MouthOpen.wav"
+                        );
+                    mouth.FindProperty("_swallowSound").objectReferenceValue =
+                        AssetDatabase.LoadAssetAtPath<AudioClip>(
+                            "Assets/_Project/Audio/SFX/Monster/BigEyes_Swallow.wav"
+                        );
+                    mouth.ApplyModifiedPropertiesWithoutUndo();
+                }
+
                 var source = root.GetComponent<MonsterJumpscareSource>();
                 if (source == null)
                 {
@@ -375,6 +397,10 @@ namespace FactoryEscape.Monster.Editor
                         $"{Jumpscares}/MonsterJumpscare_{variant.Name}.asset"
                     );
                 sourceData.ApplyModifiedPropertiesWithoutUndo();
+                if (variant.Name == "SpiderCrab")
+                {
+                    SpiderCrabGimmickSetup.Apply(root);
+                }
 
                 // NetworkAnimator는 Editor의 OnValidate에서 동기화할 파라미터·전환 목록을 컨트롤러로부터 다시 만든다.
                 Validate(root.GetComponent<NetworkAnimator>());
@@ -547,6 +573,17 @@ namespace FactoryEscape.Monster.Editor
             }
 
             return avatar;
+        }
+
+        // 가짜 오피스녀 환영은 외형만 있는 점프스케어 모델을 복제해 쓴다.
+        private static void AddApparition(GameObject root)
+        {
+            var data = new SerializedObject(root.AddComponent<OfficeGirlApparition>());
+            data.FindProperty("_model").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<GameObject>(
+                    "Assets/_Project/Data/Player/DeathJumpscare/OfficeGirlModel/Monster_OfficeGirl_Jumpscare.prefab"
+                );
+            data.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // 작업자 괴물 발소리 대신 하이힐 한 걸음만 쓰고, 음을 낮추지 않아 날카롭게 낸다.

@@ -14,7 +14,7 @@ export function NoticeBoard() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-20 sm:px-6">
-      <nav aria-label="소식 분류" className="flex border-b border-white/10">
+      <nav aria-label="공지 분류" className="flex border-b border-white/10">
         {tabs.map((tab) => (
           <Link
             key={tab.value ?? 'all'}
@@ -31,7 +31,7 @@ export function NoticeBoard() {
           <p className="text-fog py-12 text-center text-sm">불러오는 중…</p>
         )}
         {state.status === 'error' && (
-          <EmptyState title="소식을 불러오지 못했습니다." detail={state.error.message} />
+          <EmptyState title="공지를 불러오지 못했습니다." detail={state.error.message} />
         )}
         {state.status === 'ready' &&
           (state.data.items.length ? (
@@ -41,7 +41,7 @@ export function NoticeBoard() {
             </>
           ) : (
             <EmptyState
-              title={page > 0 ? '해당 페이지에 소식이 없습니다.' : '아직 등록된 소식이 없습니다.'}
+              title={page > 0 ? '해당 페이지에 공지가 없습니다.' : '아직 등록된 공지가 없습니다.'}
             />
           ))}
       </div>

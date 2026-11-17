@@ -102,7 +102,7 @@ namespace FactoryEscape.Telephone
                 new Rect(0, 0, 220, 49),
                 28,
                 _green,
-                TextAlignmentOptions.Center
+                TextAlignmentOptions.MidlineGeoAligned
             );
             Box(body, "Floor divider", new Rect(995, 42, 2, 570), _line);
             _floorLabel = Label(body, "Floor heading", new Rect(1023, 38, 284, 52), 32, _dim);
@@ -111,9 +111,10 @@ namespace FactoryEscape.Telephone
             _actionLabel = Label(
                 _action.rectTransform,
                 "Action label",
-                new Rect(23, 0, 244, 94),
+                new Rect(19, 0, 244, 94),
                 36,
-                _green
+                _green,
+                TextAlignmentOptions.MidlineGeoAligned
             );
             _actionIcon = Label(
                 _action.rectTransform,
@@ -121,7 +122,7 @@ namespace FactoryEscape.Telephone
                 new Rect(263, 0, 50, 94),
                 23,
                 _green,
-                TextAlignmentOptions.Center
+                TextAlignmentOptions.MidlineGeoAligned
             );
             float footerY = body.rect.height - 78f;
             Box(body, "Footer divider", new Rect(42, footerY, _tabWidth - 84, 2), _line);
@@ -145,7 +146,7 @@ namespace FactoryEscape.Telephone
                     new Rect(0, 0, 1, 96),
                     34,
                     _green,
-                    TextAlignmentOptions.Center
+                    TextAlignmentOptions.MidlineGeoAligned
                 );
                 _tabUnderlines[i] = Box(tab, "Tab underline", new Rect(0, 94, 1, 2), _line);
             }
@@ -193,9 +194,10 @@ namespace FactoryEscape.Telephone
             var number = Label(
                 button.rectTransform,
                 "Floor",
-                new Rect(14, 0, all ? 145 : 120, 79),
+                new Rect(14, 0, 264, 79),
                 all ? 33 : 44,
-                _green
+                _green,
+                TextAlignmentOptions.MidlineGeoAligned
             );
             if (all)
             {
@@ -458,6 +460,17 @@ namespace FactoryEscape.Telephone
                 {
                     floor.Hint.text = Text("phonePaSelected");
                 }
+
+                float labelWidth = 264f;
+                if (!string.IsNullOrEmpty(floor.Hint.text))
+                {
+                    labelWidth = all ? 145f : 112f;
+                }
+
+                floor.Number.rectTransform.SetSizeWithCurrentAnchors(
+                    RectTransform.Axis.Horizontal,
+                    labelWidth
+                );
             }
         }
 

@@ -1,6 +1,6 @@
 import { pillars, site } from '../content';
 import { Icon } from './Icon';
-import { Eyebrow, Section } from './ui/Section';
+import { Section } from './ui/Section';
 
 export function About() {
   return (
@@ -13,14 +13,13 @@ export function About() {
             loading="lazy"
             className="w-full rounded-lg border border-white/10 object-cover shadow-2xl shadow-black/60"
           />
-          <figcaption className="bg-ink/80 text-fog absolute bottom-4 left-4 rounded px-3 py-1.5 text-xs backdrop-blur">
+          <figcaption className="bg-ink/80 text-fog absolute bottom-4 left-4 rounded pt-[7px] pr-[13px] pb-1.5 pl-3 text-xs backdrop-blur">
             다른 층의 팀원과 통화할 수 있는 전화부스
           </figcaption>
         </figure>
 
         <div>
-          <Eyebrow>게임 소개</Eyebrow>
-          <h2 className="font-display mt-3 text-3xl tracking-tight sm:text-4xl lg:text-5xl">
+          <h2 className="font-display text-3xl tracking-tight sm:text-4xl lg:text-5xl">
             수리를 마치고
             <br />
             공장을 탈출하세요

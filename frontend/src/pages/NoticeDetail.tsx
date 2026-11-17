@@ -30,14 +30,10 @@ export function NoticeDetail() {
         {state.status === 'error' && (
           <EmptyState
             title={
-              state.error.status === 404
-                ? '소식을 찾을 수 없습니다.'
-                : '소식을 불러오지 못했습니다.'
+              state.error.isMissing ? '공지를 찾을 수 없습니다.' : '공지를 불러오지 못했습니다.'
             }
             detail={
-              state.error.status === 404
-                ? '삭제되었거나 공개되지 않은 글입니다.'
-                : state.error.message
+              state.error.isMissing ? '삭제되었거나 공개되지 않은 글입니다.' : state.error.message
             }
           />
         )}
@@ -72,7 +68,10 @@ export function NoticeDetail() {
             {error}
           </p>
         )}
-        <div className="mt-6 border-t border-white/10 pt-6">
+        {/* 글을 못 찾으면 안내가 가운데라 돌아가기 버튼도 가운데에 둔다. */}
+        <div
+          className={`mt-6 border-t border-white/10 pt-6 ${state.status === 'error' ? 'flex justify-center' : ''}`}
+        >
           <Link to="/notices" className={buttonClass('secondary')}>
             목록으로
           </Link>

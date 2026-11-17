@@ -31,6 +31,9 @@ MonoBehaviour:
   _mimicListenerDistance: 20
   _mimicCheckInterval: 5
   _useLearnedRoomChoice: 0
+  _usePresencePatrol: 1
+  _presenceModel: {fileID: 4900000, guid: 669902e95e4dd1b4a968887beba26904, type: 3}
+  _presenceSharpness: 3
   _interestPerNoise: 1
   _maxInterest: 10
   _interestDecay: 0.1

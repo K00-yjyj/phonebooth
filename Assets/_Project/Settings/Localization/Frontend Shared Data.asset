@@ -351,6 +351,18 @@ MonoBehaviour:
     m_Key: contractCopy
     m_Metadata:
       m_Items: []
+  - m_Id: 9677167283986443
+    m_Key: contractCopyCode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167283986444
+    m_Key: contractCopyPassword
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9677167283986446
+    m_Key: contractCopyCopied
+    m_Metadata:
+      m_Items: []
   - m_Id: 1038391116652544
     m_Key: contractBody
     m_Metadata:

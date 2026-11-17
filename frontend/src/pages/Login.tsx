@@ -1,10 +1,12 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Field } from '../components/ui/Field';
 import { useAuth } from '../lib/authContext';
 import { AuthPage } from './AuthPage';
 
 export function Login() {
   const { login } = useAuth();
+  // 회원가입으로 넘어가도 돌아갈 주소(state.from)를 잃지 않게 그대로 넘긴다.
+  const { state } = useLocation();
 
   return (
     <AuthPage
@@ -13,7 +15,7 @@ export function Login() {
       footer={
         <>
           계정이 없으신가요?{' '}
-          <Link to="/signup" className="text-ember-light hover:underline">
+          <Link to="/signup" state={state} className="text-ember-light hover:underline">
             회원가입
           </Link>
         </>

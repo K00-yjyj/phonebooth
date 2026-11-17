@@ -74,6 +74,7 @@ namespace FactoryEscape.Player
         private Vector3 _startOffset;
 
         private Transform _killer;
+        private Transform _barrelGrabHead;
         private bool _fromKiller;
         private Vector3 _killerRootPosition;
         private Quaternion _killerRotation;
@@ -95,6 +96,14 @@ namespace FactoryEscape.Player
         // 이번 프레임 카메라 위치. 괴물이 달려오는 연출에서는 _eye와 같고, 끌려가는 연출에서는 괴물 쪽으로 움직인다.
         private Vector3 _viewer;
         private IJumpscareMotion[] _extraMotions = Array.Empty<IJumpscareMotion>();
+        private IJumpscareShot _shot;
+        private BigEyesExecution _execution;
+        private Vector3 _outsideEye;
+        private Renderer[] _victimRenderers = Array.Empty<Renderer>();
+        private bool[] _victimWasOff = Array.Empty<bool>();
+        private bool _victimHidden;
+        private bool _shotFramed;
+        private AudioVolumeBinding _screamVolume;
         private float _startedAt;
         private float _seed;
         private Camera _worldCamera;
@@ -146,13 +155,24 @@ namespace FactoryEscape.Player
             Camera reference,
             Vector3 eye,
             Quaternion look,
-            Transform killer = null
+            Transform killer = null,
+            float elapsed = 0f
+        ) => Play(profile, reference, eye, look, killer, elapsed, default);
+
+        internal static DeathJumpscarePresenter Play(
+            MonsterJumpscareProfile profile,
+            Camera reference,
+            Vector3 eye,
+            Quaternion look,
+            Transform killer,
+            float elapsed,
+            BigEyesExecution execution
         )
         {
             var presenter = new GameObject(
                 "DeathJumpscare"
             ).AddComponent<DeathJumpscarePresenter>();
-            presenter.Begin(profile, reference, eye, look, killer);
+            presenter.Begin(profile, reference, eye, look, killer, elapsed, execution);
             return presenter;
         }
 
@@ -161,10 +181,13 @@ namespace FactoryEscape.Player
             Camera reference,
             Vector3 eye,
             Quaternion look,
-            Transform killer
+            Transform killer,
+            float elapsed,
+            BigEyesExecution execution
         )
         {
             _profile = profile;
+            _execution = execution;
             _killer = killer;
             _fromKiller = killer != null;
             _startOffset = profile.StartOffset;
@@ -172,7 +195,7 @@ namespace FactoryEscape.Player
             _viewer = eye;
             _startLook = look;
             _view = look;
-            _startedAt = Time.unscaledTime;
+            _startedAt = Time.unscaledTime - elapsed;
             _seed = UnityEngine.Random.value * 100f;
             IsPlaying = true;
 
@@ -204,9 +227,88 @@ namespace FactoryEscape.Player
             HideRealMonstersFromView();
             CreateModel();
             AimViewAtKiller();
+            if (_shot != null)
+            {
+                _lead = 0f;
+                if (_execution.FromHideout)
+                {
+                    _lead = _execution.FromBarrel ? BigEyesExecution.BarrelPullEnd : .24f;
+                    _outsideEye = _execution.FromBarrel
+                        ? _execution.BitePosition + Vector3.up * 1.48f
+                        : _eye;
+                    var killerAnimator = _killer != null ? _killer.GetComponent<Animator>() : null;
+                    if (_execution.FromBarrel && killerAnimator != null && killerAnimator.isHuman)
+                    {
+                        _barrelGrabHead = killerAnimator.GetBoneTransform(HumanBodyBones.Head);
+                    }
+                    var victim =
+                        reference != null ? reference.GetComponentInParent<PlayerHealth>() : null;
+                    if (victim != null)
+                    {
+                        _victimRenderers = victim.GetComponentsInChildren<Renderer>(true);
+                        _victimWasOff = new bool[_victimRenderers.Length];
+                    }
+                }
+                else
+                {
+                    FrameShot(_eye, _view);
+                }
+            }
+
             CreateLight();
             PlayScream();
             LateUpdate();
+        }
+
+        private void FrameShot(Vector3 eye, Quaternion view, Transform previousHead = null)
+        {
+            _shot.Frame(_worldCamera, eye, view, previousHead);
+            _faceCamera.fieldOfView = _worldCamera.fieldOfView;
+            _shotFramed = true;
+            if (_light != null)
+            {
+                PositionShotLight();
+            }
+        }
+
+        private void PullCameraOutOfBarrel(float time)
+        {
+            _execution.BarrelPull(time, out float lift, out float cross, out float lower);
+            Vector3 position = Vector3.Lerp(_eye, _execution.BarrelRim, cross);
+            position.y = Mathf.Lerp(_eye.y, _execution.BarrelRim.y + .43f, lift);
+            position = Vector3.Lerp(position, _outsideEye, lower);
+            Quaternion view = Quaternion.LookRotation(-_execution.Facing, Vector3.up);
+            if (_barrelGrabHead != null)
+            {
+                Vector3 look = _barrelGrabHead.position + Vector3.up * .12f - position;
+                if (look.sqrMagnitude > .01f)
+                {
+                    view = Quaternion.Slerp(Quaternion.LookRotation(look, Vector3.up), view, lower);
+                }
+            }
+
+            float turn = BigEyesExecution.Ease(
+                time,
+                BigEyesExecution.GrabStart,
+                BigEyesExecution.BarrelLiftStart
+            );
+            Quaternion rotation = Quaternion.Slerp(_startLook, view, turn);
+            rotation *= Quaternion.Euler(
+                13f * lift * (1f - lower),
+                0f,
+                -6f * Mathf.Sin(cross * Mathf.PI)
+            );
+            _worldCamera.transform.SetPositionAndRotation(position, rotation);
+            _light.cullingMask = _worldCamera.cullingMask;
+            _light.intensity = _profile.LightIntensity * Mathf.Lerp(.32f, .62f, lift);
+            PositionShotLight();
+        }
+
+        private void PositionShotLight()
+        {
+            _light.transform.position = _worldCamera.transform.TransformPoint(
+                new Vector3(0f, .45f, -.25f)
+            );
         }
 
         private static Camera CreateCamera(string name, Transform parent, Camera reference)
@@ -339,6 +441,7 @@ namespace FactoryEscape.Player
             Destroy(holder);
             _model = model.transform;
             _extraMotions = model.GetComponentsInChildren<IJumpscareMotion>(true);
+            _shot = model.GetComponentInChildren<IJumpscareShot>(true);
             if (_fromKiller)
             {
                 // 죽인 괴물과 같은 자리·방향·크기에서 시작한다. 전용 모델도 같은 뼈대라 같은 크기로 맞춘다.
@@ -703,6 +806,7 @@ namespace FactoryEscape.Player
                 || component is Renderer
                 || component is MeshFilter
                 || component is IJumpscareMotion
+                || component is IJumpscareShot
                 || component is JumpscareSmoothNormals;
         }
 
@@ -746,7 +850,12 @@ namespace FactoryEscape.Player
             _light.type = LightType.Point;
             _light.range = 3f;
             _light.color = _profile.LightColor;
-            _light.intensity = _fromKiller ? 0f : _profile.LightIntensity;
+            _light.intensity = _fromKiller && _shot == null ? 0f : _profile.LightIntensity;
+            if (_shot != null)
+            {
+                lightObject.transform.SetParent(transform, true);
+            }
+
             _light.shadows = LightShadows.None;
             _light.cullingMask = 1 << ModelLayer;
         }
@@ -765,7 +874,7 @@ namespace FactoryEscape.Player
             source.volume = _profile.ScreamVolume;
             source.ignoreListenerPause = true;
             // 설정의 효과음 볼륨을 따른다. 바인딩이 Awake에서 지금 볼륨을 기준으로 잡는다.
-            gameObject.AddComponent<AudioVolumeBinding>();
+            _screamVolume = gameObject.AddComponent<AudioVolumeBinding>();
             source.PlayOneShot(_profile.Scream);
         }
 
@@ -804,7 +913,8 @@ namespace FactoryEscape.Player
                 return;
             }
 
-            float impact = Mathf.SmoothStep(0f, 1f, time / ImpactDarkenSeconds);
+            float impact =
+                _shot == null ? Mathf.SmoothStep(0f, 1f, time / ImpactDarkenSeconds) : 0f;
             _vignette.color = new Color(0f, 0f, 0f, ImpactVignette * impact);
             _black.color = new Color(
                 0f,
@@ -813,15 +923,67 @@ namespace FactoryEscape.Player
                 Mathf.Max(ImpactDim * impact, BlackAlpha(act, holdEnd, blackEnd))
             );
             bool showView = act < blackEnd;
+            bool showLiveHideout = _execution.FromHideout && _shot != null && time < _lead;
             _screen.enabled = showView;
             _worldCamera.enabled = showView;
             if (_model != null)
             {
-                _model.gameObject.SetActive(showView);
+                _model.gameObject.SetActive(showView && !showLiveHideout);
             }
 
             if (!showView)
             {
+                return;
+            }
+
+            if (_shot != null)
+            {
+                if (showLiveHideout)
+                {
+                    if (_execution.FromBarrel)
+                    {
+                        PullCameraOutOfBarrel(time);
+                    }
+                    else
+                    {
+                        _worldCamera.transform.SetPositionAndRotation(_eye, _startLook);
+                        _light.cullingMask = _worldCamera.cullingMask;
+                        _light.intensity = _profile.LightIntensity * .35f;
+                        PositionShotLight();
+                    }
+                    return;
+                }
+
+                if (!_shotFramed)
+                {
+                    Transform previousHead = null;
+                    var killerAnimator = _killer != null ? _killer.GetComponent<Animator>() : null;
+                    if (killerAnimator != null && killerAnimator.isHuman)
+                    {
+                        previousHead = killerAnimator.GetBoneTransform(HumanBodyBones.Head);
+                        CaptureKillerPose();
+                        BlendFromKiller(0f);
+                    }
+
+                    FrameShot(
+                        _outsideEye,
+                        _execution.FromBarrel
+                            ? Quaternion.LookRotation(-_execution.Facing, Vector3.up)
+                            : _view,
+                        previousHead
+                    );
+                    _light.cullingMask = 1 << ModelLayer;
+                    _light.intensity = _profile.LightIntensity;
+                }
+
+                if (_screamVolume != null)
+                {
+                    _screamVolume.ExternalMultiplier = _shot.BackgroundVolume(act);
+                }
+
+                float opacity = Mathf.Max(_black.color.a, _shot.Apply(act, _worldCamera));
+                _faceCamera.fieldOfView = _worldCamera.fieldOfView;
+                _black.color = new Color(0f, 0f, 0f, opacity);
                 return;
             }
 
@@ -1363,17 +1525,31 @@ namespace FactoryEscape.Player
                 return;
             }
 
-            for (int i = 0; i < _realMonsterRenderers.Length; i++)
+            if (_execution.FromHideout && _shot != null)
             {
-                var renderer = _realMonsterRenderers[i];
-                if (renderer != null)
+                HideRenderers(_victimRenderers, _victimWasOff);
+                _victimHidden = true;
+                if (!_shotFramed)
                 {
-                    _realMonsterWasOff[i] = renderer.forceRenderingOff;
-                    renderer.forceRenderingOff = true;
+                    return;
                 }
             }
 
+            HideRenderers(_realMonsterRenderers, _realMonsterWasOff);
             _realMonstersHidden = true;
+        }
+
+        private static void HideRenderers(Renderer[] renderers, bool[] wasOff)
+        {
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                var renderer = renderers[i];
+                if (renderer != null)
+                {
+                    wasOff[i] = renderer.forceRenderingOff;
+                    renderer.forceRenderingOff = true;
+                }
+            }
         }
 
         private void OnEndCameraRendering(ScriptableRenderContext context, Camera camera)
@@ -1386,17 +1562,26 @@ namespace FactoryEscape.Player
 
         private void RestoreRealMonsters()
         {
-            if (!_realMonstersHidden)
+            if (_victimHidden)
             {
-                return;
+                RestoreRenderers(_victimRenderers, _victimWasOff);
+                _victimHidden = false;
             }
 
-            _realMonstersHidden = false;
-            for (int i = 0; i < _realMonsterRenderers.Length; i++)
+            if (_realMonstersHidden)
             {
-                if (_realMonsterRenderers[i] != null)
+                RestoreRenderers(_realMonsterRenderers, _realMonsterWasOff);
+                _realMonstersHidden = false;
+            }
+        }
+
+        private static void RestoreRenderers(Renderer[] renderers, bool[] wasOff)
+        {
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                if (renderers[i] != null)
                 {
-                    _realMonsterRenderers[i].forceRenderingOff = _realMonsterWasOff[i];
+                    renderers[i].forceRenderingOff = wasOff[i];
                 }
             }
         }

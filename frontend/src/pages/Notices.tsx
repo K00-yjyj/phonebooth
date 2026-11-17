@@ -11,7 +11,7 @@ export function Notices() {
       {user?.admin && (
         <div className="mx-auto flex max-w-7xl justify-end px-4 pb-4 sm:px-6">
           <Link to="/notices/write" className={buttonClass('primary', 'px-4 py-2 text-sm')}>
-            공지 작성
+            <span className="nudge-r">공지 작성</span>
           </Link>
         </div>
       )}

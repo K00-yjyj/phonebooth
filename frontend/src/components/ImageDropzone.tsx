@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { NOT_AN_IMAGE, sniffImageType } from '../lib/imageType';
 
 export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 const ACCEPT = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
@@ -17,6 +18,8 @@ export function ImageDropzone({
   compact?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const selectedFile = useRef<File | null>(null);
+  const selection = useRef(0);
   const [preview, setPreview] = useState<string | null>(initialUrl);
   const [picked, setPicked] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -28,29 +31,42 @@ export function ImageDropzone({
     return () => URL.revokeObjectURL(preview);
   }, [picked, preview]);
 
-  const accept = (files: FileList | null) => {
+  const restoreSelection = () => {
+    if (!input.current) return;
+    const transfer = new DataTransfer();
+    if (selectedFile.current) transfer.items.add(selectedFile.current);
+    input.current.files = transfer.files;
+  };
+
+  const accept = async (files: FileList | null) => {
     const file = files?.[0];
     if (!file) return;
-    if (!ACCEPT.includes(file.type)) {
-      setError('JPG, PNG, WEBP, GIF 이미지만 올릴 수 있습니다.');
+    const selectionId = ++selection.current;
+    restoreSelection();
+    if (files.length > 1) {
+      setError('이미지는 한 번에 1장만 첨부할 수 있습니다.');
       return;
     }
     if (file.size > IMAGE_MAX_BYTES) {
       setError('이미지는 5MB 이하만 올릴 수 있습니다.');
       return;
     }
-    if (input.current && input.current.files !== files) {
-      // 드롭한 파일을 폼 입력에 넣어 일반 제출과 같은 경로로 보낸다.
-      const transfer = new DataTransfer();
-      transfer.items.add(file);
-      input.current.files = transfer.files;
+    const type = await sniffImageType(file).catch(() => null);
+    if (selection.current !== selectionId) return;
+    if (!type) {
+      setError(NOT_AN_IMAGE);
+      return;
     }
+    selectedFile.current = file;
+    restoreSelection();
     setError(null);
     setPicked(true);
     setPreview(URL.createObjectURL(file));
   };
 
   const clear = () => {
+    selection.current++;
+    selectedFile.current = null;
     if (input.current) input.current.value = '';
     setPicked(false);
     setPreview(null);
@@ -60,7 +76,7 @@ export function ImageDropzone({
   const onDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     setDragging(false);
-    accept(event.dataTransfer.files);
+    void accept(event.dataTransfer.files);
   };
 
   const removedExisting = initialUrl !== null && preview === null;
@@ -84,7 +100,7 @@ export function ImageDropzone({
           name={name}
           accept={ACCEPT.join(',')}
           required={required && !preview}
-          onChange={(event) => accept(event.target.files)}
+          onChange={(event) => void accept(event.target.files)}
           className="sr-only"
           aria-label="이미지 파일"
         />
@@ -119,7 +135,7 @@ export function ImageDropzone({
             }`}
           >
             <span className="text-bone">이미지를 여기에 끌어다 놓거나 클릭해서 선택</span>
-            <span className="text-xs">JPG · PNG · WEBP · GIF, 5MB 이하</span>
+            <span className="text-xs">JPG · PNG · WEBP · GIF 1장, 5MB 이하</span>
           </button>
         )}
       </div>

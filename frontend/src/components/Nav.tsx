@@ -9,12 +9,13 @@ export function Nav() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="bg-ink/80 fixed inset-x-0 top-0 z-30 backdrop-blur-md">
+    <header className="bg-ink/80 fixed inset-x-0 top-0 z-30 flex max-h-dvh flex-col backdrop-blur-md">
       <TopBar />
-      <nav className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-4 py-3 sm:px-6">
+      <nav className="mx-auto flex w-full max-w-7xl shrink-0 items-center justify-between gap-6 px-4 py-3 sm:px-6">
         <Link to="/" className="font-display flex items-center gap-2 text-xl tracking-wider">
           <span className="bg-ember inline-block size-2.5 rounded-sm" aria-hidden="true" />
-          {site.name}
+          {/* Special Elite는 대문자가 줄 상자 위쪽에 붙어 그려져 메뉴·점보다 3px 떠 보인다. */}
+          <span className="relative top-[0.16em]">{site.name}</span>
         </Link>
 
         <ul className="text-fog hidden items-center gap-7 text-sm lg:flex">
@@ -36,11 +37,11 @@ export function Nav() {
         <div className="hidden items-center gap-2 lg:flex">
           <Link
             to="/download"
-            className={buttonClass('secondary', 'px-4 py-2 text-sm backdrop-blur-none')}
+            className={buttonClass('secondary', 'px-5 py-2 text-sm backdrop-blur-none')}
           >
             다운로드
           </Link>
-          <GameStartButton className="[&_button]:px-5 [&_button]:py-2 [&_button]:text-sm [&_p]:hidden" />
+          <GameStartButton className="[&_button]:px-5 [&_button]:py-2 [&_button]:text-sm" />
         </div>
 
         <button
@@ -63,7 +64,7 @@ export function Nav() {
       </nav>
 
       {open && (
-        <div className="bg-surface border-t border-white/5 px-4 py-3 lg:hidden">
+        <div className="bg-surface min-h-0 overflow-y-auto overscroll-contain border-t border-white/5 px-4 py-3 lg:hidden">
           <ul>
             {navLinks.map((link) => (
               <li key={link.href}>

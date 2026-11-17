@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { api, ApiError } from './api';
+import { api, ApiError, SESSION_EXPIRED } from './api';
 import { AuthContext, type Credentials, type SignupInput } from './authContext';
 import { clearSession, readToken, readUser, saveSession, type AuthUser } from './authStorage';
 
@@ -26,6 +26,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(null);
         }
       });
+  }, []);
+
+  // 사용 중 다른 요청이 401을 받으면(토큰 만료) 바로 로그아웃 상태로 바꾼다.
+  useEffect(() => {
+    const expire = () => {
+      clearSession();
+      setUser(null);
+    };
+    window.addEventListener(SESSION_EXPIRED, expire);
+    return () => window.removeEventListener(SESSION_EXPIRED, expire);
   }, []);
 
   const login = useCallback(async (input: Credentials) => {

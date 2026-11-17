@@ -5,6 +5,7 @@ import { Lightbox } from '../components/Lightbox';
 import { Icon } from '../components/Icon';
 import { Page } from '../components/ui/Page';
 import { Button } from '../components/ui/Button';
+import { CharCount } from '../components/ui/CharCount';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Pagination } from '../components/ui/Pagination';
 import { useApi } from '../hooks/useApi';
@@ -17,26 +18,41 @@ import {
   galleryTypes,
   imageSrc,
   pageIndex,
+  type PostCategory,
   type PostSummary,
 } from '../lib/site';
+import { useLoginReturn } from '../hooks/useLoginReturn';
 
 // 스크린샷·팬아트 갤러리. 글은 자유게시판과 같은 board_posts이며 category만 다르다.
 export function Gallery() {
+  const loginReturn = useLoginReturn();
   const { user } = useAuth();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const type = galleryTypes.find((item) => item.value === params.get('type'))?.value;
   const page = pageIndex(params);
   // 올리거나 지우면 숫자를 올려 목록만 다시 받는다(페이지 새로고침 없음).
   const [version, setVersion] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const state = useApi(() => boardApi.posts(page, type ?? 'gallery'), [page, type, version]);
+  // 좋아요 표시(liked)는 보는 사람마다 달라 로그인·로그아웃하면 다시 불러온다.
+  const state = useApi(
+    () => boardApi.posts(page, type ?? 'gallery'),
+    [page, type, version, user?.id],
+  );
   const tabs = [{ value: undefined, label: '전체' }, ...galleryTypes];
   const items = state.status === 'ready' ? state.data.items : [];
   const current = selected === null ? null : items[selected];
   // 개발팀이 찍은 공식 스크린샷(public/media/). 전체·스크린샷 탭 첫 페이지에만 보인다.
   const showOfficial = type !== 'fanart' && page === 0;
   const [official, setOfficial] = useState<number | null>(null);
+
+  const showUploadedImage = (category: PostCategory) => {
+    if (page > 0 || (type && type !== category)) {
+      setParams(type ? { type: category } : {});
+    }
+    setSelected(null);
+    setVersion((value) => value + 1);
+  };
 
   const remove = async (item: PostSummary) => {
     if (!window.confirm('이 이미지를 삭제할까요?')) return;
@@ -54,10 +70,10 @@ export function Gallery() {
     <Page title="갤러리" lead="플레이 스크린샷과 팬아트를 올리고 함께 구경하세요.">
       <div className="mx-auto max-w-7xl px-4 pb-20 sm:px-6">
         {user ? (
-          <UploadForm onUploaded={() => setVersion((value) => value + 1)} />
+          <UploadForm onUploaded={showUploadedImage} />
         ) : (
           <p className="text-fog mb-8 text-sm">
-            <Link to="/login" className="text-ember-light hover:underline">
+            <Link to="/login" state={loginReturn} className="text-ember-light hover:underline">
               로그인
             </Link>
             하면 스크린샷·팬아트를 올릴 수 있습니다.
@@ -208,7 +224,7 @@ export function Gallery() {
                 </p>
               </div>
               <div className="flex shrink-0 gap-3 text-xs">
-                <Link to={`/board/${current.id}`} className="text-fog hover:text-bone">
+                <Link to={`/gallery/${current.id}`} className="text-fog hover:text-bone">
                   댓글 {current.commentCount} · 좋아요 {current.likeCount}
                 </Link>
                 {(user?.id === current.authorId || user?.admin) && (
@@ -221,6 +237,12 @@ export function Gallery() {
                   </button>
                 )}
               </div>
+              {/* 확대 창은 모달이라 뒤쪽 페이지의 안내가 보이지 않는다. 실패 안내를 창 안에도 띄운다. */}
+              {error && (
+                <p role="alert" className="text-ember-light basis-full text-xs">
+                  {error}
+                </p>
+              )}
             </div>
           }
         />
@@ -229,21 +251,31 @@ export function Gallery() {
   );
 }
 
-function UploadForm({ onUploaded }: { onUploaded: () => void }) {
+const CAPTION_MAX = 100;
+
+function UploadForm({ onUploaded }: { onUploaded: (category: PostCategory) => void }) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [captionLength, setCaptionLength] = useState(0);
+
+  // 닫으면 폼 입력은 사라지므로(다시 열면 빈 폼) 글자 수와 오류 표시도 같이 비운다.
+  const close = () => {
+    setCaptionLength(0);
+    setError(null);
+    setOpen(false);
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (pending) return;
     const form = event.currentTarget;
     setPending(true);
     setError(null);
     try {
-      await boardApi.createPost(new FormData(form));
-      form.reset();
-      setOpen(false);
-      onUploaded();
+      const post = await boardApi.createPost(new FormData(form));
+      close();
+      onUploaded(post.category);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '올리지 못했습니다.');
     } finally {
@@ -253,9 +285,10 @@ function UploadForm({ onUploaded }: { onUploaded: () => void }) {
 
   if (!open) {
     return (
-      <div className="mb-8">
-        <Button onClick={() => setOpen(true)} className="px-5 py-2.5 text-sm">
-          이미지 올리기
+      // 작성 버튼은 자유게시판·공지사항과 같이 오른쪽, 같은 크기로 둔다.
+      <div className="mb-4 flex justify-end">
+        <Button onClick={() => setOpen(true)} className="px-4 py-2 text-sm">
+          <span className="nudge-r">이미지 올리기</span>
         </Button>
       </div>
     );
@@ -283,15 +316,17 @@ function UploadForm({ onUploaded }: { onUploaded: () => void }) {
           </select>
         </label>
         <label htmlFor="gallery-caption" className="block">
-          <span className="text-fog text-xs tracking-widest uppercase">설명 (한두 문장)</span>
+          <span className="text-fog text-xs tracking-widest uppercase">설명</span>
           <input
             id="gallery-caption"
             name="content"
-            maxLength={200}
+            maxLength={CAPTION_MAX}
             required
+            onChange={(event) => setCaptionLength(event.target.value.length)}
             placeholder="어떤 장면인지 짧게 적어 주세요."
             className="border-line bg-ink text-bone focus:border-ember-light mt-1.5 w-full rounded border px-3 py-2.5 outline-none"
           />
+          <CharCount length={captionLength} max={CAPTION_MAX} />
         </label>
       </div>
       <ImageDropzone required compact />
@@ -301,7 +336,7 @@ function UploadForm({ onUploaded }: { onUploaded: () => void }) {
         </p>
       )}
       <div className="flex justify-end gap-2">
-        <Button variant="secondary" onClick={() => setOpen(false)} className="px-4 py-2 text-sm">
+        <Button variant="secondary" onClick={close} className="px-4 py-2 text-sm">
           취소
         </Button>
         <Button type="submit" disabled={pending} className="px-4 py-2 text-sm">
