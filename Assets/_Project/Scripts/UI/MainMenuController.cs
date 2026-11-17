@@ -74,7 +74,7 @@ namespace FactoryEscape.UI
         private TMP_InputField _roomNameInput;
 
         [SerializeField]
-        private TMP_InputField _roomPasswordInput;
+        private RoomPasswordInputField _roomPasswordInput;
 
         [SerializeField]
         private RectTransform _createRoomBox;
@@ -302,6 +302,7 @@ namespace FactoryEscape.UI
 
         public void OnRoomPasswordToggleClicked()
         {
+            _createRoomError.SetActive(false);
             SetRoomPasswordVisible(!_roomPasswordInput.gameObject.activeSelf);
         }
 
@@ -336,8 +337,15 @@ namespace FactoryEscape.UI
         public void OnCreateConfirmClicked()
         {
             var roomName = _roomNameInput.text;
-            var password = _roomPasswordInput.text;
-            bool validPassword = NetworkSession.IsValidPassword(password);
+            bool passwordRequired = _roomPasswordInput.gameObject.activeSelf;
+            var password = passwordRequired ? _roomPasswordInput.text : null;
+            bool validPassword =
+                !passwordRequired
+                || (
+                    password.Length != 0
+                    && NetworkSession.IsValidPassword(password)
+                    && _roomPasswordInput.HasValidCharacters()
+                );
             if (!NetworkSession.IsValidRoomName(roomName) || !validPassword)
             {
                 _createRoomError.SetActive(true);

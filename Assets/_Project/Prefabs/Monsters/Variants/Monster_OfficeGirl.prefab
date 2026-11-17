@@ -1033,6 +1033,7 @@ GameObject:
   - component: {fileID: 1483076443983760029}
   - component: {fileID: 4493442662233872686}
   - component: {fileID: 5511891743876003725}
+  - component: {fileID: 1894284986178779169}
   m_Layer: 0
   m_Name: Monster_OfficeGirl
   m_TagString: Untagged
@@ -1461,6 +1462,29 @@ MonoBehaviour:
   _activeSeconds: 10
   _reach: 10
   _darkSeconds: 60
+--- !u!114 &1894284986178779169
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1965552003729185210}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 963a8af4bc0690049beb61d9a5e55792, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.OfficeGirlApparition
+  _model: {fileID: 1399870566510256857, guid: 942206d05a18da94393c0e96b2cc7283, type: 3}
+  _minInterval: 60
+  _maxInterval: 90
+  _minDistance: 8
+  _maxDistance: 15
+  _appearAngle: {x: 25, y: 38}
+  _lookAngle: 20
+  _lookSeconds: 0.35
+  _maxShowSeconds: 4
+  _circleAngle: {x: 50, y: 75}
+  _realMonsterClearance: 15
 --- !u!1 &2056585725676363490
 GameObject:
   m_ObjectHideFlags: 0

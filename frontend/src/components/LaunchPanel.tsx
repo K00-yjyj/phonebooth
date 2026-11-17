@@ -8,7 +8,8 @@ import { useAuth } from '../lib/authContext';
 export function LaunchPanel({ layout = 'column' }: { layout?: 'row' | 'column' }) {
   const { start, notice } = useGameLaunch();
   const { user, logout } = useAuth();
-  const release = useRelease();
+  const state = useRelease();
+  const release = state.status === 'ready' ? state.data : null;
   const downloadHref = release?.downloadUrl ?? '/download';
   const row = layout === 'row';
 
@@ -97,8 +98,7 @@ export function LaunchPanel({ layout = 'column' }: { layout?: 'row' | 'column' }
       >
         <div className="flex items-center gap-3">{account}</div>
         <p className="text-fog text-xs">
-          설치되어 있으면 바로 실행됩니다. 로그인하고 누르면 계정으로 기록되고, 로그인하지 않으면
-          게스트로 플레이합니다.
+          로그인하면 전적이 내 계정에 남습니다. 로그인 없이 게스트로 플레이할 수 있습니다.
         </p>
         {notice && (
           <p role="status" className="text-ember-light max-w-xs text-sm">

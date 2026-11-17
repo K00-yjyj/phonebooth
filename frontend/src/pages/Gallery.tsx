@@ -5,6 +5,7 @@ import { Lightbox } from '../components/Lightbox';
 import { Icon } from '../components/Icon';
 import { Page } from '../components/ui/Page';
 import { Button } from '../components/ui/Button';
+import { CharCount } from '../components/ui/CharCount';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Pagination } from '../components/ui/Pagination';
 import { useApi } from '../hooks/useApi';
@@ -17,13 +18,14 @@ import {
   galleryTypes,
   imageSrc,
   pageIndex,
+  type PostCategory,
   type PostSummary,
 } from '../lib/site';
 
 // 스크린샷·팬아트 갤러리. 글은 자유게시판과 같은 board_posts이며 category만 다르다.
 export function Gallery() {
   const { user } = useAuth();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const type = galleryTypes.find((item) => item.value === params.get('type'))?.value;
   const page = pageIndex(params);
   // 올리거나 지우면 숫자를 올려 목록만 다시 받는다(페이지 새로고침 없음).
@@ -37,6 +39,14 @@ export function Gallery() {
   // 개발팀이 찍은 공식 스크린샷(public/media/). 전체·스크린샷 탭 첫 페이지에만 보인다.
   const showOfficial = type !== 'fanart' && page === 0;
   const [official, setOfficial] = useState<number | null>(null);
+
+  const showUploadedImage = (category: PostCategory) => {
+    if (page > 0 || (type && type !== category)) {
+      setParams(type ? { type: category } : {});
+    }
+    setSelected(null);
+    setVersion((value) => value + 1);
+  };
 
   const remove = async (item: PostSummary) => {
     if (!window.confirm('이 이미지를 삭제할까요?')) return;
@@ -54,7 +64,7 @@ export function Gallery() {
     <Page title="갤러리" lead="플레이 스크린샷과 팬아트를 올리고 함께 구경하세요.">
       <div className="mx-auto max-w-7xl px-4 pb-20 sm:px-6">
         {user ? (
-          <UploadForm onUploaded={() => setVersion((value) => value + 1)} />
+          <UploadForm onUploaded={showUploadedImage} />
         ) : (
           <p className="text-fog mb-8 text-sm">
             <Link to="/login" className="text-ember-light hover:underline">
@@ -229,21 +239,25 @@ export function Gallery() {
   );
 }
 
-function UploadForm({ onUploaded }: { onUploaded: () => void }) {
+const CAPTION_MAX = 100;
+
+function UploadForm({ onUploaded }: { onUploaded: (category: PostCategory) => void }) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [captionLength, setCaptionLength] = useState(0);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (pending) return;
     const form = event.currentTarget;
     setPending(true);
     setError(null);
     try {
-      await boardApi.createPost(new FormData(form));
-      form.reset();
+      const post = await boardApi.createPost(new FormData(form));
+      setCaptionLength(0);
       setOpen(false);
-      onUploaded();
+      onUploaded(post.category);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '올리지 못했습니다.');
     } finally {
@@ -283,15 +297,17 @@ function UploadForm({ onUploaded }: { onUploaded: () => void }) {
           </select>
         </label>
         <label htmlFor="gallery-caption" className="block">
-          <span className="text-fog text-xs tracking-widest uppercase">설명 (한두 문장)</span>
+          <span className="text-fog text-xs tracking-widest uppercase">설명</span>
           <input
             id="gallery-caption"
             name="content"
-            maxLength={200}
+            maxLength={CAPTION_MAX}
             required
+            onChange={(event) => setCaptionLength(event.target.value.length)}
             placeholder="어떤 장면인지 짧게 적어 주세요."
             className="border-line bg-ink text-bone focus:border-ember-light mt-1.5 w-full rounded border px-3 py-2.5 outline-none"
           />
+          <CharCount length={captionLength} max={CAPTION_MAX} />
         </label>
       </div>
       <ImageDropzone required compact />

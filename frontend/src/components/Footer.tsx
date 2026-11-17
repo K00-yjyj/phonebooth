@@ -17,7 +17,6 @@ export function Footer() {
             다운로드
           </Link>
         </nav>
-        <p>SSAFY 15기 자율 프로젝트 S15P31E107 · Windows PC · 개발 중</p>
       </div>
     </footer>
   );

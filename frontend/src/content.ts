@@ -59,6 +59,7 @@ export const media = [
   { src: '/media/phone-ringing.webp', alt: '벨이 울리는 전화기와 경고등' },
   { src: '/media/exploration-map.webp', alt: '층별 탐사 지도 전체 화면' },
   { src: '/media/lobby-contract.webp', alt: '로비의 작업 계약서와 참가자 목록' },
+  { src: '/media/hero-corridor.webp', alt: '벽등이 비추는 어두운 복도' },
 ] as const;
 
 export const steps = [

@@ -174,7 +174,7 @@ export type PostSummary = {
   id: number;
   category: PostCategory;
   title: string;
-  // 갤러리는 한두 문장 설명, 자유게시판은 본문.
+  // 갤러리는 짧은 설명(100자), 자유게시판은 본문.
   content: string;
   authorId: string;
   authorNickname: string;
@@ -251,10 +251,19 @@ export const boardApi = {
 };
 
 // 본문에서 이 형식의 한 줄만 이미지로 바꿔 보여 준다. 서버가 준 /board/images/ 주소만 받는다.
-const INLINE_IMAGE = /^!\[[^\]]*\]\((\/board\/images\/[0-9a-f-]+\.(?:jpg|png|webp|gif))\)$/;
+const INLINE_IMAGE =
+  /^!\[[^\]]*\]\((?:\/api)?(\/board\/images\/[0-9a-f-]+\.(?:jpg|png|webp|gif))\)$/;
+
+// 한 글에 넣을 수 있는 본문 이미지 수. 서버(BoardController.INLINE_IMAGE_MAX)와 같게 둔다.
+export const INLINE_IMAGE_MAX = 20;
 
 export function inlineImageLine(url: string) {
   return `![](${url})`;
+}
+
+/** 이미지 줄이면 그 주소, 아니면 null. */
+export function inlineImageUrl(line: string) {
+  return INLINE_IMAGE.exec(line.trim())?.[1] ?? null;
 }
 
 export type ContentPart = { kind: 'text'; text: string } | { kind: 'image'; url: string };
@@ -321,9 +330,9 @@ export const outcomeLabels: Record<MatchOutcome, string> = {
 };
 
 // 전적 결과 표기. "2단계 실패", 단계 정보가 없으면 "실패".
-export function stageResult(stage: number | null, cleared: boolean) {
-  const label = stage === null ? '' : `${stage}단계 `;
-  return `${label}${cleared ? '클리어' : '실패'}`;
+// 게임 요약 한 줄. 단계에 끝이 없어 모든 게임이 결국 전멸로 끝나므로 성공·실패 대신 도달 단계를 보여 준다.
+export function stageReached(stage: number | null) {
+  return stage === null ? '-' : `${stage}단계 도달`;
 }
 
 // 탈출률(%). 판이 없으면 대시.

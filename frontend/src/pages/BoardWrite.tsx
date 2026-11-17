@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router-dom';
+import { Navigate, useLocation, useParams } from 'react-router-dom';
 import { ImageDropzone } from '../components/ImageDropzone';
 import { PostEditor } from '../components/PostEditor';
 import { Page } from '../components/ui/Page';
@@ -12,20 +12,14 @@ import { boardApi, imageSrc } from '../lib/site';
 export function BoardWrite() {
   const { id } = useParams();
   const { user } = useAuth();
+  const { pathname } = useLocation();
   const state = useApi(() => (id ? boardApi.post(id) : Promise.resolve(undefined)), [id]);
   const title = id ? '글 수정' : '글쓰기';
 
+  // 글쓰기 버튼과 주소 직접 입력 모두 여기를 거치므로, 비로그인 처리는 이곳 한 군데서 한다.
+  // 로그인하면 쓰려던 주소로 돌아오게 from을 넘긴다(AuthPage가 읽는다).
   if (!user) {
-    return (
-      <Page title={title}>
-        <EmptyState title="로그인이 필요합니다." />
-        <p className="text-center text-sm">
-          <Link to="/login" className="text-ember-light hover:underline">
-            로그인하러 가기
-          </Link>
-        </p>
-      </Page>
-    );
+    return <Navigate to="/login" replace state={{ from: pathname }} />;
   }
 
   return (
@@ -52,7 +46,7 @@ function Editor({ id, post }: { id?: string; post?: Awaited<ReturnType<typeof bo
     <PostEditor
       initial={post}
       maxTitle={100}
-      maxContent={gallery ? 200 : 5000}
+      maxContent={gallery ? 100 : 5000}
       cancelTo={id ? `/board/${id}` : '/board'}
       inlineImages={!gallery}
       footer={

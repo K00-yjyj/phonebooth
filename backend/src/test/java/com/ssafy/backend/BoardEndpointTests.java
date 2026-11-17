@@ -12,8 +12,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.Base64;
+import java.util.UUID;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpMethod;
@@ -31,9 +40,15 @@ import org.springframework.transaction.annotation.Transactional;
 class BoardEndpointTests {
     private static final String NOTICE =
             "{\"type\":\"notice\",\"title\":\"점검 안내\",\"content\":\"내일 점검합니다.\"}";
-    private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 1, 2, 3};
+    private static final byte[] PNG =
+            Base64.getDecoder()
+                    .decode(
+                            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aRuoAAAAASUVORK5CYII=");
 
     @Autowired private MockMvc mockMvc;
+
+    @Value("${app.uploads.dir}")
+    private String uploadsDir;
 
     @Test
     void memberWritesReadsEditsAndDeletesOwnPost() throws Exception {
@@ -197,6 +212,13 @@ class BoardEndpointTests {
         String token = signup("writer@example.com", "작성자");
         send(
                         form(HttpMethod.POST, "/board/posts", null, "설명")
+                                .param("category", "screenshot")
+                                .file(image("first.png"))
+                                .file(image("second.png")),
+                        token)
+                .andExpect(status().isBadRequest());
+        send(
+                        form(HttpMethod.POST, "/board/posts", null, "설명")
                                 .param("category", "screenshot"),
                         token)
                 .andExpect(status().isBadRequest());
@@ -256,6 +278,105 @@ class BoardEndpointTests {
         mockMvc.perform(get("/board/posts")).andExpect(jsonPath("$.items", hasSize(1)));
         mockMvc.perform(get("/board/posts?category=gallery"))
                 .andExpect(jsonPath("$.items", hasSize(0)));
+    }
+
+    @Test
+    void fileDisguisedAsImageIsRejectedAndRealTypeIsKept() throws Exception {
+        String token = signup("writer@example.com", "작성자");
+        // 이름·형식만 png인 텍스트 파일.
+        send(
+                        multipart("/board/images")
+                                .file(
+                                        new MockMultipartFile(
+                                                "image",
+                                                "fake.png",
+                                                "image/png",
+                                                "hello".getBytes())),
+                        token)
+                .andExpect(status().isBadRequest());
+        send(
+                        multipart("/board/images")
+                                .file(
+                                        new MockMultipartFile(
+                                                "image",
+                                                "broken.png",
+                                                "image/png",
+                                                Arrays.copyOf(PNG, 33))),
+                        token)
+                .andExpect(status().isBadRequest());
+        // 실제 JPEG를 png라고 올려도 바이트로 확인한 형식으로 저장한다.
+        var output = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB), "jpg", output);
+        byte[] jpeg = output.toByteArray();
+        String body =
+                send(
+                                multipart("/board/images")
+                                        .file(
+                                                new MockMultipartFile(
+                                                        "image", "a.png", "image/png", jpeg)),
+                                token)
+                        .andExpect(status().isCreated())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        String url = JsonPath.read(body, "$.url");
+        mockMvc.perform(get(url)).andExpect(header().string("Content-Type", "image/jpeg"));
+    }
+
+    @Test
+    void legacyZipIsNotServedAsPng() throws Exception {
+        String name = UUID.randomUUID() + ".png";
+        Path file = Path.of(uploadsDir).resolve(name);
+        Files.write(file, new byte[] {'P', 'K', 3, 4, 1, 2, 3});
+        try {
+            mockMvc.perform(get("/board/images/" + name)).andExpect(status().isNotFound());
+        } finally {
+            Files.deleteIfExists(file);
+        }
+    }
+
+    @Test
+    void contentAndCommentLengthCountLineBreaksAsOneCharacter() throws Exception {
+        String token = signup("writer@example.com", "작성자");
+        // 브라우저 form 전송은 줄바꿈을 \r\n으로 보낸다. 입력칸 기준 5000자면 통과해야 한다.
+        String fullContent = "가\r\n".repeat(2500);
+        send(form(HttpMethod.POST, "/board/posts", "제목", fullContent), token)
+                .andExpect(status().isCreated());
+        send(form(HttpMethod.POST, "/board/posts", "제목", "가".repeat(5001)), token)
+                .andExpect(status().isBadRequest());
+        send(
+                        form(HttpMethod.POST, "/board/posts", null, "가".repeat(101))
+                                .param("category", "screenshot")
+                                .file(image("shot.png")),
+                        token)
+                .andExpect(status().isBadRequest());
+
+        long id = createPost(token);
+        send(post("/board/posts/" + id + "/comments"), token, comment("가\\r\\n".repeat(500)))
+                .andExpect(status().isCreated());
+        send(post("/board/posts/" + id + "/comments"), token, comment("가".repeat(1001)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void postTakesAtMostTwentyInlineImages() throws Exception {
+        String token = signup("writer@example.com", "작성자");
+        String line = "![](/api/board/images/00000000-0000-0000-0000-000000000000.png)\n";
+        String body =
+                send(form(HttpMethod.POST, "/board/posts", "제목", line.repeat(20)), token)
+                        .andExpect(status().isCreated())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        long id = ((Number) JsonPath.read(body, "$.id")).longValue();
+        send(form(HttpMethod.POST, "/board/posts", "제목", line.repeat(21)), token)
+                .andExpect(status().isBadRequest());
+        send(form(HttpMethod.PUT, "/board/posts/" + id, "제목", line.repeat(21)), token)
+                .andExpect(status().isBadRequest());
+    }
+
+    private static String comment(String jsonEscapedContent) {
+        return "{\"content\":\"" + jsonEscapedContent + "\"}";
     }
 
     @Test

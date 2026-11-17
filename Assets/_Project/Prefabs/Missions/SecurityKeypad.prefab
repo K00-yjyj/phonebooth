@@ -4546,8 +4546,8 @@ MonoBehaviour:
   m_fontSizeMin: 0.11699999
   m_fontSizeMax: 2.08
   m_fontStyle: 0
-  m_HorizontalAlignment: 2
-  m_VerticalAlignment: 512
+  m_HorizontalAlignment: 32
+  m_VerticalAlignment: 4096
   m_textAlignment: 65535
   m_characterSpacing: 0
   m_characterHorizontalScale: 1
@@ -7940,8 +7940,8 @@ MonoBehaviour:
   m_fontSizeMin: 0.0648
   m_fontSizeMax: 0.864
   m_fontStyle: 0
-  m_HorizontalAlignment: 2
-  m_VerticalAlignment: 512
+  m_HorizontalAlignment: 32
+  m_VerticalAlignment: 4096
   m_textAlignment: 65535
   m_characterSpacing: 0
   m_characterHorizontalScale: 1
