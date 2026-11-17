@@ -76,6 +76,7 @@ namespace FactoryEscape.Player
             }
         }
         public bool ShowsTargetList { get; private set; }
+        public Camera Camera => _camera;
 
         private readonly List<Renderer> _hiddenRenderers = new List<Renderer>();
         private readonly List<bool> _hiddenWasOff = new List<bool>();
@@ -104,6 +105,11 @@ namespace FactoryEscape.Player
         private string _notice;
         private float _noticeUntil;
         private bool _poseInitialized;
+
+        // 1인칭으로 보던 작업자가 죽은 뒤 그 사람의 점프스케어를 기다리거나 보여 주는 동안 시점을 붙잡아 둔다(S15P31E107-622).
+        private bool _deathHoldStarted;
+        private float _deathHoldStartedAt;
+        private bool _deathJumpscareShown;
 
         // PlayerSpawner가 이 화면이 외부 관전자일 때만 부른다. 게임 씬 오브젝트라 다음 판·로비에서 겹쳐 생기지 않는다.
         public static void Create(Scene scene)
@@ -162,7 +168,8 @@ namespace FactoryEscape.Player
             bool canControl = CanControl();
             UpdateCursor(canControl);
             ShowsTargetList = canControl && Input.GetKey(GameSettings.GetKey("observer.list"));
-            if (canControl)
+            // 점프스케어가 끝나기 전에는 키로도 시점을 옮기지 않는다.
+            if (canControl && !_deathHoldStarted)
             {
                 ReadModeKeys();
             }
@@ -233,6 +240,12 @@ namespace FactoryEscape.Player
             {
                 EnterFreeView();
             }
+        }
+
+        // PlayerDeathJumpscare가 이 관전 화면에서 점프스케어를 재생할지 묻는다. 1인칭으로 보던 대상일 때만 재생한다.
+        public bool WatchesFirstPerson(FirstPersonPlayerController player)
+        {
+            return Mode == ViewMode.FirstPerson && Target == player;
         }
 
         public void SelectSeat(int seat)
@@ -394,6 +407,7 @@ namespace FactoryEscape.Player
 
             Target = player;
             TargetSeat = seat;
+            ClearDeathHold();
         }
 
         private void UpdatePlayerView(bool canControl)
@@ -404,6 +418,7 @@ namespace FactoryEscape.Player
                 RestoreHiddenRenderers();
                 _hidingTarget = false;
                 Target = null;
+                ClearDeathHold();
                 ShowNotice("observerSeatLeft");
                 _freePoseSaved = false;
                 EnterFreeView();
@@ -412,10 +427,28 @@ namespace FactoryEscape.Player
 
             if (Mode == ViewMode.FirstPerson && Target.IsDead)
             {
+                if (HoldForTargetJumpscare())
+                {
+                    // 마지막 1인칭 화면에 멈춘다. 점프스케어 화면이 그 위를 덮는다.
+                    return;
+                }
+
+                bool jumpscareShown = _deathJumpscareShown;
+                ClearDeathHold();
+                if (jumpscareShown && TrySelectNextSurvivor())
+                {
+                    return;
+                }
+
                 ShowNotice("observerTargetDead");
                 _playerMode = ViewMode.ThirdPerson;
                 SetMode(ViewMode.ThirdPerson);
                 return;
+            }
+
+            if (!Target.IsDead)
+            {
+                ClearDeathHold();
             }
 
             var pivot = Target.FlashlightAimTransform;
@@ -461,6 +494,59 @@ namespace FactoryEscape.Player
                 rotation
             );
             SetTargetHidden(_thirdPersonDistance < HideTargetDistance);
+        }
+
+        // 사망 동기화와 서버의 점프스케어 알림은 어느 쪽이 먼저 올지 모른다. 알림을 기다리는 동안과 재생 중에 true.
+        private bool HoldForTargetJumpscare()
+        {
+            if (!Target.TryGetComponent(out PlayerDeathJumpscare jumpscare))
+            {
+                return false;
+            }
+
+            if (!_deathHoldStarted)
+            {
+                _deathHoldStarted = true;
+                _deathHoldStartedAt = Time.unscaledTime;
+            }
+
+            if (jumpscare.IsPlaying)
+            {
+                _deathJumpscareShown = true;
+                return true;
+            }
+
+            return !_deathJumpscareShown
+                && Time.unscaledTime - _deathHoldStartedAt <= jumpscare.SignalWaitSeconds;
+        }
+
+        private void ClearDeathHold()
+        {
+            _deathHoldStarted = false;
+            _deathJumpscareShown = false;
+        }
+
+        // 점프스케어가 끝나면 보던 자리 다음 번호부터 살아 있는 작업자를 1인칭으로 본다. 없으면 false.
+        private bool TrySelectNextSurvivor()
+        {
+            for (int step = 1; step <= NetworkSession.MaxPlayers; step++)
+            {
+                int seat = (TargetSeat + step) % NetworkSession.MaxPlayers;
+                if (seat < 0)
+                {
+                    continue;
+                }
+
+                var player = FindPlayerAtSeat(seat, out _);
+                if (player != null && !player.IsDead)
+                {
+                    SetTarget(player, seat);
+                    SetMode(ViewMode.FirstPerson);
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // 대상 몸(충돌체)은 무시하고 벽·천장·문만 막는다. 트리거는 무시한다.
