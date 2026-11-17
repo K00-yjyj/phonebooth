@@ -274,6 +274,10 @@ namespace FactoryEscape.Monster
         // 환풍구에 들어가는 순간 이미 정해진 나올 환풍구. 서버(샌드박스) 전용이며 환풍구 소리가 읽는다.
         public MonsterVent ExitVent => _exitVent;
 
+        // 괴물 전용 동작이 true를 돌려주는 동안은 공격을 시작하지 않고 계속 쫓기만 한다(S15P31E107-582).
+        // SpiderCrab이 벽·천장에서 바닥으로 내려오는 중에 쓴다. 비어 있으면 기존과 같다.
+        public System.Func<bool> AttackHold { get; set; }
+
         public void SetStage(int stage)
         {
             _stage = Mathf.Max(stage, 1);
@@ -1227,7 +1231,9 @@ namespace FactoryEscape.Monster
                 return;
             }
 
-            bool lunge = CanLunge(_chased);
+            // SpiderCrab이 벽·천장에서 내려오는 동안은 공격·목 뻗기를 시작하지 않고 쫓기만 한다(S15P31E107-582).
+            bool attackHeld = AttackHold != null && AttackHold();
+            bool lunge = !attackHeld && CanLunge(_chased);
             // 서서 보기 시작했으면 그 사이 잠깐 시야가 끊겨도 끝까지 서 있는다.
             if ((lunge || _holdingLunge) && Time.time < _lungeHoldUntil)
             {
@@ -1244,7 +1250,10 @@ namespace FactoryEscape.Monster
                 _agent.isStopped = false;
             }
 
-            if (lunge || (IsWithin(_chased, _settings.AttackRange) && !IsShutIn(_chased)))
+            if (
+                lunge
+                || (!attackHeld && IsWithin(_chased, _settings.AttackRange) && !IsShutIn(_chased))
+            )
             {
                 EndEyeContact();
                 _agent.isStopped = true;

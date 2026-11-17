@@ -1560,6 +1560,22 @@ namespace FactoryEscape.Player
             _staminaCap = Mathf.Max(_minimumStaminaCap, _staminaCap - _exhaustionCapPenalty);
         }
 
+        // SpiderCrab 거미줄을 밟으면 소유자 쪽에서 부른다(S15P31E107-582). 지금 스태미나만 0으로 만든다.
+        // 달리기는 멈추고, 달리다 바닥났을 때처럼 키를 뗐다가 회복 기준까지 차야 다시 달린다.
+        // 달리기 탈진과 달리 최대치 페널티(_staminaCap)는 깎지도 되돌리지도 않는다. 회복은 기존 UpdateStamina가 맡는다.
+        public void DepleteStamina()
+        {
+            if (!HasInputAuthority)
+            {
+                return;
+            }
+
+            SetCurrentStamina(0f);
+            IsSprinting = false;
+            _sprintExhausted = true;
+            _sprintReleasedAfterExhaustion = false;
+        }
+
         private void SetCurrentStamina(float stamina)
         {
             _localStamina = stamina;
