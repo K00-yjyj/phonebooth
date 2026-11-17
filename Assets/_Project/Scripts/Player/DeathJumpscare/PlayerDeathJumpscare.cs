@@ -1,5 +1,6 @@
 using System;
 using FactoryEscape.Monster;
+using FactoryEscape.Networking;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -9,6 +10,7 @@ namespace FactoryEscape.Player
     // 서버: 같은 프레임의 괴물 공격과 사망 확정이 겹칠 때만 죽인 괴물을 찾아 그 플레이어 소유 피어에게만 알린다.
     //       늦은 참가·재접속으로 죽은 상태가 된 경우는 공격이 없으므로 보이지 않는다. 괴물 AI·판정·데미지는 읽기만 한다.
     // 본인: 알림과 사망 동기화가 어느 순서로 와도 둘 다 갖춰지면 재생하고, 부활하거나 사라지면 바로 걷는다.
+    // 외부 관전자(S15P31E107-622): 같은 알림을 받아, 이 플레이어를 1인칭으로 보고 있을 때만 관전 화면에서 그대로 재생한다.
     [RequireComponent(
         typeof(PlayerHealth),
         typeof(MonsterTarget),
@@ -50,6 +52,9 @@ namespace FactoryEscape.Player
         private bool _hasAliveView;
 
         public bool IsPlaying => _presenter != null && _presenter.IsPlaying;
+
+        // 관전자 화면이 사망을 본 뒤 알림을 기다려 주는 최대 시간. 알림이 늦게 와도 시점을 먼저 옮기지 않게 한다.
+        public float SignalWaitSeconds => _signalWaitSeconds;
 
         private void Awake()
         {
@@ -127,17 +132,20 @@ namespace FactoryEscape.Player
                         killer = executionMonster;
                     }
 
+                    int profileIndex = ProfileIndexOf(killer.GetComponent<MonsterBrain>());
                     ShowJumpscareRpc(
-                        ProfileIndexOf(killer.GetComponent<MonsterBrain>()),
+                        profileIndex,
                         killer.NetworkObjectId,
                         killer.transform.position,
                         execution
                     );
+                    SendToSpectator(profileIndex, killer, execution);
                 }
             }
 
             if (!IsOwner)
             {
+                UpdateSpectatorJumpscare();
                 return;
             }
 
@@ -172,8 +180,74 @@ namespace FactoryEscape.Player
 
             if (_health.IsDead)
             {
-                StartPresenter();
+                StartOwnerPresenter();
             }
+        }
+
+        // 관전 대상이 아닐 때 받은 알림은 버린다. 다른 작업자·사망자 관전 화면에는 알림 자체를 보내지 않는다.
+        private void UpdateSpectatorJumpscare()
+        {
+            if (_presenter != null)
+            {
+                if (!_health.IsDead)
+                {
+                    StopPresenter();
+                }
+
+                return;
+            }
+
+            if (_pendingProfile < 0)
+            {
+                return;
+            }
+
+            if (Time.unscaledTime - _pendingAt > _signalWaitSeconds)
+            {
+                _pendingProfile = -1;
+                return;
+            }
+
+            if (!_health.IsDead)
+            {
+                return;
+            }
+
+            var observer = SpectatorObserver.Current;
+            if (observer == null || !observer.WatchesFirstPerson(_player))
+            {
+                _pendingProfile = -1;
+                return;
+            }
+
+            // 관전 카메라는 사망 뒤 점프스케어가 끝날 때까지 마지막 1인칭 화면에 멈춰 있다.
+            var camera = observer.Camera;
+            StartPresenter(camera, camera.transform.position, camera.transform.rotation);
+        }
+
+        private void SendToSpectator(
+            int profileIndex,
+            NetworkObject killer,
+            BigEyesExecution execution
+        )
+        {
+            ulong spectator = SpectatorSlot.ClientId;
+            if (
+                spectator == SpectatorSlot.None
+                || spectator == OwnerClientId
+                || !NetworkManager.ConnectedClients.ContainsKey(spectator)
+            )
+            {
+                return;
+            }
+
+            ShowSpectatorJumpscareRpc(
+                profileIndex,
+                killer.NetworkObjectId,
+                killer.transform.position,
+                execution,
+                RpcTarget.Single(spectator, RpcTargetUse.Temp)
+            );
         }
 
         private int ProfileIndexOf(MonsterBrain killer)
@@ -198,6 +272,28 @@ namespace FactoryEscape.Player
             BigEyesExecution execution
         )
         {
+            RememberSignal(profileIndex, killerId, killerPosition, execution);
+        }
+
+        [Rpc(SendTo.SpecifiedInParams)]
+        private void ShowSpectatorJumpscareRpc(
+            int profileIndex,
+            ulong killerId,
+            Vector3 killerPosition,
+            BigEyesExecution execution,
+            RpcParams rpcParams
+        )
+        {
+            RememberSignal(profileIndex, killerId, killerPosition, execution);
+        }
+
+        private void RememberSignal(
+            int profileIndex,
+            ulong killerId,
+            Vector3 killerPosition,
+            BigEyesExecution execution
+        )
+        {
             _pendingProfile = profileIndex;
             _pendingKillerId = killerId;
             _pendingKillerPosition = killerPosition;
@@ -205,15 +301,8 @@ namespace FactoryEscape.Player
             _pendingExecution = execution;
         }
 
-        private void StartPresenter()
+        private void StartOwnerPresenter()
         {
-            int index = _pendingProfile;
-            _pendingProfile = -1;
-            if (index < 0 || index >= _profiles.Length || _profiles[index] == null)
-            {
-                return;
-            }
-
             // 마지막으로 보던 화면에서 시작한다. 죽인 괴물 쪽으로 도는 것은 연출이 맡는다.
             var camera = _player.PlayerCamera;
             var eye = transform.position + Vector3.up * 1.6f;
@@ -227,6 +316,18 @@ namespace FactoryEscape.Player
             {
                 eye = camera.transform.position;
                 look = camera.transform.rotation;
+            }
+
+            StartPresenter(camera, eye, look);
+        }
+
+        private void StartPresenter(Camera camera, Vector3 eye, Quaternion look)
+        {
+            int index = _pendingProfile;
+            _pendingProfile = -1;
+            if (index < 0 || index >= _profiles.Length || _profiles[index] == null)
+            {
+                return;
             }
 
             float elapsed =
