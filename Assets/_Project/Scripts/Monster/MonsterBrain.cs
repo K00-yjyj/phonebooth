@@ -1282,6 +1282,8 @@ namespace FactoryEscape.Monster
             }
 
             UpdateEyeContactStep();
+            // 공격 거리에서 멈춘 채(BigEyes 12도 조준 대기 포함) 대상이 거리 밖으로 나가면 위 공격 분기를 거치지 않고 여기로 온다.
+            _agent.isStopped = false;
 
             // 보이는 동안은 플레이어 위치, 놓친 뒤에는 마지막으로 보거나 들은 지점으로 간다.
             if (
@@ -2045,6 +2047,8 @@ namespace FactoryEscape.Monster
             _agent.speed = speed;
             _chased = null;
             _reachedFocus = false;
+            // 숨은 곳 앞에 멈춰 확인하던 중 소리를 듣고 넘어오면 확인 목록만 비워지고 멈춤이 남는다.
+            _agent.isStopped = false;
             if (state == MonsterState.Investigate)
             {
                 _sweepTimeLeft = _settings.InvestigateDuration;
