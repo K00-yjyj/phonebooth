@@ -43,6 +43,10 @@ public class TelemetryController {
         } catch (JacksonException notJson) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "오류 보고 형식이 아닙니다.");
         }
+        // 본문이 JSON null이면 readValue가 null을 돌려준다.
+        if (report == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "오류 보고 형식이 아닙니다.");
+        }
         errors.append(report);
     }
 

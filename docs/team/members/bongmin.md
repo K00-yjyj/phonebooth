@@ -124,6 +124,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-497 방 만들기 창(방 이름·비밀번호)과 비밀번호 방 참가, 에디터에서도 로그인 선택 창 표시
 - S15P31E107-530 공용 성능 설정: 최대 허용 타임스텝 0.33→0.1초, `runInBackground` 켬, 품질 6단계 밉맵 스트리밍 켬(텍스처 임포트 플래그는 별도), GPU 스키닝 켬·Ultra `skinWeights` 4(공용 설정이라 팀 공유)
 - S15P31E107-541 괴물 추격 속도를 단계별 강화에 포함(1단계 4.6, +0.3/단계, 4단계 5.5, 7단계부터 6.4 상한)하고 추격 모션 변형을 1단계부터 적용(`Monster.prefab` `_firstVariantStage` 1). 근거: 1.0.10 로그 1~2단계 추격 사망 46% vs 3단계 이상 28%
+- S15P31E107-613 달리기 소리 반경 12 m → 16 m(`NoiseSettings.asset`, FacilityStalker 전용 30 m는 그대로): 로그 210판 기준 마주침의 55%가 단서 조사에서 시작, 조사 +1.35번/판·추격 +0.65번/판 추정
 - S15P31E107-548 게임 접속 실패·성공(DTLS/WSS·지역·걸린 초)·Relay 판정 이상·연결 끊김·Transport 실패(접속 뒤 초·RTT)·접속 중 1초 이상 멈춤·지난 실행 비정상 종료(상태 파일)·업데이트·계정 확인 실패·런타임 예외(직전 로그 20줄 포함)를 서버로 보고(`ErrorReporter`·`ErrorReporterRuntime`, `MatchTelemetry.asset` `_errorUrl`, `NetworkSession`·`RelayProtocolFallback`·`RelayRegionSelector` 연결, 백엔드 `POST /telemetry/errors`·`telemetry/errors/<UTC 날짜>.jsonl`, 웹 Nginx IP 제한; Telemetry·백엔드·Nginx는 성웅 님 영역, 사전 공유)
 - S15P31E107-553 쫓다 놓친 플레이어가 숨은 캐비닛·드럼통·부스를 열지 못하고 주변만 돌던 것 수정(`MonsterBrain`: 숨은 곳 안이면 추격 기억 유지, 수색·조사 중 `_lostTarget`이 마지막 목격 3 m 안 숨는 곳이면 다시 추격, 직접 본 위치로도 기억 판정, 포위 중 소리 무시, 노려보기 남은 시간 이어 세기)
 - S15P31E107-566 전화부스 지도에 탐사한 방·부스 마커가 안 뜨던 문제 수정(`TelephoneScreen`이 보안실 `PdaMapSource`를 잡던 것을 `PdaController.Source`로 변경; 전화는 유정 님 영역)
@@ -137,8 +138,10 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-571 쫓은 적 없는 사람이 숨은 곳(캐비닛·드럼통·부스) 3 m 안에서 소리가 3초 이어지면 괴물이 그곳을 포위해 열게(`MonsterBrain.SuspectHideout`, `MonsterSettings` `_hideoutNoiseSeconds`), 짧게 내고 조용해지면 열지 않음
 - S15P31E107-570 괴물 방 선택 재학습 준비(room-v006): 고른 방 적중 보상, 관측 77(구간 달리기 여부)·환풍구 길이 구간 속도 환산, 학습 빌드 경고 로그 끄기, `room_v006_stage1.yaml`(32 env·20배속·threaded·epoch 5·beta 0.001), 20배속 길 막힘 비교, `Monster.prefab` 옛 모델 연결 해제
 - S15P31E107-575 학습 봇 목표 트리를 11월 12일까지 로그(1.0.9~2.0.2, 210판, 구간 7,188개)로 다시 만들고 읽기 성공 로그 추가(`PlayerBotGoals.json`, `PlayerBotGoalModel.Load`), 요약은 `notes/bot-goal-tree-2026-11-12.md`
+- S15P31E107-609 사람 판 로그(210판, 순찰 결정 2,112번)로 "20초 뒤 그 순찰 지점 근처에 사람이 있을 확률"을 지도학습해 순찰 방 비중에 적용(로그 채점: 규칙 5.8% → 1등 방 14.5%, 게임에 넣은 세제곱 가중 11.1%; `PatrolPresenceModel`·`PatrolPresenceTracker`, `MonsterSettings._usePresencePatrol`, `PatrolPresence.json`, `notes/patrol_presence_train.py`, 매치 로그 `patrol.mode` `presence`)
 - S15P31E107-600 문 닫힌 엘리베이터 칸에 갇힌 괴물이 3초 뒤 엘리베이터를 그 층으로 불러 걸어 나오게, 막힌 길 끝에서 먼 환풍구로 순간 이동하던 문제 수정(`MonsterBrain.EscapeIfTrapped`·`IsAtVent`, `ElevatorSync.RequestFloorForMonster`는 성웅 님 영역에 서버 전용 함수 추가, 엘리베이터는 준성 님 영역이라 수정 없음)
 - S15P31E107-597 튜토리얼 PDA 지도 방 폭을 5 m에서 12 m로 넓혀 전화부스 아이콘이 0.44배로 줄어 보이던 문제 수정(`TutorialSceneBuilder.MapWidth`, `Tutorial.unity` `_mapArea`; 튜토리얼은 준성 님 영역)
+- S15P31E107-605 웹 자유게시판 비로그인 접근 정책 통일: 열람은 허용, 글쓰기·수정 주소는 버튼·직접 입력 모두 안내 화면 없이 `/login`으로 보내고 로그인·회원가입 뒤 그 주소로 복귀(`BoardWrite`, `Board`, `AuthPage`; 웹은 성웅 님 영역)
 
 ## 작업 메모
 

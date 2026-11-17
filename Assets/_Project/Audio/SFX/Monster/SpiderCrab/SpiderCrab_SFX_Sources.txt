@@ -1,0 +1,11 @@
+SpiderCrab 효과음 출처 (S15P31E107-582)
+
+SpiderCrab_LegTap_01~08.wav
+  원본: Kenney "Impact Sounds" 1.0 (https://kenney.nl/assets/impact-sounds)
+        impactPlate_light_000~004, impactWood_light_000~001, impactGeneric_light_000
+  라이선스: Creative Commons Zero (CC0 1.0), 상업 이용 가능, 출처 표기 의무 없음
+        (원본 패키지 License.txt 확인, 2026-11-13)
+  가공: 모노, 시작 60 ms만 사용, 1.4 kHz 고역 통과, 11 ms 지수 감쇠, 정규화
+
+SpiderCrab_WebPlace.wav, SpiderCrab_WebTrigger.wav
+  Unity Editor에서 노이즈·사인파로 직접 합성(외부 음원 없음)

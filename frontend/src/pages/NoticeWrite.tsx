@@ -1,4 +1,4 @@
-import { useParams } from 'react-router-dom';
+import { Navigate, useLocation, useParams } from 'react-router-dom';
 import { PostEditor } from '../components/PostEditor';
 import { Page } from '../components/ui/Page';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -10,10 +10,15 @@ import { noticeTypes, siteApi, type NoticeType } from '../lib/site';
 export function NoticeWrite() {
   const { id } = useParams();
   const { user } = useAuth();
+  const { pathname } = useLocation();
   const state = useApi(() => (id ? siteApi.notice(id) : Promise.resolve(undefined)), [id]);
   const title = id ? '공지 수정' : '공지 작성';
 
-  if (!user?.admin) {
+  // 비로그인은 글쓰기처럼 로그인으로 보내고, 로그인하면 이 주소로 돌아온다.
+  if (!user) {
+    return <Navigate to="/login" replace state={{ from: pathname }} />;
+  }
+  if (!user.admin) {
     return (
       <Page title={title}>
         <EmptyState title="관리자만 공지를 쓸 수 있습니다." />

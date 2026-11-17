@@ -74,7 +74,7 @@ namespace FactoryEscape.UI
         private TMP_InputField _roomNameInput;
 
         [SerializeField]
-        private TMP_InputField _roomPasswordInput;
+        private RoomPasswordInputField _roomPasswordInput;
 
         [SerializeField]
         private RectTransform _createRoomBox;
@@ -234,9 +234,15 @@ namespace FactoryEscape.UI
 
             bool hasWarning =
                 FindFirstObjectByType<FrontendWarning>(FindObjectsInactive.Include) != null;
-            // Transitioning은 경고가 사라진 뒤에도 true로 남으므로 Acknowledged(사라짐 완료)만 본다.
+            TryGetComponent<FrontendBrandIntro>(out var brandIntro);
             yield return new WaitUntil(() =>
-                PlayerAccount.SignInFinished && (!hasWarning || FrontendWarning.Acknowledged)
+                PlayerAccount.SignInFinished
+                && (!hasWarning || FrontendWarning.Acknowledged)
+                && (
+                    brandIntro == null
+                    || !brandIntro.isActiveAndEnabled
+                    || FrontendBrandIntro.IsComplete
+                )
             );
             if (PlayerAccount.NeedsLoginPrompt && !_joinCodePanel.activeSelf)
             {
@@ -296,6 +302,7 @@ namespace FactoryEscape.UI
 
         public void OnRoomPasswordToggleClicked()
         {
+            _createRoomError.SetActive(false);
             SetRoomPasswordVisible(!_roomPasswordInput.gameObject.activeSelf);
         }
 
@@ -330,8 +337,15 @@ namespace FactoryEscape.UI
         public void OnCreateConfirmClicked()
         {
             var roomName = _roomNameInput.text;
-            var password = _roomPasswordInput.text;
-            bool validPassword = NetworkSession.IsValidPassword(password);
+            bool passwordRequired = _roomPasswordInput.gameObject.activeSelf;
+            var password = passwordRequired ? _roomPasswordInput.text : null;
+            bool validPassword =
+                !passwordRequired
+                || (
+                    password.Length != 0
+                    && NetworkSession.IsValidPassword(password)
+                    && _roomPasswordInput.HasValidCharacters()
+                );
             if (!NetworkSession.IsValidRoomName(roomName) || !validPassword)
             {
                 _createRoomError.SetActive(true);

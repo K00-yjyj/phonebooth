@@ -11,7 +11,7 @@ import {
   formatVersion,
   outcomeLabels,
   siteApi,
-  stageResult,
+  stageReached,
   titleLabel,
   type PlayerProfile as Profile,
 } from '../lib/site';
@@ -33,17 +33,20 @@ export function PlayerProfile() {
         {state.status === 'error' && (
           <EmptyState
             title={
-              state.error.status === 404
+              state.error.isMissing
                 ? '플레이어 기록을 찾을 수 없습니다.'
                 : '전적을 불러오지 못했습니다.'
             }
-            detail={state.error.status === 404 ? undefined : state.error.message}
+            detail={state.error.isMissing ? undefined : state.error.message}
           />
         )}
         {state.status === 'ready' && <ProfileView profile={state.data} />}
-        <Link to="/ranking" className="text-fog hover:text-bone mt-8 inline-block text-sm">
-          ← 랭킹
-        </Link>
+        {/* 글을 못 찾으면 안내가 가운데라 돌아가기 버튼도 가운데에 둔다. */}
+        <div className={`mt-8 ${state.status === 'error' ? 'flex justify-center' : ''}`}>
+          <Link to="/ranking" className="text-fog hover:text-bone text-sm">
+            ← 랭킹
+          </Link>
+        </div>
       </div>
     </Page>
   );
@@ -82,7 +85,7 @@ function ProfileView({ profile }: { profile: Profile }) {
           <Fact label="걸은 거리" value={totalText(profile.totals?.distance, formatDistance)} />
           <Fact label="통화 시간" value={totalText(profile.totals?.callSeconds, formatDuration)} />
           <Fact
-            label="부활 (살아남 · 살림)"
+            label="부활 (받음 · 살려 줌)"
             value={`${totalText(profile.totals?.revived, (n) => `${n}회`)} · ${totalText(
               profile.totals?.revives,
               (n) => `${n}회`,
@@ -189,38 +192,54 @@ function ProfileView({ profile }: { profile: Profile }) {
       </Panel>
 
       <Panel title="최근 게임" className="mt-6">
-        <ul className="divide-y divide-white/5">
-          {profile.recentGames.map(({ game, stage, outcome }) => (
-            <li key={game.gameId}>
-              <Link
-                to={`/matches/${encodeURIComponent(game.gameId)}`}
-                className="group flex flex-wrap items-center gap-x-5 gap-y-1 px-4 py-3 sm:flex-nowrap sm:px-6"
-              >
-                <span
-                  className={`w-24 shrink-0 text-xs font-semibold whitespace-nowrap ${
-                    game.cleared ? 'text-emerald-300' : 'text-ember-light'
-                  }`}
+        {profile.recentGames.length ? (
+          <ul className="divide-y divide-white/5">
+            {profile.recentGames.map(({ game, stage, outcome }) => (
+              <li key={game.gameId}>
+                <Link
+                  to={`/matches/${encodeURIComponent(game.gameId)}`}
+                  className="group flex items-start gap-4 px-4 py-3 sm:items-center sm:gap-5 sm:px-6"
                 >
-                  {stageResult(game.stage, game.cleared)}
-                </span>
-                <span className="group-hover:text-ember-light min-w-0 flex-1 truncate text-sm transition">
-                  {game.hostNickname}의 게임
-                  <span className="text-fog">
-                    {' '}
-                    · {game.players}인{game.version !== null && ` · ${formatVersion(game.version)}`}
+                  <span className="text-ember-light w-20 shrink-0 text-xs font-semibold whitespace-nowrap sm:w-24">
+                    {stageReached(game.stage)}
                   </span>
-                </span>
-                <span className={`shrink-0 text-xs font-semibold ${outcomeColors[outcome]}`}>
-                  {stage !== null && `${stage}단계 `}
-                  {outcomeLabels[outcome]}
-                </span>
-                <span className="text-fog shrink-0 text-xs tabular-nums">
-                  {formatDateTime(game.playedAt)}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+                  <span className="min-w-0 flex-1">
+                    <span className="group-hover:text-ember-light block truncate text-sm transition">
+                      {game.hostNickname}의 게임
+                      <span className="text-fog">
+                        {' '}
+                        · {game.players}인
+                        {game.version !== null && ` · ${formatVersion(game.version)}`}
+                      </span>
+                    </span>
+                    {/* 모바일은 결과·날짜를 제목 아래 줄로 내린다. */}
+                    <span className="mt-1 block text-xs sm:hidden">
+                      <span className={`font-semibold ${outcomeColors[outcome]}`}>
+                        {stage !== null && `${stage}단계 `}
+                        {outcomeLabels[outcome]}
+                      </span>
+                      <span className="text-fog whitespace-nowrap tabular-nums">
+                        {' '}
+                        · {formatDateTime(game.playedAt)}
+                      </span>
+                    </span>
+                  </span>
+                  <span
+                    className={`hidden shrink-0 text-xs font-semibold sm:block ${outcomeColors[outcome]}`}
+                  >
+                    {stage !== null && `${stage}단계 `}
+                    {outcomeLabels[outcome]}
+                  </span>
+                  <span className="text-fog hidden shrink-0 text-xs tabular-nums sm:block">
+                    {formatDateTime(game.playedAt)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyState title="최근 게임 기록이 없습니다." />
+        )}
       </Panel>
     </>
   );

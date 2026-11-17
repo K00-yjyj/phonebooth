@@ -174,7 +174,7 @@ export type PostSummary = {
   id: number;
   category: PostCategory;
   title: string;
-  // 갤러리는 한두 문장 설명, 자유게시판은 본문.
+  // 갤러리는 짧은 설명(100자), 자유게시판은 본문.
   content: string;
   authorId: string;
   authorNickname: string;
@@ -251,10 +251,19 @@ export const boardApi = {
 };
 
 // 본문에서 이 형식의 한 줄만 이미지로 바꿔 보여 준다. 서버가 준 /board/images/ 주소만 받는다.
-const INLINE_IMAGE = /^!\[[^\]]*\]\((\/board\/images\/[0-9a-f-]+\.(?:jpg|png|webp|gif))\)$/;
+const INLINE_IMAGE =
+  /^!\[[^\]]*\]\((?:\/api)?(\/board\/images\/[0-9a-f-]+\.(?:jpg|png|webp|gif))\)$/;
+
+// 한 글에 넣을 수 있는 본문 이미지 수. 서버(BoardController.INLINE_IMAGE_MAX)와 같게 둔다.
+export const INLINE_IMAGE_MAX = 20;
 
 export function inlineImageLine(url: string) {
   return `![](${url})`;
+}
+
+/** 이미지 줄이면 그 주소, 아니면 null. */
+export function inlineImageUrl(line: string) {
+  return INLINE_IMAGE.exec(line.trim())?.[1] ?? null;
 }
 
 export type ContentPart = { kind: 'text'; text: string } | { kind: 'image'; url: string };
@@ -290,6 +299,11 @@ export function imageSrc(imageUrl: string) {
   return `${API_BASE}${imageUrl}`;
 }
 
+// 갤러리 글(스크린샷·팬아트)은 /gallery/:id, 자유게시판 글은 /board/:id. 목록·제목·삭제 후 이동이 각자 게시판으로 간다.
+export function postBase(category: PostCategory) {
+  return category === 'free' ? '/board' : '/gallery';
+}
+
 export function galleryLabel(category: PostCategory) {
   return galleryTypes.find((item) => item.value === category)?.label ?? '자유게시판';
 }
@@ -303,15 +317,23 @@ export function noticeLabel(type: NoticeType) {
   return noticeTypes.find((item) => item.value === type)?.label ?? '공지사항';
 }
 
+// 날짜·시간 안에서는 줄이 바뀌지 않게 칸을 줄바꿈 없는 공백(NBSP)으로 잇는다. 좁으면 날짜와 시간 사이에서만 바뀐다.
+const keepTogether = (text: string) => text.replace(/ /g, ' ');
+
 export function formatDateTime(value: string) {
-  return new Date(value).toLocaleString('ko-KR', {
+  const date = new Date(value);
+  const day = date.toLocaleDateString('ko-KR', {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
+    timeZone: 'Asia/Seoul',
+  });
+  const time = date.toLocaleTimeString('ko-KR', {
     hour: '2-digit',
     minute: '2-digit',
     timeZone: 'Asia/Seoul',
   });
+  return `${keepTogether(day)} ${keepTogether(time)}`;
 }
 
 export const outcomeLabels: Record<MatchOutcome, string> = {
@@ -321,9 +343,9 @@ export const outcomeLabels: Record<MatchOutcome, string> = {
 };
 
 // 전적 결과 표기. "2단계 실패", 단계 정보가 없으면 "실패".
-export function stageResult(stage: number | null, cleared: boolean) {
-  const label = stage === null ? '' : `${stage}단계 `;
-  return `${label}${cleared ? '클리어' : '실패'}`;
+// 게임 요약 한 줄. 단계에 끝이 없어 모든 게임이 결국 전멸로 끝나므로 성공·실패 대신 도달 단계를 보여 준다.
+export function stageReached(stage: number | null) {
+  return stage === null ? '-' : `${stage}단계 도달`;
 }
 
 // 탈출률(%). 판이 없으면 대시.
@@ -369,10 +391,12 @@ export function formatPlayerStats(stats: PlayerStats | null) {
 }
 
 export function formatDate(value: string) {
-  return new Date(value).toLocaleDateString('ko-KR', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    timeZone: 'Asia/Seoul',
-  });
+  return keepTogether(
+    new Date(value).toLocaleDateString('ko-KR', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      timeZone: 'Asia/Seoul',
+    }),
+  );
 }

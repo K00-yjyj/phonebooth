@@ -4,6 +4,7 @@ using FactoryEscape.Escape;
 using FactoryEscape.Hiding;
 using FactoryEscape.Missions;
 using FactoryEscape.Networking;
+using FactoryEscape.Player;
 using FactoryEscape.Telephone;
 using Unity.Netcode;
 using UnityEngine;
@@ -35,6 +36,11 @@ namespace FactoryEscape.Monster
         // 부스 앞 자리에 이만큼 가까우면 도착으로 본다. 마지막으로 본 지점이 부스에서 이 거리 안이어야 숨은 것을 안다.
         private const float BoothStandTolerance = 0.4f;
         private const float BoothMemoryDistance = 3f;
+        private const float BarrelPassPastCenter = .62f;
+        private const float EyeContactStepDuration = .42f;
+        private const float EyeContactStepSpeedMultiplier = 1.2f;
+        private const float EyeContactMoveSample = .04f;
+        private const float EyeContactRunSpeed = 3.25f;
 
         // 놓친 순간 위아래로 이보다 빨리 움직이고 있었으면 계단을 타던 것으로 본다.
         private const float StairClimbSpeed = 0.5f;
@@ -79,10 +85,25 @@ namespace FactoryEscape.Monster
         private readonly List<MonsterWaypoint> _candidates = new List<MonsterWaypoint>();
         private readonly List<float> _exitWeights = new List<float>();
 
+        // 순찰 방마다 "사람이 있을 확률"을 내는 예측. 설정에서 켜고 모델이 읽혔을 때만 있다.
+        private PatrolPresenceTracker _presence;
+        private readonly List<float> _presenceWeights = new List<float>();
+
         // 시작 엘리베이터. 탈출이 열리면(문이 다시 열려 출발할 수 있으면) 그 근처 방을 우선 순찰한다.
         private ElevatorEntrySequence _exit;
 
         private NavMeshAgent _agent;
+        private BigEyesHideoutPeek _hideoutPeek;
+        private bool _eyeContactPlayed;
+        private float _eyeContactStepUntil;
+        private Vector3 _eyeContactPlayerPosition;
+        private float _eyeContactSampleAt;
+        private BigEyesDeathMouth _deathMouth;
+        private float _executionEndsAt;
+        private float _executionStartsAt;
+        private Vector3? _executionFacingPoint;
+        private Vector3 _executionStepStart;
+        private Vector3 _executionStepEnd;
         private MonsterWaypoint _patrolWaypoint;
         private float _patrolPauseLeft;
 
@@ -142,6 +163,10 @@ namespace FactoryEscape.Monster
         private System.Action _siegeOpen;
         private Transform _waitedBooth;
         private Vector3 _siegeStand;
+        private Vector3? _siegePassStart;
+        private bool _siegePassing;
+        private HidingCabinet _openingCabinet;
+        private MonsterTarget _cabinetVictim;
 
         // 노려보기 남은 시간을 세던 곳. 포위가 잠깐 풀렸다 같은 곳에 다시 붙어도 처음부터 세지 않는다.
         private Transform _stareBooth;
@@ -249,6 +274,10 @@ namespace FactoryEscape.Monster
         // 환풍구에 들어가는 순간 이미 정해진 나올 환풍구. 서버(샌드박스) 전용이며 환풍구 소리가 읽는다.
         public MonsterVent ExitVent => _exitVent;
 
+        // 괴물 전용 동작이 true를 돌려주는 동안은 공격을 시작하지 않고 계속 쫓기만 한다(S15P31E107-582).
+        // SpiderCrab이 벽·천장에서 바닥으로 내려오는 중에 쓴다. 비어 있으면 기존과 같다.
+        public System.Func<bool> AttackHold { get; set; }
+
         public void SetStage(int stage)
         {
             _stage = Mathf.Max(stage, 1);
@@ -264,6 +293,8 @@ namespace FactoryEscape.Monster
 
         private void Start()
         {
+            TryGetComponent(out _hideoutPeek);
+            TryGetComponent(out _deathMouth);
             NetworkManager network = NetworkManager.Singleton;
             if (network != null && network.IsListening && !network.IsServer)
             {
@@ -285,6 +316,21 @@ namespace FactoryEscape.Monster
             );
             _appearedTime = Time.time;
             _roomChooser = UsesLearnedRoomChoice ? GetComponent<IPatrolRoomChooser>() : null;
+            PatrolPresenceModel presenceModel = _settings.UsePresencePatrol
+                ? PatrolPresenceModel.Load(_settings.PresenceModel)
+                : null;
+            if (presenceModel != null)
+            {
+                // 인원은 매치 로그 첫 줄(players)과 같은 값이다. 모델이 그 값으로 학습했다.
+                _presence = new PatrolPresenceTracker(
+                    presenceModel,
+                    _settings,
+                    _appearedTime,
+                    MonsterTarget.Active.Count,
+                    _stage
+                );
+            }
+
             EnterPatrol();
         }
 
@@ -322,6 +368,7 @@ namespace FactoryEscape.Monster
                     room.Interest + _settings.InterestPerNoise,
                     _settings.MaxInterest
                 );
+                _presence?.Heard(room);
                 NoiseHeard?.Invoke(room);
             }
 
@@ -451,25 +498,32 @@ namespace FactoryEscape.Monster
         }
 
         // 시각 감지가 플레이어를 보고 있는 동안 매 프레임 호출한다.
-        public void ReportTargetVisible(MonsterTarget target)
+        public void ReportTargetVisible(MonsterTarget target) =>
+            ReportTargetVisible(target, target.Position);
+
+        internal void ReportTargetVisible(MonsterTarget target, Vector3 position)
         {
-            if (!target.IsAlive || IsInVent)
+            if (!target.IsAlive || IsInVent || Time.time < _executionEndsAt)
             {
                 return;
             }
 
             _memory.Seen(target);
             _ventTravel = VentTravel.None;
+            if (_chased != target)
+            {
+                EndEyeContact();
+            }
             _lastSeenVelocity =
                 _chased == target && Time.time > _lastSeenTime
-                    ? (target.Position - _focus) / (Time.time - _lastSeenTime)
+                    ? (position - _focus) / (Time.time - _lastSeenTime)
                     : Vector3.zero;
             // 쫓는 중에 다른 사람이 보여 대상이 바뀌면 그 사람을 새로 쫓기 시작한 것으로 센다.
             bool switched = State == MonsterState.Chase && _chased != target;
             _chased = target;
             _lastSeenTime = Time.time;
-            _focus = target.Position;
-            _lastSeenPosition = target.Position;
+            _focus = position;
+            _lastSeenPosition = position;
             if (switched)
             {
                 _chaseStartFloor = _settings.FloorOf(target.Position);
@@ -487,6 +541,7 @@ namespace FactoryEscape.Monster
         private void BeginChase()
         {
             State = MonsterState.Chase;
+            _eyeContactPlayed = false;
             _agent.speed = _chaseTired ? _settings.TiredChaseSpeed : _settings.ChaseSpeedAt(_stage);
             _stareTimeLeft = 0f;
             _attackWindupLeft = 0f;
@@ -502,6 +557,93 @@ namespace FactoryEscape.Monster
             }
 
             ChaseStarted?.Invoke();
+        }
+
+        internal bool CanReactToEyeContact(MonsterTarget target) =>
+            !_eyeContactPlayed
+            && _hideoutPeek != null
+            && State == MonsterState.Chase
+            && _chased == target
+            && _siegeBooth == null
+            && _attackWindupLeft <= 0f
+            && _attackPauseLeft <= 0f
+            && Time.time >= _executionEndsAt
+            && !IsWithin(target, _settings.AttackRange)
+            && !IsShutIn(target);
+
+        internal void ReactToEyeContact(MonsterTarget target)
+        {
+            _eyeContactPlayed = true;
+            _eyeContactStepUntil = Time.time + EyeContactStepDuration;
+            _eyeContactPlayerPosition = target.Position;
+            _eyeContactSampleAt = Time.time;
+            _agent.speed = Mathf.Min(
+                _agent.speed,
+                _settings.PatrolSpeed * EyeContactStepSpeedMultiplier
+            );
+            _nextChaseRepathTime = 0f;
+            _hideoutPeek.ShowEyeContact(target);
+        }
+
+        private void EndEyeContact()
+        {
+            ResumeChaseAfterEyeContactStep();
+            _hideoutPeek?.HideEyeContact();
+        }
+
+        private void ResumeChaseAfterEyeContactStep()
+        {
+            if (_eyeContactStepUntil <= 0f)
+            {
+                return;
+            }
+
+            _eyeContactStepUntil = 0f;
+            _agent.speed = _chaseTired ? _settings.TiredChaseSpeed : _settings.ChaseSpeedAt(_stage);
+            _nextChaseRepathTime = 0f;
+        }
+
+        private void UpdateEyeContactStep()
+        {
+            if (
+                _eyeContactStepUntil > 0f
+                && (Time.time >= _eyeContactStepUntil || PlayerRunsAwayFromEyeContact())
+            )
+            {
+                ResumeChaseAfterEyeContactStep();
+            }
+        }
+
+        private bool PlayerRunsAwayFromEyeContact()
+        {
+            float sampleTime = Time.time - _eyeContactSampleAt;
+            if (sampleTime < EyeContactMoveSample)
+            {
+                return false;
+            }
+
+            Vector3 playerPosition = _chased.Position;
+            Vector3 movement = Vector3.ProjectOnPlane(
+                playerPosition - _eyeContactPlayerPosition,
+                Vector3.up
+            );
+            _eyeContactPlayerPosition = playerPosition;
+            _eyeContactSampleAt = Time.time;
+
+            Vector3 away = Vector3
+                .ProjectOnPlane(playerPosition - transform.position, Vector3.up)
+                .normalized;
+            float runDistance = EyeContactRunSpeed * sampleTime;
+            bool running =
+                movement.sqrMagnitude >= runDistance * runDistance
+                || (
+                    _chased.TryGetComponent(out FirstPersonPlayerController player)
+                    && player.IsRunningSynced
+                    && movement.sqrMagnitude >= .01f * .01f
+                );
+            return running
+                && Vector3.Dot(away, movement.normalized) > .55f
+                && Vector3.Dot(away, _chased.transform.forward) > .5f;
         }
 
         // 쫓다 놓친 플레이어가 마지막 목격 지점 근처 숨는 곳에 들어가 있으면 어디 숨었는지 아는 것이다.
@@ -536,6 +678,25 @@ namespace FactoryEscape.Monster
         private void Update()
         {
             CoolInterest();
+            _presence?.Tick(transform.position);
+            if (Time.time < _executionEndsAt)
+            {
+                if (_executionFacingPoint.HasValue)
+                {
+                    float elapsed = Time.time - _executionStartsAt;
+                    float step = BigEyesExecution.Ease(
+                        elapsed,
+                        BigEyesExecution.GrabContact,
+                        BigEyesExecution.PullEnd
+                    );
+                    Vector3 position = Vector3.Lerp(_executionStepStart, _executionStepEnd, step);
+                    _agent.Move(position - transform.position);
+                    FaceTowards(_executionFacingPoint.Value);
+                }
+
+                return;
+            }
+
             UpdateChaseStamina();
             if (UpdateStare())
             {
@@ -637,6 +798,8 @@ namespace FactoryEscape.Monster
 
         private void MarkChaseEnded()
         {
+            EndEyeContact();
+            _hideoutPeek?.Hide();
             if (State == MonsterState.Chase)
             {
                 ChaseEndedTime = Time.time;
@@ -734,7 +897,10 @@ namespace FactoryEscape.Monster
             _patrolWaypoint = PickPatrolWaypoint();
             if (_patrolWaypoint != null)
             {
-                PatrolChosen?.Invoke("rule", new PatrolChoice { Room = _patrolWaypoint });
+                PatrolChosen?.Invoke(
+                    _presence != null ? "presence" : "rule",
+                    new PatrolChoice { Room = _patrolWaypoint }
+                );
                 MoveTo(_patrolWaypoint.Position);
             }
         }
@@ -817,13 +983,18 @@ namespace FactoryEscape.Monster
 
         private MonsterWaypoint PickPatrolWaypoint()
         {
-            // 최근에 소리가 난 방일수록 자주 고른다. 가중치 = 1 + 관심도.
             CollectPatrolRooms();
             if (_candidates.Count == 0)
             {
                 return null;
             }
 
+            if (_presence != null)
+            {
+                return PickByPresence();
+            }
+
+            // 최근에 소리가 난 방일수록 자주 고른다. 가중치 = 1 + 관심도.
             float totalWeight = 0f;
             foreach (MonsterWaypoint waypoint in _candidates)
             {
@@ -837,6 +1008,34 @@ namespace FactoryEscape.Monster
                 if (pick <= 0f)
                 {
                     return waypoint;
+                }
+            }
+
+            return _candidates[_candidates.Count - 1];
+        }
+
+        // 사람이 있을 확률이 높은 방일수록 자주 고른다. 들은 소리는 모델 입력에 들어 있어 관심도를 따로 곱하지 않는다.
+        private MonsterWaypoint PickByPresence()
+        {
+            _presenceWeights.Clear();
+            float totalWeight = 0f;
+            foreach (MonsterWaypoint waypoint in _candidates)
+            {
+                float weight = Mathf.Pow(
+                    _presence.Probability(waypoint, transform.position),
+                    _settings.PresenceSharpness
+                );
+                _presenceWeights.Add(weight);
+                totalWeight += weight;
+            }
+
+            float pick = Random.value * totalWeight;
+            for (int i = 0; i < _candidates.Count; i++)
+            {
+                pick -= _presenceWeights[i];
+                if (pick <= 0f)
+                {
+                    return _candidates[i];
                 }
             }
 
@@ -890,6 +1089,7 @@ namespace FactoryEscape.Monster
             bool sprinting =
                 State == MonsterState.Chase
                 && _siegeBooth == null
+                && _eyeContactStepUntil <= 0f
                 && !_chaseTired
                 && _attackWindupLeft <= 0f
                 && _attackPauseLeft <= 0f
@@ -914,7 +1114,7 @@ namespace FactoryEscape.Monster
             if (_chaseTired && _chaseStamina >= _settings.ChaseStaminaToResume)
             {
                 _chaseTired = false;
-                if (State == MonsterState.Chase)
+                if (State == MonsterState.Chase && _eyeContactStepUntil <= 0f)
                 {
                     _agent.speed = _settings.ChaseSpeedAt(_stage);
                 }
@@ -926,6 +1126,10 @@ namespace FactoryEscape.Monster
             // 휘두르는 동안 멈춰 선다. 타격 순간에 범위 밖이면 헛치고, 안이면 맞는다.
             if (_attackWindupLeft > 0f)
             {
+                if (_deathMouth != null && _chased != null && _chased.IsAlive)
+                {
+                    FaceTowards(_chased.Position, _agent.angularSpeed);
+                }
                 _attackWindupLeft -= Time.deltaTime;
                 if (_attackWindupLeft > 0f)
                 {
@@ -950,6 +1154,7 @@ namespace FactoryEscape.Monster
                     && (!_lunging || _vision.Visible == _chased)
                 )
                 {
+                    PrepareExecution(_chased);
                     _chased.ReceiveAttack();
                     _memory.Hit(_chased);
                     TargetHit?.Invoke();
@@ -968,6 +1173,15 @@ namespace FactoryEscape.Monster
                 _attackPauseLeft -= Time.deltaTime;
                 if (_attackPauseLeft > 0f)
                 {
+                    if (
+                        _deathMouth != null
+                        && _chased != null
+                        && _chased.IsAlive
+                        && IsWithin(_chased, _settings.AttackHitRange)
+                    )
+                    {
+                        FaceTowards(_chased.Position);
+                    }
                     return;
                 }
 
@@ -1017,7 +1231,9 @@ namespace FactoryEscape.Monster
                 return;
             }
 
-            bool lunge = CanLunge(_chased);
+            // SpiderCrab이 벽·천장에서 내려오는 동안은 공격·목 뻗기를 시작하지 않고 쫓기만 한다(S15P31E107-582).
+            bool attackHeld = AttackHold != null && AttackHold();
+            bool lunge = !attackHeld && CanLunge(_chased);
             // 서서 보기 시작했으면 그 사이 잠깐 시야가 끊겨도 끝까지 서 있는다.
             if ((lunge || _holdingLunge) && Time.time < _lungeHoldUntil)
             {
@@ -1034,8 +1250,26 @@ namespace FactoryEscape.Monster
                 _agent.isStopped = false;
             }
 
-            if (lunge || (IsWithin(_chased, _settings.AttackRange) && !IsShutIn(_chased)))
+            if (
+                lunge
+                || (!attackHeld && IsWithin(_chased, _settings.AttackRange) && !IsShutIn(_chased))
+            )
             {
+                EndEyeContact();
+                _agent.isStopped = true;
+                if (_deathMouth != null)
+                {
+                    FaceTowards(_chased.Position, _agent.angularSpeed);
+                    Vector3 toTarget = Vector3.ProjectOnPlane(
+                        _chased.Position - transform.position,
+                        Vector3.up
+                    );
+                    if (Vector3.Angle(transform.forward, toTarget) > 12f)
+                    {
+                        return;
+                    }
+                }
+
                 _lunging = lunge;
                 if (lunge)
                 {
@@ -1044,9 +1278,10 @@ namespace FactoryEscape.Monster
 
                 AttackStarted?.Invoke();
                 _attackWindupLeft = lunge ? _settings.LungeWindup : _settings.AttackWindup;
-                _agent.isStopped = true;
                 return;
             }
+
+            UpdateEyeContactStep();
 
             // 보이는 동안은 플레이어 위치, 놓친 뒤에는 마지막으로 보거나 들은 지점으로 간다.
             if (
@@ -1065,6 +1300,33 @@ namespace FactoryEscape.Monster
         // 유리·문에 시야가 막혀도 들어가는 것을 쫓아왔으므로 계속 노리고, 문이 열리면 평소 추격(공격)으로 돌아간다.
         private bool UpdateBoothSiege()
         {
+            if (_openingCabinet != null)
+            {
+                bool stillInside =
+                    _cabinetVictim != null
+                    && _chased == _cabinetVictim
+                    && _cabinetVictim.IsAlive
+                    && _openingCabinet.IsOpen
+                    && _openingCabinet.IsInside(_cabinetVictim.Position);
+                if (stillInside && !_openingCabinet.HasClearDoorway)
+                {
+                    _boothDoorLeft -= Time.deltaTime;
+                    if (_boothDoorLeft > 0f)
+                    {
+                        return true;
+                    }
+                }
+
+                HidingCabinet openedCabinet = _openingCabinet;
+                bool cabinetCaught = stillInside && openedCabinet.HasClearDoorway;
+                EndBoothSiege();
+                if (cabinetCaught)
+                {
+                    KillCaught(openedCabinet);
+                }
+                return cabinetCaught;
+            }
+
             // 문 여는 동작 중에는 문이 열린 뒤에도 동작이 끝날 때까지 서 있는다.
             if (_boothDoorLeft > 0f)
             {
@@ -1076,15 +1338,19 @@ namespace FactoryEscape.Monster
                 {
                     _boothDoorOpened = true;
                     // 여는 순간 드럼통은 사람을 밖으로 내보내므로 열기 전에 안에 있었는지 본다.
-                    bool caught =
-                        _chased != null
-                        && _chased.IsAlive
-                        && HidingSpots.Holding(_chased.Position) != null;
+                    IHidingSpot caught =
+                        _chased != null && _chased.IsAlive ? HidingSpots.Holding(_chased) : null;
                     _siegeOpen();
                     _waitedBooth = _siegeBooth;
-                    if (caught)
+                    if (_deathMouth != null && caught is HidingCabinet cabinet)
                     {
-                        KillCaught();
+                        _openingCabinet = cabinet;
+                        _cabinetVictim = _chased;
+                        return true;
+                    }
+                    if (caught != null)
+                    {
+                        KillCaught(caught);
                     }
                 }
 
@@ -1106,24 +1372,47 @@ namespace FactoryEscape.Monster
 
             if (booth != _siegeBooth)
             {
+                EndEyeContact();
+                _hideoutPeek?.Hide();
                 _siegeBooth = booth;
                 _siegeOpen = open;
                 _siegeStand = BoothStandPoint(booth);
+                _siegePassStart = null;
+                _siegePassing = false;
                 // 포위가 잠깐 풀렸다 같은 곳에 다시 붙으면 남은 시간을 이어 센다.
                 if (booth != _stareBooth)
                 {
                     _memory.Hid(_chased, HideoutKind(booth));
                     _stareBooth = booth;
-                    _boothStareLeft = booth == _waitedBooth ? 0f : _settings.BoothStareSeconds;
+                    float stareSeconds =
+                        _hideoutPeek != null && BigEyesHideoutPeek.Supports(booth)
+                            ? BigEyesHideoutPeek.Duration
+                            : _settings.BoothStareSeconds;
+                    _boothStareLeft = booth == _waitedBooth ? 0f : stareSeconds;
+                    if (
+                        _boothStareLeft > 0f
+                        && _hideoutPeek != null
+                        && BigEyesHideoutPeek.Supports(booth)
+                    )
+                    {
+                        _siegePassStart = FindHideoutPassStart(booth);
+                        _siegePassing = _siegePassStart.HasValue;
+                    }
                 }
             }
 
             _lastSeenTime = Time.time;
             _focus = _chased.Position;
+            if (_siegePassing && UpdateHideoutPass(booth))
+            {
+                return true;
+            }
+
             Vector3 toStand = _siegeStand - transform.position;
             toStand.y = 0f;
             if (toStand.sqrMagnitude > BoothStandTolerance * BoothStandTolerance)
             {
+                _hideoutPeek?.Hide();
                 _agent.isStopped = false;
                 _agent.SetDestination(_siegeStand);
                 return true;
@@ -1133,10 +1422,16 @@ namespace FactoryEscape.Monster
             FaceTowards(booth.position);
             if (_boothStareLeft > 0f)
             {
+                if (_hideoutPeek != null && BigEyesHideoutPeek.Supports(booth))
+                {
+                    _hideoutPeek.Show(booth, _chased, _boothStareLeft);
+                }
+
                 _boothStareLeft -= Time.deltaTime;
                 return true;
             }
 
+            _hideoutPeek?.Hide();
             _boothDoorLeft = _settings.BoothDoorMotion;
             _boothDoorOpened = false;
             BoothDoorOpening?.Invoke();
@@ -1145,8 +1440,9 @@ namespace FactoryEscape.Monster
 
         // 캐비닛·드럼통에 숨었다가 문이 열린 사람은 남은 체력과 상관없이 죽는다.
         // 열린 문을 바로 다시 닫으며 끝없이 버티지 못하게 한다. 전화부스는 해당하지 않는다.
-        private void KillCaught()
+        private void KillCaught(IHidingSpot hideout)
         {
+            PrepareExecution(_chased, hideout);
             for (int i = 0; i < CaughtKillHits && _chased.IsAlive; i++)
             {
                 _chased.ReceiveAttack();
@@ -1426,6 +1722,48 @@ namespace FactoryEscape.Monster
                 : MonsterPlayerMemory.Hideout.Cabinet;
         }
 
+        private void PrepareExecution(MonsterTarget target, IHidingSpot hideout = null)
+        {
+            if (
+                _deathMouth == null
+                || !target.TryGetComponent(out PlayerHealth health)
+                || (hideout == null && health.Hits + 1 < health.MaxHits)
+                || !TryGetComponent(out NetworkObject monster)
+                || !monster.IsSpawned
+                || !monster.NetworkManager.IsServer
+            )
+            {
+                return;
+            }
+
+            _executionStepStart = transform.position;
+            _executionStepEnd = _executionStepStart;
+            if (hideout is HidingCabinet)
+            {
+                Vector3 retreat = _executionStepStart + hideout.Root.forward * .48f;
+                if (
+                    NavMesh.SamplePosition(retreat, out var floor, .25f, NavMesh.AllAreas)
+                    && !_agent.Raycast(floor.position, out _)
+                )
+                {
+                    _executionStepEnd = floor.position;
+                }
+            }
+
+            BigEyesExecution execution = BigEyesExecution.Start(
+                monster,
+                target.Position,
+                hideout,
+                _executionStepEnd
+            );
+            health.BeginBigEyesExecution(execution);
+            _executionFacingPoint = hideout != null ? execution.BitePosition : (Vector3?)null;
+            _executionStartsAt = Time.time;
+            _executionEndsAt = _executionStartsAt + execution.EndTime;
+            _agent.isStopped = true;
+            _hideoutPeek?.Hide();
+        }
+
         private void EndBoothSiege()
         {
             if (_siegeBooth == null)
@@ -1433,10 +1771,117 @@ namespace FactoryEscape.Monster
                 return;
             }
 
+            _hideoutPeek?.Hide();
             _siegeBooth = null;
             _siegeOpen = null;
             _boothDoorLeft = 0f;
+            _siegePassStart = null;
+            _siegePassing = false;
+            _openingCabinet = null;
+            _cabinetVictim = null;
             _agent.isStopped = false;
+            if (_hideoutPeek != null && State == MonsterState.Chase)
+            {
+                _agent.speed = _chaseTired
+                    ? _settings.TiredChaseSpeed
+                    : _settings.ChaseSpeedAt(_stage);
+            }
+        }
+
+        private Vector3? FindHideoutPassStart(Transform booth)
+        {
+            if (booth.TryGetComponent<HidingBarrel>(out _))
+            {
+                // The inflated rim obstacle can split the front edge of the NavMesh.
+                Vector3 front = _siegeStand + booth.forward * .38f;
+                Vector3? start = FindHideoutPassStart(booth, front, BarrelPassPastCenter);
+                if (!start.HasValue)
+                {
+                    start = FindHideoutPassStart(booth, _siegeStand, BarrelPassPastCenter);
+                }
+                if (start.HasValue)
+                {
+                    return start;
+                }
+            }
+
+            return FindHideoutPassStart(booth, _siegeStand, 0f);
+        }
+
+        private Vector3? FindHideoutPassStart(Transform booth, Vector3 front, float passPastCenter)
+        {
+            float side = Vector3.Dot(transform.position - _siegeStand, booth.right) < 0f ? -1f : 1f;
+            var path = new NavMeshPath();
+            for (int attempt = 0; attempt < 2; attempt++, side = -side)
+            {
+                Vector3 start = front + booth.right * (1.55f * side);
+                Vector3 stop = front - booth.right * (passPastCenter * side);
+                if (
+                    NavMesh.SamplePosition(start, out var hit, .32f, _agent.areaMask)
+                    && NavMesh.SamplePosition(stop, out var end, .18f, _agent.areaMask)
+                    && !NavMesh.Raycast(hit.position, end.position, out _, _agent.areaMask)
+                    && _agent.CalculatePath(hit.position, path)
+                    && path.status == NavMeshPathStatus.PathComplete
+                )
+                {
+                    _siegeStand = end.position;
+                    return hit.position;
+                }
+            }
+
+            return null;
+        }
+
+        private bool UpdateHideoutPass(Transform booth)
+        {
+            Vector3 goal = _siegePassStart ?? _siegeStand;
+            Vector3 offset = Vector3.ProjectOnPlane(goal - transform.position, Vector3.up);
+            if (_siegePassStart.HasValue && offset.sqrMagnitude < .22f * .22f)
+            {
+                _siegePassStart = null;
+                goal = _siegeStand;
+                offset = Vector3.ProjectOnPlane(goal - transform.position, Vector3.up);
+                if (booth.TryGetComponent<HidingBarrel>(out _))
+                {
+                    _hideoutPeek.BeginBarrelPass(booth);
+                }
+            }
+
+            if (offset.sqrMagnitude > .16f * .16f)
+            {
+                _agent.isStopped = false;
+                float chaseSpeed = _chaseTired
+                    ? _settings.TiredChaseSpeed
+                    : _settings.ChaseSpeedAt(_stage);
+                _agent.speed =
+                    offset.sqrMagnitude < 4f || !_siegePassStart.HasValue
+                        ? Mathf.Min(chaseSpeed, _settings.PatrolSpeed)
+                        : chaseSpeed;
+                bool destinationChanged = (_agent.destination - goal).sqrMagnitude > .04f;
+                bool routeFailed = destinationChanged
+                    ? !_agent.SetDestination(goal)
+                    : !_agent.pathPending && _agent.pathStatus != NavMeshPathStatus.PathComplete;
+                if (routeFailed)
+                {
+                    _hideoutPeek.Hide();
+                    _siegePassStart = null;
+                    _siegePassing = false;
+                    _agent.speed = chaseSpeed;
+                    return false;
+                }
+
+                return true;
+            }
+
+            _agent.isStopped = true;
+            _agent.ResetPath();
+            FaceTowards(booth.position);
+            Vector3 toDoor = Vector3.ProjectOnPlane(
+                booth.position - transform.position,
+                Vector3.up
+            );
+            _siegePassing = Vector3.Angle(transform.forward, toDoor) > 7f;
+            return _siegePassing;
         }
 
         // 마지막으로 보거나 들은 지점이 부스·캐비닛 근처일 때만 숨은 것을 안다. 멀리서 들어간 곳까지 꿰뚫어 보지 않는다.
@@ -1468,7 +1913,7 @@ namespace FactoryEscape.Monster
         {
             isOpen = true;
             open = null;
-            IHidingSpot spot = HidingSpots.Holding(target.Position);
+            IHidingSpot spot = HidingSpots.Holding(target);
             if (spot != null)
             {
                 isOpen = spot.IsOpen;
@@ -1537,7 +1982,7 @@ namespace FactoryEscape.Monster
                 : front;
         }
 
-        private void FaceTowards(Vector3 point)
+        private void FaceTowards(Vector3 point, float degreesPerSecond = 0f)
         {
             Vector3 toPoint = point - transform.position;
             toPoint.y = 0f;
@@ -1546,7 +1991,8 @@ namespace FactoryEscape.Monster
                 transform.rotation = Quaternion.RotateTowards(
                     transform.rotation,
                     Quaternion.LookRotation(toPoint),
-                    _settings.StareTurnSpeed * Time.deltaTime
+                    (degreesPerSecond > 0f ? degreesPerSecond : _settings.StareTurnSpeed)
+                        * Time.deltaTime
                 );
             }
         }

@@ -1,12 +1,15 @@
 package com.ssafy.backend;
 
+import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import java.time.OffsetDateTime;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -75,6 +78,12 @@ class AuthEndpointTests {
     void invalidSignupInputIsRejected() throws Exception {
         signup("not-an-email", "플레이어", "password1").andExpect(status().isBadRequest());
         signup("a@example.com", "가", "password1").andExpect(status().isBadRequest());
+        // 게임이 거절하는 문자와 보이지 않는 문자(관리자 흉내)는 받지 않는다.
+        signup("a@example.com", "<b>굵게</b>", "password1").andExpect(status().isBadRequest());
+        signup("a@example.com", "관리자\u200B", "password1").andExpect(status().isBadRequest());
+        signup("a@example.com", "줄\\n바꿈", "password1")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(startsWith("닉네임에 쓸 수 없는")));
         signup("a@example.com", "플레이어", "short").andExpect(status().isBadRequest());
     }
 
@@ -88,6 +97,43 @@ class AuthEndpointTests {
     @Test
     void meWithoutTokenIsUnauthorized() throws Exception {
         mockMvc.perform(get("/auth/me")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void usedSessionIsRenewedAndExpiredOnesAreCleanedUp() throws Exception {
+        String body =
+                signup("renew@example.com", "연장", "password1")
+                        .andExpect(status().isCreated())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        String token = JsonPath.read(body, "$.token");
+        // 이틀 뒤 만료되는 세션을 쓰면 만료가 다시 30일 뒤로 밀린다.
+        jdbc.update(
+                "UPDATE user_sessions SET expires_at = ? WHERE user_id ="
+                        + " (SELECT id FROM users WHERE email = 'renew@example.com')",
+                OffsetDateTime.now().plusDays(2));
+        mockMvc.perform(get("/auth/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+        OffsetDateTime expires =
+                jdbc.queryForObject(
+                        "SELECT expires_at FROM user_sessions WHERE user_id ="
+                                + " (SELECT id FROM users WHERE email = 'renew@example.com')",
+                        OffsetDateTime.class);
+        assertTrue(expires.isAfter(OffsetDateTime.now().plusDays(29)));
+
+        // 만료된 세션은 다음 로그인 때 지워진다.
+        jdbc.update(
+                "UPDATE user_sessions SET expires_at = ? WHERE user_id ="
+                        + " (SELECT id FROM users WHERE email = 'renew@example.com')",
+                OffsetDateTime.now().minusDays(1));
+        login("renew@example.com", "password1").andExpect(status().isOk());
+        Integer expired =
+                jdbc.queryForObject(
+                        "SELECT COUNT(*) FROM user_sessions WHERE expires_at <= ?",
+                        Integer.class,
+                        OffsetDateTime.now());
+        assertEquals(0, expired);
     }
 
     private ResultActions signup(String email, String nickname, String password) throws Exception {

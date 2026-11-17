@@ -2,13 +2,16 @@ import { Link } from 'react-router-dom';
 import { useGameLaunch } from '../hooks/useGameLaunch';
 import { useRelease } from '../hooks/useRelease';
 import { useAuth } from '../lib/authContext';
+import { useLoginReturn } from '../hooks/useLoginReturn';
 
 // 큰 "GAME START" 원형 버튼, 아래 다운로드 탭, 계정 상태. 공포 분위기(녹슨 테두리, 계속 퍼지는 붉은 파장).
 // layout="row" 면 버튼 오른쪽에 계정 상태를 두고(히어로), "column" 이면 아래에 둔다.
 export function LaunchPanel({ layout = 'column' }: { layout?: 'row' | 'column' }) {
-  const { start, notice } = useGameLaunch();
+  const loginReturn = useLoginReturn();
+  const { start } = useGameLaunch();
   const { user, logout } = useAuth();
-  const release = useRelease();
+  const state = useRelease();
+  const release = state.status === 'ready' ? state.data : null;
   const downloadHref = release?.downloadUrl ?? '/download';
   const row = layout === 'row';
 
@@ -25,11 +28,12 @@ export function LaunchPanel({ layout = 'column' }: { layout?: 'row' | 'column' }
     <>
       <Link
         to="/login"
-        className="hover:border-ember-light hover:text-ember-light rounded border border-white/15 px-4 py-1.5 transition"
+        state={loginReturn}
+        className="hover:border-ember-light hover:text-ember-light rounded border border-white/15 px-4 pt-[7px] pb-1.5 transition"
       >
         로그인
       </Link>
-      <Link to="/signup" className="text-fog hover:text-bone transition">
+      <Link to="/signup" state={loginReturn} className="text-fog hover:text-bone transition">
         회원가입
       </Link>
     </>
@@ -73,11 +77,12 @@ export function LaunchPanel({ layout = 'column' }: { layout?: 'row' | 'column' }
         <a
           href={downloadHref}
           download={release ? true : undefined}
-          className="border-ember/60 bg-ink text-bone/90 hover:border-ember-light hover:bg-ember hover:text-bone absolute bottom-0 left-1/2 flex -translate-x-1/2 translate-y-1/2 items-center gap-1.5 rounded-full border px-5 py-1.5 text-xs font-semibold tracking-widest whitespace-nowrap shadow-lg transition"
+          className="border-ember/60 bg-ink text-bone/90 hover:border-ember-light hover:bg-ember hover:text-bone absolute inset-x-0 -bottom-3.5 mx-auto flex w-fit items-center gap-1.5 rounded-full border pt-[7px] pr-5 pb-1.5 pl-[21px] text-xs font-semibold tracking-widest whitespace-nowrap shadow-lg transition"
         >
           다운로드
+          {/* 아이콘 안쪽 여백(좌우 약 2.4px)만큼 오른쪽이 넓어 보여 당기고, 왼쪽 여백을 1px 더 줘 글자 가운데를 맞춘다. */}
           <svg
-            className="size-3"
+            className="-mr-[2px] size-3"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -96,15 +101,13 @@ export function LaunchPanel({ layout = 'column' }: { layout?: 'row' | 'column' }
         }
       >
         <div className="flex items-center gap-3">{account}</div>
-        <p className="text-fog text-xs">
-          설치되어 있으면 바로 실행됩니다. 로그인하고 누르면 계정으로 기록되고, 로그인하지 않으면
-          게스트로 플레이합니다.
+        <p
+          className={
+            row ? 'text-fog text-center text-xs sm:text-left' : 'text-fog text-center text-xs'
+          }
+        >
+          로그인하면 전적이 내 계정에 남습니다. 로그인 없이 게스트로 플레이할 수 있습니다.
         </p>
-        {notice && (
-          <p role="status" className="text-ember-light max-w-xs text-sm">
-            {notice}
-          </p>
-        )}
       </div>
     </div>
   );

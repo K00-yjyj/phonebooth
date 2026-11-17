@@ -25,6 +25,7 @@ namespace FactoryEscape.Networking
         public const string Channel = "1";
         private const string ChannelPropertyKey = "channel";
         private const int RoomListCount = 20;
+        private const int JoinRetryDelayMilliseconds = 1250;
 
         // 방 이름은 1~32자(세션 이름 한도 64자 안), 비밀번호는 UGS Lobby 규칙대로 8~64자다.
         public const int RoomNameMaxLength = 32;
@@ -33,8 +34,14 @@ namespace FactoryEscape.Networking
 
         // 다른 플레이어에게 알려 줄 참가 코드. 방에 들어가기 전에는 null이다.
         public static string JoinCode { get; private set; }
+        internal static event Action JoinCodeChanged;
+
+        // 로비의 비밀번호 복사용. 방을 만든 클라이언트의 메모리에만 둔다.
+        internal static string HostRoomPassword =>
+            _session?.IsHost == true ? _hostRoomPassword : null;
 
         private static ISession _session;
+        private static string _hostRoomPassword;
         private static Task _signIn;
         private static float _connectedAt;
         private static RelayStallGuard _stallGuard;
@@ -68,7 +75,6 @@ namespace FactoryEscape.Networking
                 {
                     MaxPlayers = MaxPlayers,
                     Name = roomName.Trim(),
-                    IsPrivate = hasPassword,
                     Password = hasPassword ? password : null,
                 }.WithRelayNetwork(region);
                 options.SessionProperties[ChannelPropertyKey] = new SessionProperty(
@@ -93,7 +99,8 @@ namespace FactoryEscape.Networking
             }
 
             _session = session;
-            JoinCode = session.Code;
+            _hostRoomPassword = hasPassword ? password : null;
+            SetJoinCode(session.Code);
             Connected("host", region, started);
 
             PlayerSpawner.ClearRememberedMembers();
@@ -103,7 +110,7 @@ namespace FactoryEscape.Networking
             NetworkManager.Singleton.SceneManager.LoadScene(LobbySceneName, LoadSceneMode.Single);
         }
 
-        // 채널의 공개 방 가운데 빈자리가 있고 게임 중이 아닌 방을 최근 생성 순으로 돌려준다.
+        // 목록에 공개된 방 가운데 빈자리가 있고 게임 중이 아닌 방을 최근 생성 순으로 돌려준다.
         public static async Task<IList<ISessionInfo>> QueryRooms()
         {
             await SignInAsync();
@@ -159,7 +166,7 @@ namespace FactoryEscape.Networking
             try
             {
                 await SignInAsync();
-                session = await RelayProtocolFallback.Join(options, join);
+                session = await JoinWithRateLimitRetry(options, join);
             }
             catch (Exception exception)
             {
@@ -172,10 +179,40 @@ namespace FactoryEscape.Networking
             }
 
             _session = session;
-            JoinCode = session.Code;
+            _hostRoomPassword = null;
+            SetJoinCode(session.Code);
             Connected("join", null, started);
             // 잘못된 코드로 실패한 시도마다 구독이 쌓이지 않도록 참가 성공 후에 구독한다.
             NetworkManager.Singleton.OnClientDisconnectCallback += ReturnToMenuOnDisconnect;
+        }
+
+        private static void SetJoinCode(string code)
+        {
+            if (JoinCode == code)
+            {
+                return;
+            }
+
+            JoinCode = code;
+            JoinCodeChanged?.Invoke();
+        }
+
+        private static async Task<ISession> JoinWithRateLimitRetry(
+            JoinSessionOptions options,
+            Func<JoinSessionOptions, Task<ISession>> join
+        )
+        {
+            try
+            {
+                return await RelayProtocolFallback.Join(options, join);
+            }
+            catch (SessionException exception)
+                when (exception.Error == SessionError.RateLimitExceeded)
+            {
+                // Unity Lobby allows one join request per second per player.
+                await Task.Delay(JoinRetryDelayMilliseconds);
+                return await RelayProtocolFallback.Join(options, join);
+            }
         }
 
         // 접속 성공을 보고하고, 이후 끊김 보고에 쓸 접속 시각과 Transport 실패 구독을 둔다.
@@ -276,7 +313,8 @@ namespace FactoryEscape.Networking
             DestroyStallGuard();
             var session = _session;
             _session = null;
-            JoinCode = null;
+            _hostRoomPassword = null;
+            SetJoinCode(null);
             try
             {
                 if (session != null)

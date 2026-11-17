@@ -109,6 +109,14 @@ namespace FactoryEscape.Missions
         [SerializeField]
         private AudioClip _sirenLoop;
 
+        // 일반 수리가 절반을 넘을 때 기계가 크게 돌아가는 소리.
+        [SerializeField]
+        private AudioClip _repairHalfAlarm;
+
+        // 일반 수리가 끝날 때 증기가 터지는 소리. 실패처럼 들리지 않게 사이렌 대신 쓴다.
+        [SerializeField]
+        private AudioClip _repairCompleteSound;
+
         public int Difficulty => _difficulty;
         public int MaxMissions => MaxMissionsFor(_difficulty);
 
@@ -164,6 +172,8 @@ namespace FactoryEscape.Missions
         public float InfoFailLockSeconds => _infoFailLockSeconds;
         public AudioClip WrongInputAlarm => _wrongInputAlarm;
         public AudioClip SirenLoop => _sirenLoop;
+        public AudioClip RepairHalfAlarm => _repairHalfAlarm;
+        public AudioClip RepairCompleteSound => _repairCompleteSound;
 
         // travelMeters는 1인이면 정보 → 실행 위치, 2인 이상이면 실행 위치 → 가장 가까운 전화부스 경로 길이다.
         public float InfoPeriod(float travelMeters, int playerCount, float timeLimitScale)
