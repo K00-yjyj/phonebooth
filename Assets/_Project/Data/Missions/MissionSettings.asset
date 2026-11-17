@@ -14,18 +14,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Missions.MissionSettings
   _difficulty: 1
   _levels:
-  - MaxMissions: 9
-    EscapeTarget: 4
-  - MaxMissions: 9
-    EscapeTarget: 4
-  - MaxMissions: 9
+  - MaxMissions: 10
     EscapeTarget: 4
   - MaxMissions: 10
-    EscapeTarget: 5
+    EscapeTarget: 4
   - MaxMissions: 10
-    EscapeTarget: 5
+    EscapeTarget: 4
   - MaxMissions: 10
-    EscapeTarget: 6
+    EscapeTarget: 4
+  - MaxMissions: 10
+    EscapeTarget: 4
+  - MaxMissions: 10
+    EscapeTarget: 4
   _missions:
   - Prefab: {fileID: 2647906697178925652, guid: a33ac9c29c49411429f35fff6be97292, type: 3}
     Weight: 1
@@ -36,22 +36,22 @@ MonoBehaviour:
     Weight: 1
     MaxPerGame: 2
     MinPlayers: 1
-    MinStage: 4
+    MinStage: 1
   - Prefab: {fileID: 5782089681056517283, guid: b9d8fae7abff14d4ead562c0575f884e, type: 3}
     Weight: 1
     MaxPerGame: 1
     MinPlayers: 1
-    MinStage: 5
+    MinStage: 1
   - Prefab: {fileID: 2647906697178925652, guid: 99f802d76d068754fb2e08755a925034, type: 3}
     Weight: 1
     MaxPerGame: 1
     MinPlayers: 1
-    MinStage: 2
+    MinStage: 1
   - Prefab: {fileID: 8759288441333838721, guid: eeddf0ea134498141bb1decb249482f2, type: 3}
     Weight: 1
     MaxPerGame: 1
     MinPlayers: 2
-    MinStage: 3
+    MinStage: 1
   - Prefab: {fileID: 4985209341042302158, guid: 0f2f39e883bab7a468f45bfd9c89cc0b, type: 3}
     Weight: 1
     MaxPerGame: 1
