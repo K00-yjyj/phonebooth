@@ -2083,6 +2083,10 @@ MonoBehaviour:
     m_Localized: "No modes detected"
     m_Metadata:
       m_Items: []
+  - m_Id: 9677167283986447
+    m_Localized: PICK UP BODY
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
