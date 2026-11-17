@@ -142,6 +142,7 @@ Jira 상태가 기준이다. 시작·완료할 때 이 목록도 함께 고친�
 - S15P31E107-600 문 닫힌 엘리베이터 칸에 갇힌 괴물이 3초 뒤 엘리베이터를 그 층으로 불러 걸어 나오게, 막힌 길 끝에서 먼 환풍구로 순간 이동하던 문제 수정(`MonsterBrain.EscapeIfTrapped`·`IsAtVent`, `ElevatorSync.RequestFloorForMonster`는 성웅 님 영역에 서버 전용 함수 추가, 엘리베이터는 준성 님 영역이라 수정 없음)
 - S15P31E107-597 튜토리얼 PDA 지도 방 폭을 5 m에서 12 m로 넓혀 전화부스 아이콘이 0.44배로 줄어 보이던 문제 수정(`TutorialSceneBuilder.MapWidth`, `Tutorial.unity` `_mapArea`; 튜토리얼은 준성 님 영역)
 - S15P31E107-605 웹 자유게시판 비로그인 접근 정책 통일: 열람은 허용, 글쓰기·수정 주소는 버튼·직접 입력 모두 안내 화면 없이 `/login`으로 보내고 로그인·회원가입 뒤 그 주소로 복귀(`BoardWrite`, `Board`, `AuthPage`; 웹은 성웅 님 영역)
+- S15P31E107-621 게임 소개 영상 콘티 6 영상 생성 인계 문서: 장면 B·C 타임라인·생성 프롬프트·시작 프레임·시작 프레임 재렌더링 스크립트(`bongmin/notes/trailer/`), 콘티 원문 `docs/design/콘티.md` 추가
 
 ## 작업 메모
 
