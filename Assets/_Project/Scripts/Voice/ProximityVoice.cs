@@ -19,6 +19,7 @@ using Adrenak.UniVoice.Outputs;
 using Concentus.Enums;
 using FactoryEscape.Escape;
 using FactoryEscape.Monster;
+using FactoryEscape.Networking;
 using FactoryEscape.Telephone;
 using FactoryEscape.UI;
 using Unity.Netcode;
@@ -148,7 +149,19 @@ namespace FactoryEscape.Voice
 #if VOICE_ECHO_CANCEL
             _echoCanceller.FollowListener();
 #endif
-            if (_inRoom && Time.unscaledTime >= _nextMicCheck)
+            // 외부 관전자는 듣기만 한다. 서버도 관전자 음성을 중계하지 않지만(ApplyChannel), 내 쪽에서 먼저 녹음·송신을 끈다.
+            bool listenOnly = SpectatorSlot.IsLocalSpectator;
+            if (_session != null)
+            {
+                _session.InputEnabled = !listenOnly;
+            }
+
+            if (listenOnly && _micInput?.Device != null && _micInput.Device.IsRecording)
+            {
+                _micInput.Device.StopRecording();
+            }
+
+            if (_inRoom && !listenOnly && Time.unscaledTime >= _nextMicCheck)
             {
                 _nextMicCheck = Time.unscaledTime + MicCheckSeconds;
                 RestartMicIfStopped();
@@ -188,13 +201,16 @@ namespace FactoryEscape.Voice
         // 클라이언트가 보낸 음성 설정은 쓰지 않고 서버가 정한 값으로 덮는다.
         // 호스트는 받는 쪽을 막지 않는다. 죽은 뒤에도 산 사람 음성을 받아야 괴물 청각(IsSpeaking)이 동작하고,
         // 다른 채널 목소리는 ProximityVoiceOutput이 음량 0으로 막는다.
+        // 외부 관전자는 생존자·사망자 음성을 모두 받고(receivesAll), 관전자가 보낸 음성은 아무에게도 보내지 않는다(deafenAll).
         private void ApplyChannel(ulong clientId)
         {
             var state = VoiceChannelState.Instance;
             bool resultVoice = EscapeResultScreen.IsSuccessfulResultShowing;
             bool dead = !resultVoice && state != null && state.IsDead(clientId);
-            bool receivesAll = resultVoice || clientId == NetworkManager.ServerClientId;
-            bool broadcasting = TelephoneBooth.BroadcastBy(clientId) != null;
+            bool spectator = SpectatorSlot.IsSpectator(clientId);
+            bool receivesAll =
+                resultVoice || clientId == NetworkManager.ServerClientId || spectator;
+            bool broadcasting = TelephoneBooth.BroadcastBy(clientId) != null || spectator;
             int id = (int)clientId;
             if (
                 _server.ClientVoiceSettings.TryGetValue(id, out var current)
@@ -547,10 +563,14 @@ namespace FactoryEscape.Voice
                 // 괴물 목소리 흉내용. 듣는 사람별 볼륨·통화 처리 전의 원래 목소리를 남긴다.
                 // 산 사람이 산 사람에게서 받은 목소리만 남긴다. 호스트는 사망자 채널도 받고 사망자는 사망자 채널만 받으므로,
                 // 그대로 남기면 사망자끼리 한 말이 흉내로 산 사람에게 들린다(부활한 뒤 포함).
+                // 외부 관전자는 사망자 채널도 받으므로 흉내 기록에서 뺀다.
                 bool aliveChannel =
-                    channels == null
-                    || network == null
-                    || (!channels.IsDead(SpeakerId) && !channels.IsDead(network.LocalClientId));
+                    !SpectatorSlot.IsLocalSpectator
+                    && (
+                        channels == null
+                        || network == null
+                        || (!channels.IsDead(SpeakerId) && !channels.IsDead(network.LocalClientId))
+                    );
                 if (aliveChannel)
                 {
                     MimicVoiceMemory.Record(

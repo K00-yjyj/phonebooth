@@ -1887,6 +1887,178 @@ MonoBehaviour:
     m_Key: interactionPickupCorpse
     m_Metadata:
       m_Items: []
+  - m_Id: 11541594032373760
+    m_Key: keyObserverPlayer1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676928
+    m_Key: keyObserverPlayer2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676929
+    m_Key: keyObserverPlayer3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676930
+    m_Key: keyObserverPlayer4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676931
+    m_Key: keyObserverView
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676932
+    m_Key: keyObserverMonster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676933
+    m_Key: keyObserverFreeCamera
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676934
+    m_Key: keyObserverList
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676935
+    m_Key: keyObserverAscend
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676936
+    m_Key: observerPlayer1Action
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676937
+    m_Key: observerPlayer2Action
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676938
+    m_Key: observerPlayer3Action
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676939
+    m_Key: observerPlayer4Action
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676940
+    m_Key: observerPlayerSelectAction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676941
+    m_Key: observerViewAction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676942
+    m_Key: observerMonsterAction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676943
+    m_Key: observerFreeCameraAction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676944
+    m_Key: observerListAction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676945
+    m_Key: observerAscendAction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676946
+    m_Key: observerDescendAction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676947
+    m_Key: observerFastAction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676948
+    m_Key: observerMoveAction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676949
+    m_Key: observerTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676950
+    m_Key: observerModeFirstPerson
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676951
+    m_Key: observerModeThirdPerson
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676952
+    m_Key: observerModeMonster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676953
+    m_Key: observerModeFree
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676954
+    m_Key: observerMonsterName
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676955
+    m_Key: observerStateAlive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676956
+    m_Key: observerStateDead
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676957
+    m_Key: observerStateLeft
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676958
+    m_Key: observerStateEmpty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676959
+    m_Key: observerSeatEmpty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676960
+    m_Key: observerSeatLeft
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676961
+    m_Key: observerTargetDead
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676962
+    m_Key: observerNoTarget
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676963
+    m_Key: observerNoMonster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676964
+    m_Key: observerMonsterInVent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676965
+    m_Key: lobbyJoinAsSpectator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676966
+    m_Key: lobbyJoinAsWorker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676967
+    m_Key: lobbySpectatorLabel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676968
+    m_Key: lobbySpectatorTaken
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676969
+    m_Key: lobbyWorkersFull
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

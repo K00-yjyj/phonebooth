@@ -12,7 +12,11 @@ namespace FactoryEscape.Networking
         public FixedString64Bytes Nickname;
 
         // 계약서 도장 칸 번호(0부터). 나간 사람 자리는 다음에 들어온 사람이 채운다.
+        // 외부 관전자는 도장 칸이 없어 SpectatorSlot.NoSeat다.
         public int Seat;
+
+        // 외부 관전자(S15P31E107-617). 캐릭터 없이 보기만 하며 작업자 인원·서명·시작 조건에서 빠진다.
+        public bool Spectator;
 
         public void NetworkSerialize<T>(BufferSerializer<T> serializer)
             where T : IReaderWriter
@@ -21,6 +25,7 @@ namespace FactoryEscape.Networking
             serializer.SerializeValue(ref Signed);
             serializer.SerializeValue(ref Seat);
             serializer.SerializeValue(ref Nickname);
+            serializer.SerializeValue(ref Spectator);
         }
 
         public bool Equals(LobbyMember other)
@@ -28,7 +33,8 @@ namespace FactoryEscape.Networking
             return ClientId == other.ClientId
                 && Signed == other.Signed
                 && Seat == other.Seat
-                && Nickname.Equals(other.Nickname);
+                && Nickname.Equals(other.Nickname)
+                && Spectator == other.Spectator;
         }
     }
 
@@ -55,24 +61,61 @@ namespace FactoryEscape.Networking
 
         public int RepairTarget => _missionSettings.PlannedEscapeTarget;
 
+        // 지금 열린 로비 명단. 관전 자리 조회(SpectatorSlot)가 쓴다.
+        internal static LobbyRoster Current { get; private set; }
+
+        // 관전자는 서명하지 않으므로 작업자만 본다. 관전자만 남은 방은 시작할 수 없다.
         public bool AllSigned
         {
             get
             {
-                if (Members.Count == 0)
+                if (WorkerCount == 0)
                 {
                     return false;
                 }
 
                 foreach (var member in Members)
                 {
-                    if (!member.Signed)
+                    if (!member.Spectator && !member.Signed)
                     {
                         return false;
                     }
                 }
 
                 return true;
+            }
+        }
+
+        public int WorkerCount
+        {
+            get
+            {
+                var count = 0;
+                foreach (var member in Members)
+                {
+                    if (!member.Spectator)
+                    {
+                        count++;
+                    }
+                }
+
+                return count;
+            }
+        }
+
+        public bool HasSpectator
+        {
+            get
+            {
+                foreach (var member in Members)
+                {
+                    if (member.Spectator)
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
             }
         }
 
@@ -83,6 +126,7 @@ namespace FactoryEscape.Networking
 
         public override void OnNetworkSpawn()
         {
+            Current = this;
             Members.OnListChanged += OnMembersChanged;
             Changed?.Invoke();
             if (!IsServer)
@@ -104,6 +148,11 @@ namespace FactoryEscape.Networking
 
         public override void OnNetworkDespawn()
         {
+            if (Current == this)
+            {
+                Current = null;
+            }
+
             Members.OnListChanged -= OnMembersChanged;
             if (!IsServer)
             {
@@ -159,12 +208,51 @@ namespace FactoryEscape.Networking
         {
             var clientId = rpcParams.Receive.SenderClientId;
             var index = IndexOf(clientId);
-            if (index >= 0)
+            if (index >= 0 && !Members[index].Spectator)
             {
                 var member = Members[index];
                 member.Signed = signed;
                 Members[index] = member;
             }
+        }
+
+        // 로비에서만 역할을 바꾼다. 관전 자리는 하나, 작업자 자리는 MaxPlayers까지다.
+        // 방장은 게임을 시작·진행하는 서버라서 관전자가 될 수 없다.
+        [Rpc(SendTo.Server)]
+        public void SetSpectatorRpc(bool spectator, RpcParams rpcParams = default)
+        {
+            var clientId = rpcParams.Receive.SenderClientId;
+            var index = IndexOf(clientId);
+            if (index < 0 || Members[index].Spectator == spectator)
+            {
+                return;
+            }
+
+            var member = Members[index];
+            if (spectator)
+            {
+                if (clientId == NetworkManager.ServerClientId || HasSpectator)
+                {
+                    return;
+                }
+
+                member.Spectator = true;
+                member.Seat = SpectatorSlot.NoSeat;
+                member.Signed = false;
+            }
+            else
+            {
+                if (WorkerCount >= NetworkSession.MaxPlayers)
+                {
+                    return;
+                }
+
+                member.Spectator = false;
+                member.Seat = FirstFreeSeat();
+                member.Signed = member.Seat >= _stampSlotCount;
+            }
+
+            Members[index] = member;
         }
 
         [Rpc(SendTo.Server)]
@@ -216,13 +304,45 @@ namespace FactoryEscape.Networking
                 // 계약서 도장 자리를 넘는 자리는 서명할 UI가 없어 자동으로 서명한 것으로 둔다.
                 var seat = FirstFreeSeat();
                 var nickname = default(FixedString64Bytes);
-                if (PlayerSpawner.TryGetRememberedMember(clientId, out var previous))
+                var remembered = PlayerSpawner.TryGetRememberedMember(clientId, out var previous);
+                if (remembered)
                 {
                     nickname = previous.Nickname;
                     if (!IsSeatTaken(previous.Seat))
                     {
                         seat = previous.Seat;
                     }
+                }
+
+                // 게임에서 돌아온 관전자는 관전 자리로, 작업자 자리가 다 찬 뒤 들어온 사람은 남은 관전 자리로 받는다.
+                // 세션 정원이 작업자 + 관전 자리라서 둘 다 찬 상태로는 들어올 수 없지만, 들어오면 내보낸다.
+                var spectator =
+                    clientId != NetworkManager.ServerClientId
+                    && (
+                        (remembered && previous.Spectator)
+                        || WorkerCount >= NetworkSession.MaxPlayers
+                    );
+                if (spectator && HasSpectator)
+                {
+                    if (WorkerCount >= NetworkSession.MaxPlayers)
+                    {
+                        Debug.LogWarning(
+                            $"[LobbyRoster] 작업자·관전 자리가 모두 차 {clientId}번 클라이언트를 내보냅니다."
+                        );
+                        NetworkManager.DisconnectClient(clientId);
+                        return;
+                    }
+
+                    spectator = false;
+                }
+
+                if (spectator)
+                {
+                    seat = SpectatorSlot.NoSeat;
+                }
+                else if (seat == SpectatorSlot.NoSeat)
+                {
+                    seat = FirstFreeSeat();
                 }
 
                 // 방장 자신은 명단에 넣을 때 바로 닉네임을 넣는다. 1.0.7 빌드에서 방을 만들면 로비 화면이 보내는
@@ -242,7 +362,8 @@ namespace FactoryEscape.Networking
                         ClientId = clientId,
                         Seat = seat,
                         Nickname = nickname,
-                        Signed = seat >= _stampSlotCount,
+                        Signed = !spectator && seat >= _stampSlotCount,
+                        Spectator = spectator,
                     }
                 );
             }

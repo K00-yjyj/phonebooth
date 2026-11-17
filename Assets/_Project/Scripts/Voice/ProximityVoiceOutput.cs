@@ -2,6 +2,7 @@ using Adrenak.UniMic;
 using FactoryEscape.Audio;
 using FactoryEscape.Escape;
 using FactoryEscape.Monster;
+using FactoryEscape.Networking;
 using FactoryEscape.Telephone;
 using FactoryEscape.UI;
 using Unity.Netcode;
@@ -134,6 +135,16 @@ namespace FactoryEscape.Voice
             // 플레이어별 볼륨은 받은 소리를 키울 때(ProximityVoice.PlaybackBoost) 이미 곱했다.
             float volume = GameSettings.Current.VoiceVolume;
             if (EscapeResultScreen.IsSuccessfulResultShowing)
+            {
+                SetFilters(false, false);
+                _source.spatialBlend = 0f;
+                _source.volume = volume;
+                return;
+            }
+
+            // 외부 관전자는 캐릭터가 없어 거리 감쇠를 계산할 수 없으므로 생존자·사망자 모두를 2D 원음으로 듣는다.
+            // 서버가 관전자에게 두 채널을 다 보낸다(ProximityVoice.ApplyChannel). 전화 방송은 별도 경로라 들리지 않는다.
+            if (SpectatorSlot.IsLocalSpectator)
             {
                 SetFilters(false, false);
                 _source.spatialBlend = 0f;

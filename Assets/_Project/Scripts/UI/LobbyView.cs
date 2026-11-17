@@ -75,6 +75,9 @@ namespace FactoryEscape.UI
         private TMP_Text _passwordCopyLink;
         private Coroutine _passwordCopied;
 
+        // 외부 관전자(S15P31E107-617) 역할 전환. 참가자에게만 보인다(방장은 게임을 진행하는 서버라 관전자가 될 수 없다).
+        private Button _roleButton;
+
         [SerializeField]
         private LobbyDossier _dossier;
 
@@ -134,6 +137,7 @@ namespace FactoryEscape.UI
                     CopyRoomPassword
                 );
             }
+            _roleButton = CreateRoleButton();
             _leaveButton.onClick.AddListener(() => RequestAction(Leave));
             _settingsButton.onClick.AddListener(() => RequestAction(OpenSettings));
             SceneManager.sceneLoaded += OnSceneLoaded;
@@ -334,6 +338,72 @@ namespace FactoryEscape.UI
             return label;
         }
 
+        // 나가기 버튼과 같은 모양을 작업자 수 줄의 오른쪽(나가기 버튼과 같은 열)에 만든다. 아래쪽은 방장 대기 문구가 차지한다.
+        // 복제한 버튼의 나가기 연결은 지운다.
+        private Button CreateRoleButton()
+        {
+            var button = Instantiate(_leaveButton, _leaveButton.transform.parent);
+            button.name = "SpectatorRoleButton";
+            button.onClick = new Button.ButtonClickedEvent();
+            var rect = (RectTransform)button.transform;
+            var leave = (RectTransform)_leaveButton.transform;
+            var count = _playerCount.rectTransform;
+            rect.anchorMin = new Vector2(leave.anchorMin.x, count.anchorMin.y);
+            rect.anchorMax = new Vector2(leave.anchorMax.x, count.anchorMax.y);
+            rect.anchoredPosition = count.anchoredPosition;
+            var label = button.GetComponentInChildren<TMP_Text>();
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 12f;
+            label.fontSizeMax = label.fontSize;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            button.onClick.AddListener(() =>
+            {
+                if (_roster.IsSpawned && TryGetLocalMember(out var member))
+                {
+                    _roster.SetSpectatorRpc(!member.Spectator);
+                }
+            });
+            return button;
+        }
+
+        private bool TryGetLocalMember(out LobbyMember member)
+        {
+            var localClientId = NetworkManager.Singleton.LocalClientId;
+            foreach (var candidate in _roster.Members)
+            {
+                if (candidate.ClientId == localClientId)
+                {
+                    member = candidate;
+                    return true;
+                }
+            }
+
+            member = default;
+            return false;
+        }
+
+        private void RefreshRoleButton()
+        {
+            bool show = _roster.IsSpawned && !_roster.IsServer && TryGetLocalMember(out var member);
+            _roleButton.gameObject.SetActive(show);
+            if (!show)
+            {
+                return;
+            }
+
+            TryGetLocalMember(out member);
+            _roleButton.interactable = member.Spectator
+                ? _roster.WorkerCount < NetworkSession.MaxPlayers
+                : !_roster.HasSpectator;
+            string entry = member.Spectator ? "lobbyJoinAsWorker" : "lobbyJoinAsSpectator";
+            if (!_roleButton.interactable)
+            {
+                entry = member.Spectator ? "lobbyWorkersFull" : "lobbySpectatorTaken";
+            }
+
+            _roleButton.GetComponentInChildren<TMP_Text>().text = Translate(entry);
+        }
+
         private void CopyRoomPassword()
         {
             var password = NetworkSession.HostRoomPassword;
@@ -391,9 +461,10 @@ namespace FactoryEscape.UI
             }
             _leaveButton.GetComponentInChildren<TMP_Text>().text = Translate("lobbyLeave");
             _settingsButton.GetComponentInChildren<TMP_Text>().text = Translate("settings");
+            // 외부 관전자는 작업자 인원에 넣지 않는다.
             _playerCount.text = string.Format(
                 Translate("contractPlayers"),
-                _roster.Members.Count,
+                _roster.WorkerCount,
                 NetworkSession.MaxPlayers
             );
 
@@ -406,7 +477,7 @@ namespace FactoryEscape.UI
                 _title.text = DossierText.Korean ? "" : "EMPLOYMENT CONTRACT";
                 _playerCount.text =
                     (DossierText.Korean ? "작업자 " : "Workers ")
-                    + _roster.Members.Count
+                    + _roster.WorkerCount
                     + "/"
                     + NetworkSession.MaxPlayers;
                 _dossier.SetContract(_body.text);
@@ -443,10 +514,44 @@ namespace FactoryEscape.UI
                 ShowPlayerRow(rowCount++, member, name, isLocal);
             }
 
+            // 외부 관전자는 도장 칸 없이 왼쪽 목록 끝에 역할을 붙여 보인다.
+            foreach (var member in _roster.Members)
+            {
+                if (!member.Spectator)
+                {
+                    continue;
+                }
+
+                var spectator = member;
+                var isLocal = spectator.ClientId == localClientId;
+                var nickname = PlayerAccount.Nickname;
+                if (
+                    isLocal
+                    && _roster.IsSpawned
+                    && spectator.Nickname.ToString() != nickname
+                    && LobbyRoster.IsValidNickname(nickname)
+                )
+                {
+                    _roster.SetNicknameRpc(new FixedString64Bytes(nickname));
+                    spectator.Nickname = new FixedString64Bytes(nickname);
+                }
+
+                // 내 줄은 닉네임 입력칸이라 역할을 붙이면 그대로 닉네임으로 저장될 수 있다. 내 역할은 역할 버튼이 보여 준다.
+                var label = Translate("lobbySpectatorLabel");
+                var name = DescribePlayer(spectator);
+                if (!isLocal)
+                {
+                    name = spectator.Nickname.IsEmpty ? label : $"{spectator.Nickname} ({label})";
+                }
+                ShowPlayerRow(rowCount++, spectator, name, isLocal);
+            }
+
             for (var i = rowCount; i < _rows.Count; i++)
             {
                 _rows[i].gameObject.SetActive(false);
             }
+
+            RefreshRoleButton();
 
             var spawned = _roster.IsSpawned;
 

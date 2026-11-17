@@ -1773,7 +1773,10 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 6842289425719310
-    m_Localized: "ROOM NAME MUST BE 1-32 CHARS.\nPASSWORD MUST BE 8-64 ENGLISH LETTERS, DIGITS OR SYMBOLS."
+    m_Localized: 'ROOM NAME MUST BE 1-32 CHARS.
+
+      PASSWORD MUST BE 8-64 ENGLISH
+      LETTERS, DIGITS OR SYMBOLS.'
     m_Metadata:
       m_Items: []
   - m_Id: 6842289425719311
@@ -1997,7 +2000,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 8676482658013184
-    m_Localized: "No quality presets"
+    m_Localized: No quality presets
     m_Metadata:
       m_Items: []
   - m_Id: 9311649146396672
@@ -2068,23 +2071,195 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 9677167283986439
-    m_Localized: "No microphone"
+    m_Localized: No microphone
     m_Metadata:
       m_Items: []
   - m_Id: 9677167283986440
-    m_Localized: "Test the microphone from the main menu."
+    m_Localized: Test the microphone from the main menu.
     m_Metadata:
       m_Items: []
   - m_Id: 9677167283986441
-    m_Localized: "Windows build only"
+    m_Localized: Windows build only
     m_Metadata:
       m_Items: []
   - m_Id: 9677167283986442
-    m_Localized: "No modes detected"
+    m_Localized: No modes detected
     m_Metadata:
       m_Items: []
   - m_Id: 9677167283986447
     m_Localized: PICK UP BODY
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594032373760
+    m_Localized: 'Observer: player 1'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676928
+    m_Localized: 'Observer: player 2'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676929
+    m_Localized: 'Observer: player 3'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676930
+    m_Localized: 'Observer: player 4'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676931
+    m_Localized: 'Observer: first/third person'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676932
+    m_Localized: 'Observer: monster view'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676933
+    m_Localized: 'Observer: free camera'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676934
+    m_Localized: 'Observer: target list'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676935
+    m_Localized: 'Observer: free camera up'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676936
+    m_Localized: Player 1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676937
+    m_Localized: Player 2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676938
+    m_Localized: Player 3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676939
+    m_Localized: Player 4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676940
+    m_Localized: Pick player
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676941
+    m_Localized: First/third person
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676942
+    m_Localized: Monster view
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676943
+    m_Localized: Free camera
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676944
+    m_Localized: Target list
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676945
+    m_Localized: Up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676946
+    m_Localized: Down
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676947
+    m_Localized: Faster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676948
+    m_Localized: Move
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676949
+    m_Localized: OBSERVER
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676950
+    m_Localized: First person
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676951
+    m_Localized: Third person
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676952
+    m_Localized: Monster view
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676953
+    m_Localized: Free camera
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676954
+    m_Localized: Monster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676955
+    m_Localized: Alive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676956
+    m_Localized: Dead
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676957
+    m_Localized: Disconnected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676958
+    m_Localized: Empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676959
+    m_Localized: That slot is empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676960
+    m_Localized: That player has disconnected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676961
+    m_Localized: Dead players can only be viewed in third person
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676962
+    m_Localized: Pick a player to watch first
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676963
+    m_Localized: No active monster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676964
+    m_Localized: The monster is inside a vent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676965
+    m_Localized: Watch as spectator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676966
+    m_Localized: Join as worker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676967
+    m_Localized: Spectator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676968
+    m_Localized: Spectator slot taken
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11541594103676969
+    m_Localized: Worker slots full
     m_Metadata:
       m_Items: []
   references:

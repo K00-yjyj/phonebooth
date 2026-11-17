@@ -71,9 +71,10 @@ namespace FactoryEscape.Networking
                 await SignInAsync();
                 // 지역을 직접 넘기면 SDK는 QoS 선택을 건너뛴다. 측정 실패 시 미국 중부로 떨어지지 않게 여기서 고른다.
                 region = await RelayRegionSelector.ChooseAsync();
+                // 세션 정원은 작업자 + 외부 관전 자리다. 작업자 MaxPlayers명 제한은 LobbyRoster가 지킨다.
                 var options = new SessionOptions
                 {
-                    MaxPlayers = MaxPlayers,
+                    MaxPlayers = MaxPlayers + SpectatorSlot.Capacity,
                     Name = roomName.Trim(),
                     Password = hasPassword ? password : null,
                 }.WithRelayNetwork(region);
