@@ -1136,7 +1136,7 @@ MonoBehaviour:
   - Catalog: {fileID: 11400000, guid: c415f406309d79546926961fab16f23a, type: 2}
     Weight: 1
   - Catalog: {fileID: 11400000, guid: 61eb186f3e354634dbd8b13f67d7011e, type: 2}
-    Weight: 1
+    Weight: 0
   _generateOnAwake: 0
   _fixedSeed: 0
 --- !u!4 &2038676238

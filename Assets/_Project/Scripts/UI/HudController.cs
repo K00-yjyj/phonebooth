@@ -1,5 +1,6 @@
 using FactoryEscape.Items;
 using FactoryEscape.Missions;
+using FactoryEscape.Networking;
 using FactoryEscape.Player;
 using Unity.Netcode;
 using UnityEngine;
@@ -80,6 +81,7 @@ namespace FactoryEscape.UI
         private LocalizeStringEvent _alertLocalization;
         private LocalizeStringEvent _healthLocalization;
         private Canvas _canvas;
+        private Canvas _rootCanvas;
         private RectTransform _interactionParent;
         private readonly IntVariable _interactionFloor = new IntVariable();
         private readonly System.Collections.Generic.Dictionary<
@@ -148,6 +150,23 @@ namespace FactoryEscape.UI
         // 게임 중에는 내 캐릭터의 스태미너·손전등 잔량을 보여 준다. 캐릭터가 없는 테스트 씬에서는 시험값을 그대로 둔다.
         private void Update()
         {
+            // 외부 관전자는 캐릭터가 없어 작업자 HUD(시험값)를 보이지 않는다. 관전 화면은 SpectatorObserverHud가 그린다.
+            if (_rootCanvas == null)
+            {
+                _rootCanvas = GetComponentInParent<Canvas>()?.rootCanvas;
+            }
+
+            bool observer = SpectatorSlot.IsLocalSpectator;
+            if (_rootCanvas != null && _rootCanvas.enabled == observer)
+            {
+                _rootCanvas.enabled = !observer;
+            }
+
+            if (observer)
+            {
+                return;
+            }
+
             UpdateFlashlight();
 
             if (_localPlayer == null)

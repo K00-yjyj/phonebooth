@@ -37,12 +37,18 @@ namespace FactoryEscape.UI
         [SerializeField, Tooltip("사망자 관전 전용 키는 생존 중 조작과 같은 키를 쓸 수 있다.")]
         private bool _spectatorOnly;
 
+        // 외부 관전자(S15P31E107-617)는 캐릭터도 사망자 관전도 없으므로 두 쪽 키와 겹쳐도 된다.
+        // 자유 카메라가 작업자 이동 키(WASD·달리기·앉기)를 함께 읽으므로 그 키와만 따로 충돌을 검사한다.
+        [SerializeField, Tooltip("외부 관전자 전용 키. 작업자·사망자 관전 키와 겹쳐도 된다.")]
+        private bool _observerOnly;
+
         private static GameKeyAction[] _all;
 
         public string Id => _id;
         public KeyCode DefaultKey => _defaultKey;
         public string SettingsEntry => _settingsEntry;
         public bool SpectatorOnly => _spectatorOnly;
+        public bool ObserverOnly => _observerOnly;
         public InteractionInstruction Instruction => new(_actionEntry, _inputMode);
 
         public static IReadOnlyList<GameKeyAction> All

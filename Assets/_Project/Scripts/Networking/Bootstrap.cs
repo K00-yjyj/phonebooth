@@ -22,6 +22,8 @@ namespace FactoryEscape.Networking
 
         private IEnumerator Start()
         {
+            // 방 목록에서 고른 역할(작업자·외부 관전자)을 서버가 접속 승인 때 확인한다(S15P31E107-617).
+            SpectatorAdmission.Configure(Unity.Netcode.NetworkManager.Singleton);
             // 새 버전이 있으면 받아서 새 버전으로 다시 켜므로 메뉴로 넘어가지 않는다.
             yield return VelopackStartup.UpdateBeforePlay();
             SceneManager.LoadScene(_firstSceneName);
