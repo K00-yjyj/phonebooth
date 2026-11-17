@@ -14,23 +14,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.MonsterRoster
   _entries:
   - Prefab: {fileID: 4041380148831299349, guid: 62e73073f6e4b3e41a15863ed493e860, type: 3}
-    FirstRoundWeight: 100
-    LaterRoundWeight: 20
+    FirstRoundWeight: 0
+    LaterRoundWeight: 0
   - Prefab: {fileID: 4121285538492578070, guid: ca0fc3760d6464740aee5cc786da3581, type: 3}
-    FirstRoundWeight: 0
-    LaterRoundWeight: 13.333333
+    FirstRoundWeight: 1
+    LaterRoundWeight: 1
   - Prefab: {fileID: 8122111120037347973, guid: 62321569acc29c349942c41e0880e8ca, type: 3}
-    FirstRoundWeight: 0
-    LaterRoundWeight: 13.333333
+    FirstRoundWeight: 1
+    LaterRoundWeight: 1
   - Prefab: {fileID: 6134561711561960660, guid: a7582e69c337e5b43a35b1e6e2e4c0e1, type: 3}
-    FirstRoundWeight: 0
-    LaterRoundWeight: 13.333333
+    FirstRoundWeight: 1
+    LaterRoundWeight: 1
   - Prefab: {fileID: 7798794194202053751, guid: 425c35bd5e96b1c4ab6563627cf574a5, type: 3}
-    FirstRoundWeight: 0
-    LaterRoundWeight: 13.333333
+    FirstRoundWeight: 1
+    LaterRoundWeight: 1
   - Prefab: {fileID: 1187898168104435057, guid: 8f2870e68c78d6b4db14f20a06cf51db, type: 3}
-    FirstRoundWeight: 0
-    LaterRoundWeight: 13.333333
+    FirstRoundWeight: 1
+    LaterRoundWeight: 1
   - Prefab: {fileID: 9076239795608303989, guid: 9d4dec38f7838e04ebfaef6f5e15df62, type: 3}
-    FirstRoundWeight: 0
-    LaterRoundWeight: 13.333333
+    FirstRoundWeight: 1
+    LaterRoundWeight: 1

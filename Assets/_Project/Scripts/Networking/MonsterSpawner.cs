@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using FactoryEscape.Monster;
 using FactoryEscape.Telemetry;
@@ -22,6 +23,10 @@ namespace FactoryEscape.Networking
         // 라운드 비율표(Resources/MonsterRoster)가 없을 때 쓰는 기본 괴물.
         [SerializeField]
         private NetworkObject _monsterPrefab;
+
+        // 판 시작 뒤 괴물이 나오기까지 기다리는 시간. 시작하자마자 괴물이 1층으로 달려와 붐비지 않게 한다.
+        [SerializeField, Min(0f)]
+        private float _spawnDelaySeconds = 15f;
 
         private static readonly System.Random _random = new();
 
@@ -53,6 +58,17 @@ namespace FactoryEscape.Networking
                 return;
             }
 
+            StartCoroutine(SpawnAfterDelay());
+        }
+
+        private IEnumerator SpawnAfterDelay()
+        {
+            yield return new WaitForSeconds(_spawnDelaySeconds);
+            if (!IsSpawned)
+            {
+                yield break;
+            }
+
             var marker = GameObject.Find(SpawnMarkerName);
             if (
                 marker == null
@@ -67,7 +83,7 @@ namespace FactoryEscape.Networking
                 Debug.LogError(
                     "[MonsterSpawner] 괴물 자리나 그 근처 NavMesh가 없어 괴물을 스폰하지 못했습니다."
                 );
-                return;
+                yield break;
             }
 
             var monster = Instantiate(PickMonster(), ground.position, Quaternion.identity);

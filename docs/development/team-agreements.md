@@ -1,5 +1,13 @@
 # 팀 합의 기록
 
+## 발표용 빌드 설정 (S15P31E107-620)
+
+- 괴물은 판 시작(씬 로드 완료) 15초 뒤에 스폰한다(`MonsterSpawner._spawnDelaySeconds`). 시작 엘리베이터 문이 열리는 데 약 6초가 걸려, 문이 열린 뒤 약 9초다. 판 시작 직후 `MonsterBrain`이 없을 수 있으므로, 괴물을 찾는 새 코드는 찾을 때까지 다시 찾는다(`RoundStats.FindMonster`처럼).
+- 모든 미션이 1단계부터 나오고, 모든 단계가 최대 10개 배치·탈출 목표 4개다(`MissionSettings.asset`). 괴물 강화 단계는 그대로 판마다 오른다.
+- 괴물 비율표(`MonsterRoster.asset`)에서 작업자 괴물(`Monster.prefab`)은 0, 나머지 6종은 같은 비율이다. 기본 괴물(`MonsterSpawner._monsterPrefab`)은 비율표가 없을 때만 쓴다.
+- `Gameplay` 맵은 공장(`RoomCatalog_Horror`)만 나온다(오피스 테마 가중치 0). 공장의 백룸·안개·정전 확률은 0이다.
+- 아이템 수는 10×10칸 층 기준 12개(전 9개)다(`TempMapGenerator.ItemsPerBaseArea`). 맵의 아이템 자리 수가 상한이다.
+
 ## 외부 관전자 4+1 (S15P31E107-617)
 
 - 작업자 `NetworkSession.MaxPlayers`(4)명과 별도로 외부 관전자 1명(`SpectatorSlot.Capacity`)을 받는다. 세션(Lobby·Relay) 정원은 `MaxPlayers + 1`이다.
