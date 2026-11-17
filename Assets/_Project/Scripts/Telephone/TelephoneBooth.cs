@@ -334,9 +334,16 @@ namespace FactoryEscape.Telephone
                 return;
             }
 
+            // 외부 관전자(S15P31E107-617)는 캐릭터가 없어 서버가 층을 모른다. 프레임을 보내고 관전자 화면이 카메라 층으로 판정한다.
             foreach (var client in NetworkManager.ConnectedClientsList)
             {
-                if (client.ClientId != sender && IsBroadcastListener(client.PlayerObject))
+                if (
+                    client.ClientId != sender
+                    && (
+                        IsBroadcastListener(client.PlayerObject)
+                        || SpectatorSlot.IsSpectator(client.ClientId)
+                    )
+                )
                 {
                     ReceiveBroadcastFrameRpc(
                         session,
@@ -388,6 +395,14 @@ namespace FactoryEscape.Telephone
 
         private bool CanHearBroadcast()
         {
+            // 외부 관전자는 관전 카메라가 있는 층이 방송 층이면 생존자처럼 듣는다(층 규칙은 그대로).
+            var observer = SpectatorSlot.IsLocalSpectator ? SpectatorObserver.Current : null;
+            if (observer != null)
+            {
+                int floor = _monsterSettings.FloorOf(observer.HearingPosition);
+                return IsBroadcasting && (BroadcastFloors & BroadcastFloorMask(floor)) != 0;
+            }
+
             return IsBroadcasting && IsBroadcastListener(NetworkManager.LocalClient?.PlayerObject);
         }
 

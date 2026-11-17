@@ -3,6 +3,7 @@ using FactoryEscape.Audio;
 using FactoryEscape.Escape;
 using FactoryEscape.Exploration;
 using FactoryEscape.Monster;
+using FactoryEscape.Networking;
 using FactoryEscape.Player;
 using FactoryEscape.Telephone;
 using Unity.Netcode;
@@ -130,9 +131,11 @@ namespace FactoryEscape.UI
             }
 
             bool altHeld = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
+            // 외부 관전자는 PDA가 없다. 같은 Tab 기본 키는 관전 대상 목록이 쓴다.
             if (
                 _held == null
                 && !altHeld
+                && !SpectatorSlot.IsLocalSpectator
                 && (_pause == null || !_pause.CapturesInput)
                 && Input.GetKeyDown(GameSettings.GetKey(GameKeyAction.PdaToggle))
             )
