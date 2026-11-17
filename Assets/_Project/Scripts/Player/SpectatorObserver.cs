@@ -36,6 +36,8 @@ namespace FactoryEscape.Player
         private const float FreeSpeed = 6f;
         private const float FreeFastMultiplier = 3f;
         private const float FreeStartBackOff = 1.5f;
+        private const float EyeHeight = 1.6f;
+        private const float HearingGroundSearch = 2.5f;
         private const float NoticeSeconds = 2.5f;
 
         // 1~4번 키는 작업자 자리 1~4번(계약서 도장 칸 순서)이다.
@@ -53,6 +55,26 @@ namespace FactoryEscape.Player
         public int TargetSeat { get; private set; } = SpectatorSlot.NoSeat;
         public FirstPersonPlayerController Target { get; private set; }
         public string Notice => Time.unscaledTime < _noticeUntil ? _notice : null;
+
+        // 관전자가 "서 있다"고 보는 자리. 근거리 음성·괴물 흉내·전화부스 방송 층 판정이 작업자 발 위치를 쓰므로
+        // 관전 카메라 바로 아래 바닥(없으면 눈높이만큼 아래)을 쓴다. 3D 효과음은 카메라의 AudioListener가 듣는다.
+        public Vector3 HearingPosition
+        {
+            get
+            {
+                var eye = _camera.transform.position;
+                return Physics.Raycast(
+                    eye,
+                    Vector3.down,
+                    out var ground,
+                    HearingGroundSearch,
+                    Physics.DefaultRaycastLayers,
+                    QueryTriggerInteraction.Ignore
+                )
+                    ? ground.point
+                    : eye - Vector3.up * EyeHeight;
+            }
+        }
         public bool ShowsTargetList { get; private set; }
 
         private readonly List<Renderer> _hiddenRenderers = new List<Renderer>();

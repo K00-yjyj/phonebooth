@@ -281,6 +281,12 @@ namespace FactoryEscape.Networking
 
         private void OnMembersChanged(NetworkListEvent<LobbyMember> change)
         {
+            // 방 목록이 "관전자 n/1"을 보여 주도록 방장이 세션 속성으로 알린다.
+            if (IsServer)
+            {
+                NetworkSession.SetSpectatorCount(HasSpectator ? 1 : 0);
+            }
+
             Changed?.Invoke();
         }
 
@@ -314,26 +320,25 @@ namespace FactoryEscape.Networking
                     }
                 }
 
-                // 게임에서 돌아온 관전자는 관전 자리로, 작업자 자리가 다 찬 뒤 들어온 사람은 남은 관전 자리로 받는다.
-                // 세션 정원이 작업자 + 관전 자리라서 둘 다 찬 상태로는 들어올 수 없지만, 들어오면 내보낸다.
-                var spectator =
-                    clientId != NetworkManager.ServerClientId
-                    && (
-                        (remembered && previous.Spectator)
-                        || WorkerCount >= NetworkSession.MaxPlayers
-                    );
-                if (spectator && HasSpectator)
+                // 새로 들어온 사람은 방 목록에서 고르고 서버가 승인한 역할(SpectatorAdmission)로, 게임에서 돌아온 사람은 원래 역할로 받는다.
+                // 승인 단계에서 정원을 이미 확인했지만, 명단에 넣는 순간에도 넘치면 자동으로 다른 역할로 바꾸지 않고 내보낸다.
+                var spectator = SpectatorAdmission.TryTake(clientId, out var requested)
+                    ? requested == SpectatorAdmission.JoinRole.Spectator
+                    : remembered && previous.Spectator;
+                spectator &= clientId != NetworkManager.ServerClientId;
+                bool full = spectator ? HasSpectator : WorkerCount >= NetworkSession.MaxPlayers;
+                if (full)
                 {
-                    if (WorkerCount >= NetworkSession.MaxPlayers)
-                    {
-                        Debug.LogWarning(
-                            $"[LobbyRoster] 작업자·관전 자리가 모두 차 {clientId}번 클라이언트를 내보냅니다."
-                        );
-                        NetworkManager.DisconnectClient(clientId);
-                        return;
-                    }
-
-                    spectator = false;
+                    Debug.LogWarning(
+                        $"[LobbyRoster] {(spectator ? "관전" : "작업자")} 자리가 차 {clientId}번 클라이언트를 내보냅니다."
+                    );
+                    NetworkManager.DisconnectClient(
+                        clientId,
+                        spectator
+                            ? SpectatorAdmission.RejectSpectatorFull
+                            : SpectatorAdmission.RejectPlayersFull
+                    );
+                    return;
                 }
 
                 if (spectator)

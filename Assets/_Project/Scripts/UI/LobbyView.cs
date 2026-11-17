@@ -138,6 +138,11 @@ namespace FactoryEscape.UI
                 );
             }
             _roleButton = CreateRoleButton();
+            // 작업자·관전자 인원 한 줄은 원래 칸 너비를 그대로 쓴다. 넘칠 때만 조금 줄인다.
+            _playerCount.enableAutoSizing = true;
+            _playerCount.fontSizeMax = _playerCount.fontSize;
+            _playerCount.fontSizeMin = _playerCount.fontSize * 0.8f;
+            _playerCount.textWrappingMode = TextWrappingModes.NoWrap;
             _leaveButton.onClick.AddListener(() => RequestAction(Leave));
             _settingsButton.onClick.AddListener(() => RequestAction(OpenSettings));
             SceneManager.sceneLoaded += OnSceneLoaded;
@@ -345,16 +350,20 @@ namespace FactoryEscape.UI
             var button = Instantiate(_leaveButton, _leaveButton.transform.parent);
             button.name = "SpectatorRoleButton";
             button.onClick = new Button.ButtonClickedEvent();
+            // 참가자 화면의 "방장 시작 대기" 칸을 위·아래로 나눠 아래 절반에 둔다. 방장 화면은 같은 칸에 시작 버튼이 있고
+            // 역할 버튼을 보이지 않으므로 겹치지 않는다.
+            var waiting = _hostWaiting.rectTransform;
+            float split = Mathf.Lerp(waiting.anchorMin.y, waiting.anchorMax.y, 0.45f);
             var rect = (RectTransform)button.transform;
-            var leave = (RectTransform)_leaveButton.transform;
-            var count = _playerCount.rectTransform;
-            rect.anchorMin = new Vector2(leave.anchorMin.x, count.anchorMin.y);
-            rect.anchorMax = new Vector2(leave.anchorMax.x, count.anchorMax.y);
-            rect.anchoredPosition = count.anchoredPosition;
+            rect.anchorMin = new Vector2(waiting.anchorMin.x, waiting.anchorMin.y);
+            rect.anchorMax = new Vector2(waiting.anchorMax.x, split);
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = Vector2.zero;
+            waiting.anchorMin = new Vector2(waiting.anchorMin.x, split);
             var label = button.GetComponentInChildren<TMP_Text>();
             label.enableAutoSizing = true;
-            label.fontSizeMin = 12f;
             label.fontSizeMax = label.fontSize;
+            label.fontSizeMin = label.fontSize * 0.7f;
             label.textWrappingMode = TextWrappingModes.NoWrap;
             button.onClick.AddListener(() =>
             {
@@ -482,6 +491,15 @@ namespace FactoryEscape.UI
                     + NetworkSession.MaxPlayers;
                 _dossier.SetContract(_body.text);
             }
+
+            // 외부 관전자 자리는 작업자 인원과 나란히 따로 센다.
+            _playerCount.text +=
+                "  ·  "
+                + string.Format(
+                    Translate("roomSpectators"),
+                    _roster.HasSpectator ? 1 : 0,
+                    SpectatorSlot.Capacity
+                );
 
             // 칸과 왼쪽 목록 모두 서버가 정한 자리 순서로 그려서 모든 화면에서 같은 자리에 보인다.
             var rowCount = 0;

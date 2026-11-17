@@ -2243,11 +2243,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 11541594103676965
-    m_Localized: Watch as spectator
+    m_Localized: Spectate
     m_Metadata:
       m_Items: []
   - m_Id: 11541594103676966
-    m_Localized: Join as worker
+    m_Localized: Back to player
     m_Metadata:
       m_Items: []
   - m_Id: 11541594103676967
@@ -2259,7 +2259,40 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 11541594103676969
-    m_Localized: Worker slots full
+    m_Localized: Player slots full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11570886896320512
+    m_Localized: JOIN GAME
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11570887143784448
+    m_Localized: SPECTATE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11570887143784449
+    m_Localized: Players {0}/{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11570887143784450
+    m_Localized: Spectators {0}/{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11570887143784451
+    m_Localized: Invalid join request.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11570887143784452
+    m_Localized: All player slots are full.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11570887143784453
+    m_Localized: The spectator slot is already taken.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11570887143784454
+    m_Localized: The game has already started. Spectators can only join from the
+      lobby.
     m_Metadata:
       m_Items: []
   references:

@@ -3,6 +3,7 @@ using FactoryEscape.Audio;
 using FactoryEscape.Escape;
 using FactoryEscape.Monster;
 using FactoryEscape.Networking;
+using FactoryEscape.Player;
 using FactoryEscape.Telephone;
 using FactoryEscape.UI;
 using Unity.Netcode;
@@ -142,26 +143,29 @@ namespace FactoryEscape.Voice
                 return;
             }
 
-            // 외부 관전자는 캐릭터가 없어 거리 감쇠를 계산할 수 없으므로 생존자·사망자 모두를 2D 원음으로 듣는다.
-            // 서버가 관전자에게 두 채널을 다 보낸다(ProximityVoice.ApplyChannel). 전화 방송은 별도 경로라 들리지 않는다.
-            if (SpectatorSlot.IsLocalSpectator)
-            {
-                SetFilters(false, false);
-                _source.spatialBlend = 0f;
-                _source.volume = volume;
-                return;
-            }
-
             if (_speaker == null)
             {
                 _speaker = FindPlayer(_speakerId);
             }
 
+            // 외부 관전자(S15P31E107-617)는 게임 중 관전 카메라 자리에 선 생존자처럼 듣는다.
+            // 같은 거리·층·벽 감쇠를 쓰고, 사망자 채널은 생존자처럼 듣지 않는다. 로비에서는 관전 카메라가 없어 아래 로비 규칙을 따른다.
+            var observer = SpectatorSlot.IsLocalSpectator ? SpectatorObserver.Current : null;
             var listener = network.LocalClient?.PlayerObject;
+            bool hasListener = observer != null || listener != null;
+            var listenerPosition = Vector3.zero;
+            if (observer != null)
+            {
+                listenerPosition = observer.HearingPosition;
+            }
+            else if (listener != null)
+            {
+                listenerPosition = listener.transform.position;
+            }
             var channels = VoiceChannelState.Instance;
             ulong localId = network.LocalClientId;
             bool speakerDead = channels != null && channels.IsDead(_speakerId);
-            bool listenerDead = channels != null && channels.IsDead(localId);
+            bool listenerDead = observer == null && channels != null && channels.IsDead(localId);
             if (speakerDead != listenerDead || TelephoneBooth.BroadcastBy(_speakerId) != null)
             {
                 SetFilters(false, false);
@@ -189,14 +193,14 @@ namespace FactoryEscape.Voice
 
             // 로비는 아무에게도 캐릭터가 없어 2D로 그대로 듣는다.
             // 게임 중 한쪽만 캐릭터가 없으면(중간 참가자·로딩 시간 초과) 위치를 몰라 맵 전체에 최대 음량이 되므로 끈다.
-            if (_speaker == null && listener == null)
+            if (_speaker == null && !hasListener)
             {
                 _source.spatialBlend = 0f;
                 _source.volume = volume;
                 return;
             }
 
-            if (_speaker == null || listener == null)
+            if (_speaker == null || !hasListener)
             {
                 _source.volume = 0f;
                 return;
@@ -204,7 +208,7 @@ namespace FactoryEscape.Voice
 
             float pathVolume = ProximityVolume(
                 _speaker.position,
-                listener.transform.position,
+                listenerPosition,
                 _monsterSettings,
                 out var mouth,
                 out bool muffled

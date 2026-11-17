@@ -2059,6 +2059,38 @@ MonoBehaviour:
     m_Key: lobbyWorkersFull
     m_Metadata:
       m_Items: []
+  - m_Id: 11570886896320512
+    m_Key: roomJoinGame
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11570887143784448
+    m_Key: roomSpectate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11570887143784449
+    m_Key: roomPlayers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11570887143784450
+    m_Key: roomSpectators
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11570887143784451
+    m_Key: joinRejectInvalidRole
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11570887143784452
+    m_Key: joinRejectPlayersFull
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11570887143784453
+    m_Key: joinRejectSpectatorFull
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11570887143784454
+    m_Key: joinRejectGameStarted
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
