@@ -6,6 +6,7 @@ using FactoryEscape.Networking;
 using TMPro;
 using Unity.Services.Multiplayer;
 using UnityEngine;
+using UnityEngine.Localization.Components;
 using UnityEngine.Localization.Settings;
 using UnityEngine.SceneManagement;
 
@@ -116,6 +117,9 @@ namespace FactoryEscape.UI
         private Coroutine _roomRefreshLoop;
         private bool _refreshingRooms;
         private string _passwordRoomId;
+
+        // 방 목록에서 누른 버튼(JOIN GAME·SPECTATE). 비밀번호 창을 거쳐도 같은 역할로 들어간다(S15P31E107-617).
+        private SpectatorAdmission.JoinRole _passwordRoomRole;
 
         private void OnEnable()
         {
@@ -375,7 +379,8 @@ namespace FactoryEscape.UI
 
             _roomPasswordError.SetActive(false);
             var roomId = _passwordRoomId;
-            Connect(() => NetworkSession.JoinRoom(roomId, password));
+            var role = _passwordRoomRole;
+            Connect(() => NetworkSession.JoinRoom(roomId, password, role));
         }
 
         public void OnPasswordCancelClicked()
@@ -517,12 +522,13 @@ namespace FactoryEscape.UI
         }
 
         // 비밀번호 방은 입력 창을 거치고, 아니면 바로 들어간다.
-        private void JoinRoom(ISessionInfo room)
+        private void JoinRoom(ISessionInfo room, SpectatorAdmission.JoinRole role)
         {
             _roomListError.SetActive(false);
             if (room.HasPassword)
             {
                 _passwordRoomId = room.Id;
+                _passwordRoomRole = role;
                 ShowPanel(_roomPasswordPanel);
                 _roomPasswordError.SetActive(false);
                 _joinPasswordInput.text = "";
@@ -531,7 +537,30 @@ namespace FactoryEscape.UI
             }
 
             var roomId = room.Id;
-            Connect(() => NetworkSession.JoinRoom(roomId, null));
+            Connect(() => NetworkSession.JoinRoom(roomId, null, role));
+        }
+
+        // 서버가 역할·정원 때문에 거부했으면 그 이유를, 아니면 원래 오류 문구를 보인다.
+        // 오류 문구의 언어 연결(LocalizeStringEvent)은 켜질 때 원래 문구로 덮어쓰므로, 거부 이유를 보이는 동안만 끈다.
+        private static void ShowJoinError(GameObject error, Exception exception)
+        {
+            var localize = error.GetComponentInChildren<LocalizeStringEvent>(true);
+            var rejected = exception as SpectatorAdmission.JoinRejectedException;
+            if (localize != null)
+            {
+                localize.enabled = rejected == null;
+            }
+
+            error.SetActive(true);
+            var label = error.GetComponentInChildren<TMP_Text>(true);
+            if (rejected != null && label != null)
+            {
+                label.text = Translate(rejected.ReasonEntry);
+            }
+            else if (localize != null)
+            {
+                localize.RefreshString();
+            }
         }
 
         public void OnSettingsClicked()
@@ -571,7 +600,7 @@ namespace FactoryEscape.UI
                 _menuGroup.interactable = true;
                 if (_joinCodePanel.activeSelf)
                 {
-                    _joinError.SetActive(true);
+                    ShowJoinError(_joinError, exception);
                     _joinCodeInput.ActivateInputField();
                 }
                 else if (_createRoomPanel.activeSelf)
@@ -580,12 +609,12 @@ namespace FactoryEscape.UI
                 }
                 else if (_roomPasswordPanel.activeSelf)
                 {
-                    _roomPasswordError.SetActive(true);
+                    ShowJoinError(_roomPasswordError, exception);
                     _joinPasswordInput.ActivateInputField();
                 }
                 else if (_startPanel.activeSelf)
                 {
-                    _roomListError.SetActive(true);
+                    ShowJoinError(_roomListError, exception);
                 }
             }
         }

@@ -24,6 +24,9 @@ namespace FactoryEscape.Networking
         // 공개 방 목록을 나누는 채널. 지금은 채널 1 하나만 쓴다.
         public const string Channel = "1";
         private const string ChannelPropertyKey = "channel";
+
+        // 방 목록에서 작업자·관전자 인원을 나눠 보이기 위한 공개 세션 속성(S15P31E107-617).
+        private const string SpectatorsPropertyKey = "spectators";
         private const int RoomListCount = 20;
         private const int JoinRetryDelayMilliseconds = 1250;
 
@@ -71,9 +74,10 @@ namespace FactoryEscape.Networking
                 await SignInAsync();
                 // 지역을 직접 넘기면 SDK는 QoS 선택을 건너뛴다. 측정 실패 시 미국 중부로 떨어지지 않게 여기서 고른다.
                 region = await RelayRegionSelector.ChooseAsync();
+                // 세션 정원은 작업자 + 외부 관전 자리다. 작업자 MaxPlayers명 제한은 LobbyRoster가 지킨다.
                 var options = new SessionOptions
                 {
-                    MaxPlayers = MaxPlayers,
+                    MaxPlayers = MaxPlayers + SpectatorSlot.Capacity,
                     Name = roomName.Trim(),
                     Password = hasPassword ? password : null,
                 }.WithRelayNetwork(region);
@@ -129,6 +133,50 @@ namespace FactoryEscape.Networking
             return results.Sessions;
         }
 
+        // 방 목록 한 줄의 관전자 수. 속성이 없는 방(이전 빌드)은 0명으로 본다.
+        public static int SpectatorCount(ISessionInfo room)
+        {
+            return
+                room.Properties != null
+                && room.Properties.TryGetValue(SpectatorsPropertyKey, out var property)
+                && int.TryParse(property.Value, out var count)
+                ? count
+                : 0;
+        }
+
+        // 방장이 로비 명단이 바뀔 때 부른다. 실패해도 방 목록 표시만 늦어지므로 로그만 남긴다.
+        internal static async void SetSpectatorCount(int count)
+        {
+            var session = _session;
+            if (session == null || !session.IsHost)
+            {
+                return;
+            }
+
+            var value = count.ToString();
+            if (
+                session.Properties.TryGetValue(SpectatorsPropertyKey, out var current)
+                && current.Value == value
+            )
+            {
+                return;
+            }
+
+            var host = session.AsHost();
+            host.SetProperty(
+                SpectatorsPropertyKey,
+                new SessionProperty(value, VisibilityPropertyOptions.Public)
+            );
+            try
+            {
+                await host.SavePropertiesAsync();
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+            }
+        }
+
         public static Task JoinGame(string joinCode, string password = null)
         {
             var options = new JoinSessionOptions
@@ -143,7 +191,12 @@ namespace FactoryEscape.Networking
         }
 
         // 비밀번호 방이면 password를 넘긴다. 틀리면 참가 예외가 난다.
-        public static Task JoinRoom(string sessionId, string password)
+        // role은 방 목록의 JOIN GAME(작업자)·SPECTATE(외부 관전자)다. 서버가 정원을 다시 확인하고 거부하면 JoinRejectedException이 난다.
+        public static Task JoinRoom(
+            string sessionId,
+            string password,
+            SpectatorAdmission.JoinRole role = SpectatorAdmission.JoinRole.Player
+        )
         {
             var options = new JoinSessionOptions
             {
@@ -152,13 +205,15 @@ namespace FactoryEscape.Networking
             return Join(
                 options,
                 sessionOptions =>
-                    MultiplayerService.Instance.JoinSessionByIdAsync(sessionId, sessionOptions)
+                    MultiplayerService.Instance.JoinSessionByIdAsync(sessionId, sessionOptions),
+                role
             );
         }
 
         private static async Task Join(
             JoinSessionOptions options,
-            Func<JoinSessionOptions, Task<ISession>> join
+            Func<JoinSessionOptions, Task<ISession>> join,
+            SpectatorAdmission.JoinRole role = SpectatorAdmission.JoinRole.Player
         )
         {
             float started = Time.realtimeSinceStartup;
@@ -166,6 +221,7 @@ namespace FactoryEscape.Networking
             try
             {
                 await SignInAsync();
+                SpectatorAdmission.Request(role);
                 session = await JoinWithRateLimitRetry(options, join);
             }
             catch (Exception exception)
@@ -175,8 +231,23 @@ namespace FactoryEscape.Networking
                     exception,
                     Time.realtimeSinceStartup - started
                 );
+                // 서버가 접속 승인에서 거부했으면 그 이유를 화면에 보이게 넘긴다. 세션 정리는 SDK가 이미 했다.
+                // 참가 실패가 거부 이유 메시지보다 먼저 올 수 있어 잠깐 기다려 읽는다.
+                // 네트워크 시작 실패일 때만 본다. 방 정원·비밀번호처럼 그 전에 실패하면 지난 접속의 이유가 남아 있을 수 있다.
+                var reason = exception
+                    is SessionException { Error: SessionError.NetworkManagerStartFailed }
+                    ? await RejectReason()
+                    : null;
+                if (SpectatorAdmission.IsRejectReason(reason))
+                {
+                    throw new SpectatorAdmission.JoinRejectedException(reason, exception);
+                }
+
                 throw;
             }
+
+            // 접속 데이터는 되돌리지 않는다. 참가 호출은 클라이언트가 시작되면 끝나고, 승인 요청은 그 뒤에 이 값을 읽어 보낸다.
+            // 다음 참가(방 목록·참가 코드)는 매번 Request로 역할을 다시 정한다.
 
             _session = session;
             _hostRoomPassword = null;
@@ -184,6 +255,24 @@ namespace FactoryEscape.Networking
             Connected("join", null, started);
             // 잘못된 코드로 실패한 시도마다 구독이 쌓이지 않도록 참가 성공 후에 구독한다.
             NetworkManager.Singleton.OnClientDisconnectCallback += ReturnToMenuOnDisconnect;
+        }
+
+        private static async Task<string> RejectReason()
+        {
+            const int WaitSteps = 20;
+            const int StepMilliseconds = 50;
+            for (int i = 0; i < WaitSteps; i++)
+            {
+                var reason = NetworkManager.Singleton.DisconnectReason;
+                if (SpectatorAdmission.IsRejectReason(reason))
+                {
+                    return reason;
+                }
+
+                await Task.Delay(StepMilliseconds);
+            }
+
+            return NetworkManager.Singleton.DisconnectReason;
         }
 
         private static void SetJoinCode(string code)

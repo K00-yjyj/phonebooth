@@ -1,5 +1,16 @@
 # 팀 합의 기록
 
+## 외부 관전자 4+1 (S15P31E107-617)
+
+- 작업자 `NetworkSession.MaxPlayers`(4)명과 별도로 외부 관전자 1명(`SpectatorSlot.Capacity`)을 받는다. 세션(Lobby·Relay) 정원은 `MaxPlayers + 1`이다.
+- 입장 역할: 방 목록의 JOIN GAME(작업자)·SPECTATE(관전자)로 고른 역할을 NGO 접속 승인 데이터로 보낸다(`SpectatorAdmission`, `Bootstrap`이 `ConnectionApproval`을 켠다). 서버가 승인 때 역할 값·정원·게임 진행을 다시 확인해 거부하면 이유 키(`joinReject*`)가 `DisconnectReason`으로 가고 시작화면에 표시된다. 자리가 찼다고 다른 역할로 바꿔 넣지 않는다. 방 목록 인원은 세션 공개 속성 `spectators`(방장이 갱신)로 "플레이어 n/4 · 관전자 n/1"을 나눠 보인다. 참가 코드 입장은 작업자다.
+- 로비에서도 역할을 바꿀 수 있다(`LobbyRoster.SetSpectatorRpc`, 로비 왼쪽 위 "관전하기"·"플레이어로 돌아가기", 서버가 정원 재확인). 방장은 관전자가 될 수 없다. `LobbyMember.Spectator`가 true인 사람은 `Seat`가 `SpectatorSlot.NoSeat`(-1)이고, 서명·`AllSigned`(작업자만, 작업자 0명이면 시작 불가)·작업자 수 표시에서 빠진다.
+- 게임 씬에서는 `PlayerSpawner`가 관전자 클라이언트 ID를 동기화하고 캐릭터를 만들지 않는다. 어디서든 관전자 여부는 `SpectatorSlot.IsSpectator(clientId)`/`IsLocalSpectator`로 묻는다. 접속 수(`ConnectedClients`)로 작업자 수를 세는 새 코드는 관전자를 빼야 한다(예: `MissionDirector`의 `MinPlayers` 인원).
+- 게임 중 관전자 입장은 서버가 거부한다(`joinRejectGameStarted`). 게임 중 작업자로 들어온 사람은 기존처럼 늦은 참가 사망자가 되고, 접속 중인 작업자가 이미 정원이면 서버가 내보낸다. 관전자가 나가도 작업자 수와 게임 진행은 그대로다. 관전자 역할은 다음 판·로비 복귀까지 유지된다.
+- 음성: 서버 `ProximityVoice.ApplyChannel`이 관전자에게 생존자·사망자 음성을 모두 보내고(`receivesAll`), 관전자가 보낸 음성은 아무에게도 중계하지 않는다(`deafenAll`). 관전자 화면은 녹음·송신(`InputEnabled`)을 끈다. 게임 중 관전자는 관전 카메라 아래 바닥(`SpectatorObserver.HearingPosition`)에 선 생존자처럼 같은 거리·층·벽 감쇠로 듣고(`ProximityVoiceOutput`, 괴물 흉내 `MonsterVoiceMimic`도 같다), 사망자 채널은 듣지 않는다. 3D 효과음은 관전 카메라의 AudioListener가, 안내 방송(Narrator)은 2D로 그대로 듣는다. 전화부스 방송은 서버가 관전자에게도 프레임을 보내고, 관전자 화면이 `HearingPosition`의 층으로 기존 방송 층 규칙을 판정한다.
+- 관전 카메라(`SpectatorObserver`)·화면(`SpectatorObserverHud`)은 관전자 화면에만 게임 씬 오브젝트로 생기며, 작업자 HUD·PDA는 끈다. 플레이어·괴물은 읽기만 하고, 보이는 모습만 관전 중 잠깐 바꾼다(렌더러 `forceRenderingOff`, 괴물 Animator `cullingMode` → 원래 값으로 복구). 괴물 시점 기준점은 `MonsterJumpscareSource` 프로필의 머리 뼈·얼굴 위치(없으면 Humanoid Head)다. 사망 후 관전(`FirstPersonPlayerController.IsSpectating`)과는 상태·입력을 공유하지 않는다.
+- 관전자 키는 `ControlActions/Observer*.asset`(`_observerOnly`)이다. 작업자·사망자 관전 키와 겹쳐도 되며, 자유 카메라가 함께 읽는 작업자 이동·달리기·앉기 키와만 충돌을 검사한다(`GameSettings.IsFreeCameraAction`).
+
 ## SpiderCrab 전용 기믹 (S15P31E107-582)
 
 - SpiderCrab(`Prefabs/Monsters/Variants/Monster_SpiderCrab.prefab`)에만 `SpiderCrabSurfaceCrawl`·`SpiderCrabLegGrounding`·`SpiderCrabSkitterAudio`·`SpiderCrabWebLayer`를 붙인다. `MonsterVariantPrefabBuilder`로 6종을 다시 만들면 `SpiderCrabGimmickSetup.Apply`가 SpiderCrab에만 다시 붙이고, 메뉴 `Factory Escape/Monster/Apply SpiderCrab Gimmicks`로 SpiderCrab 프리팹 하나에만 적용할 수도 있다. SpiderCrab은 사람 발소리(`MonsterSounds._footstepClips`)를 비우고 다리 타격음(`Audio/SFX/Monster/SpiderCrab/`)을 쓴다.
