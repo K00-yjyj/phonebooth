@@ -57,10 +57,11 @@ namespace FactoryEscape.UI
         )
         {
             var spectatorOnly = action != null && action.SpectatorOnly;
+            var observerOnly = action != null && action.ObserverOnly;
             for (int i = 0; i < settings.Keys.Length; i++)
             {
                 if (
-                    !spectatorOnly
+                    (observerOnly ? IsFreeCameraAction((GameControlAction)i) : !spectatorOnly)
                     && i != legacyIndex
                     && !(
                         action?.Id == GameKeyAction.ItemUse && i == (int)GameControlAction.Interact
@@ -73,15 +74,22 @@ namespace FactoryEscape.UI
                 }
             }
 
+            // 이동 키를 바꿀 때는 자유 카메라가 함께 읽는 외부 관전 키와도 겹치지 않아야 한다.
+            bool movingFreeCameraKey =
+                action == null
+                && legacyIndex >= 0
+                && IsFreeCameraAction((GameControlAction)legacyIndex);
             foreach (var other in GameKeyAction.All)
             {
+                bool sameDomain =
+                    other.SpectatorOnly == spectatorOnly && other.ObserverOnly == observerOnly;
                 if (
                     other != action
                     && !(
                         other.Id == GameKeyAction.ItemUse
                         && legacyIndex == (int)GameControlAction.Interact
                     )
-                    && other.SpectatorOnly == spectatorOnly
+                    && (sameDomain || (movingFreeCameraKey && other.ObserverOnly))
                     && settings.GetKey(other) == key
                 )
                 {
@@ -90,6 +98,13 @@ namespace FactoryEscape.UI
             }
 
             return false;
+        }
+
+        // 외부 관전자 자유 카메라가 작업자 설정에서 그대로 읽는 이동·가속·하강 키.
+        public static bool IsFreeCameraAction(GameControlAction action)
+        {
+            return (action >= GameControlAction.MoveForward && action <= GameControlAction.Sprint)
+                || action == GameControlAction.Crouch;
         }
 
         public static bool IsConfigurableAction(GameControlAction action)

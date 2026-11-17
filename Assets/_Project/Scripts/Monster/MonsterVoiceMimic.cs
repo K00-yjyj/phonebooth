@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using FactoryEscape.Networking;
+using FactoryEscape.Player;
 using FactoryEscape.UI;
 using FactoryEscape.Voice;
 using Unity.Netcode;
@@ -106,11 +108,16 @@ namespace FactoryEscape.Monster
                 return;
             }
 
+            // 외부 관전자(S15P31E107-617)는 관전 카메라 자리에 선 생존자처럼 같은 감쇠로 듣는다.
+            var observer = SpectatorSlot.IsLocalSpectator ? SpectatorObserver.Current : null;
             var listener = NetworkManager.LocalClient?.PlayerObject;
             var channels = VoiceChannelState.Instance;
             if (
-                listener == null
-                || channels != null && channels.IsDead(NetworkManager.LocalClientId)
+                observer == null
+                && (
+                    listener == null
+                    || channels != null && channels.IsDead(NetworkManager.LocalClientId)
+                )
             )
             {
                 _source.volume = 0f;
@@ -119,7 +126,7 @@ namespace FactoryEscape.Monster
 
             float pathVolume = ProximityVoiceOutput.ProximityVolume(
                 transform.position,
-                listener.transform.position,
+                observer != null ? observer.HearingPosition : listener.transform.position,
                 _brain.Settings,
                 out var apparentMouth,
                 out bool muffled

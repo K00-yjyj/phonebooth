@@ -216,7 +216,12 @@ namespace FactoryEscape.Missions
 
             Shuffle(free);
             int spots = free.Count;
+            // 외부 관전자는 작업자가 아니라서 인원 조건(MinPlayers)에 넣지 않는다.
             int players = NetworkManager.ConnectedClientsIds.Count;
+            if (NetworkManager.ConnectedClients.ContainsKey(SpectatorSlot.ClientId))
+            {
+                players--;
+            }
             var counts = new Dictionary<MissionSettings.Entry, int>();
 
             // 방 전용 미션은 그 방이 나오면 항상 놓고, 스테이지의 최대 미션 수에 포함한다.
@@ -288,7 +293,7 @@ namespace FactoryEscape.Missions
                 _escapeUnlocked.Value = true;
             }
             Debug.Log(
-                $"[MissionDirector] 단계 {Difficulty}, 미션 {placed}개 배치(자리 {spots}개, 최대 {_settings.MaxMissionsFor(Difficulty)}개), 탈출 목표 {_target.Value}/{placed}"
+                $"[MissionDirector] 단계 {Difficulty}, 미션 {placed}개 배치(자리 {spots}개, 최대 {_settings.MaxMissionsFor(Difficulty)}개, 작업자 {players}명), 탈출 목표 {_target.Value}/{placed}"
             );
             if (_target.Value < _settings.PlannedEscapeTargetFor(Difficulty))
             {

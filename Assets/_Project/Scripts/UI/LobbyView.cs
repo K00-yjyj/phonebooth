@@ -75,6 +75,9 @@ namespace FactoryEscape.UI
         private TMP_Text _passwordCopyLink;
         private Coroutine _passwordCopied;
 
+        // 외부 관전자(S15P31E107-617) 역할 전환. 참가자에게만 보인다(방장은 게임을 진행하는 서버라 관전자가 될 수 없다).
+        private Button _roleButton;
+
         [SerializeField]
         private LobbyDossier _dossier;
 
@@ -134,6 +137,12 @@ namespace FactoryEscape.UI
                     CopyRoomPassword
                 );
             }
+            _roleButton = CreateRoleButton();
+            // 작업자·관전자 인원 한 줄은 원래 칸 너비를 그대로 쓴다. 넘칠 때만 조금 줄인다.
+            _playerCount.enableAutoSizing = true;
+            _playerCount.fontSizeMax = _playerCount.fontSize;
+            _playerCount.fontSizeMin = _playerCount.fontSize * 0.8f;
+            _playerCount.textWrappingMode = TextWrappingModes.NoWrap;
             _leaveButton.onClick.AddListener(() => RequestAction(Leave));
             _settingsButton.onClick.AddListener(() => RequestAction(OpenSettings));
             SceneManager.sceneLoaded += OnSceneLoaded;
@@ -334,6 +343,76 @@ namespace FactoryEscape.UI
             return label;
         }
 
+        // 나가기 버튼과 같은 모양을 작업자 수 줄의 오른쪽(나가기 버튼과 같은 열)에 만든다. 아래쪽은 방장 대기 문구가 차지한다.
+        // 복제한 버튼의 나가기 연결은 지운다.
+        private Button CreateRoleButton()
+        {
+            var button = Instantiate(_leaveButton, _leaveButton.transform.parent);
+            button.name = "SpectatorRoleButton";
+            button.onClick = new Button.ButtonClickedEvent();
+            // 참가자 화면의 "방장 시작 대기" 칸을 위·아래로 나눠 아래 절반에 둔다. 방장 화면은 같은 칸에 시작 버튼이 있고
+            // 역할 버튼을 보이지 않으므로 겹치지 않는다.
+            var waiting = _hostWaiting.rectTransform;
+            float split = Mathf.Lerp(waiting.anchorMin.y, waiting.anchorMax.y, 0.45f);
+            var rect = (RectTransform)button.transform;
+            rect.anchorMin = new Vector2(waiting.anchorMin.x, waiting.anchorMin.y);
+            rect.anchorMax = new Vector2(waiting.anchorMax.x, split);
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = Vector2.zero;
+            waiting.anchorMin = new Vector2(waiting.anchorMin.x, split);
+            var label = button.GetComponentInChildren<TMP_Text>();
+            label.enableAutoSizing = true;
+            label.fontSizeMax = label.fontSize;
+            label.fontSizeMin = label.fontSize * 0.7f;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            button.onClick.AddListener(() =>
+            {
+                if (_roster.IsSpawned && TryGetLocalMember(out var member))
+                {
+                    _roster.SetSpectatorRpc(!member.Spectator);
+                }
+            });
+            return button;
+        }
+
+        private bool TryGetLocalMember(out LobbyMember member)
+        {
+            var localClientId = NetworkManager.Singleton.LocalClientId;
+            foreach (var candidate in _roster.Members)
+            {
+                if (candidate.ClientId == localClientId)
+                {
+                    member = candidate;
+                    return true;
+                }
+            }
+
+            member = default;
+            return false;
+        }
+
+        private void RefreshRoleButton()
+        {
+            bool show = _roster.IsSpawned && !_roster.IsServer && TryGetLocalMember(out var member);
+            _roleButton.gameObject.SetActive(show);
+            if (!show)
+            {
+                return;
+            }
+
+            TryGetLocalMember(out member);
+            _roleButton.interactable = member.Spectator
+                ? _roster.WorkerCount < NetworkSession.MaxPlayers
+                : !_roster.HasSpectator;
+            string entry = member.Spectator ? "lobbyJoinAsWorker" : "lobbyJoinAsSpectator";
+            if (!_roleButton.interactable)
+            {
+                entry = member.Spectator ? "lobbyWorkersFull" : "lobbySpectatorTaken";
+            }
+
+            _roleButton.GetComponentInChildren<TMP_Text>().text = Translate(entry);
+        }
+
         private void CopyRoomPassword()
         {
             var password = NetworkSession.HostRoomPassword;
@@ -391,9 +470,10 @@ namespace FactoryEscape.UI
             }
             _leaveButton.GetComponentInChildren<TMP_Text>().text = Translate("lobbyLeave");
             _settingsButton.GetComponentInChildren<TMP_Text>().text = Translate("settings");
+            // 외부 관전자는 작업자 인원에 넣지 않는다.
             _playerCount.text = string.Format(
                 Translate("contractPlayers"),
-                _roster.Members.Count,
+                _roster.WorkerCount,
                 NetworkSession.MaxPlayers
             );
 
@@ -406,11 +486,20 @@ namespace FactoryEscape.UI
                 _title.text = DossierText.Korean ? "" : "EMPLOYMENT CONTRACT";
                 _playerCount.text =
                     (DossierText.Korean ? "작업자 " : "Workers ")
-                    + _roster.Members.Count
+                    + _roster.WorkerCount
                     + "/"
                     + NetworkSession.MaxPlayers;
                 _dossier.SetContract(_body.text);
             }
+
+            // 외부 관전자 자리는 작업자 인원과 나란히 따로 센다.
+            _playerCount.text +=
+                "  ·  "
+                + string.Format(
+                    Translate("roomSpectators"),
+                    _roster.HasSpectator ? 1 : 0,
+                    SpectatorSlot.Capacity
+                );
 
             // 칸과 왼쪽 목록 모두 서버가 정한 자리 순서로 그려서 모든 화면에서 같은 자리에 보인다.
             var rowCount = 0;
@@ -443,10 +532,44 @@ namespace FactoryEscape.UI
                 ShowPlayerRow(rowCount++, member, name, isLocal);
             }
 
+            // 외부 관전자는 도장 칸 없이 왼쪽 목록 끝에 역할을 붙여 보인다.
+            foreach (var member in _roster.Members)
+            {
+                if (!member.Spectator)
+                {
+                    continue;
+                }
+
+                var spectator = member;
+                var isLocal = spectator.ClientId == localClientId;
+                var nickname = PlayerAccount.Nickname;
+                if (
+                    isLocal
+                    && _roster.IsSpawned
+                    && spectator.Nickname.ToString() != nickname
+                    && LobbyRoster.IsValidNickname(nickname)
+                )
+                {
+                    _roster.SetNicknameRpc(new FixedString64Bytes(nickname));
+                    spectator.Nickname = new FixedString64Bytes(nickname);
+                }
+
+                // 내 줄은 닉네임 입력칸이라 역할을 붙이면 그대로 닉네임으로 저장될 수 있다. 내 역할은 역할 버튼이 보여 준다.
+                var label = Translate("lobbySpectatorLabel");
+                var name = DescribePlayer(spectator);
+                if (!isLocal)
+                {
+                    name = spectator.Nickname.IsEmpty ? label : $"{spectator.Nickname} ({label})";
+                }
+                ShowPlayerRow(rowCount++, spectator, name, isLocal);
+            }
+
             for (var i = rowCount; i < _rows.Count; i++)
             {
                 _rows[i].gameObject.SetActive(false);
             }
+
+            RefreshRoleButton();
 
             var spawned = _roster.IsSpawned;
 

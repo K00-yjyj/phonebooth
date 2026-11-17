@@ -63,7 +63,7 @@ public sealed class TempMapGenerator : MonoBehaviour
     private const int CabinetsPerFloor = 2;
 
     // 회복 아이템 포함 아이템 자리 수. 10×10칸 층 기준이고 층 넓이(가로×세로)에 비례해 늘린다.
-    private const float ItemsPerBaseArea = 9f;
+    private const float ItemsPerBaseArea = 12f;
     private const int ItemBaseArea = 100;
     private const int RecoveryItemsPerFloor = 3;
 
