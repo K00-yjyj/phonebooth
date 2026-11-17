@@ -9,7 +9,6 @@ import { readToken } from '../lib/authStorage';
 // 로그인하지 않았거나 코드를 못 받으면 코드 없이 실행해 게임은 게스트로 시작한다.
 // 1.5초 안에 브라우저가 백그라운드로 가지 않으면 다운로드 페이지로 안내한다.
 // 설치돼 있으면 브라우저가 "앱 열기" 확인 창을 띄우는데, 이때는 페이지가 숨지 않고 포커스만 잃으므로 blur도 실행으로 본다.
-// 실패 안내는 다운로드 페이지가 location.state.launchFailed를 보고 띄운다(이 버튼은 이동하면서 사라지므로).
 export function useGameLaunch() {
   const navigate = useNavigate();
   // 실행 확인 중(1.5초)에 다시 누르면 코드를 또 받거나 먼저 건 타이머가 남아, 실행됐는데도
@@ -38,7 +37,7 @@ export function useGameLaunch() {
       const failed = !document.hidden && Date.now() - launchedAt < 3000;
       finish();
       if (failed) {
-        navigate('/download', { state: { launchFailed: true } });
+        navigate('/download');
       }
     }, 1500);
   };
