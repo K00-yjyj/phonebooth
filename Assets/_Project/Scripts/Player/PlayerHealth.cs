@@ -95,7 +95,7 @@ namespace FactoryEscape.Player
         public InteractionInstruction Instruction =>
             LocalDefibrillatorSlot() >= 0
                 ? new InteractionInstruction("interactionRevive", InteractionInputMode.Hold)
-                : new InteractionInstruction("hudInteract");
+                : new InteractionInstruction("interactionPickupCorpse");
 
         // 네트워크 없이 도는 샌드박스와 서버만 판정한다. 클라이언트는 동기화된 값만 읽는다.
         private static bool IsJudge
