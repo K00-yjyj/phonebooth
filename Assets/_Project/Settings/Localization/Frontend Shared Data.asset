@@ -1883,6 +1883,10 @@ MonoBehaviour:
     m_Key: resolutionUnavailable
     m_Metadata:
       m_Items: []
+  - m_Id: 9677167283986447
+    m_Key: interactionPickupCorpse
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
