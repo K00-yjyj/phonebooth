@@ -66,6 +66,11 @@ namespace FactoryEscape.Trailer
         [SerializeField, Min(0.05f)]
         private float _keyInterval = 0.3f;
 
+        // 보안 코드에 칠 숫자. 비우면 이번 판 코드를 쳐서 완료까지 보여 주고,
+        // 적으면 그 숫자를 쳐서 틀린 코드의 오류 표시·경보(키패드 오입력 컷)를 보여 준다.
+        [SerializeField]
+        private string _code;
+
         // 밸브를 돌리기 시작할 때 목표와의 압력 차. 컷이 짧아 처음 압력을 이만큼만 떨어지게 맞춘다(초당 12 기준 약 1.5초).
         [SerializeField, Min(0f)]
         private float _valveTurnAmount = 18f;
@@ -133,10 +138,11 @@ namespace FactoryEscape.Trailer
             }
         }
 
-        // 게임 키패드와 같은 입력(Use)으로 이번 판 코드를 한 자리씩 누르고 입력 버튼을 누른다.
+        // 게임 키패드와 같은 입력(Use)으로 코드를 한 자리씩 누르고 입력 버튼을 누른다.
         private IEnumerator EnterCode(SecurityCodeMission code, FirstPersonPlayerController player)
         {
-            foreach (char digit in code.Code.ToString())
+            string digits = string.IsNullOrEmpty(_code) ? code.Code.ToString() : _code;
+            foreach (char digit in digits)
             {
                 code.Use(player, KeypadButton.Key.Digit, digit - '0');
                 yield return new WaitForSeconds(_keyInterval);
