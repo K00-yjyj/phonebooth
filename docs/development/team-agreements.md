@@ -17,6 +17,7 @@
 - 게임 중 관전자 입장은 서버가 거부한다(`joinRejectGameStarted`). 게임 중 작업자로 들어온 사람은 기존처럼 늦은 참가 사망자가 되고, 접속 중인 작업자가 이미 정원이면 서버가 내보낸다. 관전자가 나가도 작업자 수와 게임 진행은 그대로다. 관전자 역할은 다음 판·로비 복귀까지 유지된다.
 - 음성: 서버 `ProximityVoice.ApplyChannel`이 관전자에게 생존자·사망자 음성을 모두 보내고(`receivesAll`), 관전자가 보낸 음성은 아무에게도 중계하지 않는다(`deafenAll`). 관전자 화면은 녹음·송신(`InputEnabled`)을 끈다. 게임 중 관전자는 관전 카메라 아래 바닥(`SpectatorObserver.HearingPosition`)에 선 생존자처럼 같은 거리·층·벽 감쇠로 듣고(`ProximityVoiceOutput`, 괴물 흉내 `MonsterVoiceMimic`도 같다), 사망자 채널은 듣지 않는다. 3D 효과음은 관전 카메라의 AudioListener가, 안내 방송(Narrator)은 2D로 그대로 듣는다. 전화부스 방송은 서버가 관전자에게도 프레임을 보내고, 관전자 화면이 `HearingPosition`의 층으로 기존 방송 층 규칙을 판정한다.
 - 관전 카메라(`SpectatorObserver`)·화면(`SpectatorObserverHud`)은 관전자 화면에만 게임 씬 오브젝트로 생기며, 작업자 HUD·PDA는 끈다. 플레이어·괴물은 읽기만 하고, 보이는 모습만 관전 중 잠깐 바꾼다(렌더러 `forceRenderingOff`, 괴물 Animator `cullingMode` → 원래 값으로 복구). 괴물 시점 기준점은 `MonsterJumpscareSource` 프로필의 머리 뼈·얼굴 위치(없으면 Humanoid Head)다. 사망 후 관전(`FirstPersonPlayerController.IsSpectating`)과는 상태·입력을 공유하지 않는다.
+- 사망 점프스케어(S15P31E107-622): 서버 `PlayerDeathJumpscare`가 죽은 본인과 함께 외부 관전자에게만 같은 알림을 보낸다. 관전자 화면은 그 작업자를 1인칭으로 보고 있을 때만 같은 연출을 재생하고, 끝날 때까지(알림 대기 최대 `_signalWaitSeconds`) 시점·키 전환을 막은 뒤 다음 자리의 생존자 1인칭으로 넘긴다. 생존자가 없거나 점프스케어 없이 죽었으면 기존처럼 쓰러진 대상 3인칭이다. 사망 후 관전(작업자)에는 보내지 않는다.
 - 관전자 키는 `ControlActions/Observer*.asset`(`_observerOnly`)이다. 작업자·사망자 관전 키와 겹쳐도 되며, 자유 카메라가 함께 읽는 작업자 이동·달리기·앉기 키와만 충돌을 검사한다(`GameSettings.IsFreeCameraAction`).
 
 ## SpiderCrab 전용 기믹 (S15P31E107-582)
