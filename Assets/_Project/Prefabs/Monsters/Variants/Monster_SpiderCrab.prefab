@@ -26,6 +26,10 @@ GameObject:
   - component: {fileID: 1610905073906732664}
   - component: {fileID: 5260832723349944590}
   - component: {fileID: 7835936740757975827}
+  - component: {fileID: 7959049070967538784}
+  - component: {fileID: 5763215347839532870}
+  - component: {fileID: 4283445209947985651}
+  - component: {fileID: 6831493914678162645}
   m_Layer: 0
   m_Name: Monster_SpiderCrab
   m_TagString: Untagged
@@ -205,16 +209,16 @@ MonoBehaviour:
   SyncPositionX: 1
   SyncPositionY: 1
   SyncPositionZ: 1
-  SyncRotAngleX: 0
+  SyncRotAngleX: 1
   SyncRotAngleY: 1
-  SyncRotAngleZ: 0
+  SyncRotAngleZ: 1
   SyncScaleX: 0
   SyncScaleY: 0
   SyncScaleZ: 0
   PositionThreshold: 0.001
   RotAngleThreshold: 0.01
   ScaleThreshold: 0.01
-  UseQuaternionSynchronization: 0
+  UseQuaternionSynchronization: 1
   UseQuaternionCompression: 0
   UseHalfFloatPrecision: 0
   InLocalSpace: 0
@@ -300,13 +304,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.MonsterSounds
   _breath: {fileID: 8827053606745847868}
-  _footstepClips:
-  - {fileID: 8300000, guid: b6f768baf19848e3aa14a4ecfe2eb23a, type: 3}
-  - {fileID: 8300000, guid: 50184fe552624801abfe8955321dbb66, type: 3}
-  - {fileID: 8300000, guid: 7bbcd33d38434edc8cc269b171233c51, type: 3}
-  - {fileID: 8300000, guid: 7461d4a3fa3745cc8d817b2dd7207ad7, type: 3}
-  - {fileID: 8300000, guid: fba2cfca6caa4bdbae3086978257b88d, type: 3}
-  - {fileID: 8300000, guid: a587d07642a14f06884b58e4b5a9e5b6, type: 3}
+  _footstepClips: []
   _idleVolume: 0.3
   _chaseVolume: 1
   _chaseSpeed: 5
@@ -367,6 +365,8 @@ MonoBehaviour:
   _missionPenalty: 0.25
   _hitReward: 0.5
   _killReward: 1
+  _roomHitReward: 0.5
+  _roomHitRadius: 10
   _useMissionObservations: 1
   _useAmbush: 1
   _ambushSeconds:
@@ -424,6 +424,104 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Player.MonsterJumpscareSource
   _profile: {fileID: 11400000, guid: 0e66cffb6ac90c444a7c1e32c683c2b4, type: 2}
+--- !u!114 &7959049070967538784
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 204183645213779433}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 347534c142a8263448d90e0da558d7e8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.SpiderCrabSurfaceCrawl
+  ShowTopMostFoldoutHeaderGroup: 1
+  _climbSpeed: 2.4
+  _descendSpeed: 4.5
+  _climbChancePerCheck: 0
+  _climbCheckInterval: 0.5
+  _climbCooldown: {x: 8, y: 20}
+  _ceilingStay: {x: 6, y: 18}
+  _noClimbPlayerDistance: 6
+  _maxClimbRootSpeed: 3.2
+  _surfaceEyeOffset: 0.45
+  _surfaceEyeForward: 0.6
+--- !u!114 &5763215347839532870
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 204183645213779433}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bb95935e9f82ec14da9f9d44991cd609, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.SpiderCrabLegGrounding
+--- !u!114 &4283445209947985651
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 204183645213779433}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c7845e8053b52843b467afacc4266fb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.SpiderCrabSkitterAudio
+  _tapClips:
+  - {fileID: 8300000, guid: 1747d5b269a44fb439567c8ada7b64cd, type: 3}
+  - {fileID: 8300000, guid: 4571d29981bdec541a80566675c792a8, type: 3}
+  - {fileID: 8300000, guid: 41c43072a75d8e64fac7629e1bced343, type: 3}
+  - {fileID: 8300000, guid: c6e4211f6b9b5d647b0b2597d79143c4, type: 3}
+  - {fileID: 8300000, guid: 1d607a06e6f752344895cb6329e761cd, type: 3}
+  - {fileID: 8300000, guid: 120a4a8afcb2bc044abc85b910f4f909, type: 3}
+  - {fileID: 8300000, guid: 047a17527173e9e458c0513907e9a058, type: 3}
+  - {fileID: 8300000, guid: 952d175532b862c4296880eb7d456246, type: 3}
+  _walkTapsPerSecond: 9
+  _chaseTapsPerSecond: 20
+  _walkSpeed: 2
+  _chaseSpeed: 5
+  _burstChance: 0.18
+  _intervalJitter: {x: 0.35, y: 1.7}
+  _pitch: {x: 0.92, y: 1.38}
+  _volume: {x: 0.45, y: 1}
+  _walkVolumeScale: 0.75
+  _maxDistance: 26
+--- !u!114 &6831493914678162645
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 204183645213779433}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3da3f26a854c5e24daa2f376ba3b87ad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FactoryEscape.Monster.SpiderCrabWebLayer
+  ShowTopMostFoldoutHeaderGroup: 1
+  _placeInterval: 60
+  _maxWebs: 2
+  _lifetime: 120
+  _webRadius: 0.5
+  _triggerRadius: 0.5
+  _triggerHeight: 0.6
+  _playerStartClearance: 10
+  _hidingSpotClearance: 2
+  _boothClearance: 2.5
+  _elevatorClearance: 4
+  _ventClearance: 1.5
+  _otherWebClearance: 5
+  _playerClearance: 2.5
+  _passWidth: 1.2
+  _webMaterial: {fileID: 2100000, guid: b11646a37f905ec48abdd9ef9ef1197f, type: 2}
+  _placeClip: {fileID: 8300000, guid: f9f9e2ea677623e488e69a5663de5d3e, type: 3}
+  _triggerClip: {fileID: 8300000, guid: 9444e7e32bffd9147ad6b918c0fe11a6, type: 3}
+  _placeVolume: 0.8
+  _triggerVolume: 1
 --- !u!1 &503626380949353891
 GameObject:
   m_ObjectHideFlags: 0
